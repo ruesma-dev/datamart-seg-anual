@@ -9,6 +9,18 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-11-20 · F-054 `spec_ready` (spec-author) · rama `feature/F-054-conocimiento-de-negocio`
+
+Spec en `specs/F-054-conocimiento-de-negocio/`; mediciones, hallazgos y el borrador «Preguntas a
+Juan» (sin enviar) en `progress/spec_F-054.md`. Decisiones abiertas para el humano, D1-D8
+(`design.md` §9): rigor `estandar` en vez de `documental` (D1, no se ha cambiado en
+`features.json`); corregir aquí los textos del diccionario que llaman «incurrido» al coste documental
+(D2); el contexto crece la línea más el enrutado de la ficha (D3); los pendientes 14-31 no se
+publican (D4); la discrepancia atada a su feature hace fallar el test cuando la feature cierra (D5);
+dar de alta una feature para PREV/IMPUT como pendiente de facturar, que afecta a la caja de F-150
+(D6); dueño Control de Costes (D7); los dos términos del responsable del datamart, `pendiente_negocio`
+(D8). Siete de los dieciséis términos dependen de F-165 (`spec_ready` en su rama).
+
 ## 2026-11-19 · F-104 DONE (OK del humano), fusionada en `dev`; pendiente su T11 MANUAL · retención de cliente saneada, diccionario v80
 
 - Review principal APPROVED (`progress/review_F-104.md`), observaciones 1 y 2 hechas (`e51e692`), mutación

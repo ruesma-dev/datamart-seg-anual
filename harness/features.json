@@ -823,7 +823,7 @@
         "Probado de punta a punta: «¿cómo iba la valorada de junio de la obra X?» y «¿cuál es el incurrido de la obra X?» se responden bien por el MCP sin explicar nada en el prompt",
         "El dueño del contenido (Negocio) está nombrado y sabe cómo añadir un término"
       ],
-      "status": "todo",
+      "status": "spec_ready",
       "sdd": true,
       "rigor": "documental",
       "priority": 14,
