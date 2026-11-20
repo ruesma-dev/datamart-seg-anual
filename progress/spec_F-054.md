@@ -49,6 +49,14 @@ ha ejecutado `bash harness/init.sh` en el worktree: no tiene `.env` y la puerta 
 líder fuera (memoria «La puerta completa, fuera del worktree»). Si algún test depende del estado de
 F-054 en `features.json`, saldrá ahí; el spec-author no lo ha tocado.
 
+Ejecutados en el worktree los 1.590 tests que leen `features.json`, `BACKLOG.md` o `spec_ready`:
+1.556 pasan, 31 `skip` y 3 fallan, y ninguno de los 3 lo causa este cambio. Son del entorno:
+- `test_base_de_la_puerta.py::test_en_este_repositorio_la_base_no_esta_rezagada` y
+  `test_f112_r2_...`: «la base `main` se ha quedado por detrás de `dev`». Ya fallaba antes del
+  cambio: se comprobó con `git stash`.
+- `test_f006_reglas.py::test_f006_r9_...`: `SigridApiSettings` exige `base_url` y `function_key`, y
+  el worktree no tiene `.env`.
+
 ## Preguntas a Juan (BORRADOR, sin enviar)
 
 > Asunto: Glosario del datamart · dudas sobre los términos 1 a 13
