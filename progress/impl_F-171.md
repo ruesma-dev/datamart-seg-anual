@@ -35,6 +35,23 @@ Ningún fallo es de importación del módulo de test: todos son nombres, claves 
 Los de T7 (sandbox) y T8 (diccionario) se escribieron antes que su cambio: los de R20 fallaron
 (`substring not found`, «Once roles» ausente) hasta escribir T9-T10.
 
+### RED de H1 (review pasada 1, RM7): la verificación R8, detrás de conceder las columnas
+
+Test nuevo `test_f171_r8_la_verificacion_va_detras_de_conceder_las_columnas` (`2cb94e2`): en
+`GRUPO_A` y `LOGIN_A`, `lecturas_indebidas` y `columnas_legibles` van DESPUÉS de
+`apply_columnas_administrativo`. Se aplicó en el árbol la mutación M2 del reviewer (la
+verificación de R8 movida antes de la concesión; después, `git checkout` del fichero):
+
+```
+$ .venv/Scripts/python.exe -m pytest tests/test_f171_perfil_administrativo.py -q -p no:cacheprovider --tb=line -k "r8_la_verificacion_va_detras"
+C:\Users\pgris\PycharmProjects\datamart-seg-anual\tests\test_f171_perfil_administrativo.py:645: AssertionError: sigrid_dm_perfil_administrativo_ro: lecturas_indebidas tras conceder
+FAILED tests/test_f171_perfil_administrativo.py::test_f171_r8_la_verificacion_va_detras_de_conceder_las_columnas
+1 failed, 126 deselected, 2 warnings in 2.06s
+```
+
+Con el código restaurado, `test_f171_perfil_administrativo.py` + `test_f025_contrato_cliente.py`
+dan **136 passed**.
+
 ## Hecho, tarea a tarea (un commit por tarea, `F-171 Tn: ...`)
 
 | Tarea | Commit | Qué |
@@ -55,7 +72,7 @@ Los de T7 (sandbox) y T8 (diccionario) se escribieron antes que su cambio: los d
 Producción: `config/settings.py`, `.env.example`, `etl_sigrid/infrastructure/postgres/grants.py` y
 `postgres_client.py`, `etl_sigrid/application/steps/apply_grants_step.py`, `infra/sql/02_roles.sql`,
 `config/diccionario/personal.yaml` y `00_global.yaml`. Documentación: `docs/ARCHITECTURE.md`,
-`docs/runbook_postgres_azure.md`, `CLAUDE.md`. Tests nuevos: `tests/test_f171_*.py` (177).
+`docs/runbook_postgres_azure.md`, `CLAUDE.md`. Tests nuevos: `tests/test_f171_*.py` (178).
 Retocados de otras features (desviación 2): `test_f040_grants.py`, `test_f135_grants.py`,
 `test_f136_login_total.py`, `test_f141_perfil_restringido.py`, `test_f156_diccionario.py`.
 
@@ -154,7 +171,7 @@ Hasta el verde, tres vueltas (todas en la rama, con su commit):
 | Evidencia | Valor |
 |---|---|
 | Tests ejecutados (suite de `init.sh`) | 14171 passed, 2596 skipped, 0 failed (`init.sh`); aparte, sandbox 22 passed |
-| Tests de F-171 | 177: 126 + 14 + 15 + 22 de la sandbox (en la puerta, `skipped` sin `F171_SANDBOX_DSN`; corridos aparte: 22 passed) |
+| Tests de F-171 | 178: 127 + 14 + 15 + 22 de la sandbox (en la puerta, `skipped` sin `F171_SANDBOX_DSN`; corridos aparte: 22 passed) |
 | Cobertura de las líneas cambiadas | **100,0 %** (115/115, umbral 90 % del nivel crítico), sin la sandbox |
 | Mutantes | Pendiente de la pasada de campaña: el líder relanza tras el APPROVED (`implementer.md`) |
 | Tiempo de la suite | 7103,75 s (1 h 58 min) la suite completa con coverage; la sandbox, 50,7 s |
