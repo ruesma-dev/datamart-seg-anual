@@ -65,7 +65,7 @@ dan **136 passed**.
 | T7 | `632e921` | `test_f171_sandbox.py`: PostgreSQL 16 real, paso y cliente reales (R17) |
 | T8 | `883e35b` | Diccionario v84: cuatro fichas de `personal` y `cantidad`/`tipo_hora`/`partida_id` (R18); `R-PERFILES` con cinco perfiles (R19) |
 | T9 | `1e9d463` | `ARCHITECTURE.md` («Once roles» y bloque nuevo), runbook §16, `CLAUDE.md` (R20) |
-| T10 | `azure-apps` `dd00759` | Fila del perfil y sección A1-A8 en `datamart_seg_anual.md`; tras `git pull --rebase` («Already up to date»); commit aparte, **sin push** |
+| T10 | `azure-apps` `dd00759` | Fila del perfil y sección A1-A8 en `datamart_seg_anual.md`; tras `git pull --rebase` («Already up to date»); commit aparte, sin push del agente; **ya está en `origin/main`** (lo vio el reviewer, pasada 1) |
 | T11 | este commit | Puerta, informe, `in_review` y `BACKLOG.md` |
 | T12 | — | MANUAL del humano: no ejecutado |
 
@@ -160,11 +160,11 @@ Hasta el verde, tres vueltas (todas en la rama, con su commit):
 - **T12 / R21, del humano**: desplegar la imagen; runbook §16 (vault, `02_roles.sql`, negativas y
   positivas con el login, `apply-grants`); huella de los otros cuatro perfiles antes y después; la
   nocturna siguiente en `ok`. El diccionario v84 se publica solo con su imagen.
-- **`push`, del humano**: la rama `feature/F-171-rol-administrativo-partes` y `azure-apps`
-  (`dd00759`; antes, `git pull`).
+- **`push`, del humano**: la rama `feature/F-171-rol-administrativo-partes`. `azure-apps`
+  `dd00759` ya está en `origin/main`: no queda nada suyo por subir.
 - **Fuera de este repositorio**: la F-037 de `mcp-bbdd` (A1-A8; A3 es código: catálogo con
   `has_any_column_privilege` y `has_column_privilege`), DESPUÉS de R21 (A8).
-- Documento del ecosistema: `azure-apps/datamart_seg_anual.md`, commit `dd00759`.
+- Documento del ecosistema: `azure-apps/datamart_seg_anual.md`, commit `dd00759` (en `origin/main`).
 
 ## Evidencias
 
