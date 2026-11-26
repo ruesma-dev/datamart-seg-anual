@@ -59,6 +59,11 @@ objetos:
       con su login la consulta devuelve «permission denied», y eso no se rodea:
       responde que el perfil no lo incluye.
 
+      **El perfil administrativo (F-171) lee SOLO estas columnas**:
+      `recurso_id`, `nombre_recurso`, `clase`, `empresa_id`, `es_externo`,
+      `_built_at`; nombralas: `SELECT *` o cualquier otra columna dan
+      «permission denied», y eso no se rodea.
+
       El maestro de RECURSOS de Sigrid (2.618 filas el 2026-09-18): quien o que
       puede imputar horas y coste a una obra. **No es el maestro de personal**:
       solo 1.354 filas son personas, 1.158 son consumos imputables --movil,
@@ -325,6 +330,15 @@ objetos:
       con su login la consulta devuelve «permission denied», y eso no se rodea:
       responde que el perfil no lo incluye.
 
+      **El perfil administrativo (F-171) lee SOLO estas columnas**: `linea_id`,
+      `parte_id`, `codigo_parte`, `recurso_id`, `obra_id`, `en_seguimiento`,
+      `partida_id`, `fecha`, `anio`, `mes`, `tipo_hora_id`, `tipo_hora`,
+      `unidad`, `cantidad`, `_built_at`; nombralas: `SELECT *` o cualquier otra
+      columna dan «permission denied», y eso no se rodea. Ve `tipo_hora` (el
+      motivo de las ausencias y las horas extra) y `partida_id` (con el nombre y
+      el coste por partida, el coste de una persona se infiere): el humano lo
+      acepto el 2026-11-26.
+
       **EL HECHO**: una fila por linea de parte de trabajo (330.638 el
       2026-09-18), con su recurso, su obra, su partida, su fecha, su cantidad y
       su importe. Es lo que ata persona, horas y obra, y cubre 20 anos de
@@ -416,7 +430,9 @@ objetos:
         significado: >-
           Partida de obra a la que se imputa la linea, informada en 302.575
           filas (91,5 %). Las 302.575 existen en el arbol de partidas y son de
-          la MISMA obra de la linea: cero inconsistencias medidas.
+          la MISMA obra de la linea: cero inconsistencias medidas. El perfil
+          administrativo la ve (F-171): con el nombre y el coste por partida, el
+          coste de una persona se infiere por diferencia.
         nulo_significa: La linea no se imputo a ninguna partida.
         agregacion: no_sumable
       fecha:
@@ -450,7 +466,9 @@ objetos:
           Literal del concepto de hora, ya resuelto ("HORA ORDINARIA", "MES JEFE
           DE OBRA", "KILOMETROS"). El catalogo **mezcla horas de verdad con
           conceptos que no lo son**, y es la lectura humana de por que dos
-          lineas con la misma `cantidad` no son comparables.
+          lineas con la misma `cantidad` no son comparables. El perfil
+          administrativo la ve (F-171): el motivo de una ausencia (enfermedad,
+          accidente, maternidad o paternidad) y las horas extra.
         nulo_significa: El concepto de hora de la linea no esta en el catalogo (10 filas).
       unidad:
         significado: >-
@@ -466,7 +484,9 @@ objetos:
           horas**. NUNCA se suma sin filtrar `unidad`: en bruto da 1.837.201,23,
           que mezcla horas de albanil con meses de jefe de obra, dias de
           vacaciones y kilometros. Con el filtro de HORA salen 1.249.038,44
-          horas, que es la cifra buena.
+          horas, que es la cifra buena. En `HORA` son horas; en `MES` es la
+          FRACCION DEL MES dedicada a la obra (el porcentaje de dedicacion: 0,5
+          es medio mes), no un numero de meses.
         agregacion: suma
       precio:
         significado: >-
@@ -566,6 +586,11 @@ objetos:
       **No disponible para el perfil restringido** (F-141, `R-PERFILES`):
       con su login la consulta devuelve «permission denied», y eso no se rodea:
       responde que el perfil no lo incluye.
+
+      **El perfil administrativo (F-171) lee SOLO estas columnas**: `obra_id`,
+      `codigo_obra`, `nombre_obra`, `anio`, `mes`, `tipo_recurso`, `es_externo`,
+      `recursos`, `horas`; nombralas: `SELECT *` o cualquier otra columna dan
+      «permission denied», y eso no se rodea.
 
       **LAS HORAS, y solo las horas.** Horas imputadas por obra, ano, mes y tipo
       de recurso, construida SOLO con las lineas de unidad HORA: 1.249.038,44
@@ -682,6 +707,13 @@ objetos:
       **No disponible para el perfil restringido** (F-141, `R-PERFILES`):
       con su login la consulta devuelve «permission denied», y eso no se rodea:
       responde que el perfil no lo incluye.
+
+      **El perfil administrativo (F-171) lee SOLO estas columnas**: `parte_id`,
+      `codigo_parte`, `fecha`, `anio`, `mes`, `obra_cabecera_id`,
+      `centro_coste_cabecera_id`, `estado_id`, `estado`, `activo`, `fecha_baja`,
+      `fecha_modificacion`, `num_lineas`, `lineas_en_otra_obra`, `_built_at`;
+      nombralas: `SELECT *` o cualquier otra columna dan «permission denied», y
+      eso no se rodea.
 
       **LA CABECERA del parte de trabajo** (F-101): una fila por parte, 6.886 el
       2026-09-23, con su codigo tal y como aparece en Sigrid, su descripcion, su

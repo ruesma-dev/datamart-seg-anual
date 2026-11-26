@@ -884,7 +884,14 @@
 # `descompuestos.v_pbi_planif_jo` decia «naturaleza del producto» y el SQL la
 # toma de `dncpro.natide`, como ya decia la de `descompuestos.lineas`. Solo
 # texto: ningun objeto ni columna nuevos.
-version: 83
+#
+# version 84 (F-171, 2026-11-26): EL PERFIL ADMINISTRATIVO. `R-PERFILES` pasa
+# a cinco perfiles (ESTANDAR ⊃ ADMINISTRATIVO ⊃ RESTRINGIDO; ADMINISTRATIVO y
+# POSTVENTA no comparables) y las fichas de `personal.partes`, `partes_lineas`,
+# `recursos` y `v_pbi_horas_obra_mes` dicen que columnas lee (permisos de
+# columna: `SELECT *` falla). `cantidad` en MES es la fraccion del mes dedicada.
+# Sin objetos ni columnas nuevos.
+version: 84
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
@@ -1225,27 +1232,26 @@ reglas:
       - retenciones.apuntes_contables
     resumen: >-
       Usa siempre el esquema general; `*_restringida` es solo del perfil total
-      (`postventa_restringida`, también del postventa) y solo si piden
-      personal o personas; nunca se suman con la general. «permission denied» no se
-      rodea: di que tu perfil no lo ve.
+      (`postventa_restringida`, también del postventa) y solo si piden personal;
+      nunca se suman con la general. Administrativo: solo las columnas que
+      nombra la ficha en `personal`.
     regla: >-
-      Cuatro perfiles: TOTAL ⊃ ESTANDAR ⊃ RESTRINGIDO; POSTVENTA = RESTRINGIDO
-      + `postventa_restringida`. El TOTAL (y el grupo
-      `sigrid_dm_autorizado_ro`) lee ademas los `*_restringida`; el ESTANDAR,
-      el consumo salvo `raw` y `*_restringida`; el RESTRINGIDO
-      (administrativos), lo del estandar MENOS el esquema `contabilidad` entero
-      (`contabilidad.mayor`, `contabilidad.saldos_cuenta_mes`, el mayor
-      analitico), `tesoreria` y
-      `personal`, y tampoco `ventas`. SI lee `retenciones` y `compras`.
-      «restringida» = reservada al perfil total: los `*_restringida` son del
-      perfil TOTAL y NO del perfil restringido. CP:
+      Cinco perfiles: TOTAL ⊃ ESTANDAR ⊃ RESTRINGIDO; ESTANDAR ⊃ ADMINISTRATIVO
+      ⊃ RESTRINGIDO; POSTVENTA = RESTRINGIDO + `postventa_restringida` (no
+      comparable con ADMINISTRATIVO). RESTRINGIDO (administrativos): MENOS el
+      esquema `contabilidad` entero (`contabilidad.mayor`,
+      `contabilidad.saldos_cuenta_mes`, mayor analitico), `tesoreria`,
+      `personal` y tampoco `ventas`; SI lee `retenciones` y `compras`.
+      ADMINISTRATIVO: + de `personal` solo las columnas de su ficha (ve tipo de
+      hora y partida: ausencias y coste inferible); `SELECT *` falla.
+      «restringida» = reservada al perfil total (y a `sigrid_dm_autorizado_ro`):
+      los `*_restringida` son del perfil TOTAL y NO del perfil restringido. CP:
       `contabilidad_restringida.mayor_analitico`. «permission denied» no se
-      rodea: ni el mayor desde `retenciones.apuntes_contables`, ni personas
-      desde los logins de `compras`, ni la cartera desde
-      `compras.vencimientos`; responde que el perfil no lo incluye.
+      rodea (ni por `retenciones.apuntes_contables`, los logins de `compras` o
+      `compras.vencimientos`): el perfil no lo incluye.
     motivo: >-
-      Humano: F-135, F-037, F-138, F-141, F-146 (2026-10-21), F-156, F-040
-      (D2/D6), F-127. Se sirve entera: el MCP no filtra el diccionario por perfil.
+      Humano: F-135, F-037, F-138, F-141, F-146 (2026-10-21), F-156, F-040,
+      F-127, F-171. Entera: el MCP no filtra por perfil.
 
   - codigo: R-TESORERIA-ESTADO
     titulo: En la cartera de cobros y pagos BAJA no se suma, y fecha real vacia no es pendiente
