@@ -32,3 +32,130 @@ Los 5 que ya pasaban en RED fijan lo que F-171 NO debe cambiar: el job sin varia
 la invariancia de los otros perfiles (R13: sin el bloque, trivialmente igual), el SQL de
 `personal` sin `SECURITY DEFINER` (R16, con su barrido de control) y ninguna contraseña escrita.
 Ningún fallo es de importación del módulo de test: todos son nombres, claves o texto que faltan.
+Los de T7 (sandbox) y T8 (diccionario) se escribieron antes que su cambio: los de R20 fallaron
+(`substring not found`, «Once roles» ausente) hasta escribir T9-T10.
+
+## Hecho, tarea a tarea (un commit por tarea, `F-171 Tn: ...`)
+
+| Tarea | Commit | Qué |
+|---|---|---|
+| T1 | `7015f29` | Tests en rojo de R1-R16 |
+| T2 | `e0b3a64` | `settings.py`: `PG_PERFIL_ADMINISTRATIVO_GROUP`/`_LOGIN` con defectos; `.env.example`. Sin variable de esquemas (D9) |
+| T3 | `67b1364` | `grants.py`: `COLUMNAS_ADMINISTRATIVO` (R2), patrón prohibido, `columnas_administrativo_en_conflicto`, `build_columnas_administrativo_statements` |
+| T4 | `e2fcf79` | `postgres_client.py`: lecturas indebidas con `has_any_column_privilege` (R12, D8); `columnas_existentes`, `apply_columnas_administrativo`, `columnas_legibles` |
+| T5 | `51f1734` | `apply_grants_step.py`: bloque administrativo con `_PerfilRestringido` y rótulos propios; guardas R4-R5; columnas DETRÁS del veto (R6); verificación columna a columna (R8); último bloque |
+| T6 | `d660ac5` | `infra/sql/02_roles.sql`: guarda 0, roles, contraseña opcional, CONNECT, 5 septies a) y b), punto 6 |
+| T7 | `632e921` | `test_f171_sandbox.py`: PostgreSQL 16 real, paso y cliente reales (R17) |
+| T8 | `883e35b` | Diccionario v84: cuatro fichas de `personal` y `cantidad`/`tipo_hora`/`partida_id` (R18); `R-PERFILES` con cinco perfiles (R19) |
+| T9 | `1e9d463` | `ARCHITECTURE.md` («Once roles» y bloque nuevo), runbook §16, `CLAUDE.md` (R20) |
+| T10 | `azure-apps` `dd00759` | Fila del perfil y sección A1-A8 en `datamart_seg_anual.md`; tras `git pull --rebase` («Already up to date»); commit aparte, **sin push** |
+| T11 | este commit | Puerta, informe, `in_review` y `BACKLOG.md` |
+| T12 | — | MANUAL del humano: no ejecutado |
+
+Producción: `config/settings.py`, `.env.example`, `etl_sigrid/infrastructure/postgres/grants.py` y
+`postgres_client.py`, `etl_sigrid/application/steps/apply_grants_step.py`, `infra/sql/02_roles.sql`,
+`config/diccionario/personal.yaml` y `00_global.yaml`. Documentación: `docs/ARCHITECTURE.md`,
+`docs/runbook_postgres_azure.md`, `CLAUDE.md`. Tests nuevos: `tests/test_f171_*.py` (177).
+Retocados de otras features (desviación 2): `test_f040_grants.py`, `test_f135_grants.py`,
+`test_f136_login_total.py`, `test_f141_perfil_restringido.py`, `test_f156_diccionario.py`.
+
+## Decisiones de diseño
+
+- **D4 b y D6 b, como se decidieron**: `tipo_hora`, `tipo_hora_id` y `partida_id` están en la lista
+  (`design.md` ya los asumía). La ficha de `partes_lineas` y las columnas `tipo_hora` y `partida_id`
+  declaran qué se ve (ausencias, horas extra) y que el coste de una persona se infiere.
+- **La lista vive en código, una vez** (`COLUMNAS_ADMINISTRATIVO`): la usan el paso, la guarda, los
+  tests y las fichas (R18 compara la ficha con la constante). `02_roles.sql` la repite en SQL y
+  `_columnas_del_sql` exige que sea la misma.
+- **Columnas que no existen**: no se conceden y se avisa (`columnas_administrativo`), sin FAILED:
+  leer de menos no expone nada. Una suya que existe y no lee va a `acceso_administrativo` (aviso).
+- **R4, una comprobación más**: hereda la guarda de esquemas del restringido; sin variable propia,
+  el mensaje nombra `PG_PERFIL_RESTRINGIDO_SCHEMAS`.
+
+## Desviaciones respecto a la spec (justificadas)
+
+1. **5 septies b) NO veta `personal`** en la mitad del administrador. `design.md` §6 suponía que ese
+   veto «no toca los permisos de columna». Es falso: en PostgreSQL 16, el administrador no
+   superusuario y miembro de `sigrid_dm_etl` con INHERIT (como en Azure) registra su `REVOKE ... ON
+   ALL TABLES` como del DUEÑO y se lleva las columnas recién dadas (`recurso_id`: `t` → `f`). El veto
+   de `personal` lo hace la mitad del dueño (5 septies a), ANTES de las columnas; lo prueba
+   `test_f171_r15_el_revoke_del_administrador_se_lleva_las_columnas_del_dueno`.
+2. **Recuentos de inventario de otras features**, con `# + F-171` (como hizo F-156): `\getenv` y
+   `PASSWORD` de 5 a 6 (F-040, F-136, F-141); roles con `rolsuper` y `_ROLES_DEL_REPOSITORIO`, de
+   nueve a once (F-141); «Siete roles» → «Once roles» (F-136, F-141; lo pide `design.md`);
+   «Cuatro perfiles» → «Cinco perfiles» (F-156); F-135 espera `has_any_column_privilege` (R12). R13
+   habla de sentencias y metadata de los otros perfiles, y esas no cambian: sus suites pasan.
+3. **`R-PERFILES` más corta**: el presupuesto de F-147 estaba en el tope (38.739) y regla + motivo
+   en 996 de 1.000. «Si se pasa, se acorta» (`design.md` §7): siguen todos los términos que exigen
+   los tests de F-037, F-040, F-127, F-135, F-136, F-141, F-146 y F-156; sale «ESTANDAR: el consumo
+   salvo `raw` y `*_restringida`» (se deduce del orden y de la frase de «restringida») y «(D2/D6)»
+   del motivo. Medida nueva: **38.738** (reglas 8.393, enrutado 20.246, bloques 10.099).
+4. **Precondición `init.sh` al empezar**: no se lanzó (la rama venía recién aprobada); sí al final.
+
+## Verificación con PostgreSQL real (T6, T7)
+
+Clúster PostgreSQL 16 desechable en el scratchpad (puerto local, `trust`), parado al terminar.
+
+- **T6**: `01_create_database.sql` + `02_roles.sql` como `az_admin` NO superusuario
+  (`createrole_self_grant='set, inherit'`, como Azure), con tablas de `personal` de columnas REALES
+  (16/19/22/10): `rc=0`. Punto 6: pertenencia `t/f`; `t` en `personal` y `_meta`; `f` en las
+  restringidas, `tesoreria`, `contabilidad`, `raw` y `ventas`; `t` en la lista; `f` en `nif`, `dni`,
+  `empleado_id`, `codigo_recurso`, `precio`, `importe`; `f` en `has_table_privilege` de los cuatro;
+  0 filas en `table_privileges`. Segunda pasada sin contraseñas: `rc=0`, seis «SIN CAMBIOS», punto 6
+  idéntico (solo cambian los NOTICE de «ya existe»). Con el login: nombre, obra, fecha, unidad,
+  cantidad, horas de la vista y `mart` dan filas; `nif`, `dni`, `importe`, `precio`, `SELECT *`, el
+  importe de la vista, `descripcion` y `postventa_restringida` dan «permission denied».
+- **T7** (`F171_SANDBOX_DSN=... pytest tests/test_f171_sandbox.py`): **22 passed en 50,7 s**. SUCCESS
+  con todo `ok`; lista legible; 15 negativas; idempotencia (huella `has_*_privilege` de todo el
+  catálogo idéntica tras dos pasadas); el `REVOKE` de tabla se lleva las columnas y la nocturna lo
+  repone; un `GRANT SELECT (importe)` de otro concedente da FAILED con
+  `personal.partes_lineas.importe (SELECT)`; una columna de esquema vetado al estándar da FAILED
+  (R12); el `REVOKE` del administrador. Sin la variable: 22 skipped.
+
+## Salida de `init.sh` (T11)
+
+`bash harness/init.sh`, tal cual, el 2026-11-26 (14:00-16:00 UTC): **ENTORNO LISTO**.
+
+```
+14171 passed, 2596 skipped, 2959 warnings in 7103.75s (1:58:23)
+[OK] PUERTA COBERTURA: 100.0% de 115 líneas cambiadas cubiertas (115/115, umbral 90% (del nivel critico), nivel critico; diff desde dc4f4a4032, merge-base con main)
+[OK] PUERTA TAMAÑO: F-171 dentro de los topes (requirements 130/150, design 221/250, impl 139/220)
+[OK] PUERTA CARRIL: N/A (F-171 es de nivel critico: no declara límites)
+[OK] CAPA E2E: N/A (sin harness/servicios.json: declara el proyecto como servicio para usar la capa e2e)
+```
+
+Hasta el verde, tres vueltas (todas en la rama, con su commit):
+
+- La primera la cortó el fin de sesión al 3 %; no quedó ningún proceso suyo.
+- La segunda paró en `-x` en `test_f025_contrato_cliente`: el doble
+  `_ClienteFalso.apply_columnas_administrativo` llamaba `columnas` al posicional que el cliente
+  real llama `columns`. Por eso la cobertura salió en 27,8 %: los tests de F-171 no llegaron a
+  correr. Se arregló en `66c39d3`.
+- Antes de la tercera, los 158 ficheros de test que leen lo tocado (8312 passed) sacaron dos
+  fallos más, arreglados en `4b80302`:
+  - `R-PERFILES` había fundido «… `ventas`; SI lee» en una frase, y `test_f146_r5` exige que la
+    frase del «SI lee» no nombre `contabilidad`: vuelve el punto;
+  - el test de la § 15 de F-040 leía hasta el final del runbook y veía el `$env:ADMINISTRATIVO_PWD`
+    de la § 16: se acota a su sección (`# + F-171`).
+
+## Pendiente (MANUAL y fuera de alcance)
+
+- **T12 / R21, del humano**: desplegar la imagen; runbook §16 (vault, `02_roles.sql`, negativas y
+  positivas con el login, `apply-grants`); huella de los otros cuatro perfiles antes y después; la
+  nocturna siguiente en `ok`. El diccionario v84 se publica solo con su imagen.
+- **`push`, del humano**: la rama `feature/F-171-rol-administrativo-partes` y `azure-apps`
+  (`dd00759`; antes, `git pull`).
+- **Fuera de este repositorio**: la F-037 de `mcp-bbdd` (A1-A8; A3 es código: catálogo con
+  `has_any_column_privilege` y `has_column_privilege`), DESPUÉS de R21 (A8).
+- Documento del ecosistema: `azure-apps/datamart_seg_anual.md`, commit `dd00759`.
+
+## Evidencias
+
+| Evidencia | Valor |
+|---|---|
+| Tests ejecutados (suite de `init.sh`) | 14171 passed, 2596 skipped, 0 failed (`init.sh`); aparte, sandbox 22 passed |
+| Tests de F-171 | 177: 126 + 14 + 15 + 22 de la sandbox (en la puerta, `skipped` sin `F171_SANDBOX_DSN`; corridos aparte: 22 passed) |
+| Cobertura de las líneas cambiadas | **100,0 %** (115/115, umbral 90 % del nivel crítico), sin la sandbox |
+| Mutantes | Pendiente de la pasada de campaña: el líder relanza tras el APPROVED (`implementer.md`) |
+| Tiempo de la suite | 7103,75 s (1 h 58 min) la suite completa con coverage; la sandbox, 50,7 s |
+| Capa e2e | N/A (`CAPA E2E`: sin `harness/servicios.json`); no hay interfaz, son permisos de PostgreSQL |

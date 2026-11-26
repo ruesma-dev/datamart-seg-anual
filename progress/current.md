@@ -9,6 +9,25 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-11-26 · F-171 `in_review` · implementer terminado (T1-T11; T12 MANUAL del humano)
+
+- Informe: `progress/impl_F-171.md`. `init.sh` en VERDE (14171 passed, cobertura 115/115). Commits `F-171 T1`-`T11` en la rama; `azure-apps` con su
+  commit aparte (`dd00759`), **sin push**.
+- **Desviaciones justificadas** (detalle en el informe):
+  1. `02_roles.sql` 5 septies b) NO veta `personal` en la mitad del administrador: medido en un
+     PostgreSQL 16 desechable, el administrador no superusuario que hereda de `sigrid_dm_etl`
+     registra su `REVOKE` como del DUEÑO y se lleva los permisos de columna recién dados.
+     `design.md` §6 suponía que no los tocaba. El veto de `personal` lo hace la mitad del dueño
+     (5 septies a), ANTES de las columnas. Lo prueba `tests/test_f171_sandbox.py`.
+  2. Recuentos de inventario de F-040, F-136, F-141 y F-156 (contraseñas, `\getenv`, roles,
+     «Once roles», «Cinco perfiles») suben con un comentario `# + F-171`, como hizo F-156;
+     y F-135 pasa a esperar `has_any_column_privilege` (R12). Ningún comportamiento cambia (R13).
+  3. `R-PERFILES` se reescribe más corta para caber en el presupuesto de F-147 (38.738 ≤ 38.739)
+     y en la cota de 1.000 caracteres de regla + motivo: sale la frase del ESTANDAR («el consumo
+     salvo `raw`»), que se deduce del orden.
+- Pendiente: el humano, T12 (despliegue, runbook §16 y R21); la F-037 de `mcp-bbdd` (A3: catálogo
+  con `has_any_column_privilege`).
+
 ## 2026-11-26 · F-171 `in_progress` · rol administrativo (los partes sin NIF, DNI ni nómina)
 
 - **Spec aprobada por el humano el 2026-11-26**: D2 b (recursos con clase, empresa y externo), D4 b
