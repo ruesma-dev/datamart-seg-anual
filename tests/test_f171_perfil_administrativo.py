@@ -628,6 +628,24 @@ def test_f171_r6_el_bloque_detras_del_postventa_y_en_orden() -> None:
     assert resultado.rows_processed == 1 + 1 + 1 + (2 + 2 + 3), "G, A, V(total) y los tres perfiles"
 
 
+def test_f171_r8_la_verificacion_va_detras_de_conceder_las_columnas() -> None:
+    """RM7 (review pasada 1, H1): R8 verifica lo que el bloque ACABA de conceder.
+
+    Si la verificación corriera entre el veto y la concesión, nunca vería una columna de más
+    concedida por el propio bloque: con un fallo en la concesión el login leería el NIF cada
+    noche con `verificacion_administrativo = ok`.
+    """
+    cliente = _ClienteFalso()
+    assert _paso(cliente).status.name == "SUCCESS"
+    indice = cliente.llamadas.index
+    (columnas,) = _de(cliente, "columnas", GRUPO_A)
+    for quien in (GRUPO_A, LOGIN_A):
+        (verifica,) = _de(cliente, "verifica", quien)
+        (legibles,) = _de(cliente, "legibles", quien)
+        assert indice(columnas) < indice(verifica), f"{quien}: lecturas_indebidas tras conceder"
+        assert indice(columnas) < indice(legibles), f"{quien}: columnas_legibles tras conceder"
+
+
 def test_f171_r6_una_vista_que_filtra_tambien_se_le_revoca() -> None:
     cliente = _ClienteFalso(filas=[*FILAS_HOY, ("mart.v_x", "personal.partes")])
     resultado = _paso(cliente)
