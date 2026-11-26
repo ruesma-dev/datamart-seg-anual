@@ -2,7 +2,7 @@
 # F-171 · Tareas (rama `feature/F-171-rol-administrativo-partes`, un commit por tarea `F-171 Tn: ...`)
 
 - [x] T1: Tests en rojo de R1-R16 (`tests/test_f171_perfil_administrativo.py`, `tests/test_f171_roles_sql.py`), con la traza de fase RED en `progress/impl_F-171.md`  |  Verificación: `pytest tests/test_f171_perfil_administrativo.py tests/test_f171_roles_sql.py` falla por lo que falta, no por errores de importación
-- [ ] T2: `config/settings.py` y `.env.example`: `DEFAULT_PERFIL_ADMINISTRATIVO_GROUP/LOGIN`, sus `Field` y su comentario (R1)  |  Verificación: `pytest tests/test_f171_perfil_administrativo.py -k r1`
+- [x] T2: `config/settings.py` y `.env.example`: `DEFAULT_PERFIL_ADMINISTRATIVO_GROUP/LOGIN`, sus `Field` y su comentario (R1)  |  Verificación: `pytest tests/test_f171_perfil_administrativo.py -k r1`
 - [ ] T3: `grants.py`: `COLUMNAS_ADMINISTRATIVO`, patrón prohibido, `columnas_administrativo_en_conflicto`, `build_columnas_administrativo_statements` (R2, R3, R5)  |  Verificación: `pytest tests/test_f171_perfil_administrativo.py -k "r2 or r3 or r5"`
 - [ ] T4: `postgres_client.py`: `SQL_LECTURAS_TABLAS` con `has_any_column_privilege`, `SQL_COLUMNAS_LEGIBLES`, `SQL_COLUMNAS_EXISTENTES` y los tres métodos (R8, R12)  |  Verificación: `pytest tests/test_f171_perfil_administrativo.py -k "r8 or r12"` y `pytest tests/test_f141_perfil_restringido.py tests/test_f156_grants.py`
 - [ ] T5: `apply_grants_step.py`: rótulos y claves, campo `columnas`, `administrativo_desde`, guardas R4-R5 y el bloque detrás del postventa (R4-R11, R13, R14)  |  Verificación: `pytest tests/test_f171_perfil_administrativo.py` en verde y `pytest tests -k "f135 or f136 or f141 or f146 or f156"` sin cambios
