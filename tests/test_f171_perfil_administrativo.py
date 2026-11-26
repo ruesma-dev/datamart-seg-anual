@@ -612,11 +612,11 @@ def test_f171_r6_el_bloque_detras_del_postventa_y_en_orden() -> None:
     assert [p[1] for p in perfiles] == [GRUPO_R, GRUPO_PV, GRUPO_A], "el administrativo, el último"
     assert perfiles[2][2] == ESQUEMAS_R, "lo del restringido, con sus mismas sentencias"
     assert perfiles[2][3] == perfiles[0][3], "y lo mismo revocado"
-    indice = {c: i for i, c in enumerate(cliente.llamadas)}
-    concede = indice[perfiles[2]]
+    indice = cliente.llamadas.index
+    concede = indice(perfiles[2])
     (veto,) = _de(cliente, "veto", GRUPO_A)
     (columnas,) = _de(cliente, "columnas", GRUPO_A)
-    assert concede < indice[veto] < indice[columnas], "el veto ANTES que las columnas"
+    assert concede < indice(veto) < indice(columnas), "el veto ANTES que las columnas"
     assert veto[2] == AJENOS_A and "personal" in veto[2], "todos los ajenos, personal incluido"
     from etl_sigrid.infrastructure.postgres.grants import COLUMNAS_ADMINISTRATIVO
 
