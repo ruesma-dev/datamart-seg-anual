@@ -1,67 +1,72 @@
 # progress/review_F-171.md
-Revisión completa (pasada 1, principal) · `dc4f4a4...79769f5` (base `main`, 14 commits)
+Revisión incremental desde `79769f5` (pasada 2, principal) · `79769f5..938e04c` (6 commits)
 
-## Veredicto: CHANGES_REQUESTED (RECHAZADO)
+Pasada 1 (completa, `dc4f4a4...79769f5`): **CHANGES_REQUESTED** por H1 (RM7: la verificación R8
+se podía mover antes de conceder las columnas sin que nada cayera), C4 (T12 sin comandos en
+`current.md`) y el SHA de `azure-apps` dado por pendiente. Lo demás quedó dado por bueno.
 
-Lo de fondo está bien y lo he comprobado contra PostgreSQL 16 real: el administrativo lee de
-`personal` EXACTAMENTE las 45 columnas de `COLUMNAS_ADMINISTRATIVO` (ni NIF, ni DNI, ni importes,
-ni `SELECT *`), y `02_roles.sql` y la nocturna son idempotentes y no cambian ni un permiso de los
-otros nueve roles. Se rechaza por **RM7**: la verificación R8 («tras las concesiones») se puede
-mover ANTES de conceder las columnas y la suite entera, sandbox incluida, sigue en verde; con ese
-cambio y un fallo en la concesión, el login lee el NIF cada noche con `verificacion_administrativo
-= ok` (H1, reproducido). El arreglo es un test de orden. Además, mi puerta salió en rojo por el
-entorno (C1, abajo): no bloquea a F-171, pero aún no la he visto verde.
+## Veredicto: APPROVED (APROBADO), con C1 por la vía escrita abajo
+
+Los tres cambios cerrados, y el test nuevo cae con mi M2 (reproducido). El delta no toca producción.
+**C1, a la vista:** mis dos puertas de esta pasada salieron con exit 1 por un test AJENO y sensible
+a la carga (`test_f059_r9_timeout_mata_el_arbol_y_no_es_rojo`), que pasa solo. He visto en verde,
+sobre `938e04c`, los 14172 tests de la suite (en tres tramos, totales idénticos a los de la puerta
+del implementer) y la cobertura 115/115. Acepto su puerta (exit 0, mismo código) como el exit 0 de
+C1, porque el líder me dejó decidirlo. **Condición:** la pasada de evidencias no se aprueba sin una
+puerta entera con exit 0 vista por el reviewer.
 
 **Nivel de rigor:** `critico` (declarado; el diff no toca `rigor.local.json`): fase RED, cobertura
-≥ 90 %, mutación exigida con cero supervivientes sin justificar (tras el APPROVED) y las MANUAL.
+≥ 90 %, mutación exigida con cero supervivientes sin justificar (tras este APPROVED), las MANUAL.
 
-## Lo que he ejecutado yo (en copias `git archive` y un clúster PG 16.4 desechable propio)
+## Pasada 2 · el delta
 
-- **Puerta** (`ARNES_SIN_CACHE=1 bash harness/init.sh`, `79769f5`): **ROJO, por el entorno**:
-  `4293 passed, 1 error` y corte de `-x` en la preparación de `test_f023_r12_con_criterio_no_se_
-  compila_nada` (`git commit` salió con `0xC0000142`, STATUS_DLL_INIT_FAILED, con las suites de
-  otros seis proyectos a la vez). Ese fichero solo: 8 passed. No es de F-171; la del implementer
-  (mismo SHA) dio `14171 passed`. La pasada 2 necesita verla entera y verde.
-- **Sandbox R17** con `F171_SANDBOX_DSN`: **22 passed** (no es el servicio local del `.env`).
-- **`02_roles.sql` como en Azure** (administrador NO superusuario, `CREATEROLE`,
-  `createrole_self_grant = 'set, inherit'`, `01_create_database.sql` antes y `personal` con las
-  columnas reales 16/19/22/10 más una tabla ajena a la lista): el de `main` y luego el de HEAD →
-  huella `has_column/table/schema_privilege` + pertenencias + `pg_default_acl` de los **nueve roles
-  anteriores idéntica**; punto 6 exactamente como R15; segunda pasada sin contraseñas, seis «SIN
-  CAMBIOS» y **huella de los once idéntica**. Con el login, nombre, obra, unidad y cantidad dan
-  fila; `nif`, `dni`, `importe` (también en `WHERE`), `SELECT *`, el importe de la vista, otra tabla
-  de `personal`, `postventa_restringida`, `compras_restringida` y `tesoreria`, «permission denied».
-- **La nocturna real** (paso y cliente reales, `sigrid_dm_app` + `SET ROLE sigrid_dm_etl`): la de
-  `main` y luego la de HEAD → los nueve roles **idénticos**; HEAD en SUCCESS, todas las claves de
-  perfiles en `ok`, al administrativo le deja lo de `02_roles.sql`; segunda pasada idéntica.
-- **Vuelta atrás del runbook §16** como administrador no superusuario: `rc=0`, los otros intactos,
-  nocturna sin el grupo en SUCCESS; sin `ADMINISTRATIVO_PWD`, la guarda 0 para sin crear nada; con
-  ella reprovisiona. Árbol de trabajo intacto (solo `?? progress/mutacion_F-164.json`, ajeno).
+- **Qué toca:** `tests/test_f171_perfil_administrativo.py` (+18), `progress/current.md`,
+  `progress/impl_F-171.md` y este informe. **Ni una línea de producción**: no cambia firma, fichero
+  ni alcance. Recalculado en HEAD con `harness.alcance` + `generar_mutantes`: 4 ficheros, 408
+  líneas, 53 candidatos, lo mismo que en `79769f5`. Nada de lo aprobado queda invalidado.
+- **Cambio 1 (H1)** cerrado. `test_f171_r8_la_verificacion_va_detras_de_conceder_las_columnas`:
+  para `GRUPO_A` y `LOGIN_A`, el índice de `("columnas", GRUPO_A)` es menor que el de `verifica` y
+  que el de `legibles`. **Reproducido por mí** en una copia nueva de `938e04c` (`git archive`, fuera
+  del árbol), con la M2 de la pasada 1 aplicada por un script (las 11 líneas del bloque de columnas,
+  movidas detrás del bucle de `lecturas_indebidas` + `columnas_legibles`):
+  - base, `test_f171_perfil_administrativo.py` + `test_f171_roles_sql.py`: **141 passed**;
+  - con M2: **1 failed, 140 passed**; cae el test nuevo, y solo él (`:645 AssertionError:
+    sigrid_dm_perfil_administrativo_ro: lecturas_indebidas tras conceder`).
+  La traza RED del informe coincide (misma línea y mensaje); el árbol quedó limpio. M1, M3, M4 y
+  M5 ya caían en la pasada 1, y el delta no toca lo que las mataba.
+- **Cambio 2 (C4)** cerrado. `current.md` lista T12 en ocho pasos, con su comando o la consulta
+  entera, quién lanza (humano) y quién solo lee (líder), y remite a `tasks.md` §T12 y runbook §16.
+- **Cambio 3** cerrado. `impl_F-171.md` («Pendiente», fila T10) y `current.md`: `dd00759` ya en
+  `origin/main` (comprobado: lo contiene `origin/main` de `azure-apps`).
+- **Puerta.** La del implementer corrió sobre `1dff2a7`: empezó a las 17:18 UTC, después del último
+  commit con código, y `1dff2a7..938e04c` solo toca `impl_F-171.md`. Por sí sola **no me basta**,
+  porque no la vi ejecutarse. **La repetí dos veces, tal cual**, sobre `938e04c`, con campañas de
+  mutación y suites de otros cinco proyectos en la máquina:
+  - las dos, `1 failed, 6856 passed, 2455 skipped`, cortadas por `-x` en `test_f059_r9_timeout_
+    mata_el_arbol_y_no_es_rojo`: `FileNotFoundError` de `nieto.pid`. El test da al hijo
+    `timeout_s=3` fijos para arrancar Python y escribir el pid, y no usa `harness/tiempos.py`;
+  - ese test solo: 98 passed; bajo `coverage`, falla 1 de 2 (4,9 s frente a 6,2 s). Es de F-059
+    (arnés), y F-171 no toca `harness/` ni ese test. La de la pasada 1 cayó en otro ajeno
+    (`test_f023_r12…`, `0xC0000142`; solo, 8 passed);
+  - **el resto de la suite, ejecutado por mí** (los 179 ficheros detrás de `test_f059_ejecucion.py`,
+    con F-135/136/141/146/156/171 dentro), bajo `coverage`: **7228 passed, 141 skipped, 0 failed**.
+    6856 + 1 + 87 restantes de F-059 + 7228 = **14172 passed**, y 2455 + 141 = **2596 skipped**:
+    los mismos números que la puerta del implementer;
+  - `python -m harness.cobertura --base main` sobre esa medición: **100,0 % (115/115)**;
+  - lo demás de mi puerta, `[OK]` (TAMAÑO, CARRIL y CAPA E2E N/A, rama, BACKLOG); árbol limpio.
 
-## H1 · RM7: la postcondición R8 no está atada a su sitio (BLOQUEA)
+## Lo verificado en la pasada 1 (en copias y en un PostgreSQL 16.4 desechable propio)
 
-Mutaciones de orden a mano en una copia; base de `test_f171_perfil_administrativo.py` +
-`test_f171_roles_sql.py`: 140 passed. Las del paso, también contra la sandbox:
+- `02_roles.sql` como en Azure (admin no superusuario) y la nocturna real: los **nueve roles
+  anteriores, idénticos** entre `main` y HEAD; ambos idempotentes. El login lee nombre, obra, unidad
+  y cantidad; `nif`, `dni`, `importe`, `SELECT *` y los esquemas restringidos, «permission denied».
+  Vuelta atrás §16 y guarda 0, bien. Sandbox R17: 22 passed. RM7: M1, M3, M4 y M5, muertas; M2 vivía
+  (con un `GRANT` de más, SUCCESS y el login leyendo `nif`), y ahora la mata el test nuevo.
 
-| Mutación (copia) | Resultado |
-|---|---|
-| M1 `apply_veto` DETRÁS de `apply_columnas_administrativo` | muerto: `r6_el_bloque_detras_del_postventa_y_en_orden`; sandbox 3 failed |
-| M2 `apply_columnas_administrativo` DETRÁS de `lecturas_indebidas` + `columnas_legibles` | **VIVO**: 140 passed; sandbox **22 passed** |
-| M3 `02_roles.sql` 5 septies a): columnas ANTES del bucle de veto | muerto: `r15_las_columnas_son_las_de_r2_y_van_detras_del_veto` |
-| M4 la pertenencia del login ANTES del 5 septies b) | muerto: `r15_la_mitad_del_administrador_veto_y_pertenencia_al_final` |
-| M5 el 5 septies b) vuelve a vetar `personal` | muerto: el mismo test |
+## Checkpoints (estado tras la pasada 2)
 
-M2 no es teórico: la verificación corre entonces entre el veto (que deja `personal` limpio) y la
-concesión, así que **nunca ve lo que el propio bloque concede**. Medido en la sandbox con un fallo
-inyectado en la concesión (además de las columnas, `GRANT SELECT` de la tabla entera
-`personal.recursos`): HEAD → **FAILED** con `personal.recursos.nif (SELECT)` y las demás; HEAD+M2
-→ **SUCCESS**, `verificacion_administrativo = ok` dos noches seguidas, y el login lee `nif`. R8 es
-la defensa en profundidad de «nunca el NIF» y ningún test sostiene que vaya detrás.
-
-## Checkpoints
-
-- **C1** [ ] Mi puerta, en rojo por el entorno (arriba): hay que verla verde en la pasada 2.
-  [x] Existen los siete ficheros del arnés.
+- **C1** [x] Exit 0 en la puerta del implementer (`1dff2a7`, mismo código), con su suite vista en
+  verde por mí en tramos (arriba); mis dos puertas, exit 1 por el test ajeno. [x] Los siete ficheros.
 - **C2** [x] Una sola activa (F-171, `in_review`), cogida de `todo` con el OK del humano, en su rama.
 - **C3** [x] Hexagonal: lista y sentencias puras en `grants.py`, catálogo en el cliente,
   orquestación en el paso; dominio intacto; `sql/personal/` sin tocar (R16). Cabecera con ruta;
@@ -71,23 +76,19 @@ la defensa en profundidad de «nunca el NIF» y ningún test sostiene que vaya d
 - **C3 ter** [x] Decisiones del humano con fecha (2026-11-26) y origen (correo de Juan Romero del
   2026-11-25); lo recomendado y lo decidido, en columnas separadas (D1-D10).
 - **C3 quater** [x] `azure-apps` `dd00759`: solo `datamart_seg_anual.md` (+45), commit aparte, SHA en
-  el informe, contenido = Frontera y A1-A8. Ya está en `origin/main`, empujado con commits
-  posteriores de otros proyectos; el informe aún lo da por pendiente (cambio 3).
-- **C4** [ ] Cada requisito con test en verde (tabla), **pero el orden de R8 sin test (H1)**.
-  [x] Unit sin red ni BBDD. [ ] MANUAL: `current.md` dice «T12 (despliegue, runbook §16 y R21)»
-  sin comandos (cambio 2). [x] Dobles contra el original (`test_f025_contrato_cliente`; arreglado
-  en `66c39d3`).
-- **C4 bis** [x] Nivel. [x] Fase RED con salida real (135 failed, sin errores de importación).
-  Cobertura: `[OK]` 100 % (115/115) en la puerta del implementer; la mía dio 27,8 % porque el
-  corte de `-x` no dejó correr los tests de F-171: se vuelve a mirar en la pasada 2.
-  [x] «Evidencias» con los cuatro números y la capa.
-  **Mutación, RM1-RM6, supervivientes y workers:** pendiente, pasada de evidencias (el SQL de
-  catálogo y `02_roles.sql` no los muta la herramienta: los cubren sus tests de texto y H1).
-  **RM7** [ ] H1 (aplicado ya aquí: el requisito central es un orden). Capa e2e: N/A (`CAPA E2E:
-  N/A`, sin `servicios.json` ni requisitos `(capa: e2e)`).
+  el informe, contenido = Frontera y A1-A8; ya en `origin/main`, y el informe ya lo dice.
+- **C4** [x] Cada requisito con test trazable en verde (tabla), el orden de R8 incluido.
+  [x] Unit sin red ni BBDD (la sandbox, `skip` sin DSN). [x] MANUAL en `current.md` con su comando.
+  [x] Dobles contra el original (`test_f025_contrato_cliente`; arreglado en `66c39d3`).
+- **C4 bis** [x] Nivel. [x] Fase RED con salida real (135 failed sin errores de importación; y la
+  de H1). [x] Cobertura 100 % (115/115), medida por mí. [x] «Evidencias»: cuatro números y capa.
+  **Mutación, RM1-RM6, supervivientes y workers: pendiente, pasada de evidencias** (53 mutantes en
+  el alcance; el SQL y `02_roles.sql` no los muta la herramienta: tests de texto y mutaciones de orden).
+  **RM7** [x] Cinco mutaciones de orden, todas muertas (M2 desde `2cb94e2`). Capa e2e: N/A (`CAPA
+  E2E: N/A`, sin `servicios.json` ni requisitos `(capa: e2e)`).
 - **C4 ter** N/A: no existe `harness/rutas_sensibles.json`.
-- **C5** [x] T1-T11 `[x]` con commits `F-171 Tn:` (T9-T10 juntos; T10 es el de `azure-apps`); T12
-  MANUAL, pendiente con su receta en `tasks.md`. Sin temporales propios; `features.json` al día.
+- **C5** [x] T1-T11 `[x]` con commits `F-171 Tn:` (T9-T10 juntos; T10 es el de `azure-apps`) y los
+  de la pasada 1 con `F-171 H1/C4`; T12 MANUAL, pendiente con su receta. `features.json` al día.
 
 ## Cobertura: requisito → test (`tests/test_f171_*.py`)
 
@@ -97,7 +98,7 @@ la defensa en profundidad de «nunca el NIF» y ningún test sostiene que vaya d
 | R2, R3 | `r2_la_lista_exacta`, `r2_…inmutable…`; `r3_*` (1 + 16 + 45 parametrizados) |
 | R4, R5 | `r4_*` (16 + 3), `r5_*` (1 + 6 + 3) |
 | R6, R7 | `r6_build_*` (3), `r6_r7_apply_columnas…`, `r6_el_bloque…en_orden`, `r6_una_vista…`; `r7_*` (4); sandbox `r6_el_revoke…` |
-| R8 | `r8_*` (6) — **falta el orden respecto a la concesión (H1)** |
+| R8 | `r8_*` (6) + `r8_la_verificacion_va_detras_de_conceder_las_columnas` (H1) |
 | R9-R11 | `r9_*`, `r10_*` (2), `r11_*` (2) |
 | R12 | `r12_*` (2); sandbox `r17_un_permiso_de_columna_en_lo_vetado…` |
 | R13, R14 | `r13_*` (2) + suites de F-135/136/141/146/156; `r14_*`; y las huellas en PG real |
@@ -108,29 +109,22 @@ la defensa en profundidad de «nunca el NIF» y ningún test sostiene que vaya d
 
 ## Cambios requeridos
 
-1. **H1:** en `tests/test_f171_perfil_administrativo.py` (test nuevo o ampliando
-   `test_f171_r6_el_bloque_detras_del_postventa_y_en_orden`, línea 607), para `GRUPO_A` y
-   `LOGIN_A`: índice de `("columnas", GRUPO_A)` menor que el de `"verifica"` y que el de
-   `"legibles"` de cada uno. Probado en una copia: pasa en HEAD y **falla con M2**. Con su RED en
-   `progress/impl_F-171.md` (orden roto en una copia y el fallo pegado). Opcional: en la sandbox,
-   una concesión de más inyectada debe dar FAILED.
-2. **C4:** la sección de F-171 de `progress/current.md` lista T12 con sus comandos exactos (o remite
-   a «`tasks.md` §T12 pasos 1-8 y runbook §16»), diciendo qué es del líder y qué del humano.
-3. `progress/impl_F-171.md` («Pendiente» y fila T10): `dd00759` ya está en `origin/main`.
+Ninguno para el implementer. Para la pasada de evidencias: la puerta entera con exit 0 vista por el
+reviewer, mejor sin campañas de otros proyectos a la vez. Y la campaña sobre este mismo alcance.
 
 ## Observaciones (no bloquean)
 
 - **O1 ·** `R-PERFILES` dice «RESTRINGIDO (administrativos)» (lo exige `test_f141_r26`): con un
   perfil llamado ADMINISTRATIVO, el modelo puede entender que los administrativos no ven
   `personal`. Si el humano quiere, «(administrativos sin partes)»; cuesta caracteres del tope F-147.
-- **O2 ·** R12 endurece la verificación de TODOS. Leído en Azure hoy (solo catálogo, como
-  `sigrid_dm_app`): **0 columnas** con ACL propia fuera de `pg_*`, y los dos roles nuevos aún no
+- **O2 ·** R12 endurece la verificación de TODOS. Leído en Azure (solo catálogo, como
+  `sigrid_dm_app`): **0 columnas** con ACL propia fuera de `pg_*` y los dos roles nuevos aún no
   existen. La primera nocturna no dará falsos positivos por R12.
 - **O3 ·** `columnas_administrativo_en_conflicto` admite `personal.obj`, pero el `build` lo citaría
-  `"personal"."personal.obj"` (saldría como ausente; no expone). Hoy la lista va sin prefijo.
-- **O4 ·** El I001 de `ruff` en `apply_grants_step.py` (`ESQUEMAS_PROPIOS_POSTVENTA`) viene de `main`.
-- **O5 ·** `current.md` arrastra ~6.200 líneas de sesiones cerradas (deuda previa de C2). **O6 ·**
-  `feature/F-165-version-vigente-master` sigue en v83: quien fusione segundo, v85.
+  `"personal"."personal.obj"` (saldría como ausente; no expone). **O4 ·** El I001 de `ruff`, de `main`.
+- **O5 ·** `current.md` arrastra ~6.200 líneas de sesiones cerradas (deuda previa de C2), y su
+  primera línea de F-171 aún dice «14171 passed». **O6 ·** `feature/F-165-version-vigente-master`
+  sigue en v83: quien fusione segundo, v85.
 - **O7 ·** Desviaciones 1-3, justificadas: la 1 la reproduce la sandbox (`r15_el_revoke_del_
   administrador…`), la 2 no cambia comportamiento (huellas idénticas) y la 3 pasa F-147 (38.738).
 
@@ -138,3 +132,9 @@ la defensa en profundidad de «nunca el NIF» y ningún test sostiene que vaya d
 
 - **RM7, la otra cara** (`reviewer.md`): «una VERIFICACIÓN posterior también protege un orden: se
   prueba moviéndola antes de lo que verifica». Hoy invita a mutar solo las puertas previas.
+- **`test_f059_r9_timeout_mata_el_arbol_y_no_es_rojo`** (genérico: a `arnes-base`): esperar a
+  `nieto.pid` antes de contar el timeout, o escalarlo con `harness/tiempos.py`. Hoy, con carga, da
+  dos rojos seguidos de la puerta sin culpa de nadie.
+- **C1 ante un rojo del entorno** (`reviewer.md`, protocolo 1): escribir qué vale cuando la puerta
+  cae en un test ajeno que pasa solo. Aquí fue: suite entera vista en tramos con totales idénticos,
+  más el exit 0 de otra ejecución del mismo código. Que lo decida el humano, no cada reviewer.
