@@ -155,6 +155,11 @@ Hasta el verde, tres vueltas (todas en la rama, con su commit):
   - el test de la § 15 de F-040 leía hasta el final del runbook y veía el `$env:ADMINISTRATIVO_PWD`
     de la § 16: se acota a su sección (`# + F-171`).
 
+Tras las correcciones de la pasada 1 (`2cb94e2`..`1dff2a7`), `bash harness/init.sh` tal cual
+(2026-11-26, 17:18-19:43 UTC), **ENTORNO LISTO**, sin `0xC0000142`:
+`14172 passed, 2596 skipped in 8651.13s (2:24:11)`; `PUERTA COBERTURA: 100.0%` (115/115);
+`PUERTA TAMAÑO` dentro (impl 178/220, review 140/140); `CAPA E2E: N/A`.
+
 ## Pendiente (MANUAL y fuera de alcance)
 
 - **T12 / R21, del humano**: desplegar la imagen; runbook §16 (vault, `02_roles.sql`, negativas y
@@ -170,9 +175,9 @@ Hasta el verde, tres vueltas (todas en la rama, con su commit):
 
 | Evidencia | Valor |
 |---|---|
-| Tests ejecutados (suite de `init.sh`) | 14171 passed, 2596 skipped, 0 failed (`init.sh`); aparte, sandbox 22 passed |
+| Tests ejecutados (suite de `init.sh`) | 14172 passed, 2596 skipped, 0 failed (tras la pasada 1); aparte, sandbox 22 passed |
 | Tests de F-171 | 178: 127 + 14 + 15 + 22 de la sandbox (en la puerta, `skipped` sin `F171_SANDBOX_DSN`; corridos aparte: 22 passed) |
 | Cobertura de las líneas cambiadas | **100,0 %** (115/115, umbral 90 % del nivel crítico), sin la sandbox |
 | Mutantes | Pendiente de la pasada de campaña: el líder relanza tras el APPROVED (`implementer.md`) |
-| Tiempo de la suite | 7103,75 s (1 h 58 min) la suite completa con coverage; la sandbox, 50,7 s |
+| Tiempo de la suite | 8651,13 s (2 h 24 min; antes 7103,75 s) la suite completa con coverage; la sandbox, 50,7 s |
 | Capa e2e | N/A (`CAPA E2E`: sin `harness/servicios.json`); no hay interfaz, son permisos de PostgreSQL |
