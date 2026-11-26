@@ -285,4 +285,4 @@ def test_f040_r29_la_cabecera_cuenta_los_esquemas() -> None:
 
 def test_f040_r29_sin_contrasenas_ni_variables_nuevas() -> None:
     sql = _roles_sql()
-    assert len(re.findall(r"\\getenv ", sql)) == 5, "F-040 no añade login ni contraseña"
+    assert len(re.findall(r"\\getenv ", sql)) == 6, "F-040 no añade login ni contraseña"  # + F-171

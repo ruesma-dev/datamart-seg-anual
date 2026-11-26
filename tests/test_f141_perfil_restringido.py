@@ -1289,7 +1289,7 @@ def test_f141_r21_la_contrasena_solo_del_entorno_y_sin_valor() -> None:
     )
     assert bloque in sql
     assert sql.count("PASSWORD :'restringido_pwd'") == 1
-    assert sql.count("PASSWORD") == 5, "las tres de antes, la del restringido y la del postventa (F-156)"
+    assert sql.count("PASSWORD") == 6, "las tres de antes, la del restringido, la del postventa (F-156) y la del administrativo (F-171)"
 
 
 def test_f141_r21_guarda_antes_de_crear_o_cambiar_nada() -> None:
@@ -1400,7 +1400,8 @@ def test_f141_r23_comprobacion_final() -> None:
     assert set(re.findall(r"'(\w+)'", consulta.group(0))) == {
         DUENO, "sigrid_dm_app", ESTANDAR, AUTORIZADO, TOTAL, GRUPO, LOGIN,
         "sigrid_dm_perfil_postventa_ro", "mcp_sigrid_dm_postventa",  # + F-156
-    }, "los nueve roles, con rolsuper"
+        "sigrid_dm_perfil_administrativo_ro", "mcp_sigrid_dm_administrativo",  # + F-171
+    }, "los once roles, con rolsuper"
     assert (
         "FROM pg_auth_members AS m\n"
         "JOIN pg_roles AS r ON r.oid = m.member\n"
@@ -1449,7 +1450,8 @@ _PATRON_UPN = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
 _PERSONAS = ("Antonio", "Vicente", "Pablo", "Gris")
 #: los únicos roles que `02_roles.sql` puede crear o a los que puede conceder
 _ROLES_DEL_REPOSITORIO = {DUENO, "sigrid_dm_app", ESTANDAR, AUTORIZADO, TOTAL, GRUPO, LOGIN,
-                          "sigrid_dm_perfil_postventa_ro", "mcp_sigrid_dm_postventa"}  # + F-156
+                          "sigrid_dm_perfil_postventa_ro", "mcp_sigrid_dm_postventa",  # + F-156
+                          "sigrid_dm_perfil_administrativo_ro", "mcp_sigrid_dm_administrativo"}  # + F-171
 
 
 def _ficheros_de_f141() -> list[Path]:
