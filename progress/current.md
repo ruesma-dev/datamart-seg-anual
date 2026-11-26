@@ -12,7 +12,7 @@
 ## 2026-11-26 · F-171 `in_review` · implementer terminado (T1-T11; T12 MANUAL del humano)
 
 - Informe: `progress/impl_F-171.md`. `init.sh` en VERDE (14171 passed, cobertura 115/115). Commits `F-171 T1`-`T11` en la rama; `azure-apps` con su
-  commit aparte (`dd00759`), **sin push**.
+  commit aparte (`dd00759`, ya en `origin/main`).
 - **Desviaciones justificadas** (detalle en el informe):
   1. `02_roles.sql` 5 septies b) NO veta `personal` en la mitad del administrador: medido en un
      PostgreSQL 16 desechable, el administrador no superusuario que hereda de `sigrid_dm_etl`
@@ -25,8 +25,38 @@
   3. `R-PERFILES` se reescribe más corta para caber en el presupuesto de F-147 (38.738 ≤ 38.739)
      y en la cota de 1.000 caracteres de regla + motivo: sale la frase del ESTANDAR («el consumo
      salvo `raw`»), que se deduce del orden.
-- Pendiente: el humano, T12 (despliegue, runbook §16 y R21); la F-037 de `mcp-bbdd` (A3: catálogo
-  con `has_any_column_privilege`).
+- **Pasada 1 del reviewer: CHANGES_REQUESTED** (`progress/review_F-171.md`). Corregido: H1 (test
+  de orden de R8, con su RED), T12 con comandos (abajo) y el SHA de `azure-apps` ya en `origin/main`.
+- **T12 · MANUAL, pendiente** (R21). Detalle: `tasks.md` §T12, pasos 1-8, y runbook §16. Las
+  escrituras en Azure las lanza el HUMANO; el líder solo lee (`main._get_pg()` con
+  `_bootstrap_done = True`) y hace los merges. `<PY>` = `PYTHONPATH=. .venv/Scripts/python.exe`.
+  1. **Líder, solo lectura, tras la nocturna**: la huella ANTES de `mcp_sigrid_dm_ro`,
+     `mcp_sigrid_dm_total`, `mcp_sigrid_dm_restringido` y `mcp_sigrid_dm_postventa`:
+     `SELECT r, n.nspname||'.'||c.relname, has_any_column_privilege(r, c.oid, 'SELECT') FROM
+     pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace, unnest(ARRAY['mcp_sigrid_dm_ro',
+     'mcp_sigrid_dm_total','mcp_sigrid_dm_restringido','mcp_sigrid_dm_postventa']) r WHERE
+     c.relkind IN ('r','v','m','p','f') AND n.nspname NOT LIKE 'pg\_%' ORDER BY 1, 2`, a un CSV
+     en el scratchpad.
+  2. **Líder**: el merge a `dev` (y a `main`, preguntando antes). **Humano**:
+     `.\infra\70_build_image.ps1`, `.\infra\85_update_job.ps1 -Tag <nuevo>` y `az containerapp job
+     show` para comprobar la imagen del job.
+  3. **Humano**, runbook §16 P2-P4: crear el secreto `pg-password-administrativo` en
+     `kv-mcp-bbdd-dev`, exportarlo a `$env:ADMINISTRATIVO_PWD`, lanzar `psql -X -v ON_ERROR_STOP=1
+     -f $roles $dsn` y después `Remove-Item Env:ADMINISTRATIVO_PWD`. Esperado:
+     «mcp_sigrid_dm_administrativo: contraseña fijada» y el punto 6 como en R15.
+  4. **Humano**: `<PY> main.py apply-grants`, en SUCCESS, con `verificacion_administrativo`,
+     `columnas_administrativo` y `pertenencias_administrativo` a `ok` y el resto de claves `ok`.
+  5. **Humano**, runbook §16 P5, con el login administrativo. Los `$si` deben dar fila y los `$no`,
+     «permission denied»: NIF, DNI, `importe`, `precio`, `SELECT *`, `postventa_restringida`,
+     `compras_restringida`, `tesoreria` y `personal.recursos_tipos_hora`.
+     `SELECT count(*) FROM compras.vencimientos` sigue funcionando.
+  6. **Líder, solo lectura**: la huella DESPUÉS, con la consulta del paso 1, idéntica al CSV.
+  7. **Humano**: `<PY> main.py publicar-diccionario` (v84), solo con la imagen nueva desplegada. La
+     nocturna siguiente, con `apply_grants` en SUCCESS.
+  8. **Líder**: avisar a la sesión de `mcp-bbdd` (F-037, contrato A1-A8; A3: el catálogo con
+     `has_any_column_privilege`), que se despliega DESPUÉS de este paso (A8).
+- **`push`, del humano**: la rama `feature/F-171-rol-administrativo-partes`. `azure-apps` `dd00759`
+  ya está en `origin/main`.
 
 ## 2026-11-26 · F-171 `in_progress` · rol administrativo (los partes sin NIF, DNI ni nómina)
 
