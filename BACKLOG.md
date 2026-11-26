@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **158 features**, 74 abiertas y 84 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 10 en To do, 63 en Backlog y 84 en Done.
+Resumen: **158 features**, 74 abiertas y 84 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 2 en Spec aprobada, 9 en To do, 63 en Backlog y 84 en Done.
 
 ## Review
 
@@ -21,13 +21,13 @@ _Ninguna feature en implementación._
 
 | # | Feature | Spec aprobada | Prioridad | Rigor | Rama |
 |---|---|---|---|---|---|
+| F-171 | Rol ADMINISTRATIVO del MCP: el restringido MÁS los partes de trabajo (quién fue a qué obra, qué días y con qué dedicación), sin NIF, DNI ni importes, por permisos de columna y sin tocar la estructura | pendiente de tu aprobación | 2 | critico | `feature/F-171-rol-administrativo-partes` |
 | F-111 | Los nombres de partida se resuelven por codigo en los niveles del arbol y en la dimension de costes indirectos: 10.593 filas con un escalon con el nombre de otra partida | pendiente de tu aprobación | 25 | estandar | `feature/F-111-nombres-partida-por-ancestro` |
 
 ## To do
 
 | # | Feature | Prioridad | Rigor | Rama |
 |---|---|---|---|---|
-| F-171 | Rol ADMINISTRATIVO del MCP: el restringido MÁS los partes de trabajo (quién fue a qué obra, qué días y con qué dedicación), sin NIF, DNI ni importes, por permisos de columna y sin tocar la estructura | 2 | critico | `feature/F-171-rol-administrativo-partes` |
 | F-165 | La versión vigente del master con el criterio de Control de Costes: la «Planif Inicial» no es vigente; antes del ABC manda el master 0 (coste directo) y el v1 (indirectos) | 3 | estandar | `feature/F-165-version-vigente-master` |
 | F-160 | Ventas fase 2: contraste producido / certificado de todas las obras y los conceptos certificados fuera de coeficiente | 4 | estandar | `feature/F-160-ventas-contraste-fase2` |
 | F-166 | La ficha de obra completa: delegación, área y división, marcas UTE y obra pública, gestión comercial, almacenes y las personas de la obra (+DATOS) | 5 |  | `feature/F-166-ficha-obra-completa` |
@@ -199,7 +199,7 @@ _Ninguna feature en implementación._
 
 ### F-171 · Rol ADMINISTRATIVO del MCP: el restringido MÁS los partes de trabajo (quién fue a qué obra, qué días y con qué dedicación), sin NIF, DNI ni importes, por permisos de columna y sin tocar la estructura
 
-estado **to do (comprometida)** · prioridad 2 · rigor `critico` · SDD sí · rama `feature/F-171-rol-administrativo-partes`
+estado **spec lista** · prioridad 2 · rigor `critico` · SDD sí · rama `feature/F-171-rol-administrativo-partes`
 
 Pedida por el humano el 2026-11-26, a raíz del correo de Juan Romero «RV: Consulta de partes con IA» del 2026-11-25: Mario Redondo (Dpto. Administración) no puede ver los partes de trabajo desde ChatGPT y Juan pide abrírselos («no hay nada relacionado con nóminas»). POR QUÉ NO LOS VE: los partes están en `personal`, que el perfil RESTRINGIDO (F-141) no lee por regla del humano («personal también quítalo»). DECISIÓN DEL HUMANO (2026-11-26): un ROL NUEVO «administrativo» que ve LO MISMO QUE EL RESTRINGIDO Y, A MAYORES, SOLO LOS PARTES, sin NIF, sin DNI y sin nada de nómina: quién ha ido a qué obra, qué días y con qué dedicación. «NO HAY QUE CAMBIAR LA ESTRUCTURA»: ni esquema ni objeto nuevo, ni se mueve nada de `personal`. CÓMO (propuesta del líder, la cierra la spec): permisos de COLUMNA de PostgreSQL (`GRANT SELECT (col, …)`) sobre los objetos que ya existen, más `USAGE` sobre `personal`. MEDIDO en el diccionario (2026-11-26): `personal.partes` no lleva NIF, DNI ni importes (entera); `personal.partes_lineas` tampoco lleva NIF ni DNI, pero sí `precio` e `importe`, que FUERA (coste del trabajador = nómina de hecho); el NOMBRE de quién fue está en `personal.recursos`, junto al NIF y el DNI: de ahí solo `recurso_id` y las columnas del nombre; `personal.v_pbi_horas_obra_mes` lleva `importe`: o fuera o por columnas, lo decide la spec. A CERRAR EN LA SPEC: (1) la lista exacta de columnas por objeto; (2) qué es el «porcentaje de dedicación»: OJO, `cantidad` NO son horas, mezcla HORA/DIA/MES/UD según `unidad` (trampa de `personal`); (3) que `SELECT *` sobre esas tablas da «permission denied» con permisos de columna: la ficha del diccionario lo dice y el MCP nombra las columnas; (4) que `apply_grants` y sus comprobaciones de catálogo (las de F-141 y F-156) admiten un rol con permisos de columna sin dar por fuga lo que no lo es; (5) los partes de postventa firmados (F-164) y las alarmas de partes (`compras_restringida`) siguen fuera. LADO `mcp-bbdd`: el perfil, su lista de oid y su login son de ese repositorio (F-037, hermana); aquí, el grupo NOLOGIN y el login de PostgreSQL (`infra/sql/02_roles.sql`), sus GRANT en `apply_grants` y las comprobaciones.
 

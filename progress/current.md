@@ -9,6 +9,14 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-11-26 · F-171 `spec_ready` · rol administrativo (los partes sin NIF, DNI ni nómina)
+
+- Spec en `specs/F-171-rol-administrativo-partes/` (spec-author, mediciones en Azure solo lectura,
+  solo recuentos). Diez decisiones abiertas (D1-D10, `design.md` §10), escritas con las
+  recomendadas. Cruza la frontera: dos roles nuevos en el servidor compartido y un secreto en
+  `kv-mcp-bbdd-dev`; contrato A1-A8 con la F-037 de `mcp-bbdd`.
+- Espera el OK del humano al resumen de la spec.
+
 ## 2026-11-26 · Backlog: correos de Juan Romero del 2026-11-25 (partes de Mario, campos del DPC y glosario)
 
 - **F-171 (nueva, `todo`, prioridad 2, crítico)**: rol ADMINISTRATIVO del MCP, decisión del

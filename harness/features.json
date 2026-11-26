@@ -2788,7 +2788,7 @@
         "Juan Romero avisado con el resultado",
         "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
       ],
-      "status": "todo",
+      "status": "spec_ready",
       "sdd": true,
       "priority": 2,
       "rigor": "critico",
