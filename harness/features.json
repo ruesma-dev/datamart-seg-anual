@@ -2788,11 +2788,12 @@
         "Juan Romero avisado con el resultado",
         "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
       ],
-      "status": "spec_ready",
+      "status": "in_progress",
       "sdd": true,
       "priority": 2,
       "rigor": "critico",
-      "branch": "feature/F-171-rol-administrativo-partes"
+      "branch": "feature/F-171-rol-administrativo-partes",
+      "spec_aprobada": "2026-11-26"
     }
   ]
 }

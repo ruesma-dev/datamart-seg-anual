@@ -4,8 +4,8 @@
 Encargo: decisión del humano del 2026-11-26 («no hay que cambiar la estructura para que haya un rol
 nuevo que solo vea partes a mayores del restringido»), a raíz del correo de Juan Romero del
 2026-11-25. Mediciones (Azure, solo lectura, 2026-11-26, solo recuentos): `design.md` §2.
-Decisiones abiertas D1-D10: `design.md` §10. Los requisitos van escritos con las RECOMENDADAS; si el
-humano elige otra, el líder ajusta R2 y las fichas antes de `spec_aprobada`.
+Decisiones D1-D10: `design.md` §10, DECIDIDAS por el humano el 2026-11-26 (D2 b, D4 b, D6 b; el
+resto, a). R2, R3 y R15 ya van ajustados a lo decidido.
 
 Vocabulario: **restringido** = el perfil de F-141 (grupo `sigrid_dm_perfil_restringido_ro`);
 **administrativo** = el grupo `NOLOGIN` `sigrid_dm_perfil_administrativo_ro` (lleva los permisos) y
@@ -27,14 +27,15 @@ EXACTAMENTE estas columnas de `personal` (ni más, ni menos, ni otro esquema):
   `centro_coste_cabecera_id`, `estado_id`, `estado`, `activo`, `fecha_baja`, `fecha_modificacion`,
   `num_lineas`, `lineas_en_otra_obra`, `_built_at`;
 - `partes_lineas`: `linea_id`, `parte_id`, `codigo_parte`, `recurso_id`, `obra_id`,
-  `en_seguimiento`, `fecha`, `anio`, `mes`, `unidad`, `cantidad`, `_built_at`;
+  `en_seguimiento`, `partida_id`, `fecha`, `anio`, `mes`, `tipo_hora_id`, `tipo_hora`, `unidad`,
+  `cantidad`, `_built_at` (`partida_id` por D6 b; `tipo_hora_id` y `tipo_hora` por D4 b);
 - `recursos`: `recurso_id`, `nombre_recurso`, `clase`, `empresa_id`, `es_externo`, `_built_at`;
 - `v_pbi_horas_obra_mes`: `obra_id`, `codigo_obra`, `nombre_obra`, `anio`, `mes`,
   `tipo_recurso`, `es_externo`, `recursos`, `horas`. (capa: unit)
 
 R3. Un test debe fallar si la lista de R2 contiene una columna cuyo nombre casa con el patrón
 prohibido (`nif`, `dni`, `empleado`, `nombre_pila`, `apellido`, `precio`, `importe`,
-`cuenta`, `texto`, `descripcion`, `tipo_hora`, `partida`, `codigo_recurso`, `clave_recurso`) o si
+`cuenta`, `texto`, `descripcion`, `codigo_recurso`, `clave_recurso`) o si
 falta una de las de R2. (capa: unit)
 
 ## Guardas de `apply_grants` (antes de abrir conexión)
@@ -92,7 +93,7 @@ grupo y login si faltan, contraseña solo si viene; `CONNECT` al grupo; un punto
 `sigrid_dm_etl` (R6 entero) y b) como administrador (veto de ajenos con ese concedente y la
 pertenencia `WITH INHERIT TRUE, SET FALSE`, después de los vetos); y comprobaciones en el punto 6
 (pertenencia, `t` en las columnas de la lista, `f` en `nif`, `dni`, `empleado_id`, `precio`,
-`importe`, `tipo_hora`, `codigo_recurso`, `f` en `has_table_privilege` de los cuatro objetos y en
+`importe`, `codigo_recurso`, `f` en `has_table_privilege` de los cuatro objetos y en
 `postventa_restringida`/`compras_restringida`). Un test compara sus listas con R2 y con
 `DEFAULT_PERFIL_RESTRINGIDO_SCHEMAS`. (capa: unit)
 

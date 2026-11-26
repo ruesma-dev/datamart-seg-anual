@@ -184,11 +184,12 @@ del login.
 - **Una columna nueva** en un objeto de la lista NO le llega (el permiso de columna es nominal), y
   una tabla nueva de `personal` tampoco (veto con privilegio por defecto en REVOKE). Seguro por
   defecto; el coste es tocar R2 para ampliar.
-- **Inferencia residual** (D6): sin `partida_id` queda el nivel obra-mes (1.701 de 6.928 con una
-  sola persona), combinable con el coste que el restringido ya ve. Se declara en la ficha y en
-  `R-PERFILES`; no hay forma de cerrarlo sin estructura.
-- **Filas de ausencia** (D4): sin `tipo_hora` sigue viéndose que hay una línea `DIA` (casi siempre
-  con cantidad 0) para una persona y un día, sin su motivo.
+- **Inferencia del coste ACEPTADA** (D6 b, humano 2026-11-26): con `partida_id` y el nombre, el
+  coste de una persona sale por diferencia en 24.076 grupos (obra, partida, mes) de una sola persona,
+  combinado con el coste por partida que el restringido ya ve. Se declara en la ficha y en `R-PERFILES`.
+- **Tipo de hora VISIBLE** (D4 b, humano 2026-11-26): el administrativo ve el motivo de las
+  ausencias (enfermedad, accidente, maternidad o paternidad) y las horas extra. Se declara en la ficha
+  de `partes_lineas.tipo_hora` y en `R-PERFILES`.
 - **Funciones de `personal`** con `USAGE`: hoy dos, puras (`fn_fecha`, `fn_fecha_serie`); R16 impide
   una `SECURITY DEFINER`.
 - **Cinco perfiles en un bloque**: va por la misma clase; el campo `columnas` vacío mantiene a los
@@ -208,13 +209,13 @@ Lo publicado no cambia de forma ni de contenido. Documento: `azure-apps/datamart
 
 | Decisión | Opciones | Recomendado | Decidido |
 |---|---|---|---|
-| D1 ¿Va el nombre de quien fue? | (a) sí, `nombre_recurso` («quién ha ido»); (b) no, solo `recurso_id` | (a) | |
-| D2 Columnas de `recursos` | (a) solo `recurso_id` y `nombre_recurso` (el criterio literal); (b) + `clase`, `empresa_id`, `es_externo` (separar personas de vehículos y empresas; ningún dato personal); nunca `codigo_recurso`/`clave_recurso` (477 con cifras de documento) ni nombre de la ficha de empleado | (b) | |
-| D3 ¿Va la dedicación? | (a) `unidad` + `cantidad` (MES = fracción del mes, 91 % de persona-mes suma 1; HORA = horas); (b) sin `cantidad`: solo quién, qué obra y qué día | (a) | |
-| D4 `tipo_hora` / `tipo_hora_id` | (a) fuera: revela enfermedad (419), accidente (131), maternidad (34) y horas extra (124.324); queda visible que hay una línea DIA, sin motivo; (b) dentro | (a) | |
-| D5 Textos libres | (a) `texto_linea` y `partes.descripcion` fuera; (b) `descripcion` dentro, `texto_linea` fuera; (c) los dos dentro | (a) | |
-| D6 Inferencia del coste | (a) `partida_id` fuera y residuo obra-mes declarado; (b) `partida_id` dentro (24.076 partida-mes de una sola persona); (c) no hacerlo sin estructura | (a) | |
-| D7 `v_pbi_horas_obra_mes` | (a) dentro, sin `importe`; (b) fuera entera | (a) | |
-| D8 Detectar permisos de columna para TODOS los perfiles (`has_any_column_privilege`, R12) | (a) en esta feature; (b) feature aparte | (a) | |
-| D9 Nombres y lista de esquemas | (a) `sigrid_dm_perfil_administrativo_ro`, `mcp_sigrid_dm_administrativo`, `pg-password-administrativo`, `ADMINISTRATIVO_PWD`, sin `_SCHEMAS`; (b) otros nombres o con `_SCHEMAS` | (a) | |
-| D10 Cuenta de cargo `cuenta_analitica_id` | (a) fuera (es contabilidad y su descripción delata el tipo de hora); (b) dentro | (a) | |
+| D1 ¿Va el nombre de quien fue? | (a) sí, `nombre_recurso` («quién ha ido»); (b) no, solo `recurso_id` | (a) | a |
+| D2 Columnas de `recursos` | (a) solo `recurso_id` y `nombre_recurso` (el criterio literal); (b) + `clase`, `empresa_id`, `es_externo` (separar personas de vehículos y empresas; ningún dato personal); nunca `codigo_recurso`/`clave_recurso` (477 con cifras de documento) ni nombre de la ficha de empleado | (b) | b |
+| D3 ¿Va la dedicación? | (a) `unidad` + `cantidad` (MES = fracción del mes, 91 % de persona-mes suma 1; HORA = horas); (b) sin `cantidad`: solo quién, qué obra y qué día | (a) | a |
+| D4 `tipo_hora` / `tipo_hora_id` | (a) fuera: revela enfermedad (419), accidente (131), maternidad (34) y horas extra (124.324); queda visible que hay una línea DIA, sin motivo; (b) dentro | (a) | b: dentro (humano, 2026-11-26) |
+| D5 Textos libres | (a) `texto_linea` y `partes.descripcion` fuera; (b) `descripcion` dentro, `texto_linea` fuera; (c) los dos dentro | (a) | a |
+| D6 Inferencia del coste | (a) `partida_id` fuera y residuo obra-mes declarado; (b) `partida_id` dentro (24.076 partida-mes de una sola persona); (c) no hacerlo sin estructura | (a) | b: `partida_id` dentro (humano, 2026-11-26) |
+| D7 `v_pbi_horas_obra_mes` | (a) dentro, sin `importe`; (b) fuera entera | (a) | a |
+| D8 Detectar permisos de columna para TODOS los perfiles (`has_any_column_privilege`, R12) | (a) en esta feature; (b) feature aparte | (a) | a |
+| D9 Nombres y lista de esquemas | (a) `sigrid_dm_perfil_administrativo_ro`, `mcp_sigrid_dm_administrativo`, `pg-password-administrativo`, `ADMINISTRATIVO_PWD`, sin `_SCHEMAS`; (b) otros nombres o con `_SCHEMAS` | (a) | a |
+| D10 Cuenta de cargo `cuenta_analitica_id` | (a) fuera (es contabilidad y su descripción delata el tipo de hora); (b) dentro | (a) | a |
