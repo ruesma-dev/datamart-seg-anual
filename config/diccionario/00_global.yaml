@@ -1241,7 +1241,7 @@ reglas:
       comparable con ADMINISTRATIVO). RESTRINGIDO (administrativos): MENOS el
       esquema `contabilidad` entero (`contabilidad.mayor`,
       `contabilidad.saldos_cuenta_mes`, mayor analitico), `tesoreria`,
-      `personal` y tampoco `ventas`; SI lee `retenciones` y `compras`.
+      `personal` y tampoco `ventas`. SI lee `retenciones` y `compras`.
       ADMINISTRATIVO: + de `personal` solo las columnas de su ficha (ve tipo de
       hora y partida: ausencias y coste inferible); `SELECT *` falla.
       «restringida» = reservada al perfil total (y a `sigrid_dm_autorizado_ro`):
