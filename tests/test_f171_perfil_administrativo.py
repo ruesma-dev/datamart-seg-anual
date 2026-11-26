@@ -451,8 +451,8 @@ class _ClienteFalso:
         self.llamadas.append(("perfil", role, list(schemas), list(revoked)))
         return ["P"]
 
-    def apply_columnas_administrativo(self, role, columnas):
-        self.llamadas.append(("columnas", role, tuple(columnas)))
+    def apply_columnas_administrativo(self, role, columns):
+        self.llamadas.append(("columnas", role, tuple(columns)))
         return ["C"], list(self.ausentes)
 
     def columnas_legibles(self, role, schema):
