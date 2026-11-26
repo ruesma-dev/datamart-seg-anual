@@ -1790,8 +1790,9 @@ def test_f141_r30_runbook_higiene_de_la_seccion_13() -> None:
 
 def test_f141_r30_arquitectura_siete_roles_y_el_restringido() -> None:
     texto = (RAIZ / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
-    assert "**Siete roles.**" in texto and "**Cinco roles.**" not in texto
-    roles = texto.split("**Siete roles.**", 1)[1].split("\n- **", 1)[0]
+    # + F-171: «Once roles», con los del postventa (F-156) y los del administrativo
+    assert "**Once roles.**" in texto and "**Cinco roles.**" not in texto
+    roles = texto.split("**Once roles.**", 1)[1].split("\n- **", 1)[0]
     for cosa in (GRUPO, LOGIN, "pg-password-restringido", AUTORIZADO, "F-141"):
         assert cosa in roles, cosa
     for cosa in ("PG_PERFIL_RESTRINGIDO_GROUP", "PG_PERFIL_RESTRINGIDO_EXCLUDED_TABLES",

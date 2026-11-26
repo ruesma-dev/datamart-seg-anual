@@ -992,7 +992,7 @@ fallo con cualquier tolerancia.
   nocturna—. Base propia y no esquema compartido: PostgreSQL
   no permite consultas entre bases, y esa es la frontera que impide que el rol
   de lectura vea `albaranes`.
-- **Siete roles.** `sigrid_dm_etl` (grupo `NOLOGIN`) es el propietario de todo;
+- **Once roles.** `sigrid_dm_etl` (grupo `NOLOGIN`) es el propietario de todo;
   `sigrid_dm_app` (login, contraseña en Key Vault) es el que usa el ETL y es
   miembro del grupo; `mcp_sigrid_dm_ro` (login) es el rol GENERAL (estándar) de
   solo lectura, el del MCP y hoy también el de Power BI; desde F-135
@@ -1007,7 +1007,12 @@ fallo con cualquier tolerancia.
   `sigrid_dm_perfil_restringido_ro` (`NOLOGIN`, lleva los permisos) y su login
   `mcp_sigrid_dm_restringido` (contraseña SOLO en
   `kv-mcp-bbdd-dev/pg-password-restringido`), miembro solo del grupo (punto 5
-  quinquies). Autenticación por contraseña: habilitar Entra es una operación de
+  quinquies); desde F-156 el perfil POSTVENTA, el grupo
+  `sigrid_dm_perfil_postventa_ro` y su login `mcp_sigrid_dm_postventa` (punto 5
+  sexies); y desde F-171 el perfil ADMINISTRATIVO (partes de trabajo sin NIF ni
+  importes), el grupo `sigrid_dm_perfil_administrativo_ro` y su login
+  `mcp_sigrid_dm_administrativo` (contraseña SOLO en
+  `kv-mcp-bbdd-dev/pg-password-administrativo`, punto 5 septies). Autenticación por contraseña: habilitar Entra es una operación de
   servidor y se descartó para no tocar las otras dos bases. El modo
   `PG_AUTH_MODE=entra` existe en el código, probado, pero inactivo.
 - **`PG_SET_ROLE=sigrid_dm_etl`** en cada sesión: los objetos deben tener
@@ -1111,6 +1116,36 @@ fallo con cualquier tolerancia.
   La guarda solo ve vistas y nombres: una TABLA nueva con datos del mayor o de
   la cartera en un esquema del perfil la vería; la regla `R-PERFILES`
   del diccionario y este aviso son la mitigación.
+- **El perfil administrativo en `apply_grants`, desde F-171.** El quinto perfil
+  y el primero con permisos de COLUMNA: lo del restringido y, de `personal`, solo
+  las columnas de `COLUMNAS_ADMINISTRATIVO` (`grants.py`, en código y no en el
+  entorno: un `.env` con una errata abriría el NIF) en `partes`, `partes_lineas`,
+  `recursos` y `v_pbi_horas_obra_mes`: quién fue a qué obra, qué días, con qué
+  tipo de hora y con qué dedicación, sin NIF, DNI, precio, importe ni textos
+  libres. Lo nombran `PG_PERFIL_ADMINISTRATIVO_GROUP` y
+  `PG_PERFIL_ADMINISTRATIVO_LOGIN` (por defecto `sigrid_dm_perfil_administrativo_ro`
+  y `mcp_sigrid_dm_administrativo`; sin variable de esquemas: los suyos son los
+  del restringido). Lo ejecuta la MISMA clase (`_PerfilRestringido`) con sus
+  rótulos: hereda guardas, veto de todo lo que no es suyo (también `personal`),
+  la búsqueda de vistas que filtran y las verificaciones. Antes de abrir
+  conexión, FAILED si la lista tiene una columna prohibida por nombre (NIF, DNI,
+  precio, importe, texto, descripción...). Con conexión, DESPUÉS del veto
+  (`REVOKE ... ON ALL TABLES` también se lleva los permisos de columna) le da
+  `USAGE` en `personal` y `GRANT SELECT (columnas)` objeto a objeto, solo de las
+  columnas que existen (las que falten, aviso en `columnas_administrativo`: leer
+  de menos no expone nada). La verificación pregunta columna a columna
+  (`has_column_privilege`): una columna legible fuera de la lista es FAILED
+  (`verificacion_administrativo`), y desde F-171 la consulta de lecturas indebidas de
+  TODOS los perfiles usa `has_any_column_privilege` en vez de
+  `has_table_privilege`, que es falso con permisos de columna. Su bloque es el
+  último. `02_roles.sql` lo provisiona en el punto 5 septies (runbook §16): la
+  mitad del administrador NO veta `personal`, porque el administrador de Azure
+  hereda de `sigrid_dm_etl` y su `REVOKE` se registraría como del dueño y se
+  llevaría los permisos de columna (medido en PostgreSQL 16). El humano aceptó
+  que vea el tipo de hora (motivo de las ausencias) y la partida (con ella y el
+  nombre se infiere el coste de una persona): F-171, D4 b y D6 b. El MCP tiene
+  que filtrar su catálogo con `has_any_column_privilege` (contrato A3 en
+  `azure-apps/datamart_seg_anual.md`).
 - **El mayor analítico y F-127.** Publicado desde F-127 (2026-11-20) en
   `contabilidad_restringida` (completo, solo el perfil total y el grupo
   autorizado) y en `contabilidad` (general, el estándar): dos esquemas que el
