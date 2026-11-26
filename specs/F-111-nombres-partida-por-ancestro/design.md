@@ -1,6 +1,8 @@
 <!-- specs/F-111-nombres-partida-por-ancestro/design.md -->
 # F-111 · Diseño — nombres de escalón por el ancestro real
 
+**Rigor: `estandar`**: ningún disparador de `critico` (solo etiquetas; 0 importes, §1.3).
+
 ## 1. Medidas (solo lectura, 2026-09-26; build de `stg` 01:56 UTC)
 
 Consultas `READ ONLY` (scratchpad, `.env` del repositorio principal) y el MCP;
@@ -46,13 +48,13 @@ RESIDUOS-PROTECC M.A», de `CI-FII`, cuando TODO su coste es de `CI`, «GESTION 
 RESIDUOS»), y el respaldo `CI / (sin detalle)` de 0444, 0517, 0584, 0644, 0676,
 0692, 0693 y 0694, que funde dos raíces CI (`CI` y `CI-FII`, `CIPD`, ...). Fuera
 del seguimiento, 145: 138 de una obra cuya raíz `AVDA_FRANCIA` la heurística
-`LIKE '%CI%'` clasifica como CI (hallazgo H1, §11), con nombres de grupo tomados
+`LIKE '%CI%'` clasifica como CI (hallazgo H1, §12), con nombres de grupo tomados
 de otras partidas (`01` «TRABAJOS PREVIOS Y DEMOLICIONES» → «ACTUACIONES PREVIAS»).
-Detalle de indirectos: **117 filas**, todas 0444 (40 + 40 + 37 meses). **Solo
-dos obras tienen dos raíces CI con capítulos homónimos**: 0444 (cierre hasta
-2019-12) y 0517 (sin cierre); 112 filas del catálogo funden sus dos fases. La
-cifra «22» de F-109 no se reproduce con ninguna definición explícita; la de hoy
-es esta, con su definición.
+Detalle: **117 filas**, todas 0444 (40 + 40 + 37 meses). **Solo dos obras tienen
+capítulos CI homónimos**: 0444 (cierre 2015-01 a 2019-12) y 0517, que el 26-09 no
+tenía cierre y hoy sí (2017-02 a 2022-04, 62 meses, 6 subcategorías homónimas: T7
+vuelve a medir el detalle); 15 obras tienen 2 o más raíces CI. 112 filas del
+catálogo funden fases. La «22» de F-109 no se reproduce.
 
 ## 2. Inventario: quién resuelve algo por `(obra_id, codigo_partida)`
 
@@ -97,6 +99,8 @@ descartada (D3): siete `LEFT JOIN` por `capitulo_padre_id` (2-3 s), topada en 7
 saltos: un árbol más profundo perdería nombres sin avisar.
 
 ## 4. Costes indirectos: SQL propuesto (`cierre/04_views_detalle.sql`)
+
+F-118 (2026-09-30) cambió este fichero tras la spec: se parte del de hoy.
 
 Un CTE común, escrito igual en las dos vistas (no hay vistas auxiliares
 publicadas en `cierre` y no se crea una: pediría ficha y `GRANT`):
@@ -190,7 +194,7 @@ la categoría heurística (H1); `azure-apps/` (ningún objeto ni columna cambia)
 | `r7`, `r8`, `r13` | texto de `cierre/04`: mismo CTE en las dos vistas, join de subcategoría con `grupo_cod`, 7 `UPPER(COALESCE(ng.grupo_nombre, a.grupo_cod))`, 2 derivaciones de mes, claves y `GROUP BY` de `agregado` intactos; `05b` sin `nom` ni `MAX(descripcion_corta)`, con `WITH RECURSIVE`, `capitulo_padre_id` y `< 40` (cruzado con `TOPE_DE_PROFUNDIDAD`) |
 | `r9`, `r10` | trinquete sobre `sql/**` con las dos formas; lista vacía; caso sintético en `tmp_path` que nombra al intruso |
 | `r11`, `r12` | fixtures de R11; `ValueError` con padre inexistente y con ciclo |
-| `r14`-`r17` | fichas y regla con `cargar_diccionario` / `derivar_avisos`; `version >= 36` (o la de D5); `ARCHITECTURE.md` |
+| `r14`-`r17` | fichas y regla con `cargar_diccionario` / `derivar_avisos`; `version` mayor que la de `main` (D5); `ARCHITECTURE.md` |
 
 Fase RED: todo falla contra `main` salvo las guardas `r4` y la de meses de `r13`.
 
@@ -228,23 +232,19 @@ hoy, propuesta del orden (4,9 s con la comparación). El detalle (> 60 s) cambia
   fusión que D1 tiene que decidir. Descartado en favor de ` / ` (D2).
 - **Límite de microservicio**: dentro; son etiquetas del dato que este ETL publica.
 
-## 11. Decisiones abiertas para el humano
+## 11. Frontera
 
-- **D1 · (Negocio) ¿Fundir las fases en costes indirectos?** Hoy el grupo es el
-  CÓDIGO: `CI.1` de `CI` y de `CI-FII` suman en una fila (0444 y 0517, 112 filas del
-  catálogo; más el respaldo `CI / (sin detalle)` de 8 obras). Recomendación:
-  **(a) seguir fundidas en F-111** (sin cambio de grano ni de importes; 0444 cerró
-  en 2019-12 y 0517 no tiene cierre) y preguntar a Negocio; si quiere **(b)
-  separarlas**, es una feature nueva: la clave gana la raíz, Power BI cambia la
-  relación, y las variantes `_inc` de la periodificación pueden cambiar de importe.
-- **D2 · Nombre de un grupo que funde nodos de nombre distinto**: (a) **todos,
-  unidos por ` / `** (recomendada, R6); (b) el de una raíz; (c) seguir con `MAX`.
-- **D3 · Forma del SQL de niveles**: (a) **recursivo con tope 40** (recomendada);
-  (b) siete joins topados en 7 saltos.
-- **D4 · Árbol Presupuesto**: el humano confirma en Power BI qué columnas usa el
-  visual y si hay medidas o filtros sobre literales de etiqueta (R20).
-- **D5 · Versión**: la siguiente a la de `main` al fusionar (35 hoy → 36; F-056
-  va en paralelo y puede tomarla antes).
-- **H1 (hallazgo, no se toca)**: `categoria` es `LIKE '%CI%'` sobre el código de la
-  raíz: `AVDA_FRANCIA` (fuera del seguimiento) y `P1414_PISCIN` entran como CI. 13
-  raíces CI no se llaman `CI`. ¿Fichar feature para la heurística?
+**¿Cruza la frontera del proyecto? No.** Ningún objeto ni columna cambia: `azure-apps` no se toca.
+
+## 12. Decisiones (aprobadas por el humano el 2026-09-26 y de nuevo el 2026-11-26)
+
+| Decisión | Opciones | Recomendado | Decidido |
+|---|---|---|---|
+| D1 Fases fundidas en CI (0444, 0517; 15 obras con varias raíces CI) | (a) siguen fundidas por código; (b) separarlas: feature aparte | (a) | a |
+| D2 Nombre de un grupo que funde nodos | (a) todos, unidos por ` / `; (b) el de una raíz; (c) `MAX` | (a) | a |
+| D3 SQL de niveles | (a) recursivo con tope 40; (b) siete joins, tope 7 | (a) | a |
+| D4 Árbol Presupuesto de Power BI | revisarlo tras desplegar (R20, MANUAL) | revisar | a: el humano lo revisa |
+| D5 Versión del diccionario | la siguiente libre de `main` al fusionar (83 hoy) | siguiente | a |
+
+**H1 (hallazgo, no se toca)**: `categoria` es `LIKE '%CI%'` sobre el código de la raíz (`AVDA_FRANCIA`,
+`P1414_PISCIN`); 13 raíces CI no se llaman `CI`. Pendiente de que el humano decida si se ficha.
