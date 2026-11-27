@@ -12,8 +12,8 @@
 ## 2026-11-27 · Spec de F-172 escrita (cuenta contable de cada línea de albarán y de factura)
 
 - **Spec**: `specs/F-172-cuenta-contable-lineas/` (rama `feature/F-172-cuenta-contable-lineas`,
-  desde `main`). F-172 dada de alta en `todo`, prioridad 1 provisional, rigor `estandar`,
-  `spec_aprobada` vacía: no se arranca mientras F-171 sea la activa.
+  desde `main`). F-172 dada de alta en `todo`, prioridad 1 provisional, rigor `critico`,
+  `spec_aprobada` 2026-11-27: no se arranca mientras F-171 sea la activa.
 - **Origen**: correo de Antonio del Puerto (Director Financiero) del 2026-11-27, ampliado por el
   humano a las líneas de factura. Antonio tiene el perfil restringido, que lee `compras`: las
   columnas le llegan sin tocar permisos.
@@ -21,14 +21,19 @@
   grupo 6), pero la de la línea de FACTURA solo lo es en el 21,5 %: la facturada desde un albarán
   lleva la cuenta PUENTE del proveedor (4009/4109/4149) y su gasto está en la línea del albarán.
   1.817 líneas caen en cuentas restringidas de personal (649, 461).
-- **Decisiones abiertas para el humano** (tabla en `design.md` §9, con recomendación): D1 enmascarar
-  el nombre de las cuentas restringidas (rec. sí, criterio de F-135); D2 cuenta analítica `caaide`
-  (rec. fuera); D3 alcance en `fact_compras_linea` (rec. albarán y factura, NULL en contrato); D4 la
-  cuenta de gasto de la factura de albarán (rec. solo la de la línea, con aviso en la ficha); D5
-  nombres de columna (rec. `cuenta_linea_id`, `codigo_cuenta_linea`, `nombre_cuenta_linea`); D6
-  rigor (rec. `estandar`; `critico` si D1-(b)).
-- **Verificaciones MANUAL (humano)** previstas: T9 y T10 de `tasks.md` (recuentos tras la nocturna,
-  máscara y consulta de Antonio con el login restringido).
+- **Decididas por el humano el 2026-11-27 (D1-D6, literales en `design.md` §9); spec aprobada**:
+  nombre de las CR enmascarado para todos menos el total (D1); también la analítica de la línea
+  (D2), con las contrapartidas (CP, nombre del trabajador) enmascaradas con el criterio de F-127;
+  también contratos (D3); la factura lleva su cuenta y se une al albarán de origen (D4,
+  `fact_compras_linea` gana `albaran_linea_id`); nombres `cuenta_linea_*` (D5). El total lee el
+  nombre abierto en `contabilidad_restringida.plan_cuentas` y `maestro.cuentas_analiticas`, sin
+  objetos ni `GRANT` nuevos.
+- **Rigor revisado a `critico`** (D6 pedía revisarlo): disparador 3, datos personales en las CP y
+  cambio de lo que ve el perfil restringido. Medido: 39.342 líneas con analítica CP (474 cuentas).
+- **Abierta D7 (nueva)**: `maestro.cuentas_analiticas` da hoy el nombre de las CP a todos los
+  perfiles (fuga anterior, F-167 `pending`); recomendado subir la prioridad de F-167.
+- **Verificaciones MANUAL (humano)** previstas: T9 y T10 de `tasks.md` (recuentos y máscaras tras la
+  nocturna, consulta de Antonio con el login restringido y nombre abierto con el total).
 - El worktree del spec-author no tiene `.env`: `bash harness/init.sh` completo no se pasó aquí.
 
 ## 2026-11-26 · Backlog: correos de Juan Romero del 2026-11-25 (partes de Mario, campos del DPC y glosario)
