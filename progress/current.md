@@ -9,6 +9,28 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-11-27 · Spec de F-172 escrita (cuenta contable de cada línea de albarán y de factura)
+
+- **Spec**: `specs/F-172-cuenta-contable-lineas/` (rama `feature/F-172-cuenta-contable-lineas`,
+  desde `main`). F-172 dada de alta en `todo`, prioridad 1 provisional, rigor `estandar`,
+  `spec_aprobada` vacía: no se arranca mientras F-171 sea la activa.
+- **Origen**: correo de Antonio del Puerto (Director Financiero) del 2026-11-27, ampliado por el
+  humano a las líneas de factura. Antonio tiene el perfil restringido, que lee `compras`: las
+  columnas le llegan sin tocar permisos.
+- **Hallazgo medido** (Azure, solo lectura): la cuenta de la línea de albarán es la de gasto (99,1 %
+  grupo 6), pero la de la línea de FACTURA solo lo es en el 21,5 %: la facturada desde un albarán
+  lleva la cuenta PUENTE del proveedor (4009/4109/4149) y su gasto está en la línea del albarán.
+  1.817 líneas caen en cuentas restringidas de personal (649, 461).
+- **Decisiones abiertas para el humano** (tabla en `design.md` §9, con recomendación): D1 enmascarar
+  el nombre de las cuentas restringidas (rec. sí, criterio de F-135); D2 cuenta analítica `caaide`
+  (rec. fuera); D3 alcance en `fact_compras_linea` (rec. albarán y factura, NULL en contrato); D4 la
+  cuenta de gasto de la factura de albarán (rec. solo la de la línea, con aviso en la ficha); D5
+  nombres de columna (rec. `cuenta_linea_id`, `codigo_cuenta_linea`, `nombre_cuenta_linea`); D6
+  rigor (rec. `estandar`; `critico` si D1-(b)).
+- **Verificaciones MANUAL (humano)** previstas: T9 y T10 de `tasks.md` (recuentos tras la nocturna,
+  máscara y consulta de Antonio con el login restringido).
+- El worktree del spec-author no tiene `.env`: `bash harness/init.sh` completo no se pasó aquí.
+
 ## 2026-11-26 · Backlog: correos de Juan Romero del 2026-11-25 (partes de Mario, campos del DPC y glosario)
 
 - **F-171 (nueva, `todo`, prioridad 2, crítico)**: rol ADMINISTRATIVO del MCP, decisión del
