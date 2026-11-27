@@ -173,6 +173,8 @@ Detalle en `progress/mutacion_F-171.md` («Análisis del implementer»).
   `_meta`. Se reprodujo a mano (351 passed con el mutante) y se cerró con dos tests (`006fc0f`),
   con su RED: los dos caen con el mutante.
 - La campaña válida: 42/42 muertos.
+- Puerta final, tras la campaña (`f3e181f`): `bash harness/init.sh` tal cual, exit 0, **ENTORNO LISTO**:
+  `14173 passed, 2596 skipped in 9236.06s (2:33:56)`, `PUERTA COBERTURA: 100.0%` (115/115), `CAPA E2E: N/A`.
 
 ## Pendiente (MANUAL y fuera de alcance)
 
@@ -189,7 +191,7 @@ Detalle en `progress/mutacion_F-171.md` («Análisis del implementer»).
 
 | Evidencia | Valor |
 |---|---|
-| Tests ejecutados (suite de `init.sh`) | 14172 passed, 2596 skipped, 0 failed (tras la pasada 1); aparte, sandbox 22 passed |
+| Tests ejecutados (suite de `init.sh`) | 14173 passed, 2596 skipped, 0 failed (puerta final, tras la campaña); aparte, sandbox 22 passed |
 | Tests de F-171 | 179: 128 + 14 + 15 + 22 de la sandbox (en la puerta, `skipped` sin `F171_SANDBOX_DSN`; corridos aparte: 22 passed) |
 | Cobertura de las líneas cambiadas | **100,0 %** (115/115, umbral 90 % del nivel crítico), sin la sandbox |
 | Mutantes | **53 generados, 42 evaluados (campaña completa), 42 muertos, 0 supervivientes, 0 timeouts**, en serie (`--workers 1 --timeout 2400 --con-seleccion`), 8235,6 s, HEAD `006fc0f`. Un hueco cerrado con tests antes (`apply_grants_step.py:350`) y `settings.py` declarado: `progress/mutacion_F-171.md` |
