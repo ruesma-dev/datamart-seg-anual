@@ -9,6 +9,14 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-11-27 · F-171 `human_review` · review de evidencias (pasada 3) APROBADA
+
+- Informe: `progress/review_F-171.md`. Mutación 42/42 muertos (en serie, `--workers 1`), cobertura 115/115.
+- C1 por la vía de la pasada 2: la puerta del implementer en verde (14173 passed, exit 0, `4df5263`) y la
+  suite vista en verde por el reviewer en tramos; su puerta entera, exit 1 en `test_f059_r9` (reloj, máquina
+  cargada). Queda a la vista del humano, que puede pedir una puerta en calma antes del `done`.
+- Pendiente: PARADA 2 (OK del humano) y T12 MANUAL.
+
 ## 2026-11-26 · F-171 `in_review` · implementer terminado (T1-T11; T12 MANUAL del humano)
 
 - Informe: `progress/impl_F-171.md`. `init.sh` en VERDE (14171 passed, cobertura 115/115). Commits `F-171 T1`-`T11` en la rama; `azure-apps` con su
