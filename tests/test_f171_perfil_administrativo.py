@@ -601,7 +601,25 @@ def test_f171_r4_sin_meta_para_en_seco() -> None:
     cliente = _ClienteFalso()
     resultado = _paso(cliente, perfil_restringido_group="", perfil_postventa_group="",
                       perfil_restringido_schema_list=[e for e in ESQUEMAS_R if e != "_meta"])
-    assert "_meta" in _para_en_seco(cliente, resultado)
+    mensaje = _para_en_seco(cliente, resultado)
+    # campaña de mutación (apply_grants_step.py:350): el administrativo no tiene variable de
+    # esquemas propia (D9), así que el mensaje nombra la del restringido, que es la que se arregla
+    assert "PG_PERFIL_RESTRINGIDO_SCHEMAS no incluye _meta" in mensaje
+    assert "PG_PERFIL_ADMINISTRATIVO_SCHEMAS" not in mensaje, "esa variable no existe"
+    assert "perfil administrativo" in mensaje
+
+
+def test_f171_r4_sin_meta_los_otros_perfiles_nombran_su_propia_variable() -> None:
+    """La excepción de D9 es SOLO del administrativo: el postventa sigue nombrando la suya."""
+    sin_meta = [e for e in ESQUEMAS_R if e != "_meta"]
+    cliente = _ClienteFalso()
+    resultado = _paso(cliente, perfil_restringido_group="", perfil_administrativo_group="",
+                      perfil_restringido_schema_list=sin_meta,
+                      perfil_postventa_schema_list=[*sin_meta, "postventa_restringida"])
+    assert resultado.status.name == "FAILED" and cliente.llamadas == []
+    mensaje = resultado.error_message or ""
+    assert "PG_PERFIL_POSTVENTA_SCHEMAS no incluye _meta" in mensaje, mensaje
+    assert "perfil postventa" in mensaje
 
 
 def test_f171_r6_el_bloque_detras_del_postventa_y_en_orden() -> None:
