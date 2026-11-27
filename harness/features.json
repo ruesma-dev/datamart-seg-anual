@@ -2796,23 +2796,23 @@
     },
     {
       "id": "F-172",
-      "title": "La cuenta contable (la de gasto, grupo 6) de CADA LÍNEA de albarán y de factura de compra en `compras`, distinta de la de cabecera (la del proveedor)",
+      "title": "La cuenta contable (la de gasto, grupo 6) y la analítica de CADA LÍNEA de contrato, albarán y factura de compra en `compras`, distintas de la de cabecera (la del proveedor)",
       "description": "Pedida por Antonio del Puerto (Director Financiero), correo del 2026-11-27: listar los albaranes en estado CON y FAC con fecha del documento del proveedor entre el 01-01-2026 y el 30-09-2026 con la cuenta del grupo 6 de cada línea. Hoy no puede: `compras.albaran_lineas` y `compras.fact_compras_linea` no tienen cuenta y `compras.albaranes.cuenta_contable` es la de CABECERA (la del proveedor, 400/410/414). El humano la amplía a las líneas de FACTURA. Sigrid la guarda en la línea (`dcapro.cueide`, `dcfpro.cueide`, ya ingeridas). MEDIDO por el spec-author el 2026-11-27 (Azure, solo lectura): en albaranes el 99,1 % de las líneas va al grupo 6; en facturas solo el 21,5 %, porque la línea facturada desde un albarán lleva la cuenta PUENTE del proveedor (4009/4109/4149) y su gasto está en la línea del albarán. 1.817 líneas caen en cuentas restringidas de personal (649, 461): su nombre se enmascara con el criterio de F-135. Antonio tiene el perfil restringido del MCP, que lee `compras`. Detalle y decisiones D1-D6: `specs/F-172-cuenta-contable-lineas/`.",
       "acceptance": [
         "Definida por specs/F-172-*/ (sdd=true) con la medición previa en Azure (solo lectura)",
-        "`compras.albaran_lineas`, `compras.factura_lineas` y `compras.fact_compras_linea` publican el id, el código y el nombre de la cuenta de la línea AL FINAL, sin mover ninguna columna ni cambiar el número de filas",
-        "El nombre de las cuentas restringidas de personal sale enmascarado como en `contabilidad.plan_cuentas`",
-        "Las fichas del diccionario explican la diferencia entre la cuenta de cabecera (proveedor) y la de línea (gasto) y la cuenta puente de la factura de albarán; `azure-apps/datamart_seg_anual.md` al día",
-        "Comprobado con el login del perfil restringido sobre el filtro de Antonio",
-        "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
+        "`compras.contrato_lineas`, `compras.albaran_lineas`, `compras.factura_lineas` y `compras.fact_compras_linea` publican id, código y nombre de la cuenta y de la analítica de la línea AL FINAL (y `fact_compras_linea`, `albaran_linea_id`), sin mover ninguna columna ni cambiar el número de filas",
+        "El nombre de las cuentas restringidas de personal (F-135) y de las analíticas de contrapartida (F-127) sale enmascarado en `compras`; el perfil total lo lee abierto sin objetos ni GRANT nuevos",
+        "Las fichas del diccionario explican cabecera (proveedor) frente a línea (gasto), la cuenta puente de la factura de albarán y su unión al albarán de origen; `azure-apps/datamart_seg_anual.md` al día",
+        "Comprobado con el login del perfil restringido sobre el filtro de Antonio y con el total sobre el nombre abierto",
+        "bash harness/init.sh en verde, campaña de mutación del nivel crítico y veredicto APROBADO del reviewer"
       ],
       "status": "todo",
       "sdd": true,
-      "spec_aprobada": null,
+      "spec_aprobada": "2026-11-27",
       "priority": 1,
-      "rigor": "estandar",
+      "rigor": "critico",
       "branch": "feature/F-172-cuenta-contable-lineas",
-      "notes": "2026-11-27: alta del spec-author a petición del líder, con la spec ya escrita (specs/F-172-cuenta-contable-lineas/); rigor `estandar` propuesto (pasa a `critico` si el humano elige D1-(b)); seis decisiones abiertas (D1-D6). Prioridad 1 provisional, por ser petición del Director Financiero: el líder o el humano la reordenan. Queda en `todo` mientras F-171 sea la activa."
+      "notes": "2026-11-27: alta del spec-author con la spec escrita. 2026-11-27: el humano decide D1-D6 (literales en design.md §9) y la spec se aprueba: D1 enmascarado para todos menos el total, D2 (c) con la analítica, D3 (c) con contratos, D4 (a) con la unión al albarán de origen, D5 (a), D6 (a) a revisar. Revisado por el spec-author: rigor `critico` (disparador 3: las analíticas de contrapartida llevan el nombre del trabajador y el perfil restringido pasa a ver nombres de cuentas). Abierta D7 (nueva): `maestro.cuentas_analiticas` sigue dando el nombre de las CP a todos hasta F-167. Prioridad 1 provisional. Queda en `todo` mientras F-171 sea la activa."
     }
   ]
 }
