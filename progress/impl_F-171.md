@@ -72,7 +72,7 @@ dan **136 passed**.
 Producción: `config/settings.py`, `.env.example`, `etl_sigrid/infrastructure/postgres/grants.py` y
 `postgres_client.py`, `etl_sigrid/application/steps/apply_grants_step.py`, `infra/sql/02_roles.sql`,
 `config/diccionario/personal.yaml` y `00_global.yaml`. Documentación: `docs/ARCHITECTURE.md`,
-`docs/runbook_postgres_azure.md`, `CLAUDE.md`. Tests nuevos: `tests/test_f171_*.py` (178).
+`docs/runbook_postgres_azure.md`, `CLAUDE.md`. Tests nuevos: `tests/test_f171_*.py` (179).
 Retocados de otras features (desviación 2): `test_f040_grants.py`, `test_f135_grants.py`,
 `test_f136_login_total.py`, `test_f141_perfil_restringido.py`, `test_f156_diccionario.py`.
 
@@ -160,6 +160,20 @@ Tras las correcciones de la pasada 1 (`2cb94e2`..`1dff2a7`), `bash harness/init.
 `14172 passed, 2596 skipped in 8651.13s (2:24:11)`; `PUERTA COBERTURA: 100.0%` (115/115);
 `PUERTA TAMAÑO` dentro (impl 178/220, review 140/140); `CAPA E2E: N/A`.
 
+## Pasada de campaña (tras el APPROVED de la pasada 2)
+
+Detalle en `progress/mutacion_F-171.md` («Análisis del implementer»).
+
+- La campaña paralela no arranca con `progress/mutacion_F-164.json` sin versionar en el árbol, y
+  ese fichero no se toca. Se lanzó en serie: no da falsos muertos, así que no hubo que reverificar
+  los muertos.
+- Dos intentos se cayeron por `test_f059_r9_timeout_mata_el_arbol_y_no_es_rojo` con la máquina
+  cargada; a solas pasa.
+- El único hueco era el mutante de la línea 350 del paso: qué variable nombra el mensaje sin
+  `_meta`. Se reprodujo a mano (351 passed con el mutante) y se cerró con dos tests (`006fc0f`),
+  con su RED: los dos caen con el mutante.
+- La campaña válida: 42/42 muertos.
+
 ## Pendiente (MANUAL y fuera de alcance)
 
 - **T12 / R21, del humano**: desplegar la imagen; runbook §16 (vault, `02_roles.sql`, negativas y
@@ -176,8 +190,8 @@ Tras las correcciones de la pasada 1 (`2cb94e2`..`1dff2a7`), `bash harness/init.
 | Evidencia | Valor |
 |---|---|
 | Tests ejecutados (suite de `init.sh`) | 14172 passed, 2596 skipped, 0 failed (tras la pasada 1); aparte, sandbox 22 passed |
-| Tests de F-171 | 178: 127 + 14 + 15 + 22 de la sandbox (en la puerta, `skipped` sin `F171_SANDBOX_DSN`; corridos aparte: 22 passed) |
+| Tests de F-171 | 179: 128 + 14 + 15 + 22 de la sandbox (en la puerta, `skipped` sin `F171_SANDBOX_DSN`; corridos aparte: 22 passed) |
 | Cobertura de las líneas cambiadas | **100,0 %** (115/115, umbral 90 % del nivel crítico), sin la sandbox |
-| Mutantes | Pendiente de la pasada de campaña: el líder relanza tras el APPROVED (`implementer.md`) |
+| Mutantes | **53 generados, 42 evaluados (campaña completa), 42 muertos, 0 supervivientes, 0 timeouts**, en serie (`--workers 1 --timeout 2400 --con-seleccion`), 8235,6 s, HEAD `006fc0f`. Un hueco cerrado con tests antes (`apply_grants_step.py:350`) y `settings.py` declarado: `progress/mutacion_F-171.md` |
 | Tiempo de la suite | 8651,13 s (2 h 24 min; antes 7103,75 s) la suite completa con coverage; la sandbox, 50,7 s |
 | Capa e2e | N/A (`CAPA E2E`: sin `harness/servicios.json`); no hay interfaz, son permisos de PostgreSQL |
