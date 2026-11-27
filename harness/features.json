@@ -2793,6 +2793,26 @@
       "priority": 2,
       "rigor": "critico",
       "branch": "feature/F-171-rol-administrativo-partes"
+    },
+    {
+      "id": "F-172",
+      "title": "La cuenta contable (la de gasto, grupo 6) de CADA LÍNEA de albarán y de factura de compra en `compras`, distinta de la de cabecera (la del proveedor)",
+      "description": "Pedida por Antonio del Puerto (Director Financiero), correo del 2026-11-27: listar los albaranes en estado CON y FAC con fecha del documento del proveedor entre el 01-01-2026 y el 30-09-2026 con la cuenta del grupo 6 de cada línea. Hoy no puede: `compras.albaran_lineas` y `compras.fact_compras_linea` no tienen cuenta y `compras.albaranes.cuenta_contable` es la de CABECERA (la del proveedor, 400/410/414). El humano la amplía a las líneas de FACTURA. Sigrid la guarda en la línea (`dcapro.cueide`, `dcfpro.cueide`, ya ingeridas). MEDIDO por el spec-author el 2026-11-27 (Azure, solo lectura): en albaranes el 99,1 % de las líneas va al grupo 6; en facturas solo el 21,5 %, porque la línea facturada desde un albarán lleva la cuenta PUENTE del proveedor (4009/4109/4149) y su gasto está en la línea del albarán. 1.817 líneas caen en cuentas restringidas de personal (649, 461): su nombre se enmascara con el criterio de F-135. Antonio tiene el perfil restringido del MCP, que lee `compras`. Detalle y decisiones D1-D6: `specs/F-172-cuenta-contable-lineas/`.",
+      "acceptance": [
+        "Definida por specs/F-172-*/ (sdd=true) con la medición previa en Azure (solo lectura)",
+        "`compras.albaran_lineas`, `compras.factura_lineas` y `compras.fact_compras_linea` publican el id, el código y el nombre de la cuenta de la línea AL FINAL, sin mover ninguna columna ni cambiar el número de filas",
+        "El nombre de las cuentas restringidas de personal sale enmascarado como en `contabilidad.plan_cuentas`",
+        "Las fichas del diccionario explican la diferencia entre la cuenta de cabecera (proveedor) y la de línea (gasto) y la cuenta puente de la factura de albarán; `azure-apps/datamart_seg_anual.md` al día",
+        "Comprobado con el login del perfil restringido sobre el filtro de Antonio",
+        "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
+      ],
+      "status": "todo",
+      "sdd": true,
+      "spec_aprobada": null,
+      "priority": 1,
+      "rigor": "estandar",
+      "branch": "feature/F-172-cuenta-contable-lineas",
+      "notes": "2026-11-27: alta del spec-author a petición del líder, con la spec ya escrita (specs/F-172-cuenta-contable-lineas/); rigor `estandar` propuesto (pasa a `critico` si el humano elige D1-(b)); seis decisiones abiertas (D1-D6). Prioridad 1 provisional, por ser petición del Director Financiero: el líder o el humano la reordenan. Queda en `todo` mientras F-171 sea la activa."
     }
   ]
 }

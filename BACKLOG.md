@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **158 features**, 74 abiertas y 84 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 10 en To do, 63 en Backlog y 84 en Done.
+Resumen: **159 features**, 75 abiertas y 84 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 11 en To do, 63 en Backlog y 84 en Done.
 
 ## Review
 
@@ -27,6 +27,7 @@ _Ninguna feature en implementación._
 
 | # | Feature | Prioridad | Rigor | Rama |
 |---|---|---|---|---|
+| F-172 | La cuenta contable (la de gasto, grupo 6) de CADA LÍNEA de albarán y de factura de compra en `compras`, distinta de la de cabecera (la del proveedor) | 1 | estandar | `feature/F-172-cuenta-contable-lineas` |
 | F-171 | Rol ADMINISTRATIVO del MCP: el restringido MÁS los partes de trabajo (quién fue a qué obra, qué días y con qué dedicación), sin NIF, DNI ni importes, por permisos de columna y sin tocar la estructura | 2 | critico | `feature/F-171-rol-administrativo-partes` |
 | F-165 | La versión vigente del master con el criterio de Control de Costes: la «Planif Inicial» no es vigente; antes del ABC manda el master 0 (coste directo) y el v1 (indirectos) | 3 | estandar | `feature/F-165-version-vigente-master` |
 | F-160 | Ventas fase 2: contraste producido / certificado de todas las obras y los conceptos certificados fuera de coeficiente | 4 | estandar | `feature/F-160-ventas-contraste-fase2` |
@@ -196,6 +197,12 @@ _Ninguna feature en implementación._
 | F-142 | Que cualquier IA pueda leer los adjuntos: `abrir_adjunto` devuelve el contenido CONVERTIDO (texto por página, o imagen si es un escaneo) de PDF y ofimática, también Word 97 y Excel antiguos, y el original a petición | sin fecha | sin anotar | 74 | estandar |
 
 ## Detalle
+
+### F-172 · La cuenta contable (la de gasto, grupo 6) de CADA LÍNEA de albarán y de factura de compra en `compras`, distinta de la de cabecera (la del proveedor)
+
+estado **to do (comprometida)** · prioridad 1 · rigor `estandar` · SDD sí · rama `feature/F-172-cuenta-contable-lineas`
+
+Pedida por Antonio del Puerto (Director Financiero), correo del 2026-11-27: listar los albaranes en estado CON y FAC con fecha del documento del proveedor entre el 01-01-2026 y el 30-09-2026 con la cuenta del grupo 6 de cada línea. Hoy no puede: `compras.albaran_lineas` y `compras.fact_compras_linea` no tienen cuenta y `compras.albaranes.cuenta_contable` es la de CABECERA (la del proveedor, 400/410/414). El humano la amplía a las líneas de FACTURA. Sigrid la guarda en la línea (`dcapro.cueide`, `dcfpro.cueide`, ya ingeridas). MEDIDO por el spec-author el 2026-11-27 (Azure, solo lectura): en albaranes el 99,1 % de las líneas va al grupo 6; en facturas solo el 21,5 %, porque la línea facturada desde un albarán lleva la cuenta PUENTE del proveedor (4009/4109/4149) y su gasto está en la línea del albarán. 1.817 líneas caen en cuentas restringidas de personal (649, 461): su nombre se enmascara con el criterio de F-135. Antonio tiene el perfil restringido del MCP, que lee `compras`. Detalle y decisiones D1-D6: `specs/F-172-cuenta-contable-lineas/`.
 
 ### F-171 · Rol ADMINISTRATIVO del MCP: el restringido MÁS los partes de trabajo (quién fue a qué obra, qué días y con qué dedicación), sin NIF, DNI ni importes, por permisos de columna y sin tocar la estructura
 
