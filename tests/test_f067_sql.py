@@ -272,7 +272,7 @@ def test_f067_r18_lineas_el_universo_no_cambia(tabla: str) -> None:
     assert desde_el_from.endswith(" WHERE EXISTS " + universo), desde_el_from
     assert desde_el_from.count(" WHERE ") == 2, "solo el EXISTS y su subconsulta"
     entre = desde_el_from[len(desde) : desde_el_from.index(" WHERE EXISTS ")]
-    assert re.findall(r"JOIN", entre) == re.findall(r"LEFT JOIN", entre), entre
+    assert len(re.findall(r"\bJOIN\b", entre)) == len(re.findall(r"\bLEFT JOIN\b", entre)), entre
 
 
 def test_f067_r17_albaran_lineas_indice_por_la_linea_de_necesidad() -> None:
