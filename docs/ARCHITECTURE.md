@@ -740,6 +740,24 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   `raw` y `retenciones`. La CUENTA BANCARIA del proveedor de cada documento
   (`ban*`) va a `compras_restringida.documento_cuenta_bancaria` (solo perfil
   total, D4-B): `compras_restringida` guarda ya alarmas y cuentas.
+- **LA CUENTA DE CADA LÍNEA: CABECERA FRENTE A LÍNEA, LA PUENTE Y DOS MÁSCARAS
+  (F-172).** `contrato_lineas`, `albaran_lineas` y `factura_lineas` publican al
+  final la cuenta del plan (`*.cueide`) y la analítica (`*.caaide`) de la LÍNEA,
+  con id, código y nombre; `fact_compras_linea` las seis más `albaran_linea_id`.
+  La de cabecera (`albaranes.cuenta_contable`, `dca.cueide`) es la del
+  PROVEEDOR y casi nunca coincide con la de la línea (0,03 %). La línea de una
+  factura de albarán lleva la cuenta PUENTE del proveedor (4009, 4109, 4149): su
+  gasto está en la línea de albarán, por `albaran_linea_id`. Dos máscaras en
+  `01_documentos.sql`, con los literales de `domain/restriccion_personal.py`: el
+  nombre de una cuenta restringida de personal (CR, F-135) y el de una analítica
+  de contrapartida (CP, F-127: el nombre del trabajador) salen como «(cuenta
+  restringida)». Las CP se calculan una vez por build en la tabla temporal
+  `_f172_cuentas_cp`, con la CTE `cp` de `contabilidad/08_mayor_analitico.sql`
+  copiada tal cual (test). El perfil total lee el nombre abierto sin objetos ni
+  `GRANT` nuevos: el de la cuenta en `contabilidad_restringida.plan_cuentas`, el
+  de la analítica en `maestro.cuentas_analiticas`, que hoy no enmascara las CP
+  para nadie: es la fuga anterior que cierra F-167 (D7), y esa feature moverá el
+  nombre abierto de la analítica.
 
 ## Acceso a datos
 
