@@ -121,7 +121,74 @@
 -- facturas. Sin `WHERE` ni `JOIN` interno nuevo: un `est` fuera de catálogo (10,
 -- todos a 0) se publica igual, con los literales a NULL. El estado NO es
 -- `facturado_sigrid` (`dca.estfac`), que difiere en 185 documentos.
+--
+-- F-172 (2026-11-28) · LA CUENTA CONTABLE Y LA ANALÍTICA DE CADA LÍNEA. Las
+-- TRES tablas de líneas ganan AL FINAL, detrás de `necesidad_linea_id`, seis
+-- columnas: `cuenta_linea_id`, `codigo_cuenta_linea`, `nombre_cuenta_linea`
+-- (`*.cueide`, la cuenta del plan) y `cuenta_analitica_linea_id`,
+-- `codigo_cuenta_analitica_linea`, `nombre_cuenta_analitica_linea`
+-- (`*.caaide`, la analítica). Ni una columna de siempre se mueve.
+--
+--   · LA DE LA LÍNEA NO ES LA DE CABECERA: `albaranes.cuenta_contable`
+--     (`dca.cueide`) es la del PROVEEDOR; coinciden en 301 de 1.189.718 líneas.
+--   · LA FACTURA DE UN ALBARÁN lleva la cuenta PUENTE del proveedor (un 4xx):
+--     su gasto está en la línea del albarán, por `albaran_linea_id`.
+--   · DOS MÁSCARAS, con los literales del dominio
+--     (`etl_sigrid/domain/restriccion_personal.py`, un test los compara): el
+--     nombre de una cuenta restringida de personal (CR, F-135) y el de una
+--     analítica de contrapartida (CP, F-127: lleva el nombre del trabajador)
+--     salen como «(cuenta restringida)»; el id y el código, siempre. El perfil
+--     total lee el nombre abierto donde ya lo leía (la ficha dice dónde).
+--   · LAS CP SE CALCULAN UNA VEZ, en la tabla temporal `_f172_cuentas_cp`,
+--     con el `SELECT` de la CTE `cp` de `contabilidad/08_mayor_analitico.sql`
+--     copiado tal cual (un test compara los dos textos). Su clave primaria es
+--     la guarda de grano del `LEFT JOIN`. El fichero corre en UNA transacción:
+--     `ON COMMIT DROP` la borra al terminar.
 -- ============================================================================
+
+-- ---------------------------------------------------------------------------
+-- F-172 · LAS CUENTAS ANALÍTICAS DE CONTRAPARTIDA (CP), una vez por build
+-- ---------------------------------------------------------------------------
+CREATE TEMP TABLE _f172_cuentas_cp ON COMMIT DROP AS
+WITH cp_recurso AS (
+    -- C3: la CP actual de cada recurso
+    SELECT DISTINCT r.caaconide AS cuenta_analitica_id
+    FROM raw.res r
+    WHERE r.caaconide <> 0
+),
+centros_cp AS (
+    -- D7-b: los centros de coste de esas CP
+    SELECT DISTINCT caa.cenide AS centro_coste_id
+    FROM raw.caa caa
+    JOIN cp_recurso c ON c.cuenta_analitica_id = caa.ide
+    WHERE caa.cenide <> 0
+),
+centro_cp AS (
+    -- D9: el centro de coste `CP` de cada empresa
+    SELECT n.ide AS centro_coste_id
+    FROM raw.cen n
+    JOIN raw.con ccp ON ccp.ide = n.ide
+    WHERE ccp.cod = 'CP'
+),
+cp AS (
+    -- C3 con D7-b y D9 (F-127). UNION (no ALL): una fila por cuenta
+    SELECT c.cuenta_analitica_id
+    FROM cp_recurso c
+    UNION
+    SELECT a.cueide
+    FROM raw.apa a
+    JOIN raw.con asi ON asi.ide = a.conide
+    JOIN raw.caa caa ON caa.ide = a.cueide
+    JOIN centros_cp cc ON cc.centro_coste_id = caa.cenide
+    WHERE asi.tip = 32 AND COALESCE(a.hab, 0) <> 0
+    UNION
+    SELECT caa.ide
+    FROM raw.caa caa
+    JOIN centro_cp k ON k.centro_coste_id = caa.cenide
+)
+SELECT cuenta_analitica_id FROM cp;
+
+ALTER TABLE _f172_cuentas_cp ADD PRIMARY KEY (cuenta_analitica_id);
 
 -- ---------------------------------------------------------------------------
 -- CONTRATOS
@@ -215,8 +282,20 @@ SELECT
     -- cabecera del fichero. Vacío y 0 de Sigrid son NULL.
     NULLIF(btrim(l.cod2), '')               AS codigo_alternativo,  -- «código 2»
     NULLIF(l.dncide, 0)                     AS necesidad_id,        -- dnc: el DPC
-    NULLIF(l.dncproide, 0)                  AS necesidad_linea_id   -- dncpro
+    NULLIF(l.dncproide, 0)                  AS necesidad_linea_id,  -- dncpro
+    -- F-172: la cuenta y la analítica de la LÍNEA, AL FINAL (no las de cabecera).
+    NULLIF(l.cueide, 0)                     AS cuenta_linea_id,
+    cue.cod                                 AS codigo_cuenta_linea,
+    CASE WHEN cue.cod ~ '^(640|641|642|643|644|645|649|465|466|476|460|461|544|4753)'
+         THEN '(cuenta restringida)' ELSE cue.res END AS nombre_cuenta_linea,
+    NULLIF(l.caaide, 0)                     AS cuenta_analitica_linea_id,
+    ana.cod                                 AS codigo_cuenta_analitica_linea,
+    CASE WHEN cp.cuenta_analitica_id IS NOT NULL
+         THEN '(cuenta restringida)' ELSE ana.res END AS nombre_cuenta_analitica_linea
 FROM raw.ctrpro l
+LEFT JOIN raw.con cue ON cue.ide = NULLIF(l.cueide, 0)
+LEFT JOIN raw.con ana ON ana.ide = NULLIF(l.caaide, 0)
+LEFT JOIN _f172_cuentas_cp cp ON cp.cuenta_analitica_id = NULLIF(l.caaide, 0)
 WHERE EXISTS (SELECT 1 FROM raw.ctr c WHERE c.ide = l.docide);
 
 ALTER TABLE compras.contrato_lineas ADD PRIMARY KEY (linea_id);
@@ -420,8 +499,20 @@ SELECT
     -- cabecera del fichero. Vacío y 0 de Sigrid son NULL.
     NULLIF(btrim(l.cod2), '')               AS codigo_alternativo,  -- «código 2»
     NULLIF(l.dncide, 0)                     AS necesidad_id,        -- dnc: el DPC
-    NULLIF(l.dncproide, 0)                  AS necesidad_linea_id   -- dncpro
+    NULLIF(l.dncproide, 0)                  AS necesidad_linea_id,  -- dncpro
+    -- F-172: la cuenta y la analítica de la LÍNEA, AL FINAL (no las de cabecera).
+    NULLIF(l.cueide, 0)                     AS cuenta_linea_id,
+    cue.cod                                 AS codigo_cuenta_linea,
+    CASE WHEN cue.cod ~ '^(640|641|642|643|644|645|649|465|466|476|460|461|544|4753)'
+         THEN '(cuenta restringida)' ELSE cue.res END AS nombre_cuenta_linea,
+    NULLIF(l.caaide, 0)                     AS cuenta_analitica_linea_id,
+    ana.cod                                 AS codigo_cuenta_analitica_linea,
+    CASE WHEN cp.cuenta_analitica_id IS NOT NULL
+         THEN '(cuenta restringida)' ELSE ana.res END AS nombre_cuenta_analitica_linea
 FROM raw.dcapro l
+LEFT JOIN raw.con cue ON cue.ide = NULLIF(l.cueide, 0)
+LEFT JOIN raw.con ana ON ana.ide = NULLIF(l.caaide, 0)
+LEFT JOIN _f172_cuentas_cp cp ON cp.cuenta_analitica_id = NULLIF(l.caaide, 0)
 WHERE EXISTS (SELECT 1 FROM raw.dca a WHERE a.ide = l.docide);
 
 ALTER TABLE compras.albaran_lineas ADD PRIMARY KEY (linea_id);
@@ -555,8 +646,20 @@ SELECT
     -- cabecera del fichero. Vacío y 0 de Sigrid son NULL.
     NULLIF(btrim(l.cod2), '')               AS codigo_alternativo,  -- «código 2»
     NULLIF(l.dncide, 0)                     AS necesidad_id,        -- dnc: el DPC
-    NULLIF(l.dncproide, 0)                  AS necesidad_linea_id   -- dncpro
+    NULLIF(l.dncproide, 0)                  AS necesidad_linea_id,  -- dncpro
+    -- F-172: la cuenta y la analítica de la LÍNEA, AL FINAL (no las de cabecera).
+    NULLIF(l.cueide, 0)                     AS cuenta_linea_id,
+    cue.cod                                 AS codigo_cuenta_linea,
+    CASE WHEN cue.cod ~ '^(640|641|642|643|644|645|649|465|466|476|460|461|544|4753)'
+         THEN '(cuenta restringida)' ELSE cue.res END AS nombre_cuenta_linea,
+    NULLIF(l.caaide, 0)                     AS cuenta_analitica_linea_id,
+    ana.cod                                 AS codigo_cuenta_analitica_linea,
+    CASE WHEN cp.cuenta_analitica_id IS NOT NULL
+         THEN '(cuenta restringida)' ELSE ana.res END AS nombre_cuenta_analitica_linea
 FROM raw.dcfpro l
+LEFT JOIN raw.con cue ON cue.ide = NULLIF(l.cueide, 0)
+LEFT JOIN raw.con ana ON ana.ide = NULLIF(l.caaide, 0)
+LEFT JOIN _f172_cuentas_cp cp ON cp.cuenta_analitica_id = NULLIF(l.caaide, 0)
 WHERE EXISTS (SELECT 1 FROM raw.dcf f WHERE f.ide = l.docide);
 
 ALTER TABLE compras.factura_lineas ADD PRIMARY KEY (linea_id);

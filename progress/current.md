@@ -14,6 +14,12 @@
 - Resumen y detalle movidos a `progress/history.md`. Informes: `progress/impl_F-171.md`, `progress/review_F-171.md`, `progress/mutacion_F-171.md`.
 - **T12 · MANUAL, pendiente** (R21): receta en `specs/F-171-rol-administrativo-partes/tasks.md` §T12 (pasos 1-8). Las escrituras en Azure, el humano; el líder, las huellas en solo lectura antes y después.
 
+## 2026-11-28 · F-172 `done` (OK del humano) · pendientes MANUAL T9 y T10
+
+- Resumen y detalle en `progress/history.md`; informes `impl_F-172.md`, `review_F-172.md`, `mutacion_F-172.md`.
+- **Pendiente, MANUAL del humano**: imagen nueva con el diccionario v85 y la nocturna; T9 (recuentos y máscaras) y T10 (login del perfil restringido) con los comandos de `specs/F-172-cuenta-contable-lineas/tasks.md`; reinicio de `mcp-bbdd`. Después, respuesta a Antonio del Puerto (borrador del líder).
+- **Siguiente en el backlog**: F-167 (prioridad 2, `pending`: la máscara de `maestro.cuentas_analiticas`, D7 de F-172).
+
 ## 2026-11-26 · Backlog: correos de Juan Romero del 2026-11-25 (partes de Mario, campos del DPC y glosario)
 
 - **F-171 (nueva, `todo`, prioridad 2, crítico)**: rol ADMINISTRATIVO del MCP, decisión del

@@ -172,7 +172,10 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   (total CON IVA, retenciones de `dcfrec`/`dcarec`: garantía = clases 4 y 5, el
   `RETESP` no) y la cuenta bancaria del proveedor de cada documento va SOLO a
   `compras_restringida.documento_cuenta_bancaria`; el cuadre por factura vive
-  en `retenciones.retencion_factura`. **`descompuestos/` (F-097)** son de qué se compone cada
+  en `retenciones.retencion_factura`. Desde F-172 las tres tablas de líneas y
+  `fact_compras_linea` (con `albaran_linea_id`) llevan al final la cuenta y la analítica de la
+  LÍNEA (`cuenta_linea_id`, `cuenta_analitica_linea_id`, con código y nombre; enmascarado en CR y
+  CP), que no es la de cabecera. **`descompuestos/` (F-097)** son de qué se compone cada
   partida, con su ORIGEN (ESTUDIO, PLANIF_JO y cada versión del master), y es
   el primer esquema INCREMENTAL: su texto lo trae `ingest_descompuestos` a
   tablas propias que `--full` no trunca (nunca `DROP` ni `TRUNCATE` de
