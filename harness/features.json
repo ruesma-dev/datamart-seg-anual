@@ -2809,7 +2809,7 @@
         "Comprobado con el login del perfil restringido sobre el filtro de Antonio y con el total sobre el nombre abierto",
         "bash harness/init.sh en verde, campaña de mutación del nivel crítico y veredicto APROBADO del reviewer"
       ],
-      "status": "in_review",
+      "status": "human_review",
       "sdd": true,
       "spec_aprobada": "2026-11-27",
       "priority": 1,
