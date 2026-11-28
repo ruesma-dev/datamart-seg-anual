@@ -207,7 +207,7 @@ def test_f156_r34_frescura_alcanza_los_dos_esquemas() -> None:
 def test_f156_r34_perfiles_con_el_cuarto() -> None:
     regla = _regla("R-PERFILES")
     assert "postventa_restringida" in regla["ambito"]
-    assert "Cuatro perfiles" in regla["regla"] and "POSTVENTA" in regla["regla"]
+    assert "Cinco perfiles" in regla["regla"] and "POSTVENTA" in regla["regla"]  # + F-171
     assert "F-156" in regla["motivo"]
 
 

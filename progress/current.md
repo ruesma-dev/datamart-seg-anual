@@ -9,6 +9,13 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-11-28 · F-171 `done` (OK del humano) · integrada en `main` · pendiente T12 MANUAL
+
+- Resumen y detalle movidos a `progress/history.md`. Informes: `progress/impl_F-171.md`, `progress/review_F-171.md`, `progress/mutacion_F-171.md`.
+- **T12 · MANUAL, pendiente** (R21): receta en `specs/F-171-rol-administrativo-partes/tasks.md` §T12 (pasos 1-8). Las escrituras en Azure, el humano; el líder, las huellas en solo lectura antes y después.
+
+## 2026-11-28 · F-172 `in_progress` · al implementer (rigor `critico`)
+
 ## 2026-11-27 · Spec de F-172 escrita (cuenta contable de cada línea de albarán y de factura)
 
 - **Spec**: `specs/F-172-cuenta-contable-lineas/` (rama `feature/F-172-cuenta-contable-lineas`,

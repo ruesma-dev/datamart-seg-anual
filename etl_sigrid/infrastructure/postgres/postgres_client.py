@@ -41,6 +41,8 @@ from etl_sigrid.infrastructure.postgres.conninfo import safe_dsn
 from etl_sigrid.infrastructure.postgres.fingerprint import build_estructura_query
 from etl_sigrid.infrastructure.postgres.frescura import FilaFrescura
 from etl_sigrid.infrastructure.postgres.grants import (
+    ESQUEMA_COLUMNAS_ADMINISTRATIVO,
+    build_columnas_administrativo_statements,
     build_perfil_restringido_statements,
     build_readonly_grant_statements,
     build_restricted_grant_statements,
@@ -186,14 +188,53 @@ SQL_LECTURAS_ESQUEMAS = """
       AND has_schema_privilege(%s, n.oid, 'USAGE')
     ORDER BY n.nspname
 """
+#
+# F-171 (R12, D8): `has_any_column_privilege` y no `has_table_privilege`. Es cierto
+# si el rol lee la tabla entera O ALGUNA de sus columnas: un permiso de columna
+# sobre un objeto vetado es una lectura indebida para TODOS los perfiles, y
+# `has_table_privilege` no lo ve. Sin falsos positivos: a ningún rol se le da un
+# permiso de columna en un esquema que tenga vetado.
 SQL_LECTURAS_TABLAS = """
     SELECT n.nspname || '.' || c.relname
     FROM pg_class c
     JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE c.relkind IN ('r', 'v', 'm', 'p', 'f')
       AND (n.nspname = ANY(%s) OR n.nspname || '.' || c.relname = ANY(%s))
-      AND has_table_privilege(%s, c.oid, 'SELECT')
+      AND has_any_column_privilege(%s, c.oid, 'SELECT')
     ORDER BY 1
+"""
+
+# F-171 (R8 b): las columnas de un esquema que un rol PUEDE leer, una a una.
+# `has_column_privilege` es cierto con el permiso de la columna o el de la tabla
+# entera, y resuelve herencia y PUBLIC: dice lo que leería el login de verdad.
+# Devuelve `esquema.objeto.columna`, ordenado. Solo catálogo.
+SQL_COLUMNAS_LEGIBLES = """
+    SELECT n.nspname || '.' || c.relname || '.' || a.attname
+    FROM pg_attribute a
+    JOIN pg_class c ON c.oid = a.attrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = %s
+      AND c.relkind IN ('r', 'v', 'm', 'p', 'f')
+      AND a.attnum > 0
+      AND NOT a.attisdropped
+      AND has_column_privilege(%s, c.oid, a.attnum, 'SELECT')
+    ORDER BY 1
+"""
+
+# F-171 (R7): las columnas que EXISTEN hoy de unos objetos de un esquema. Un
+# `GRANT SELECT (col)` sobre una columna o un objeto ausentes falla: se concede
+# solo lo que está y lo demás se avisa. Devuelve (objeto, columna). Solo catálogo.
+SQL_COLUMNAS_EXISTENTES = """
+    SELECT c.relname, a.attname
+    FROM pg_attribute a
+    JOIN pg_class c ON c.oid = a.attrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = %s
+      AND c.relname = ANY(%s)
+      AND c.relkind IN ('r', 'v', 'm', 'p', 'f')
+      AND a.attnum > 0
+      AND NOT a.attisdropped
+    ORDER BY c.relname, a.attnum
 """
 
 # F-136 (R10): los esquemas a los que un login NO llega. Es la comprobación de
@@ -1699,6 +1740,73 @@ class PostgresClient:
             statements=len(sentencias),
         )
         return sentencias
+
+    # ---------------------------------------------------------------------
+    # El perfil ADMINISTRATIVO (F-171): permisos de columna en `personal`
+    # ---------------------------------------------------------------------
+
+    def columnas_existentes(self, schema: str, objects: Iterable[str]) -> dict[str, list[str]]:
+        """Las columnas que existen hoy de `objects` en `schema`, por objeto (F-171, R7).
+
+        Los objetos que no existen no salen. Solo consulta el catálogo.
+        """
+        with self.connection() as conn, conn.cursor() as cur:
+            cur.execute(SQL_COLUMNAS_EXISTENTES, (schema, list(objects)))
+            existentes: dict[str, list[str]] = {}
+            for objeto, columna in cur.fetchall():
+                existentes.setdefault(objeto, []).append(columna)
+        return existentes
+
+    def apply_columnas_administrativo(
+        self,
+        role: str,
+        columns: Sequence[tuple[str, Sequence[str]]],
+    ) -> tuple[list[str], list[str]]:
+        """Da al grupo administrativo sus columnas de `personal` (F-171, R6 punto 4 y R7).
+
+        Solo lo que EXISTE hoy: un `GRANT SELECT (col)` sobre una columna o un objeto
+        ausentes falla, y leer de menos no expone nada. Devuelve (sentencias
+        ejecutadas, ausentes), con `personal.objeto` si falta el objeto entero y
+        `personal.objeto.columna` si falta una columna. Sin el esquema no conecta;
+        sin nada que conceder, solo pregunta al catálogo. Quien llama lo pone DETRÁS
+        del veto de `personal`.
+        """
+        esquema = ESQUEMA_COLUMNAS_ADMINISTRATIVO
+        pedidas = [(objeto, list(cols)) for objeto, cols in columns]
+        if esquema not in set(self.list_schemas()):
+            return [], [f"{esquema}.{objeto}" for objeto, _cols in pedidas]
+        existentes = self.columnas_existentes(esquema, [objeto for objeto, _cols in pedidas])
+        aplicables: list[tuple[str, tuple[str, ...]]] = []
+        ausentes: list[str] = []
+        for objeto, cols in pedidas:
+            if objeto not in existentes:
+                ausentes.append(f"{esquema}.{objeto}")
+                aplicables.append((objeto, ()))
+                continue
+            hay = set(existentes[objeto])
+            ausentes += [f"{esquema}.{objeto}.{c}" for c in cols if c not in hay]
+            aplicables.append((objeto, tuple(c for c in cols if c in hay)))
+        sentencias = build_columnas_administrativo_statements(role, aplicables)
+        if sentencias:
+            with self.connection() as conn, conn.cursor() as cur:
+                for stmt in sentencias:
+                    cur.execute(stmt)
+        logger.info(
+            "grants_columnas_administrativo_aplicadas",
+            role=role,
+            ausentes=ausentes,
+            statements=len(sentencias),
+        )
+        return sentencias, ausentes
+
+    def columnas_legibles(self, role: str, schema: str) -> list[str]:
+        """`esquema.objeto.columna` que `role` PUEDE leer de `schema` (F-171, R8 b).
+
+        Con permiso de columna o de tabla, heredado o de PUBLIC. Solo catálogo.
+        """
+        with self.connection() as conn, conn.cursor() as cur:
+            cur.execute(SQL_COLUMNAS_LEGIBLES, (schema, role))
+            return [fila[0] for fila in cur.fetchall()]
 
     # ---------------------------------------------------------------------
     # Diccionario semántico (F-006)

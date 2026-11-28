@@ -5,10 +5,12 @@
 -- QUIÉN LO EJECUTA: el humano, a mano, con el usuario administrador del
 -- Flexible Server, conectado YA a sigrid_dm (01_create_database.sql primero).
 -- Procedimiento completo, con la carga desde Key Vault: runbook §12 (y §13 para
--- el perfil restringido de F-141).
+-- el perfil restringido de F-141, §14 para el postventa de F-156 y §16 para el
+-- administrativo de F-171).
 --
 --   $env:APP_PWD / $env:MCP_PWD / $env:TOTAL_PWD   (desde Key Vault, opcionales)
 --   $env:RESTRINGIDO_PWD                           (F-141, desde Key Vault, opcional)
+--   $env:POSTVENTA_PWD / $env:ADMINISTRATIVO_PWD   (F-156 y F-171, opcionales)
 --   psql -X -v ON_ERROR_STOP=1 -f infra/sql/02_roles.sql $dsn
 --
 -- LAS OPCIONES VAN SIEMPRE ANTES DE LA CADENA DE CONEXIÓN, que es lo último. En
@@ -63,6 +65,16 @@
 --     └── mcp_sigrid_dm_postventa  LOGIN, contraseña SOLO en el vault del MCP
 --                      (F-156, POSTVENTA_PWD). Miembro solo de su grupo, sin
 --                      GRANT propio. Quién conecta con él lo decide `mcp-bbdd`
+--   sigrid_dm_perfil_administrativo_ro  NOLOGIN, sin contraseña (F-171). El perfil
+--                      ADMINISTRATIVO: EXACTAMENTE lo del restringido y, de
+--                      `personal`, solo las COLUMNAS de los partes que nombra
+--                      `COLUMNAS_ADMINISTRATIVO` (quién, qué obra, qué días, qué
+--                      dedicación; ni NIF, ni DNI, ni importes), por permisos de
+--                      columna y sin estructura nueva (decisión del humano del
+--                      2026-11-26). Lleva los permisos (punto 5 septies)
+--     └── mcp_sigrid_dm_administrativo  LOGIN, contraseña SOLO en el vault del MCP
+--                      (F-171, ADMINISTRATIVO_PWD). Miembro solo de su grupo, sin
+--                      GRANT propio. Quién conecta con él lo decide `mcp-bbdd`
 --
 -- F-141 RENOMBRÓ el grupo autorizado a `sigrid_dm_autorizado_ro` (punto 0 bis):
 -- su nombre anterior decía «restringido» y es justo lo que ve MÁS. El renombre
@@ -90,6 +102,7 @@
 \getenv total_pwd TOTAL_PWD
 \getenv restringido_pwd RESTRINGIDO_PWD
 \getenv postventa_pwd POSTVENTA_PWD
+\getenv administrativo_pwd ADMINISTRATIVO_PWD
 
 -- 0. Guarda (F-136, R18): un login que aún no existe necesita su contraseña.
 --    Se comprueba ANTES de crear nada, para no dejar un login a medias.
@@ -97,7 +110,8 @@ SELECT NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sigrid_dm_app') AS fa
        NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mcp_sigrid_dm_ro') AS falta_mcp,
        NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mcp_sigrid_dm_total') AS falta_total,
        NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mcp_sigrid_dm_restringido') AS falta_restringido,
-       NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mcp_sigrid_dm_postventa') AS falta_postventa
+       NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mcp_sigrid_dm_postventa') AS falta_postventa,
+       NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mcp_sigrid_dm_administrativo') AS falta_administrativo
 \gset
 \if :falta_app
 \if :{?app_pwd}
@@ -127,6 +141,12 @@ DO $$ BEGIN RAISE EXCEPTION 'F-141: mcp_sigrid_dm_restringido no existe y falta 
 \if :{?postventa_pwd}
 \else
 DO $$ BEGIN RAISE EXCEPTION 'F-156: mcp_sigrid_dm_postventa no existe y falta POSTVENTA_PWD en el entorno (runbook §14)'; END $$;
+\endif
+\endif
+\if :falta_administrativo
+\if :{?administrativo_pwd}
+\else
+DO $$ BEGIN RAISE EXCEPTION 'F-171: mcp_sigrid_dm_administrativo no existe y falta ADMINISTRATIVO_PWD en el entorno (runbook §16)'; END $$;
 \endif
 \endif
 
@@ -175,6 +195,11 @@ SELECT 'CREATE ROLE mcp_sigrid_dm_postventa LOGIN'
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mcp_sigrid_dm_postventa')
 \gexec
 
+-- F-171: el login del perfil ADMINISTRATIVO del MCP
+SELECT 'CREATE ROLE mcp_sigrid_dm_administrativo LOGIN'
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mcp_sigrid_dm_administrativo')
+\gexec
+
 -- Las contraseñas: cada una solo si su variable existe, y nunca su valor en la
 -- salida. Un ALTER ROLE que FALLE deja su texto en el log del servidor
 -- (`log_min_error_statement = error`): por eso la guarda de arriba.
@@ -208,6 +233,12 @@ ALTER ROLE mcp_sigrid_dm_postventa WITH LOGIN PASSWORD :'postventa_pwd';
 \else
 \echo 'mcp_sigrid_dm_postventa: contraseña SIN CAMBIOS'
 \endif
+\if :{?administrativo_pwd}
+ALTER ROLE mcp_sigrid_dm_administrativo WITH LOGIN PASSWORD :'administrativo_pwd';
+\echo 'mcp_sigrid_dm_administrativo: contraseña fijada'
+\else
+\echo 'mcp_sigrid_dm_administrativo: contraseña SIN CAMBIOS'
+\endif
 
 -- F-135: el rol AUTORIZADO es un grupo sin login y sin contraseña. Quien lo
 -- necesite entra con su propio login, miembro de este grupo.
@@ -225,6 +256,12 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sigrid_dm_perfil_restr
 -- permisos; su login (arriba) solo es miembro suyo (punto 5 sexies).
 SELECT 'CREATE ROLE sigrid_dm_perfil_postventa_ro NOLOGIN'
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sigrid_dm_perfil_postventa_ro')
+\gexec
+
+-- F-171: el grupo del perfil ADMINISTRATIVO, sin login y sin contraseña. Lleva
+-- los permisos; su login (arriba) solo es miembro suyo (punto 5 septies).
+SELECT 'CREATE ROLE sigrid_dm_perfil_administrativo_ro NOLOGIN'
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sigrid_dm_perfil_administrativo_ro')
 \gexec
 
 -- Ninguno de ellos crea bases ni roles.
@@ -250,6 +287,8 @@ ALTER ROLE mcp_sigrid_dm_restringido WITH LOGIN NOCREATEDB NOCREATEROLE;
 ALTER ROLE sigrid_dm_perfil_restringido_ro WITH NOLOGIN NOCREATEDB NOCREATEROLE;
 ALTER ROLE mcp_sigrid_dm_postventa WITH LOGIN NOCREATEDB NOCREATEROLE;
 ALTER ROLE sigrid_dm_perfil_postventa_ro WITH NOLOGIN NOCREATEDB NOCREATEROLE;
+ALTER ROLE mcp_sigrid_dm_administrativo WITH LOGIN NOCREATEDB NOCREATEROLE;
+ALTER ROLE sigrid_dm_perfil_administrativo_ro WITH NOLOGIN NOCREATEDB NOCREATEROLE;
 
 -- 2. El rol del ETL es miembro del grupo propietario.
 GRANT sigrid_dm_etl TO sigrid_dm_app;
@@ -264,6 +303,8 @@ GRANT CONNECT ON DATABASE sigrid_dm TO sigrid_dm_autorizado_ro;
 GRANT CONNECT ON DATABASE sigrid_dm TO sigrid_dm_perfil_restringido_ro;
 -- F-156: al GRUPO del perfil postventa; su login lo hereda (sin GRANT propio)
 GRANT CONNECT ON DATABASE sigrid_dm TO sigrid_dm_perfil_postventa_ro;
+-- F-171: al GRUPO del perfil administrativo; su login lo hereda (sin GRANT propio)
+GRANT CONNECT ON DATABASE sigrid_dm TO sigrid_dm_perfil_administrativo_ro;
 
 -- 4. Esquemas del datamart. Los crea también el auto-bootstrap del ETL, pero
 --    dejarlos aquí permite comprobar los veinte nada más provisionar.
@@ -717,6 +758,99 @@ BEGIN
     END LOOP;
 END
 $$;
+
+-- 5 septies a) El perfil ADMINISTRATIVO (F-171, 2026-11-26): su mitad como DUEÑO.
+--
+--    Decisión del humano: «no hay que cambiar la estructura para que haya un rol
+--    nuevo que solo vea partes a mayores del restringido». Copia del 5 quinquies
+--    a) para el grupo administrativo (los esquemas de
+--    `DEFAULT_PERFIL_RESTRINGIDO_SCHEMAS`, un test lo vigila; privilegio por
+--    defecto SIEMPRE en REVOKE; veto de todo esquema del CATÁLOGO que no sea
+--    suyo, `personal` INCLUIDO) y, DESPUÉS del veto, `USAGE` en `personal` y un
+--    `GRANT SELECT (columnas)` por objeto: las de `COLUMNAS_ADMINISTRATIVO`
+--    (`etl_sigrid/infrastructure/postgres/grants.py`, un test compara las dos
+--    listas), solo las que existen hoy. El orden no es opcional: un `REVOKE` de
+--    tabla se lleva los permisos de columna. Como `sigrid_dm_etl`, por lo mismo
+--    que el 5 quinquies a).
+DO $$
+DECLARE
+    esquema_a text;
+    ajeno_a text;
+    objeto_a text;
+    columnas_a text[];
+    lista_a text;
+BEGIN
+    FOREACH esquema_a IN ARRAY ARRAY[
+        'mart', 'cierre', 'compras', 'maestro', 'retenciones', 'descompuestos',
+        'postventa', 'stg', 'aux', '_meta'
+    ]
+    LOOP
+        IF to_regnamespace(esquema_a) IS NOT NULL THEN
+            EXECUTE format('GRANT USAGE ON SCHEMA %I TO sigrid_dm_perfil_administrativo_ro', esquema_a);
+            EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO sigrid_dm_perfil_administrativo_ro', esquema_a);
+            EXECUTE format(
+                'ALTER DEFAULT PRIVILEGES FOR ROLE sigrid_dm_etl IN SCHEMA %I '
+                'REVOKE SELECT ON TABLES FROM sigrid_dm_perfil_administrativo_ro', esquema_a
+            );
+        END IF;
+    END LOOP;
+
+    FOR ajeno_a IN
+        SELECT nspname FROM pg_namespace
+        WHERE nspname <> ALL (ARRAY[
+                  'mart', 'cierre', 'compras', 'maestro', 'retenciones', 'descompuestos',
+                  'postventa', 'stg', 'aux', '_meta'])
+          AND nspname <> ALL (ARRAY['information_schema', 'public'])
+          AND nspname NOT LIKE 'pg\_%'
+        ORDER BY 1
+    LOOP
+        EXECUTE format(
+            'REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA %I FROM sigrid_dm_perfil_administrativo_ro', ajeno_a
+        );
+        EXECUTE format(
+            'REVOKE ALL PRIVILEGES ON SCHEMA %I FROM sigrid_dm_perfil_administrativo_ro', ajeno_a
+        );
+        EXECUTE format(
+            'ALTER DEFAULT PRIVILEGES FOR ROLE sigrid_dm_etl IN SCHEMA %I '
+            'REVOKE ALL ON TABLES FROM sigrid_dm_perfil_administrativo_ro', ajeno_a
+        );
+    END LOOP;
+
+    -- Las columnas de `personal`, DETRÁS del veto (R6). Solo las que existen: un
+    -- GRANT sobre una columna ausente falla, y leer de menos no expone nada.
+    IF to_regnamespace('personal') IS NOT NULL THEN
+        EXECUTE 'GRANT USAGE ON SCHEMA personal TO sigrid_dm_perfil_administrativo_ro';
+        FOR objeto_a, columnas_a IN
+            SELECT c.objeto, c.columnas FROM (VALUES
+                ('partes', ARRAY['parte_id', 'codigo_parte', 'fecha', 'anio', 'mes',
+                    'obra_cabecera_id', 'centro_coste_cabecera_id', 'estado_id', 'estado',
+                    'activo', 'fecha_baja', 'fecha_modificacion', 'num_lineas',
+                    'lineas_en_otra_obra', '_built_at']),
+                ('partes_lineas', ARRAY['linea_id', 'parte_id', 'codigo_parte', 'recurso_id',
+                    'obra_id', 'en_seguimiento', 'partida_id', 'fecha', 'anio', 'mes',
+                    'tipo_hora_id', 'tipo_hora', 'unidad', 'cantidad', '_built_at']),
+                ('recursos', ARRAY['recurso_id', 'nombre_recurso', 'clase', 'empresa_id',
+                    'es_externo', '_built_at']),
+                ('v_pbi_horas_obra_mes', ARRAY['obra_id', 'codigo_obra', 'nombre_obra', 'anio',
+                    'mes', 'tipo_recurso', 'es_externo', 'recursos', 'horas'])
+            ) AS c(objeto, columnas)
+        LOOP
+            SELECT string_agg(quote_ident(a.attname), ', ' ORDER BY a.attnum) INTO lista_a
+            FROM pg_attribute a
+            WHERE a.attrelid = to_regclass('personal.' || quote_ident(objeto_a))
+              AND a.attnum > 0
+              AND NOT a.attisdropped
+              AND a.attname = ANY(columnas_a);
+            IF lista_a IS NOT NULL THEN
+                EXECUTE format(
+                    'GRANT SELECT (%s) ON personal.%I TO sigrid_dm_perfil_administrativo_ro',
+                    lista_a, objeto_a
+                );
+            END IF;
+        END LOOP;
+    END IF;
+END
+$$;
 RESET ROLE;
 
 -- 5 quater. Las pertenencias del login TOTAL (F-136, 2026-10-13).
@@ -799,18 +933,55 @@ END
 $$;
 GRANT sigrid_dm_perfil_postventa_ro TO mcp_sigrid_dm_postventa WITH INHERIT TRUE, SET FALSE;
 
+-- 5 septies b) El perfil ADMINISTRATIVO (F-171): su mitad como ADMINISTRADOR.
+--
+--    Copia del 5 sexies b): el veto de lo ajeno con este concedente y la ÚNICA
+--    concesión al login, ser miembro de su grupo, DESPUÉS de los vetos. Con UNA
+--    diferencia, medida contra PostgreSQL 16 el 2026-11-26: aquí `personal` NO se
+--    veta. El administrador es miembro de `sigrid_dm_etl` con INHERIT
+--    (01_create_database.sql), así que su REVOKE se registra como del DUEÑO y se
+--    llevaría los permisos de columna que acaba de dar el 5 septies a). `personal`
+--    ya lo vetó entero el dueño en el 5 septies a), antes de las columnas; lo que
+--    quedara de otro concedente lo caza cada noche `apply_grants` (FAILED).
+DO $$
+DECLARE
+    ajeno_a text;
+BEGIN
+    FOR ajeno_a IN
+        SELECT nspname FROM pg_namespace
+        WHERE nspname <> ALL (ARRAY[
+                  'mart', 'cierre', 'compras', 'maestro', 'retenciones', 'descompuestos',
+                  'postventa', 'stg', 'aux', '_meta',
+                  'personal'])
+          AND nspname <> ALL (ARRAY['information_schema', 'public'])
+          AND nspname NOT LIKE 'pg\_%'
+        ORDER BY 1
+    LOOP
+        EXECUTE format(
+            'REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA %I FROM sigrid_dm_perfil_administrativo_ro', ajeno_a
+        );
+        EXECUTE format(
+            'REVOKE ALL PRIVILEGES ON SCHEMA %I FROM sigrid_dm_perfil_administrativo_ro', ajeno_a
+        );
+    END LOOP;
+END
+$$;
+GRANT sigrid_dm_perfil_administrativo_ro TO mcp_sigrid_dm_administrativo WITH INHERIT TRUE, SET FALSE;
+
 COMMIT;
 
--- 6. Comprobaciones. Deben salir: los 9 roles (`rolsuper = f` en todos;
---    los dos del perfil restringido desde F-141 y los dos del postventa desde
---    F-156), sigrid_dm_app dentro de sigrid_dm_etl, y los veinte esquemas
+-- 6. Comprobaciones. Deben salir: los 11 roles (`rolsuper = f` en todos;
+--    los dos del perfil restringido desde F-141, los dos del postventa desde
+--    F-156 y los dos del administrativo desde F-171), sigrid_dm_app dentro de
+--    sigrid_dm_etl, y los veinte esquemas
 --    (`ventas` y `ventas_restringida` desde F-040).
 SELECT rolname, rolcanlogin, rolsuper, rolcreatedb, rolcreaterole
 FROM pg_roles
 WHERE rolname IN ('sigrid_dm_etl', 'sigrid_dm_app', 'mcp_sigrid_dm_ro',
                   'sigrid_dm_autorizado_ro', 'mcp_sigrid_dm_total',
                   'sigrid_dm_perfil_restringido_ro', 'mcp_sigrid_dm_restringido',
-                  'sigrid_dm_perfil_postventa_ro', 'mcp_sigrid_dm_postventa')
+                  'sigrid_dm_perfil_postventa_ro', 'mcp_sigrid_dm_postventa',
+                  'sigrid_dm_perfil_administrativo_ro', 'mcp_sigrid_dm_administrativo')
 ORDER BY rolname;
 
 SELECT r.rolname AS miembro, g.rolname AS grupo
@@ -980,4 +1151,64 @@ SELECT has_schema_privilege('mcp_sigrid_dm_postventa', 'postventa', 'USAGE') AS 
 SELECT table_schema, table_name, privilege_type
 FROM information_schema.table_privileges
 WHERE grantee = 'mcp_sigrid_dm_postventa'
+ORDER BY table_schema, table_name, privilege_type;
+
+-- F-171: el login del perfil ADMINISTRATIVO. Debe salir EXACTAMENTE una
+-- pertenencia (`sigrid_dm_perfil_administrativo_ro`, hereda = t, set_role = f).
+-- Luego `t` en `personal` y `_meta` y `f` en `postventa_restringida`,
+-- `compras_restringida`, `tesoreria`, `contabilidad`, `raw` y `ventas`; `t` en
+-- una columna de la lista por objeto y `f` en `nif`, `dni`, `empleado_id`,
+-- `precio`, `importe` y `codigo_recurso` (vacío si el objeto aún no existe: base
+-- recién creada); `f` en `has_table_privilege` de los cuatro objetos (lee
+-- columnas, nunca la tabla entera: `SELECT *` da «permission denied»);
+-- `conecta = t`; y CERO filas en la última: ninguna concesión propia de tablas.
+SELECT g.rolname AS grupo, m.inherit_option AS hereda, m.set_option AS set_role,
+       m.admin_option AS admin
+FROM pg_auth_members AS m
+JOIN pg_roles AS r ON r.oid = m.member
+JOIN pg_roles AS g ON g.oid = m.roleid
+WHERE r.rolname = 'mcp_sigrid_dm_administrativo'
+ORDER BY grupo;
+
+SELECT has_schema_privilege('mcp_sigrid_dm_administrativo', 'personal', 'USAGE') AS personal,
+       has_schema_privilege('mcp_sigrid_dm_administrativo', '_meta', 'USAGE') AS meta,
+       has_schema_privilege('mcp_sigrid_dm_administrativo', 'postventa_restringida', 'USAGE')
+           AS postventa_restringida,
+       has_schema_privilege('mcp_sigrid_dm_administrativo', 'compras_restringida', 'USAGE')
+           AS compras_restringida,
+       has_schema_privilege('mcp_sigrid_dm_administrativo', 'tesoreria', 'USAGE') AS tesoreria,
+       has_schema_privilege('mcp_sigrid_dm_administrativo', 'contabilidad', 'USAGE') AS contabilidad,
+       has_schema_privilege('mcp_sigrid_dm_administrativo', 'raw', 'USAGE') AS raw,
+       has_schema_privilege('mcp_sigrid_dm_administrativo', 'ventas', 'USAGE') AS ventas,
+       has_database_privilege('mcp_sigrid_dm_administrativo', current_database(), 'CONNECT') AS conecta;
+
+SELECT has_column_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.partes'), 'parte_id', 'SELECT')
+           AS partes_parte_id,
+       has_column_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.partes_lineas'), 'linea_id', 'SELECT')
+           AS lineas_linea_id,
+       has_column_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.recursos'), 'recurso_id', 'SELECT')
+           AS recursos_recurso_id,
+       has_column_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.v_pbi_horas_obra_mes'), 'obra_id', 'SELECT')
+           AS horas_obra_id;
+
+SELECT has_column_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.recursos'), 'nif', 'SELECT') AS nif,
+       has_column_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.recursos'), 'dni', 'SELECT') AS dni,
+       has_column_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.recursos'), 'empleado_id', 'SELECT')
+           AS empleado_id,
+       has_column_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.recursos'), 'codigo_recurso', 'SELECT')
+           AS codigo_recurso,
+       has_column_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.partes_lineas'), 'precio', 'SELECT')
+           AS precio,
+       has_column_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.partes_lineas'), 'importe', 'SELECT')
+           AS importe;
+
+SELECT has_table_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.partes'), 'SELECT') AS partes,
+       has_table_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.partes_lineas'), 'SELECT') AS partes_lineas,
+       has_table_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.recursos'), 'SELECT') AS recursos,
+       has_table_privilege('mcp_sigrid_dm_administrativo', to_regclass('personal.v_pbi_horas_obra_mes'), 'SELECT')
+           AS v_pbi_horas_obra_mes;
+
+SELECT table_schema, table_name, privilege_type
+FROM information_schema.table_privileges
+WHERE grantee = 'mcp_sigrid_dm_administrativo'
 ORDER BY table_schema, table_name, privilege_type;

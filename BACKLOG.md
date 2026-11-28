@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **159 features**, 75 abiertas y 84 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 11 en To do, 63 en Backlog y 84 en Done.
+Resumen: **159 features**, 74 abiertas y 85 terminadas. Por columna: 0 en Review, 0 en Blocked, 1 en In progress, 1 en Spec aprobada, 9 en To do, 63 en Backlog y 85 en Done.
 
 ## Review
 
@@ -15,7 +15,9 @@ _Ninguna feature bloqueada._
 
 ## In progress
 
-_Ninguna feature en implementación._
+| # | Feature | La tiene | Prioridad | Rigor | Rama |
+|---|---|---|---|---|---|
+| F-172 | La cuenta contable (la de gasto, grupo 6) y la analítica de CADA LÍNEA de contrato, albarán y factura de compra en `compras`, distintas de la de cabecera (la del proveedor) | implementer | 1 | critico | `feature/F-172-cuenta-contable-lineas` |
 
 ## Spec aprobada
 
@@ -27,8 +29,6 @@ _Ninguna feature en implementación._
 
 | # | Feature | Prioridad | Rigor | Rama |
 |---|---|---|---|---|
-| F-172 | La cuenta contable (la de gasto, grupo 6) y la analítica de CADA LÍNEA de contrato, albarán y factura de compra en `compras`, distintas de la de cabecera (la del proveedor) | 1 | critico | `feature/F-172-cuenta-contable-lineas` |
-| F-171 | Rol ADMINISTRATIVO del MCP: el restringido MÁS los partes de trabajo (quién fue a qué obra, qué días y con qué dedicación), sin NIF, DNI ni importes, por permisos de columna y sin tocar la estructura | 2 | critico | `feature/F-171-rol-administrativo-partes` |
 | F-165 | La versión vigente del master con el criterio de Control de Costes: la «Planif Inicial» no es vigente; antes del ABC manda el master 0 (coste directo) y el v1 (indirectos) | 3 | estandar | `feature/F-165-version-vigente-master` |
 | F-160 | Ventas fase 2: contraste producido / certificado de todas las obras y los conceptos certificados fuera de coeficiente | 4 | estandar | `feature/F-160-ventas-contraste-fase2` |
 | F-166 | La ficha de obra completa: delegación, área y división, marcas UTE y obra pública, gestión comercial, almacenes y las personas de la obra (+DATOS) | 5 |  | `feature/F-166-ficha-obra-completa` |
@@ -111,6 +111,7 @@ _Ninguna feature en implementación._
 
 | # | Feature | Cierre | OK humano | Prioridad | Rigor |
 |---|---|---|---|---|---|
+| F-171 | Rol ADMINISTRATIVO del MCP: el restringido MÁS los partes de trabajo (quién fue a qué obra, qué días y con qué dedicación), sin NIF, DNI ni importes, por permisos de columna y sin tocar la estructura | 2026-11-28 | 2026-11-28 | 2 | critico |
 | F-164 | Los partes firmados de postventa (con el DNI manuscrito del cliente) van siempre a la familia restringida, cuelguen de donde cuelguen en Sigrid | 2026-11-17 | 2026-11-17 | 1 | critico |
 | F-163 | La reconstrucción completa solo en las noches del fin de semana y techo del job de 14 h | 2026-11-16 | 2026-11-16 | 0 | estandar |
 | F-161 | Versiones del máster y coste sin planificación temporal: catálogo desde las cabeceras, coste por versión y partida y vigencia temporal frente a vigencia de importe | 2026-11-14 | 2026-11-14 | 1 | estandar |
@@ -200,7 +201,7 @@ _Ninguna feature en implementación._
 
 ### F-172 · La cuenta contable (la de gasto, grupo 6) y la analítica de CADA LÍNEA de contrato, albarán y factura de compra en `compras`, distintas de la de cabecera (la del proveedor)
 
-estado **to do (comprometida)** · spec aprobada el 2026-11-27 · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-172-cuenta-contable-lineas`
+estado **en curso** · spec aprobada el 2026-11-27 · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-172-cuenta-contable-lineas`
 
 Pedida por Antonio del Puerto (Director Financiero), correo del 2026-11-27: listar los albaranes en estado CON y FAC con fecha del documento del proveedor entre el 01-01-2026 y el 30-09-2026 con la cuenta del grupo 6 de cada línea. Hoy no puede: `compras.albaran_lineas` y `compras.fact_compras_linea` no tienen cuenta y `compras.albaranes.cuenta_contable` es la de CABECERA (la del proveedor, 400/410/414). El humano la amplía a las líneas de FACTURA. Sigrid la guarda en la línea (`dcapro.cueide`, `dcfpro.cueide`, ya ingeridas). MEDIDO por el spec-author el 2026-11-27 (Azure, solo lectura): en albaranes el 99,1 % de las líneas va al grupo 6; en facturas solo el 21,5 %, porque la línea facturada desde un albarán lleva la cuenta PUENTE del proveedor (4009/4109/4149) y su gasto está en la línea del albarán. 1.817 líneas caen en cuentas restringidas de personal (649, 461): su nombre se enmascara con el criterio de F-135. Antonio tiene el perfil restringido del MCP, que lee `compras`. Detalle y decisiones D1-D6: `specs/F-172-cuenta-contable-lineas/`.
 
@@ -209,12 +210,6 @@ Pedida por Antonio del Puerto (Director Financiero), correo del 2026-11-27: list
 estado **pendiente** · prioridad 2 · rigor `critico` · SDD sí · rama `feature/F-167-cp-sin-nombre-trabajador`
 
 Hallada por el spec-author de F-127 el 2026-11-20 (`progress/spec_F-127.md` §4, decisión D5 de su spec, aprobada por el humano el 2026-11-20 como feature aparte). Medido en Azure (solo lectura): de las 853 cuentas CP de los recursos (`raw.res.caaconide`), 207 llevan en la descripción el nombre completo de su trabajador y 758 (~89 %) su primera palabra. `maestro.cuentas_analiticas` (F-107) publica esa descripción, y la leen el perfil estándar y el restringido: es una fuga de datos personales ANTERIOR a F-127, que F-127 no corrige para no cambiar F-107 dentro de su alcance. QUÉ HACER: decidir con el humano entre enmascarar la descripción de las CP en `maestro.cuentas_analiticas` (con la descripción completa solo en un esquema restringido, como `personal` o `contabilidad_restringida`), quitar las CP del catálogo general o sustituir la descripción por el código del recurso; revisar si otros objetos publicados repiten esa descripción (por ejemplo, `personal.recursos` o el mayor analítico general de F-127, que ya excluye las CP) y añadir una guarda que pare la carga si una descripción de CP llega a un esquema no autorizado. RIESGO: romper consumidores de `maestro.cuentas_analiticas` (Power BI, MCP, F-126) si cambian columnas.
-
-### F-171 · Rol ADMINISTRATIVO del MCP: el restringido MÁS los partes de trabajo (quién fue a qué obra, qué días y con qué dedicación), sin NIF, DNI ni importes, por permisos de columna y sin tocar la estructura
-
-estado **to do (comprometida)** · prioridad 2 · rigor `critico` · SDD sí · rama `feature/F-171-rol-administrativo-partes`
-
-Pedida por el humano el 2026-11-26, a raíz del correo de Juan Romero «RV: Consulta de partes con IA» del 2026-11-25: Mario Redondo (Dpto. Administración) no puede ver los partes de trabajo desde ChatGPT y Juan pide abrírselos («no hay nada relacionado con nóminas»). POR QUÉ NO LOS VE: los partes están en `personal`, que el perfil RESTRINGIDO (F-141) no lee por regla del humano («personal también quítalo»). DECISIÓN DEL HUMANO (2026-11-26): un ROL NUEVO «administrativo» que ve LO MISMO QUE EL RESTRINGIDO Y, A MAYORES, SOLO LOS PARTES, sin NIF, sin DNI y sin nada de nómina: quién ha ido a qué obra, qué días y con qué dedicación. «NO HAY QUE CAMBIAR LA ESTRUCTURA»: ni esquema ni objeto nuevo, ni se mueve nada de `personal`. CÓMO (propuesta del líder, la cierra la spec): permisos de COLUMNA de PostgreSQL (`GRANT SELECT (col, …)`) sobre los objetos que ya existen, más `USAGE` sobre `personal`. MEDIDO en el diccionario (2026-11-26): `personal.partes` no lleva NIF, DNI ni importes (entera); `personal.partes_lineas` tampoco lleva NIF ni DNI, pero sí `precio` e `importe`, que FUERA (coste del trabajador = nómina de hecho); el NOMBRE de quién fue está en `personal.recursos`, junto al NIF y el DNI: de ahí solo `recurso_id` y las columnas del nombre; `personal.v_pbi_horas_obra_mes` lleva `importe`: o fuera o por columnas, lo decide la spec. A CERRAR EN LA SPEC: (1) la lista exacta de columnas por objeto; (2) qué es el «porcentaje de dedicación»: OJO, `cantidad` NO son horas, mezcla HORA/DIA/MES/UD según `unidad` (trampa de `personal`); (3) que `SELECT *` sobre esas tablas da «permission denied» con permisos de columna: la ficha del diccionario lo dice y el MCP nombra las columnas; (4) que `apply_grants` y sus comprobaciones de catálogo (las de F-141 y F-156) admiten un rol con permisos de columna sin dar por fuga lo que no lo es; (5) los partes de postventa firmados (F-164) y las alarmas de partes (`compras_restringida`) siguen fuera. LADO `mcp-bbdd`: el perfil, su lista de oid y su login son de ese repositorio (F-037, hermana); aquí, el grupo NOLOGIN y el login de PostgreSQL (`infra/sql/02_roles.sql`), sus GRANT en `apply_grants` y las comprobaciones.
 
 ### F-165 · La versión vigente del master con el criterio de Control de Costes: la «Planif Inicial» no es vigente; antes del ABC manda el master 0 (coste directo) y el v1 (indirectos)
 
@@ -647,6 +642,12 @@ RENUMERADA el 2026-09-29 al integrar main en la rama de F-052: se ficho como F-0
 estado **pendiente** · prioridad 85 · rigor `estandar` · SDD sí · rama `feature/F-143-tipo-contrato-compra`
 
 Nace el 2026-10-17 de la decisión D5 = A del humano en F-128: F-128 no ingiere catálogos nuevos y «el tipo de contrato de compra (cocide) pasa al backlog como feature aparte». QUÉ ES: `cocide` («Tipo de contrato de compra», índice a `auxobrcoc`, «Obras: Tipos de contratos compra») está en `ctr`, `dca`, `dcf` (y en `com`, `dco`, `dcp`, `defpli`, según `azure-apps/sigrid_tablas.md`). LO MEDIDO EL 2026-10-17 en `raw` (Azure, solo lectura): `ctr.cocide` informado en 14.453 de 19.137 contratos (75,5 %, 19 valores distintos); `dcf.cocide` en 15.726 facturas (9,4 %); `dca.cocide` en 37.157 albaranes (11,8 %); el catálogo tiene ~20 valores. La columna ya se ingiere en las tres tablas; el catálogo `auxobrcoc` NO se ingiere y ningún SQL del datamart usa `cocide` hoy. HAY QUE: ingerir `auxobrcoc` (catálogo pequeño, refresco completo) y publicar el tipo de contrato (id y nombre) AL FINAL de `compras.contratos` y, si la spec lo justifica, de `compras.albaranes` y `compras.facturas` (en F-128 están inventariados como CATALOGO_NO_INGERIDO). La spec decide si en el documento se publica o se hereda del contrato.
+
+### F-171 · Rol ADMINISTRATIVO del MCP: el restringido MÁS los partes de trabajo (quién fue a qué obra, qué días y con qué dedicación), sin NIF, DNI ni importes, por permisos de columna y sin tocar la estructura
+
+estado **terminada** · cerrada el 2026-11-28 · spec aprobada el 2026-11-26 · OK del humano el 2026-11-28 · prioridad 2 · rigor `critico` · SDD sí · rama `feature/F-171-rol-administrativo-partes`
+
+Pedida por el humano el 2026-11-26, a raíz del correo de Juan Romero «RV: Consulta de partes con IA» del 2026-11-25: Mario Redondo (Dpto. Administración) no puede ver los partes de trabajo desde ChatGPT y Juan pide abrírselos («no hay nada relacionado con nóminas»). POR QUÉ NO LOS VE: los partes están en `personal`, que el perfil RESTRINGIDO (F-141) no lee por regla del humano («personal también quítalo»). DECISIÓN DEL HUMANO (2026-11-26): un ROL NUEVO «administrativo» que ve LO MISMO QUE EL RESTRINGIDO Y, A MAYORES, SOLO LOS PARTES, sin NIF, sin DNI y sin nada de nómina: quién ha ido a qué obra, qué días y con qué dedicación. «NO HAY QUE CAMBIAR LA ESTRUCTURA»: ni esquema ni objeto nuevo, ni se mueve nada de `personal`. CÓMO (propuesta del líder, la cierra la spec): permisos de COLUMNA de PostgreSQL (`GRANT SELECT (col, …)`) sobre los objetos que ya existen, más `USAGE` sobre `personal`. MEDIDO en el diccionario (2026-11-26): `personal.partes` no lleva NIF, DNI ni importes (entera); `personal.partes_lineas` tampoco lleva NIF ni DNI, pero sí `precio` e `importe`, que FUERA (coste del trabajador = nómina de hecho); el NOMBRE de quién fue está en `personal.recursos`, junto al NIF y el DNI: de ahí solo `recurso_id` y las columnas del nombre; `personal.v_pbi_horas_obra_mes` lleva `importe`: o fuera o por columnas, lo decide la spec. A CERRAR EN LA SPEC: (1) la lista exacta de columnas por objeto; (2) qué es el «porcentaje de dedicación»: OJO, `cantidad` NO son horas, mezcla HORA/DIA/MES/UD según `unidad` (trampa de `personal`); (3) que `SELECT *` sobre esas tablas da «permission denied» con permisos de columna: la ficha del diccionario lo dice y el MCP nombra las columnas; (4) que `apply_grants` y sus comprobaciones de catálogo (las de F-141 y F-156) admiten un rol con permisos de columna sin dar por fuga lo que no lo es; (5) los partes de postventa firmados (F-164) y las alarmas de partes (`compras_restringida`) siguen fuera. LADO `mcp-bbdd`: el perfil, su lista de oid y su login son de ese repositorio (F-037, hermana); aquí, el grupo NOLOGIN y el login de PostgreSQL (`infra/sql/02_roles.sql`), sus GRANT en `apply_grants` y las comprobaciones.
 
 ### F-164 · Los partes firmados de postventa (con el DNI manuscrito del cliente) van siempre a la familia restringida, cuelguen de donde cuelguen en Sigrid
 
