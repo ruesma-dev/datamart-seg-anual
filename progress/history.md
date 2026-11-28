@@ -2365,3 +2365,91 @@ Rama `feature/F-171-rol-administrativo-partes`, `critico`. Spec aprobada el 2026
   `kv-mcp-bbdd-dev`; contrato A1-A8 con la F-037 de `mcp-bbdd`.
 
 </details>
+
+---
+
+## F-172 — La cuenta contable y la analítica de cada línea de compra · 2026-11-28
+
+Rama `feature/F-172-cuenta-contable-lineas`, `critico` (disparador 3). Pedida por Antonio del Puerto (correo del 2026-11-27). Spec aprobada el 2026-11-27 (D1-D7); OK del humano a la PARADA 2 el 2026-11-28.
+
+**Qué cambió:** `compras.contrato_lineas`, `albaran_lineas`, `factura_lineas` y `fact_compras_linea` publican al final id, código y nombre de la cuenta y de la analítica de la línea; `fact_compras_linea` gana `albaran_linea_id`. Nombres de cuentas restringidas (CR) y analíticas de contrapartida (CP) enmascarados en `compras`; el total los lee abiertos en `contabilidad_restringida.plan_cuentas` y `maestro.cuentas_analiticas`, sin GRANT ni objetos nuevos. Diccionario v85.
+
+**Verificado:** puerta del reviewer exit 0 sobre `d7964ca` (14.341 passed, 2.596 skipped); cobertura N/A (sin Python de producción); mutación por tabla MANUAL 86/86 muertos, 14 reproducidas; en Azure (solo lectura) mismas filas y máscaras completas (CR 139 + 1.678; CP 3.159 + 36.180 + 5).
+
+**Ecosistema:** `azure-apps/datamart_seg_anual.md`, `b4ed309`.
+
+**Fuera, pendiente:** T9 y T10 MANUAL; F-167 (máscara de `maestro.cuentas_analiticas`, D7); `compras.vencimientos.cuenta_contable_nombre` sin máscara (0 filas CR hoy).
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-11-28 · F-172 `human_review` · review principal y de evidencias APROBADAS
+
+- `progress/review_F-172.md`: pasada 1 APPROVED (`3f2cb2d`), pasada 2 de evidencias APPROVED (`c5a1046`). Tabla MANUAL de mutación 86/86 muertos (`progress/mutacion_F-172.md`), 14 filas reproducidas por el reviewer. Puerta del reviewer exit 0 sobre `d7964ca` (14341 passed, 2596 skipped).
+- Pendiente: PARADA 2 (OK del humano), T9 y T10 MANUAL (comandos abajo), diccionario v85 y reinicio de `mcp-bbdd`.
+
+## 2026-11-28 · F-172 implementada · `in_review` (rigor `critico`) · informe `progress/impl_F-172.md`
+
+- **Hecho** (rama `feature/F-172-cuenta-contable-lineas`, T1-T8 y T11): seis columnas al final de
+  `compras.contrato_lineas`, `albaran_lineas` y `factura_lineas` (`01_documentos.sql`, con la
+  temporal `_f172_cuentas_cp` y las máscaras CR y CP) y siete en `fact_compras_linea`
+  (`02_fact_linea.sql`); fichas, ARCHITECTURE, mapa de `CLAUDE.md` y `azure-apps` (commit aparte,
+  sin push).
+- **Diccionario v85 (en la rama, SIN PUBLICAR): 339 objetos, 2973 columnas y 170 de consumo**
+  (v84 + las seis columnas en cuatro tablas y `fact_compras_linea.albaran_linea_id`).
+- **Desviaciones** (justificadas en el informe): alias `ana` y no `caa` para la analítica de la
+  línea (`caa` ya es `raw.caa` dentro de la temporal y el guardián de nulos de F-006 lo tomaba por
+  un alias crudo); hash de `01_documentos.sql` recalculado en `tests/test_f073_sql.py` (R23 de
+  F-073, como F-128 y F-153); la unión al gasto desde `fact_compras_linea` se documenta con
+  `tipo_doc` ALBARAN, PROFORMA o NOTA (la rama de albarán no es solo 'ALBARAN').
+- **T9 · MANUAL (humano)**, tras la nocturna con la imagen nueva (un `build-compras` suelto tira por
+  `CASCADE` `postventa.v_coste_obra` hasta el siguiente `build-postventa` y exige `apply-grants`):
+  1. Filas: `compras.contrato_lineas`, `albaran_lineas` y `factura_lineas` = las de `raw.ctrpro`,
+     `raw.dcapro` y `raw.dcfpro` con cabecera (`EXISTS` en `raw.ctr`/`dca`/`dcf`), y
+     `fact_compras_linea` = la suma de las tres ramas.
+  2. `SELECT count(*) FROM compras.factura_lineas WHERE codigo_cuenta_linea ~ '^(640|641|642|643|644|645|649|465|466|476|460|461|544|4753)' AND nombre_cuenta_linea IS DISTINCT FROM '(cuenta restringida)'` = 0.
+  3. Con TODAS las CP (891 el 2026-11-28; `mayor_analitico.es_contrapartida_recurso` solo ve las
+     que tienen movimiento y deja fuera 42), recalculadas desde `raw` con la CTE `cp` de F-127:
+     `WITH cp_recurso AS (SELECT DISTINCT r.caaconide AS cuenta_analitica_id FROM raw.res r WHERE r.caaconide <> 0), centros_cp AS (SELECT DISTINCT caa.cenide AS centro_coste_id FROM raw.caa caa JOIN cp_recurso c ON c.cuenta_analitica_id = caa.ide WHERE caa.cenide <> 0), centro_cp AS (SELECT n.ide AS centro_coste_id FROM raw.cen n JOIN raw.con ccp ON ccp.ide = n.ide WHERE ccp.cod = 'CP'), cp AS (SELECT c.cuenta_analitica_id FROM cp_recurso c UNION SELECT a.cueide FROM raw.apa a JOIN raw.con asi ON asi.ide = a.conide JOIN raw.caa caa ON caa.ide = a.cueide JOIN centros_cp cc ON cc.centro_coste_id = caa.cenide WHERE asi.tip = 32 AND COALESCE(a.hab, 0) <> 0 UNION SELECT caa.ide FROM raw.caa caa JOIN centro_cp k ON k.centro_coste_id = caa.cenide) SELECT (SELECT count(*) FROM cp), count(*) FROM compras.factura_lineas l JOIN cp ON cp.cuenta_analitica_id = l.cuenta_analitica_linea_id WHERE l.nombre_cuenta_analitica_linea IS DISTINCT FROM '(cuenta restringida)'`
+     = (las CP de esa noche, 0).
+  4. Los mismos 2 y 3 en `albaran_lineas` y `contrato_lineas`.
+- **T10 · MANUAL (humano)**, con el login del perfil restringido del MCP:
+  `SELECT count(DISTINCT a.albaran_id), count(*), count(*) FILTER (WHERE LEFT(l.codigo_cuenta_linea, 1) = '6') FROM compras.albaran_lineas l JOIN compras.albaranes a ON a.albaran_id = l.albaran_id WHERE a.estado_codigo IN ('CON','FAC') AND a.fecha_documento BETWEEN DATE '2026-01-01' AND DATE '2026-09-30'`
+  ≈ 30.000 / 133.018 / 133.012; con el login total,
+  `SELECT p.nombre_cuenta IS NOT NULL FROM compras.factura_lineas l JOIN contabilidad_restringida.plan_cuentas p ON p.cuenta_id = l.cuenta_linea_id WHERE l.nombre_cuenta_linea = '(cuenta restringida)' LIMIT 1`
+  = true; después `python main.py check-diccionario`, `python main.py publicar-diccionario` (v85,
+  escritura en Azure: la autoriza el humano) y reinicio de `mcp-bbdd`.
+- **T12** (campaña de mutación): lanzada el 2026-11-28 con `--workers 1 --timeout 2400`: ALCANCE VACÍO
+  (F-172 no cambia Python de producción), 0 mutantes, sin informe `mutacion_F-172.md` (lo omite la
+  herramienta a propósito). `bash harness/init.sh` en verde sobre `7ccdbd2` (14339 passed).
+  Tras el APPROVED del reviewer principal (`3f2cb2d`): tabla MANUAL `progress/mutacion_F-172.md`,
+  **86/86 muertos** (62 en `01_documentos.sql`, 24 en `02_fact_linea.sql`, con los 18 del reviewer).
+
+## 2026-11-27 · Spec de F-172 escrita (cuenta contable de cada línea de albarán y de factura)
+
+- **Spec**: `specs/F-172-cuenta-contable-lineas/` (rama `feature/F-172-cuenta-contable-lineas`,
+  desde `main`). F-172 dada de alta en `todo`, prioridad 1 provisional, rigor `critico`,
+  `spec_aprobada` 2026-11-27: no se arranca mientras F-171 sea la activa.
+- **Origen**: correo de Antonio del Puerto (Director Financiero) del 2026-11-27, ampliado por el
+  humano a las líneas de factura. Antonio tiene el perfil restringido, que lee `compras`: las
+  columnas le llegan sin tocar permisos.
+- **Hallazgo medido** (Azure, solo lectura): la cuenta de la línea de albarán es la de gasto (99,1 %
+  grupo 6), pero la de la línea de FACTURA solo lo es en el 21,5 %: la facturada desde un albarán
+  lleva la cuenta PUENTE del proveedor (4009/4109/4149) y su gasto está en la línea del albarán.
+  1.817 líneas caen en cuentas restringidas de personal (649, 461).
+- **Decididas por el humano el 2026-11-27 (D1-D6, literales en `design.md` §9); spec aprobada**:
+  nombre de las CR enmascarado para todos menos el total (D1); también la analítica de la línea
+  (D2), con las contrapartidas (CP, nombre del trabajador) enmascaradas con el criterio de F-127;
+  también contratos (D3); la factura lleva su cuenta y se une al albarán de origen (D4,
+  `fact_compras_linea` gana `albaran_linea_id`); nombres `cuenta_linea_*` (D5). El total lee el
+  nombre abierto en `contabilidad_restringida.plan_cuentas` y `maestro.cuentas_analiticas`, sin
+  objetos ni `GRANT` nuevos.
+- **Rigor revisado a `critico`** (D6 pedía revisarlo): disparador 3, datos personales en las CP y
+  cambio de lo que ve el perfil restringido. Medido: 39.342 líneas con analítica CP (474 cuentas).
+- **Abierta D7 (nueva)**: `maestro.cuentas_analiticas` da hoy el nombre de las CP a todos los
+  perfiles (fuga anterior, F-167 `pending`); recomendado subir la prioridad de F-167.
+- **Verificaciones MANUAL (humano)** previstas: T9 y T10 de `tasks.md` (recuentos y máscaras tras la
+  nocturna, consulta de Antonio con el login restringido y nombre abierto con el total).
+- El worktree del spec-author no tiene `.env`: `bash harness/init.sh` completo no se pasó aquí.
+
+
+</details>

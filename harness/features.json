@@ -2809,13 +2809,15 @@
         "Comprobado con el login del perfil restringido sobre el filtro de Antonio y con el total sobre el nombre abierto",
         "bash harness/init.sh en verde, campaña de mutación del nivel crítico y veredicto APROBADO del reviewer"
       ],
-      "status": "human_review",
+      "status": "done",
       "sdd": true,
       "spec_aprobada": "2026-11-27",
       "priority": 1,
       "rigor": "critico",
       "branch": "feature/F-172-cuenta-contable-lineas",
-      "notes": "2026-11-27: alta del spec-author con la spec escrita. 2026-11-27: el humano decide D1-D6 (literales en design.md §9) y la spec se aprueba: D1 enmascarado para todos menos el total, D2 (c) con la analítica, D3 (c) con contratos, D4 (a) con la unión al albarán de origen, D5 (a), D6 (a) a revisar. Revisado por el spec-author: rigor `critico` (disparador 3: las analíticas de contrapartida llevan el nombre del trabajador y el perfil restringido pasa a ver nombres de cuentas). Abierta D7 (nueva): `maestro.cuentas_analiticas` sigue dando el nombre de las CP a todos hasta F-167. Prioridad 1 provisional. Queda en `todo` mientras F-171 sea la activa. 2026-11-27: D7 decidida (a) y F-167 a prioridad 2. 2026-11-28: F-171 cerrada (OK del humano); F-172 pasa a `in_progress`. 2026-11-28: implementada (T1-T8, T11; T9 y T10 MANUAL del humano; T12 campaña): `in_review`, informe `progress/impl_F-172.md`."
+      "notes": "2026-11-27: alta del spec-author con la spec escrita. 2026-11-27: el humano decide D1-D6 (literales en design.md §9) y la spec se aprueba: D1 enmascarado para todos menos el total, D2 (c) con la analítica, D3 (c) con contratos, D4 (a) con la unión al albarán de origen, D5 (a), D6 (a) a revisar. Revisado por el spec-author: rigor `critico` (disparador 3: las analíticas de contrapartida llevan el nombre del trabajador y el perfil restringido pasa a ver nombres de cuentas). Abierta D7 (nueva): `maestro.cuentas_analiticas` sigue dando el nombre de las CP a todos hasta F-167. Prioridad 1 provisional. Queda en `todo` mientras F-171 sea la activa. 2026-11-27: D7 decidida (a) y F-167 a prioridad 2. 2026-11-28: F-171 cerrada (OK del humano); F-172 pasa a `in_progress`. 2026-11-28: implementada (T1-T8, T11; T9 y T10 MANUAL del humano; T12 campaña): `in_review`, informe `progress/impl_F-172.md`.",
+      "ok_humano": "2026-11-28",
+      "fecha_cierre": "2026-11-28"
     }
   ]
 }
