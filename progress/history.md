@@ -2278,3 +2278,90 @@ Detonante: la 0721 salía con la ficha vacía de PORSAN (empresa 28) en lugar de
 **Ecosistema:** `azure-apps/datamart_seg_anual.md`, commit `2f4d08c` (por subir).
 
 **Fuera, pendiente:** pasos MANUAL T13-T16 (en `current.md`); historia del texto (D9), pedidos (D8) y `tex` de cabeceras, fuera de alcance. Riesgo de la primera noche: si cae un sub-paso anterior de `build_stg`, caen `compras/16` y `build_descompuestos`.
+
+---
+
+## F-171 — Rol ADMINISTRATIVO del MCP por permisos de columna · 2026-11-28
+
+Rama `feature/F-171-rol-administrativo-partes`, `critico`. Spec aprobada el 2026-11-26. OK del humano a la PARADA 2 el 2026-11-28; integrada en `main`.
+
+**Qué cambió:** perfil administrativo = el restringido MÁS las columnas de los partes de `personal` de `COLUMNAS_ADMINISTRATIVO` (sin NIF, DNI ni importes), por permisos de columna y sin estructura nueva; grupo y login propios, verificación de que no ve columnas fuera de la lista, diccionario. Los otros perfiles, intactos (con test).
+
+**Verificado:** puerta del implementer 14.173 passed (exit 0, `4df5263`); cobertura 115/115; mutación 42/42 muertos, en serie. Review: pasada 1 CHANGES_REQUESTED, pasadas 2 y 3 APPROVED. C1 por la vía de la pasada 2: la puerta del reviewer cayó en `test_f059_r9` (reloj, máquina cargada) y la suite entera la vio en verde en tramos; aceptado por el humano.
+
+**Ecosistema:** `azure-apps/datamart_seg_anual.md`, `dd00759` (subido).
+
+**Fuera, pendiente:** T12 MANUAL (despliegue en Azure); lado `mcp-bbdd` (lista de oid del perfil); O1 (texto de `R-PERFILES`); propuestas a `arnes-base` (`test_f059_r9` y criterio de C1 ante un rojo ajeno).
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-11-27 · F-171 `human_review` · review de evidencias (pasada 3) APROBADA
+
+- Informe: `progress/review_F-171.md`. Mutación 42/42 muertos (en serie, `--workers 1`), cobertura 115/115.
+- C1 por la vía de la pasada 2: la puerta del implementer en verde (14173 passed, exit 0, `4df5263`) y la
+  suite vista en verde por el reviewer en tramos; su puerta entera, exit 1 en `test_f059_r9` (reloj, máquina
+  cargada). Queda a la vista del humano, que puede pedir una puerta en calma antes del `done`.
+- Pendiente: PARADA 2 (OK del humano) y T12 MANUAL.
+
+## 2026-11-26 · F-171 `in_review` · implementer terminado (T1-T11; T12 MANUAL del humano)
+
+- Informe: `progress/impl_F-171.md`. `init.sh` en VERDE (14171 passed, cobertura 115/115). Commits `F-171 T1`-`T11` en la rama; `azure-apps` con su
+  commit aparte (`dd00759`, ya en `origin/main`).
+- **Desviaciones justificadas** (detalle en el informe):
+  1. `02_roles.sql` 5 septies b) NO veta `personal` en la mitad del administrador: medido en un
+     PostgreSQL 16 desechable, el administrador no superusuario que hereda de `sigrid_dm_etl`
+     registra su `REVOKE` como del DUEÑO y se lleva los permisos de columna recién dados.
+     `design.md` §6 suponía que no los tocaba. El veto de `personal` lo hace la mitad del dueño
+     (5 septies a), ANTES de las columnas. Lo prueba `tests/test_f171_sandbox.py`.
+  2. Recuentos de inventario de F-040, F-136, F-141 y F-156 (contraseñas, `\getenv`, roles,
+     «Once roles», «Cinco perfiles») suben con un comentario `# + F-171`, como hizo F-156;
+     y F-135 pasa a esperar `has_any_column_privilege` (R12). Ningún comportamiento cambia (R13).
+  3. `R-PERFILES` se reescribe más corta para caber en el presupuesto de F-147 (38.738 ≤ 38.739)
+     y en la cota de 1.000 caracteres de regla + motivo: sale la frase del ESTANDAR («el consumo
+     salvo `raw`»), que se deduce del orden.
+- **Pasada 1 del reviewer: CHANGES_REQUESTED** (`progress/review_F-171.md`). Corregido: H1 (test
+  de orden de R8, con su RED), T12 con comandos (abajo) y el SHA de `azure-apps` ya en `origin/main`.
+- **T12 · MANUAL, pendiente** (R21). Detalle: `tasks.md` §T12, pasos 1-8, y runbook §16. Las
+  escrituras en Azure las lanza el HUMANO; el líder solo lee (`main._get_pg()` con
+  `_bootstrap_done = True`) y hace los merges. `<PY>` = `PYTHONPATH=. .venv/Scripts/python.exe`.
+  1. **Líder, solo lectura, tras la nocturna**: la huella ANTES de `mcp_sigrid_dm_ro`,
+     `mcp_sigrid_dm_total`, `mcp_sigrid_dm_restringido` y `mcp_sigrid_dm_postventa`:
+     `SELECT r, n.nspname||'.'||c.relname, has_any_column_privilege(r, c.oid, 'SELECT') FROM
+     pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace, unnest(ARRAY['mcp_sigrid_dm_ro',
+     'mcp_sigrid_dm_total','mcp_sigrid_dm_restringido','mcp_sigrid_dm_postventa']) r WHERE
+     c.relkind IN ('r','v','m','p','f') AND n.nspname NOT LIKE 'pg\_%' ORDER BY 1, 2`, a un CSV
+     en el scratchpad.
+  2. **Líder**: el merge a `dev` (y a `main`, preguntando antes). **Humano**:
+     `.\infra\70_build_image.ps1`, `.\infra\85_update_job.ps1 -Tag <nuevo>` y `az containerapp job
+     show` para comprobar la imagen del job.
+  3. **Humano**, runbook §16 P2-P4: crear el secreto `pg-password-administrativo` en
+     `kv-mcp-bbdd-dev`, exportarlo a `$env:ADMINISTRATIVO_PWD`, lanzar `psql -X -v ON_ERROR_STOP=1
+     -f $roles $dsn` y después `Remove-Item Env:ADMINISTRATIVO_PWD`. Esperado:
+     «mcp_sigrid_dm_administrativo: contraseña fijada» y el punto 6 como en R15.
+  4. **Humano**: `<PY> main.py apply-grants`, en SUCCESS, con `verificacion_administrativo`,
+     `columnas_administrativo` y `pertenencias_administrativo` a `ok` y el resto de claves `ok`.
+  5. **Humano**, runbook §16 P5, con el login administrativo. Los `$si` deben dar fila y los `$no`,
+     «permission denied»: NIF, DNI, `importe`, `precio`, `SELECT *`, `postventa_restringida`,
+     `compras_restringida`, `tesoreria` y `personal.recursos_tipos_hora`.
+     `SELECT count(*) FROM compras.vencimientos` sigue funcionando.
+  6. **Líder, solo lectura**: la huella DESPUÉS, con la consulta del paso 1, idéntica al CSV.
+  7. **Humano**: `<PY> main.py publicar-diccionario` (v84), solo con la imagen nueva desplegada. La
+     nocturna siguiente, con `apply_grants` en SUCCESS.
+  8. **Líder**: avisar a la sesión de `mcp-bbdd` (F-037, contrato A1-A8; A3: el catálogo con
+     `has_any_column_privilege`), que se despliega DESPUÉS de este paso (A8).
+- **`push`, del humano**: la rama `feature/F-171-rol-administrativo-partes`. `azure-apps` `dd00759`
+  ya está en `origin/main`.
+
+## 2026-11-26 · F-171 `in_progress` · rol administrativo (los partes sin NIF, DNI ni nómina)
+
+- **Spec aprobada por el humano el 2026-11-26**: D2 b (recursos con clase, empresa y externo), D4 b
+  (`tipo_hora` y `tipo_hora_id` DENTRO: el administrativo ve el motivo de las ausencias y las horas
+  extra), D6 b (`partida_id` DENTRO: el coste de una persona es deducible, aceptado); el resto, a.
+  R2, R3 y R15 ajustados por el líder. Lanzado el implementer.
+
+- Spec en `specs/F-171-rol-administrativo-partes/` (spec-author, mediciones en Azure solo lectura,
+  solo recuentos). Diez decisiones abiertas (D1-D10, `design.md` §10), escritas con las
+  recomendadas. Cruza la frontera: dos roles nuevos en el servidor compartido y un secreto en
+  `kv-mcp-bbdd-dev`; contrato A1-A8 con la F-037 de `mcp-bbdd`.
+
+</details>
