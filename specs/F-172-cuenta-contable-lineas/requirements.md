@@ -4,9 +4,9 @@
 Pedida por Antonio del Puerto (Director Financiero), correo del 2026-11-27: listar los albaranes en
 estado CON y FAC con fecha del documento del proveedor entre el 01-01-2026 y el 30-09-2026, con la
 cuenta del grupo 6 de cada línea. El humano la amplía a facturas y contratos y a la cuenta
-analítica. Decisiones D1-D6 del humano del 2026-11-27 (`design.md` §9). D7 queda abierta: estos
-requisitos son los de su opción recomendada (a); con (b) o (c) cambian R4 y R12. Cifras medidas en
-Azure (solo lectura): `design.md` §1.
+analítica. Decisiones D1-D7 del humano del 2026-11-27 (`design.md` §9); D7 se decidió (a) ese
+mismo día, y estos requisitos son los de esa opción. Cifras medidas en Azure (solo lectura):
+`design.md` §1.
 
 Glosario. **Cuenta de la línea**: la cuenta auxiliar del plan (`con.tip = 17`) de `ctrpro.cueide`,
 `dcapro.cueide` y `dcfpro.cueide`. **Analítica de la línea**: la cuenta analítica (`con.tip = 19`)
@@ -88,6 +88,11 @@ facturada DESDE UN ALBARÁN lleva la cuenta puente del proveedor (4009, 4109, 41
 esas líneas) y dar la unión a su cuenta de gasto:
 `factura_lineas.albaran_linea_id = albaran_lineas.linea_id` (en `fact_compras_linea`, con
 `tipo_doc = 'ALBARAN'` y `linea_id`). (capa: unit)
+*Nota de implementación (2026-11-28, desviación 3 de `progress/impl_F-172.md`, aceptada por el
+reviewer):* desde `fact_compras_linea` la unión va por la rama de albarán con `tipo_doc` ALBARAN,
+PROFORMA o NOTA, no solo 'ALBARAN': en Azure, el albarán de origen de las líneas de factura es
+ALBARAN en 855.881, PROFORMA en 18.035, NOTA en 7 y OTRO en 1; con solo 'ALBARAN' se perderían
+18.043. Queda fuera la línea OTRO, ambigua porque OTRO sale en las dos ramas.
 
 R16. Las fichas de `nombre_cuenta_linea` y `nombre_cuenta_analitica_linea` deben decir que en las
 CR y en las CP viene enmascarado, por qué, y dónde lo lee el perfil total (R12). (capa: unit)
