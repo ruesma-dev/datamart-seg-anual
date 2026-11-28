@@ -7,6 +7,15 @@
 --
 -- Para contratos la obra viene de la cabecera; para albaranes y facturas,
 -- de la propia línea (con fallback a la obra del contrato enlazado).
+--
+-- F-172 (2026-11-28) · AL FINAL de las tres ramas, detrás de `codigo_contrato`,
+-- las seis columnas de la cuenta y la analítica de la LÍNEA (con sus máscaras,
+-- ya aplicadas en `01_documentos.sql`) y `albaran_linea_id`: la línea de
+-- albarán de origen de una factura, NULL en contratos y albaranes. Sin `JOIN`
+-- nuevo. En la rama FACTURA la cuenta es la de la línea de FACTURA (D4): si
+-- viene de un albarán es la PUENTE del proveedor, y su gasto se lee en la fila
+-- de la rama de albarán (`tipo_doc` ALBARAN, PROFORMA o NOTA: la serie decide)
+-- con `linea_id = albaran_linea_id`.
 -- ============================================================================
 
 DROP TABLE IF EXISTS compras.fact_compras_linea CASCADE;
@@ -34,7 +43,15 @@ SELECT
     l.importe                       AS importe,
     NULL::NUMERIC(18,2)             AS importe_pendiente_facturar,
     c.contrato_id                   AS contrato_id,
-    c.codigo_contrato               AS codigo_contrato
+    c.codigo_contrato               AS codigo_contrato,
+    -- F-172: la cuenta y la analítica de la línea, y la línea de albarán de origen
+    l.cuenta_linea_id               AS cuenta_linea_id,
+    l.codigo_cuenta_linea           AS codigo_cuenta_linea,
+    l.nombre_cuenta_linea           AS nombre_cuenta_linea,
+    l.cuenta_analitica_linea_id     AS cuenta_analitica_linea_id,
+    l.codigo_cuenta_analitica_linea AS codigo_cuenta_analitica_linea,
+    l.nombre_cuenta_analitica_linea AS nombre_cuenta_analitica_linea,
+    NULL::INTEGER                   AS albaran_linea_id
 FROM compras.contrato_lineas l
 JOIN compras.contratos c ON c.contrato_id = l.contrato_id
 
@@ -62,7 +79,15 @@ SELECT
     l.importe,
     l.importe_pendiente_facturar,
     COALESCE(a.contrato_id, l.contrato_id_linea) AS contrato_id,
-    ctr.codigo_contrato
+    ctr.codigo_contrato,
+    -- F-172
+    l.cuenta_linea_id,
+    l.codigo_cuenta_linea,
+    l.nombre_cuenta_linea,
+    l.cuenta_analitica_linea_id,
+    l.codigo_cuenta_analitica_linea,
+    l.nombre_cuenta_analitica_linea,
+    NULL::INTEGER                   AS albaran_linea_id
 FROM compras.albaran_lineas l
 JOIN compras.albaranes a  ON a.albaran_id = l.albaran_id
 LEFT JOIN raw.con obr_con ON obr_con.ide = l.obra_id
@@ -95,7 +120,15 @@ SELECT
     -- Contrato: directo (docoritip=44) o heredado del albarán facturado
     COALESCE(l.contrato_id_directo, alb.contrato_id,
              alb_l.contrato_id_linea)                      AS contrato_id,
-    ctr.codigo_contrato
+    ctr.codigo_contrato,
+    -- F-172: la de la línea de FACTURA (D4), nunca la del albarán de origen
+    l.cuenta_linea_id,
+    l.codigo_cuenta_linea,
+    l.nombre_cuenta_linea,
+    l.cuenta_analitica_linea_id,
+    l.codigo_cuenta_analitica_linea,
+    l.nombre_cuenta_analitica_linea,
+    l.albaran_linea_id
 FROM compras.factura_lineas l
 JOIN compras.facturas f          ON f.factura_id = l.factura_id
 LEFT JOIN compras.albaran_lineas alb_l ON alb_l.linea_id = l.albaran_linea_id
