@@ -48,6 +48,8 @@
 - **T12** (campaña de mutación): lanzada el 2026-11-28 con `--workers 1 --timeout 2400`: ALCANCE VACÍO
   (F-172 no cambia Python de producción), 0 mutantes, sin informe `mutacion_F-172.md` (lo omite la
   herramienta a propósito). `bash harness/init.sh` en verde sobre `7ccdbd2` (14339 passed).
+  Tras el APPROVED del reviewer principal (`3f2cb2d`): tabla MANUAL `progress/mutacion_F-172.md`,
+  **86/86 muertos** (62 en `01_documentos.sql`, 24 en `02_fact_linea.sql`, con los 18 del reviewer).
 
 ## 2026-11-27 · Spec de F-172 escrita (cuenta contable de cada línea de albarán y de factura)
 

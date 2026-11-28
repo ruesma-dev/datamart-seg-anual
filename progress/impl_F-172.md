@@ -2,8 +2,8 @@
 # F-172 · Informe del implementer (rigor `critico`)
 
 Rama `feature/F-172-cuenta-contable-lineas`, desde `88a0abf` (main con F-171). Spec:
-`specs/F-172-cuenta-contable-lineas/` (D1-D7 decididas). Tareas T1-T8 y T11 hechas; T9 y T10
-son MANUAL del humano (comandos en `progress/current.md`); T12, la campaña, al final.
+`specs/F-172-cuenta-contable-lineas/` (D1-D7 decididas). Tareas T1-T8, T11 y T12 hechas (T12, tabla
+MANUAL de mutación); T9 y T10 son MANUAL del humano (comandos en `progress/current.md`).
 
 ## Qué cambió
 
@@ -151,14 +151,10 @@ corría edité las fichas (2973 columnas) y `current.md` aún decía 2948: lo ar
 |---|---|
 | Tests ejecutados | Suite entera: **14339 passed, 2596 skipped, 0 failed**. De F-172: 165 (93 en `test_f172_sql.py`, 72 en `test_f172_diccionario.py`), todos verdes; más los de F-067, F-073 y F-171 que se tocaron |
 | Cobertura de líneas cambiadas | **N/A**: `PUERTA COBERTURA: N/A (F-172 no cambia líneas Python de producción frente a main)`. Todo el código de producción es SQL (`01_documentos.sql`, `02_fact_linea.sql`) y YAML |
-| Mutantes / supervivientes | **0 / 0, por alcance vacío**. `python -m harness.mutacion --feature F-172 --workers 1 --timeout 2400` (lanzado con `Start-Process`, PID 37452): «ALCANCE VACÍO en F-172: ni una línea de producción que mutar (origen rama, 5e60177..feature/F-172-cuenta-contable-lineas). No se ha juzgado NADA.» y no escribe `progress/mutacion_F-172.md` a propósito. La herramienta solo muta Python; no hay superviviente que justificar con RM1-RM7 |
+| Mutantes / supervivientes | **86 generados, 86 muertos, 0 supervivientes, 0 equivalentes** (tabla MANUAL, `progress/mutacion_F-172.md`): uno por línea lógica de SQL cambiada en `01_documentos.sql` (62) y `02_fact_linea.sql` (24), sobre una copia `git archive 3f2cb2d` con los tests de F-172 (base 164 passed, 3 skipped). Incluye los 18 del reviewer. La campaña automática (`python -m harness.mutacion --feature F-172 --workers 1 --timeout 2400`) da ALCANCE VACÍO porque solo muta Python |
 | Tiempo de la suite | 5163,88 s (1 h 26 min) |
 | Capa e2e | N/A (`CAPA E2E: N/A`, sin `harness/servicios.json`) |
 
-**Lo que sustituye a la mutación en esta feature** (las dos máscaras, que el design pedía blindar):
-los tests de R3 y R4 comparan el `CASE` completo, carácter a carácter, con los literales del
-dominio, y ocho positivos fabricados demuestran que los cazan: la regex sin el primer prefijo, sin
-`461`, sin el último o sin el ancla `^`, y cuatro textos de máscara distintos. Además
-`r3_r4_solo_dos_case...` exige que `cue.res` y `ana.res` salgan una sola vez (solo por el `ELSE`)
-y que el texto aparezca exactamente dos veces por tabla, y R5 compara la temporal de las CP con la
-CTE de `08` y de `10`. Esto es a mano, no una campaña medida: el reviewer decide si le basta.
+**T12**: cerrada con la tabla MANUAL (pasada de campaña, tras el APPROVED del reviewer principal en
+`3f2cb2d`). Los tests de texto que matan esos mutantes (los `CASE` exactos de R3/R4, los ocho
+positivos fabricados y la comparación de R5 con `08` y `10`) son los mismos de la fase RED.
