@@ -5,7 +5,7 @@ Una tarea, un commit (`F-172 Tn: ...`). Tests antes o junto a su código. Las MA
 (o el líder con su permiso) con la imagen nueva; ninguna escribe en Sigrid. Rigor `critico`: campaña de
 mutación exigida tras el reviewer principal. Ningún nombre ni código completo de CR o CP en el repo.
 
-- [ ] T1: `tests/test_f172_sql.py` (R1-R12, R19, R20) en RED: falla sobre el SQL de `main`  |  Verificación: `python -m pytest tests/test_f172_sql.py` (rojo esperado, traza en `progress/impl_F-172.md`)
+- [x] T1: `tests/test_f172_sql.py` (R1-R12, R19, R20) en RED: falla sobre el SQL de `main`  |  Verificación: `python -m pytest tests/test_f172_sql.py` (rojo esperado, traza en `progress/impl_F-172.md`)
 - [ ] T2: `compras/01_documentos.sql`: la temporal `_f172_cuentas_cp` antes de CONTRATOS (R5) y las seis columnas con sus tres `LEFT JOIN` en `contrato_lineas`, `albaran_lineas` y `factura_lineas`, con la nota F-172 en la cabecera (R1-R8); `tests/test_f067_sql.py` R17/R18 pasan a prefijo + universo (design §2)  |  Verificación: `python -m pytest tests/test_f172_sql.py tests/test_f067_sql.py tests/test_f128_sql.py tests/test_f127_*.py`
 - [ ] T3: `compras/02_fact_linea.sql`: las siete columnas al final de las tres ramas, `albaran_linea_id` solo en FACTURA y `NULL` tipado en las otras (R9-R11)  |  Verificación: `python -m pytest tests/test_f172_sql.py tests/test_f080_sql.py`
 - [ ] T4: `tests/test_f172_diccionario.py` (R13-R18, R21, R22) en RED  |  Verificación: `python -m pytest tests/test_f172_diccionario.py` (rojo esperado, traza en `progress/impl_F-172.md`)
