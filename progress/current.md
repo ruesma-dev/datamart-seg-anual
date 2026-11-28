@@ -34,8 +34,10 @@
      `raw.dcapro` y `raw.dcfpro` con cabecera (`EXISTS` en `raw.ctr`/`dca`/`dcf`), y
      `fact_compras_linea` = la suma de las tres ramas.
   2. `SELECT count(*) FROM compras.factura_lineas WHERE codigo_cuenta_linea ~ '^(640|641|642|643|644|645|649|465|466|476|460|461|544|4753)' AND nombre_cuenta_linea IS DISTINCT FROM '(cuenta restringida)'` = 0.
-  3. `SELECT count(*) FROM compras.factura_lineas l JOIN contabilidad_restringida.mayor_analitico m ON m.cuenta_analitica_id = l.cuenta_analitica_linea_id AND m.es_contrapartida_recurso WHERE l.nombre_cuenta_analitica_linea IS DISTINCT FROM '(cuenta restringida)'` = 0
-     (la columna publicada se llama `es_contrapartida_recurso`; `tasks.md` escribe `es_contrapartida`).
+  3. Con TODAS las CP (891 el 2026-11-28; `mayor_analitico.es_contrapartida_recurso` solo ve las
+     que tienen movimiento y deja fuera 42), recalculadas desde `raw` con la CTE `cp` de F-127:
+     `WITH cp_recurso AS (SELECT DISTINCT r.caaconide AS cuenta_analitica_id FROM raw.res r WHERE r.caaconide <> 0), centros_cp AS (SELECT DISTINCT caa.cenide AS centro_coste_id FROM raw.caa caa JOIN cp_recurso c ON c.cuenta_analitica_id = caa.ide WHERE caa.cenide <> 0), centro_cp AS (SELECT n.ide AS centro_coste_id FROM raw.cen n JOIN raw.con ccp ON ccp.ide = n.ide WHERE ccp.cod = 'CP'), cp AS (SELECT c.cuenta_analitica_id FROM cp_recurso c UNION SELECT a.cueide FROM raw.apa a JOIN raw.con asi ON asi.ide = a.conide JOIN raw.caa caa ON caa.ide = a.cueide JOIN centros_cp cc ON cc.centro_coste_id = caa.cenide WHERE asi.tip = 32 AND COALESCE(a.hab, 0) <> 0 UNION SELECT caa.ide FROM raw.caa caa JOIN centro_cp k ON k.centro_coste_id = caa.cenide) SELECT (SELECT count(*) FROM cp), count(*) FROM compras.factura_lineas l JOIN cp ON cp.cuenta_analitica_id = l.cuenta_analitica_linea_id WHERE l.nombre_cuenta_analitica_linea IS DISTINCT FROM '(cuenta restringida)'`
+     = (las CP de esa noche, 0).
   4. Los mismos 2 y 3 en `albaran_lineas` y `contrato_lineas`.
 - **T10 · MANUAL (humano)**, con el login del perfil restringido del MCP:
   `SELECT count(DISTINCT a.albaran_id), count(*), count(*) FILTER (WHERE LEFT(l.codigo_cuenta_linea, 1) = '6') FROM compras.albaran_lineas l JOIN compras.albaranes a ON a.albaran_id = l.albaran_id WHERE a.estado_codigo IN ('CON','FAC') AND a.fecha_documento BETWEEN DATE '2026-01-01' AND DATE '2026-09-30'`
