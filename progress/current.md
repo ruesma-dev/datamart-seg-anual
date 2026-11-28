@@ -14,7 +14,36 @@
 - Resumen y detalle movidos a `progress/history.md`. Informes: `progress/impl_F-171.md`, `progress/review_F-171.md`, `progress/mutacion_F-171.md`.
 - **T12 · MANUAL, pendiente** (R21): receta en `specs/F-171-rol-administrativo-partes/tasks.md` §T12 (pasos 1-8). Las escrituras en Azure, el humano; el líder, las huellas en solo lectura antes y después.
 
-## 2026-11-28 · F-172 `in_progress` · al implementer (rigor `critico`)
+## 2026-11-28 · F-172 implementada · `in_review` (rigor `critico`) · informe `progress/impl_F-172.md`
+
+- **Hecho** (rama `feature/F-172-cuenta-contable-lineas`, T1-T8 y T11): seis columnas al final de
+  `compras.contrato_lineas`, `albaran_lineas` y `factura_lineas` (`01_documentos.sql`, con la
+  temporal `_f172_cuentas_cp` y las máscaras CR y CP) y siete en `fact_compras_linea`
+  (`02_fact_linea.sql`); fichas, ARCHITECTURE, mapa de `CLAUDE.md` y `azure-apps` (commit aparte,
+  sin push).
+- **Diccionario v85 (en la rama, SIN PUBLICAR): 339 objetos, 2973 columnas y 170 de consumo**
+  (v84 + las seis columnas en cuatro tablas y `fact_compras_linea.albaran_linea_id`).
+- **Desviaciones** (justificadas en el informe): alias `ana` y no `caa` para la analítica de la
+  línea (`caa` ya es `raw.caa` dentro de la temporal y el guardián de nulos de F-006 lo tomaba por
+  un alias crudo); hash de `01_documentos.sql` recalculado en `tests/test_f073_sql.py` (R23 de
+  F-073, como F-128 y F-153); la unión al gasto desde `fact_compras_linea` se documenta con
+  `tipo_doc` ALBARAN, PROFORMA o NOTA (la rama de albarán no es solo 'ALBARAN').
+- **T9 · MANUAL (humano)**, tras la nocturna con la imagen nueva (un `build-compras` suelto tira por
+  `CASCADE` `postventa.v_coste_obra` hasta el siguiente `build-postventa` y exige `apply-grants`):
+  1. Filas: `compras.contrato_lineas`, `albaran_lineas` y `factura_lineas` = las de `raw.ctrpro`,
+     `raw.dcapro` y `raw.dcfpro` con cabecera (`EXISTS` en `raw.ctr`/`dca`/`dcf`), y
+     `fact_compras_linea` = la suma de las tres ramas.
+  2. `SELECT count(*) FROM compras.factura_lineas WHERE codigo_cuenta_linea ~ '^(640|641|642|643|644|645|649|465|466|476|460|461|544|4753)' AND nombre_cuenta_linea IS DISTINCT FROM '(cuenta restringida)'` = 0.
+  3. `SELECT count(*) FROM compras.factura_lineas l JOIN contabilidad_restringida.mayor_analitico m ON m.cuenta_analitica_id = l.cuenta_analitica_linea_id AND m.es_contrapartida_recurso WHERE l.nombre_cuenta_analitica_linea IS DISTINCT FROM '(cuenta restringida)'` = 0
+     (la columna publicada se llama `es_contrapartida_recurso`; `tasks.md` escribe `es_contrapartida`).
+  4. Los mismos 2 y 3 en `albaran_lineas` y `contrato_lineas`.
+- **T10 · MANUAL (humano)**, con el login del perfil restringido del MCP:
+  `SELECT count(DISTINCT a.albaran_id), count(*), count(*) FILTER (WHERE LEFT(l.codigo_cuenta_linea, 1) = '6') FROM compras.albaran_lineas l JOIN compras.albaranes a ON a.albaran_id = l.albaran_id WHERE a.estado_codigo IN ('CON','FAC') AND a.fecha_documento BETWEEN DATE '2026-01-01' AND DATE '2026-09-30'`
+  ≈ 30.000 / 133.018 / 133.012; con el login total,
+  `SELECT p.nombre_cuenta IS NOT NULL FROM compras.factura_lineas l JOIN contabilidad_restringida.plan_cuentas p ON p.cuenta_id = l.cuenta_linea_id WHERE l.nombre_cuenta_linea = '(cuenta restringida)' LIMIT 1`
+  = true; después `python main.py check-diccionario`, `python main.py publicar-diccionario` (v85,
+  escritura en Azure: la autoriza el humano) y reinicio de `mcp-bbdd`.
+- **T12** (campaña de mutación): ver el informe; F-172 no cambia Python de producción.
 
 ## 2026-11-27 · Spec de F-172 escrita (cuenta contable de cada línea de albarán y de factura)
 
