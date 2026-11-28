@@ -9,6 +9,11 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-11-28 · F-171 `done` (OK del humano) · integrada en `main` · pendiente T12 MANUAL
+
+- Resumen y detalle movidos a `progress/history.md`. Informes: `progress/impl_F-171.md`, `progress/review_F-171.md`, `progress/mutacion_F-171.md`.
+- **T12 · MANUAL, pendiente** (R21): receta en `specs/F-171-rol-administrativo-partes/tasks.md` §T12 (pasos 1-8). Las escrituras en Azure, el humano; el líder, las huellas en solo lectura antes y después.
+
 ## 2026-11-26 · Backlog: correos de Juan Romero del 2026-11-25 (partes de Mario, campos del DPC y glosario)
 
 - **F-171 (nueva, `todo`, prioridad 2, crítico)**: rol ADMINISTRATIVO del MCP, decisión del

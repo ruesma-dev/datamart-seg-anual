@@ -203,7 +203,7 @@ class _Cursor:
     def execute(self, stmt: str, params: object = None) -> None:
         self._registro.append((stmt, params))
         clave = "esquemas" if "has_schema_privilege" in stmt else (
-            "tablas" if "has_table_privilege" in stmt else None
+            "tablas" if "has_any_column_privilege" in stmt else None  # F-171, R12
         )
         self._ultimo = list(self._respuestas.get(clave, [])) if clave else []
 
@@ -294,7 +294,7 @@ def test_f135_cliente_lecturas_indebidas_pregunta_al_catalogo() -> None:
     (sql_esq, p_esq), (sql_tab, p_tab) = registro
     assert "has_schema_privilege(%s, n.oid, 'USAGE')" in sql_esq
     assert p_esq == ([RESTR, "raw"], ROL)
-    assert "has_table_privilege(%s, c.oid, 'SELECT')" in sql_tab
+    assert "has_any_column_privilege(%s, c.oid, 'SELECT')" in sql_tab  # F-171, R12 (D8)
     assert "n.nspname = ANY(%s)" in sql_tab and "= ANY(%s)" in sql_tab
     assert p_tab == ([RESTR, "raw"], ["raw.emp"], ROL)
     for s in (sql_esq, sql_tab):

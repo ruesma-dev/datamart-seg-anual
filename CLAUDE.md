@@ -181,7 +181,9 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   duplican). **`personal/` (F-057) es
   el único esquema con datos personales** —nombre, NIF y DNI, autorizados por el
   responsable del dato el 2026-09-18— y es esquema propio para poder darlo o
-  quitarlo con un `GRANT`. Su trampa, que hay que conocer antes de sumar nada:
+  quitarlo con un `GRANT`. Desde F-171 el perfil administrativo del MCP lee de él SOLO
+  unas columnas de los partes (permisos de columna, sin NIF, DNI ni importes:
+  `COLUMNAS_ADMINISTRATIVO` en `grants.py`). Su trampa, que hay que conocer antes de sumar nada:
   `hmores.can` no son horas, mezcla HORA/DIA/MES/UD y la clasifica
   `auxhor.medide`.
 - `etl_sigrid/infrastructure/sigrid/` — cliente HTTP de sigrid-api.

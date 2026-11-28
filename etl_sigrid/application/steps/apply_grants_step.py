@@ -93,6 +93,25 @@ que el restringido (misma clase, otros rótulos), DETRÁS de él:
   - Concede, veta lo ajeno del catálogo, busca las vistas que filtran, verifica
     lecturas y pertenencias (punto 5 sexies de `infra/sql/02_roles.sql`) y suma
     sus fallos al MISMO mensaje, detrás de los del restringido.
+
+Desde F-171 (2026-11-26) mira además el perfil ADMINISTRATIVO del MCP (decisión del
+humano: «no hay que cambiar la estructura para que haya un rol nuevo que solo vea
+partes a mayores del restringido»): EXACTAMENTE lo del restringido y, de `personal`,
+solo las columnas de `COLUMNAS_ADMINISTRATIVO`, por permisos de COLUMNA. La misma
+clase, otros rótulos, DETRÁS del postventa:
+
+  - ANTES de abrir conexión, FAILED si su grupo o su login coinciden con otro rol
+    (los del restringido y el postventa incluidos), si la lista de columnas trae
+    una prohibida o de otro esquema (`columnas_administrativo_en_conflicto`) o si
+    los esquemas del restringido, que son los suyos, no valen.
+  - Le concede lo del restringido, le veta TODO lo ajeno del catálogo (`personal`
+    incluido) y DESPUÉS le concede sus columnas: un REVOKE de tabla se lleva los
+    permisos de columna. Las que no existen se avisan y no se conceden.
+  - Verifica que no lee nada ajeno salvo `personal` (con `has_any_column_privilege`,
+    que ve también un permiso de columna) y que de `personal` no lee ninguna
+    columna fuera de la lista (`has_column_privilege`); sus fallos, en el MISMO
+    mensaje, los últimos. Las pertenencias, del punto 5 septies de
+    `infra/sql/02_roles.sql`.
 """
 
 from __future__ import annotations
@@ -108,9 +127,12 @@ from etl_sigrid.domain.entities import StepResult, StepStatus
 from etl_sigrid.infrastructure.logging_config import get_logger
 from etl_sigrid.infrastructure.postgres.client_factory import build_postgres_client
 from etl_sigrid.infrastructure.postgres.grants import (
+    COLUMNAS_ADMINISTRATIVO,
+    ESQUEMA_COLUMNAS_ADMINISTRATIVO,
     ESQUEMAS_ORIGEN_DE_VISTAS,
     OBJETO_ADJUNTOS,
     PATRON_VIGILADO_RESTRINGIDO,
+    columnas_administrativo_en_conflicto,
     esquemas_ajenos,
     esquemas_en_conflicto,
     excluidas_invalidas,
@@ -154,6 +176,21 @@ CLAVES_POSTVENTA = (
 )
 
 
+#: La del perfil ADMINISTRATIVO (F-171): las mismas con su sufijo y, al final, las
+#: columnas de `personal` que no se le han podido conceder porque no existen (R7).
+CLAVE_COLUMNAS_ADMINISTRATIVO = "columnas_administrativo"
+CLAVES_ADMINISTRATIVO = (
+    "login_administrativo",
+    "verificacion_administrativo",
+    "filtraciones_administrativo",
+    "vigilados_administrativo",
+    "pertenencias_administrativo",
+    "acceso_administrativo",
+    "excepciones_sobrantes_administrativo",
+    CLAVE_COLUMNAS_ADMINISTRATIVO,
+)
+
+
 @dataclass(frozen=True, slots=True)
 class _Rotulos:
     """Los nombres con que un perfil acotado (restringido o postventa) firma lo que hace."""
@@ -174,14 +211,18 @@ ROTULOS_RESTRINGIDO = _Rotulos(
 ROTULOS_POSTVENTA = _Rotulos(
     "postventa", "PG_PERFIL_POSTVENTA", "F-156", "5 sexies", CLAVES_POSTVENTA
 )
+ROTULOS_ADMINISTRATIVO = _Rotulos(
+    "administrativo", "PG_PERFIL_ADMINISTRATIVO", "F-171", "5 septies", CLAVES_ADMINISTRATIVO
+)
 
 
 @dataclass(frozen=True, slots=True)
 class _PerfilRestringido:
     """La configuración de un perfil acotado del MCP y lo que se hace con ella.
 
-    El RESTRINGIDO (F-141) y, con otros rótulos, el POSTVENTA (F-156): el mismo
-    bloque nocturno, distinta guarda de esquemas.
+    El RESTRINGIDO (F-141) y, con otros rótulos, el POSTVENTA (F-156) y el
+    ADMINISTRATIVO (F-171): el mismo bloque nocturno, distinta guarda. Solo el
+    administrativo trae `columnas`; vacío, el bloque es el de siempre (R13).
     """
 
     grupo: str
@@ -191,6 +232,8 @@ class _PerfilRestringido:
     rotulos: _Rotulos = ROTULOS_RESTRINGIDO
     #: solo el postventa: la lista del restringido contra la que se compara la suya
     base: tuple[str, ...] = ()
+    #: solo el administrativo (F-171): lo que lee de `personal`, columna a columna
+    columnas: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
     @classmethod
     def desde(cls, pg_settings: Any) -> _PerfilRestringido:
@@ -217,6 +260,21 @@ class _PerfilRestringido:
             excluidas=list(getattr(pg_settings, "perfil_restringido_excluded_table_list", [])),
             rotulos=ROTULOS_POSTVENTA,
             base=tuple(getattr(pg_settings, "perfil_restringido_schema_list", [])),
+        )
+
+    @classmethod
+    def administrativo_desde(cls, pg_settings: Any) -> _PerfilRestringido:
+        """El perfil ADMINISTRATIVO (F-171): esquemas y exclusiones del restringido (D9)."""
+        grupo = (getattr(pg_settings, "perfil_administrativo_group", "") or "").strip()
+        if not grupo:
+            return cls("", "", [], [], ROTULOS_ADMINISTRATIVO)
+        return cls(
+            grupo=grupo,
+            login=(getattr(pg_settings, "perfil_administrativo_login", "") or "").strip(),
+            esquemas=list(getattr(pg_settings, "perfil_restringido_schema_list", [])),
+            excluidas=list(getattr(pg_settings, "perfil_restringido_excluded_table_list", [])),
+            rotulos=ROTULOS_ADMINISTRATIVO,
+            columnas=COLUMNAS_ADMINISTRATIVO,
         )
 
     def guarda(
@@ -260,6 +318,17 @@ class _PerfilRestringido:
                     "estar en PG_VETOED_SCHEMAS y en PG_RESTRICTED_SCHEMAS"
                 )
             return self._guarda_comun()
+        if r is ROTULOS_ADMINISTRATIVO:
+            # F-171, R5: la lista de columnas, otra vez en ejecución (el test de R3
+            # vigila el código; esto, lo que de verdad se va a conceder)
+            prohibidas = columnas_administrativo_en_conflicto(self.columnas)
+            if prohibidas:
+                return (
+                    "COLUMNAS_ADMINISTRATIVO trae columnas que el perfil administrativo no "
+                    f"puede leer ({', '.join(prohibidas)}): solo columnas de "
+                    f"{ESQUEMA_COLUMNAS_ADMINISTRATIVO}, y ninguna de NIF, DNI, empleado, "
+                    "precio, importe, cuentas ni textos libres"
+                )
         # R5: nada que el estándar no lea, ni nada vetado o restringido
         conflicto = perfil_restringido_en_conflicto(
             self.esquemas, consumo=consumo, vetados=vetados,
@@ -267,7 +336,7 @@ class _PerfilRestringido:
         )
         if conflicto:
             return (
-                "PG_PERFIL_RESTRINGIDO_SCHEMAS tiene esquemas que el perfil restringido no "
+                f"PG_PERFIL_RESTRINGIDO_SCHEMAS tiene esquemas que el perfil {r.nombre} no "
                 f"puede leer ({', '.join(conflicto)}): cada uno tiene que estar en "
                 "PG_CONSUMPTION_SCHEMAS y fuera de PG_VETOED_SCHEMAS, PG_RESTRICTED_SCHEMAS "
                 "y PG_TOTAL_VETOED_SCHEMAS"
@@ -277,10 +346,12 @@ class _PerfilRestringido:
     def _guarda_comun(self) -> str:
         """R6-R8, iguales para los dos perfiles."""
         r = self.rotulos
+        # F-171 (D9): el administrativo no tiene lista propia; la suya es la del restringido
+        variable = "PG_PERFIL_RESTRINGIDO" if r is ROTULOS_ADMINISTRATIVO else r.variable
         # R6: sin `_meta` el MCP no explica nada
         if ESQUEMA_DICCIONARIO not in self.esquemas:
             return (
-                f"{r.variable}_SCHEMAS no incluye {ESQUEMA_DICCIONARIO}: el MCP no "
+                f"{variable}_SCHEMAS no incluye {ESQUEMA_DICCIONARIO}: el MCP no "
                 f"tendría diccionario para el perfil {r.nombre}"
             )
         # R7: una exclusión que no apunta a nada protegido es una errata
@@ -345,19 +416,50 @@ class _PerfilRestringido:
         # R11-R12: lo suyo (con los REVOKE al final) y el veto de lo ajeno
         sentencias = list(pg.apply_perfil_restringido(self.grupo, dueno, self.esquemas, revocar))
         sentencias += pg.apply_veto(self.grupo, dueno, ajenos)
+        # F-171, R6-R7: las columnas de `personal`, DETRÁS del veto (que veta `personal`
+        # entero: un REVOKE de tabla se lleva los permisos de columna)
+        ausentes: list[str] = []
+        if self.columnas:
+            de_columnas, ausentes = pg.apply_columnas_administrativo(self.grupo, self.columnas)
+            sentencias += de_columnas
+            if ausentes:  # leer de menos no expone nada
+                logger.warning(
+                    f"apply_grants_{r.nombre}_columnas_ausentes",
+                    role=self.grupo,
+                    ausentes=ausentes,
+                    detalle="no existen hoy y no se conceden: revisa COLUMNAS_ADMINISTRATIVO",
+                )
 
-        # R16: la postcondición, preguntada al catálogo para el grupo y el login
+        # R16: la postcondición, preguntada al catálogo para el grupo y el login. F-171,
+        # R8: con columnas, `personal` sale de los ajenos vigilados por esquema y se
+        # mira columna a columna: lo que lea fuera de la lista, al mismo `indebidas`.
+        esquema_columnas = ESQUEMA_COLUMNAS_ADMINISTRATIVO
+        vigilados_ajenos = ([e for e in ajenos if e != esquema_columnas] if self.columnas
+                            else ajenos)
+        permitidas = [f"{esquema_columnas}.{o}.{c}" for o, cols in self.columnas for c in cols]
+        legibles: dict[str, list[str]] = {}
         indebidas: dict[str, list[str]] = {}
         for quien in (self.grupo, login):
             if quien:
-                leidas = pg.lecturas_indebidas(quien, ajenos, revocar)
+                leidas = pg.lecturas_indebidas(quien, vigilados_ajenos, revocar)
+                if self.columnas:
+                    legibles[quien] = pg.columnas_legibles(quien, esquema_columnas)
+                    leidas = [*leidas, *(f"{c} (SELECT)" for c in legibles[quien]
+                                         if c not in permitidas)]
                 if leidas:
                     indebidas[quien] = leidas
         # R17: el login solo es miembro de su grupo; el grupo, de nadie
         pertenencias = [f"{login} -> {g}" for g in (pg.pertenencias(login) if login else [])
                         if g != self.grupo]
         pertenencias += [f"{self.grupo} -> {g}" for g in pg.pertenencias(self.grupo)]
-        faltan = pg.esquemas_sin_usage(login or self.grupo, self.esquemas)
+        propios = [*self.esquemas, esquema_columnas] if self.columnas else self.esquemas
+        faltan = pg.esquemas_sin_usage(login or self.grupo, propios)
+        if self.columnas:  # F-171, R10: una columna suya que existe y no lee
+            lee = set(legibles.get(login or self.grupo, []))
+            faltan += [
+                c for c in permitidas
+                if c not in lee and c not in ausentes and c.rsplit(".", 1)[0] not in ausentes
+            ]
 
         if sobrantes:  # R15: no expone nada, pero la lista nominal miente
             logger.warning(
@@ -404,20 +506,19 @@ class _PerfilRestringido:
                 f"El login solo puede ser miembro de '{self.grupo}', y el grupo de ninguno "
                 f"(punto {r.punto} de infra/sql/02_roles.sql) ({r.feature})."
             )
-        return _BloqueRestringido(
-            sentencias=sentencias,
-            metadata={
-                f"rol_{r.nombre}": self.grupo,
-                r.clave("login_restringido"): estado_login,
-                r.clave("verificacion_restringido"): indebidas or "ok",
-                r.clave("filtraciones_restringido"): filtran or "ok",
-                r.clave("vigilados_restringido"): vigilados or "ok",
-                r.clave("pertenencias_restringido"): pertenencias or "ok",
-                r.clave("acceso_restringido"): faltan or "ok",
-                r.clave("excepciones_sobrantes"): sobrantes or "ok",
-            },
-            motivos=motivos,
-        )
+        metadata: dict[str, Any] = {
+            f"rol_{r.nombre}": self.grupo,
+            r.clave("login_restringido"): estado_login,
+            r.clave("verificacion_restringido"): indebidas or "ok",
+            r.clave("filtraciones_restringido"): filtran or "ok",
+            r.clave("vigilados_restringido"): vigilados or "ok",
+            r.clave("pertenencias_restringido"): pertenencias or "ok",
+            r.clave("acceso_restringido"): faltan or "ok",
+            r.clave("excepciones_sobrantes"): sobrantes or "ok",
+        }
+        if self.columnas:
+            metadata[CLAVE_COLUMNAS_ADMINISTRATIVO] = ausentes or "ok"
+        return _BloqueRestringido(sentencias=sentencias, metadata=metadata, motivos=motivos)
 
 
 @dataclass(frozen=True, slots=True)
@@ -583,6 +684,28 @@ class ApplyGrantsStep(PipelineStep):
         if error:
             return self._fallo(result, f"{error} (F-156); no se ha ejecutado nada.")
 
+        # F-171, R4-R5: el perfil ADMINISTRATIVO. Contra todos los anteriores (los
+        # del restringido y el postventa incluidos) y con su lista de columnas.
+        administrativo = _PerfilRestringido.administrativo_desde(pg_settings)
+        error = administrativo.guarda(
+            otros_roles=(
+                ("PG_READONLY_ROLE", rol),
+                ("PG_RESTRICTED_ROLE", autorizado),
+                ("PG_TOTAL_ROLE", total),
+                ("PG_SET_ROLE", dueno),
+                ("PG_PERFIL_RESTRINGIDO_GROUP", perfil.grupo),
+                ("PG_PERFIL_RESTRINGIDO_LOGIN", perfil.login),
+                ("PG_PERFIL_POSTVENTA_GROUP", postventa.grupo),
+                ("PG_PERFIL_POSTVENTA_LOGIN", postventa.login),
+            ),
+            consumo=consumo,
+            vetados=vetados,
+            restringidos=restringidos,
+            total_vetados=total_vetados,
+        )
+        if error:
+            return self._fallo(result, f"{error} (F-171); no se ha ejecutado nada.")
+
         pg = self._client or build_postgres_client(self._settings)
 
         try:
@@ -650,6 +773,9 @@ class ApplyGrantsStep(PipelineStep):
             # F-156, R30: el perfil POSTVENTA, detrás del restringido y igual que él.
             bloque_postventa = postventa.aplicar(pg, dueno)
             sentencias += bloque_postventa.sentencias
+            # F-171, R6: el perfil ADMINISTRATIVO, el último, detrás del postventa.
+            bloque_administrativo = administrativo.aplicar(pg, dueno)
+            sentencias += bloque_administrativo.sentencias
         except Exception as e:  # el resto del pipeline ya ha terminado bien
             logger.error("apply_grants_fallido", role=rol, error=str(e))
             result.status = StepStatus.FAILED
@@ -671,6 +797,7 @@ class ApplyGrantsStep(PipelineStep):
             result.metadata["acceso_total"] = "no aplica"
         result.metadata.update(restringido.metadata)
         result.metadata.update(bloque_postventa.metadata)
+        result.metadata.update(bloque_administrativo.metadata)
 
         # F-136, R10 (D5): que el total lea DE MENOS no expone nada; se avisa.
         if faltan_total:
@@ -698,7 +825,8 @@ class ApplyGrantsStep(PipelineStep):
                 "(punto 5 ter) (F-136)."
             )
         motivos += restringido.motivos  # F-141, R19: en el mismo mensaje, detrás
-        motivos += bloque_postventa.motivos  # F-156, R30: y el postventa, el último
+        motivos += bloque_postventa.motivos  # F-156, R30: y el postventa
+        motivos += bloque_administrativo.motivos  # F-171, R8: y el administrativo, el último
         if motivos:
             return self._fallo(result, " ".join(motivos))
 

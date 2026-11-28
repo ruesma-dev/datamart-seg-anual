@@ -276,5 +276,6 @@ def test_f040_r33_runbook_seccion_15() -> None:
     texto = (RAIZ / "docs" / "runbook_postgres_azure.md").read_text(encoding="utf-8")
     assert "## 15. Alta de `ventas_restringida` (F-040)" in texto
     seccion = texto.split("## 15. Alta de `ventas_restringida` (F-040)", 1)[1]
+    seccion = seccion.split("\n## ", 1)[0]  # + F-171: la § 16 (detrás) sí carga una
     assert "SIN CAMBIOS" in seccion and "Vuelta atrás" in seccion
     assert not re.search(r"\$env:\w+_PWD\s*=", seccion), "ninguna contraseña se carga en § 15"
