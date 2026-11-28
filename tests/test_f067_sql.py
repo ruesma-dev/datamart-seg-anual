@@ -241,8 +241,12 @@ UNIVERSO_DE_LINEAS = {
 
 @pytest.mark.parametrize("tabla", sorted(LINEAS_DE_SIEMPRE))
 def test_f067_r17_lineas_las_tres_nuevas_al_final(tabla: str) -> None:
+    """Las de siempre y las tres de F-067, en ese orden y como PREFIJO: detrás
+    solo puede venir lo que otra feature añada al final (F-172 añade seis; su
+    lista exacta la fija `tests/test_f172_sql.py`)."""
     alias = _alias_del_select(_bloque(tabla), FROM_DE_LINEAS[tabla])
-    assert tuple(alias) == LINEAS_DE_SIEMPRE[tabla] + COLUMNAS_CODIGO_2, alias
+    prefijo = LINEAS_DE_SIEMPRE[tabla] + COLUMNAS_CODIGO_2
+    assert tuple(alias[: len(prefijo)]) == prefijo, alias
 
 
 @pytest.mark.parametrize("tabla", sorted(LINEAS_DE_SIEMPRE))
@@ -255,10 +259,20 @@ def test_f067_r17_lineas_vacio_y_cero_son_nulo(tabla: str) -> None:
 
 @pytest.mark.parametrize("tabla", sorted(LINEAS_DE_SIEMPRE))
 def test_f067_r18_lineas_el_universo_no_cambia(tabla: str) -> None:
-    """Columnas nuevas, ni una fila más ni menos: el `WHERE EXISTS` de siempre."""
+    """Columnas nuevas, ni una fila más ni menos: el `WHERE EXISTS` de siempre.
+
+    Desde F-172 entre el `FROM` y el `WHERE` van tres `LEFT JOIN` por clave (la
+    cuenta, la analítica y su marca CP); el bloque exacto lo fija
+    `tests/test_f172_sql.py`. Aquí, el `FROM` y el universo de siempre, sin
+    ningún `JOIN` que no sea `LEFT`."""
     bloque = _bloque(tabla)
-    desde_el_from = bloque[bloque.index(FROM_DE_LINEAS[tabla]) :]
-    assert desde_el_from.strip() == UNIVERSO_DE_LINEAS[tabla], desde_el_from
+    desde_el_from = bloque[bloque.index(FROM_DE_LINEAS[tabla]) :].strip()
+    desde, universo = UNIVERSO_DE_LINEAS[tabla].split(" WHERE EXISTS ", 1)
+    assert desde_el_from.startswith(desde + " "), desde_el_from
+    assert desde_el_from.endswith(" WHERE EXISTS " + universo), desde_el_from
+    assert desde_el_from.count(" WHERE ") == 2, "solo el EXISTS y su subconsulta"
+    entre = desde_el_from[len(desde) : desde_el_from.index(" WHERE EXISTS ")]
+    assert re.findall(r"JOIN", entre) == re.findall(r"LEFT JOIN", entre), entre
 
 
 def test_f067_r17_albaran_lineas_indice_por_la_linea_de_necesidad() -> None:
