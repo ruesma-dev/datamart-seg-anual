@@ -633,7 +633,7 @@ def test_f073_r22_el_comment_avisa_de_que_el_plazo_no_es_un_numero() -> None:
 #: columnas AL FINAL de las tres tablas de líneas (la cuenta y la analítica de la
 #: línea, con sus máscaras). Ninguna columna de siempre se mueve; lo fijan
 #: `tests/test_f067_sql.py` y `tests/test_f172_sql.py`.
-HASH_01_DOCUMENTOS = "efe2db698c30656dafe924068949927b0d9e0f2f99ce629476e95fe807c854ab"
+HASH_01_DOCUMENTOS = "c17f6d3a4fe4b53f131a977f116c591b21d94ebf52ec7472932eae558411995e"
 
 #: Los dos ficheros del SELLO. Tocar una coma fuerza la reconstrucción completa
 #: de las 921 obras la noche siguiente (R25).

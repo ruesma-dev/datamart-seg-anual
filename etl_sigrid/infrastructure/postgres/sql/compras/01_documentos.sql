@@ -289,12 +289,12 @@ SELECT
     CASE WHEN cue.cod ~ '^(640|641|642|643|644|645|649|465|466|476|460|461|544|4753)'
          THEN '(cuenta restringida)' ELSE cue.res END AS nombre_cuenta_linea,
     NULLIF(l.caaide, 0)                     AS cuenta_analitica_linea_id,
-    caa.cod                                 AS codigo_cuenta_analitica_linea,
+    ana.cod                                 AS codigo_cuenta_analitica_linea,
     CASE WHEN cp.cuenta_analitica_id IS NOT NULL
-         THEN '(cuenta restringida)' ELSE caa.res END AS nombre_cuenta_analitica_linea
+         THEN '(cuenta restringida)' ELSE ana.res END AS nombre_cuenta_analitica_linea
 FROM raw.ctrpro l
 LEFT JOIN raw.con cue ON cue.ide = NULLIF(l.cueide, 0)
-LEFT JOIN raw.con caa ON caa.ide = NULLIF(l.caaide, 0)
+LEFT JOIN raw.con ana ON ana.ide = NULLIF(l.caaide, 0)
 LEFT JOIN _f172_cuentas_cp cp ON cp.cuenta_analitica_id = NULLIF(l.caaide, 0)
 WHERE EXISTS (SELECT 1 FROM raw.ctr c WHERE c.ide = l.docide);
 
@@ -506,12 +506,12 @@ SELECT
     CASE WHEN cue.cod ~ '^(640|641|642|643|644|645|649|465|466|476|460|461|544|4753)'
          THEN '(cuenta restringida)' ELSE cue.res END AS nombre_cuenta_linea,
     NULLIF(l.caaide, 0)                     AS cuenta_analitica_linea_id,
-    caa.cod                                 AS codigo_cuenta_analitica_linea,
+    ana.cod                                 AS codigo_cuenta_analitica_linea,
     CASE WHEN cp.cuenta_analitica_id IS NOT NULL
-         THEN '(cuenta restringida)' ELSE caa.res END AS nombre_cuenta_analitica_linea
+         THEN '(cuenta restringida)' ELSE ana.res END AS nombre_cuenta_analitica_linea
 FROM raw.dcapro l
 LEFT JOIN raw.con cue ON cue.ide = NULLIF(l.cueide, 0)
-LEFT JOIN raw.con caa ON caa.ide = NULLIF(l.caaide, 0)
+LEFT JOIN raw.con ana ON ana.ide = NULLIF(l.caaide, 0)
 LEFT JOIN _f172_cuentas_cp cp ON cp.cuenta_analitica_id = NULLIF(l.caaide, 0)
 WHERE EXISTS (SELECT 1 FROM raw.dca a WHERE a.ide = l.docide);
 
@@ -653,12 +653,12 @@ SELECT
     CASE WHEN cue.cod ~ '^(640|641|642|643|644|645|649|465|466|476|460|461|544|4753)'
          THEN '(cuenta restringida)' ELSE cue.res END AS nombre_cuenta_linea,
     NULLIF(l.caaide, 0)                     AS cuenta_analitica_linea_id,
-    caa.cod                                 AS codigo_cuenta_analitica_linea,
+    ana.cod                                 AS codigo_cuenta_analitica_linea,
     CASE WHEN cp.cuenta_analitica_id IS NOT NULL
-         THEN '(cuenta restringida)' ELSE caa.res END AS nombre_cuenta_analitica_linea
+         THEN '(cuenta restringida)' ELSE ana.res END AS nombre_cuenta_analitica_linea
 FROM raw.dcfpro l
 LEFT JOIN raw.con cue ON cue.ide = NULLIF(l.cueide, 0)
-LEFT JOIN raw.con caa ON caa.ide = NULLIF(l.caaide, 0)
+LEFT JOIN raw.con ana ON ana.ide = NULLIF(l.caaide, 0)
 LEFT JOIN _f172_cuentas_cp cp ON cp.cuenta_analitica_id = NULLIF(l.caaide, 0)
 WHERE EXISTS (SELECT 1 FROM raw.dcf f WHERE f.ide = l.docide);
 

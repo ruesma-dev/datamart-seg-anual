@@ -78,7 +78,7 @@ EXISTS_DE_LINEAS = {
 #: Los tres `LEFT JOIN` de F-172, tal cual (design §4).
 JOINS_F172 = (
     "LEFT JOIN raw.con cue ON cue.ide = NULLIF(l.cueide, 0) "
-    "LEFT JOIN raw.con caa ON caa.ide = NULLIF(l.caaide, 0) "
+    "LEFT JOIN raw.con ana ON ana.ide = NULLIF(l.caaide, 0) "
     f"LEFT JOIN {TEMPORAL} cp ON cp.cuenta_analitica_id = NULLIF(l.caaide, 0)"
 )
 
@@ -145,7 +145,7 @@ def test_f172_r1_r6_ids_codigos_y_ceros_a_nulo(tabla: str) -> None:
     assert "NULLIF(l.cueide, 0) AS cuenta_linea_id" in bloque
     assert "cue.cod AS codigo_cuenta_linea" in bloque
     assert "NULLIF(l.caaide, 0) AS cuenta_analitica_linea_id" in bloque
-    assert "caa.cod AS codigo_cuenta_analitica_linea" in bloque
+    assert "ana.cod AS codigo_cuenta_analitica_linea" in bloque
 
 
 # ===========================================================================
@@ -161,7 +161,7 @@ def _mascara_cuenta(regex: str, texto: str) -> str:
 
 def _mascara_analitica(texto: str) -> str:
     return (
-        f"CASE WHEN cp.cuenta_analitica_id IS NOT NULL THEN '{texto}' ELSE caa.res END "
+        f"CASE WHEN cp.cuenta_analitica_id IS NOT NULL THEN '{texto}' ELSE ana.res END "
         "AS nombre_cuenta_analitica_linea"
     )
 
@@ -187,9 +187,9 @@ def test_f172_r4_el_nombre_de_una_cp_va_enmascarado(tabla: str) -> None:
 
 @pytest.mark.parametrize("tabla", sorted(LINEAS_DE_SIEMPRE))
 def test_f172_r3_r4_solo_dos_case_y_ningun_nombre_sin_mascara(tabla: str) -> None:
-    """Ni `cue.res` ni `caa.res` salen por otro sitio que el `ELSE` de su máscara."""
+    """Ni `cue.res` ni `ana.res` salen por otro sitio que el `ELSE` de su máscara."""
     bloque = _bloque(tabla)
-    assert bloque.count("cue.res") == 1 and bloque.count("caa.res") == 1
+    assert bloque.count("cue.res") == 1 and bloque.count("ana.res") == 1
     assert bloque.count(f"'{TEXTO_CUENTA_ENMASCARADA}'") == 2
 
 
@@ -489,7 +489,8 @@ def _texto_r20(ruta: Path) -> str:
     texto = ruta.read_text(encoding="utf-8", errors="replace")
     if ruta not in COMPARTIDOS_R20:
         return texto
-    return "\n\n".join(p for p in re.split(r"\n\s*\n", texto) if "F-172" in p)
+    # un párrafo acaba en una línea en blanco o en un `#` solo (la historia de 00_global)
+    return "\n\n".join(p for p in re.split(r"\n[ \t]*#?[ \t]*\n", texto) if "F-172" in p)
 
 
 def test_f172_r20_el_barrido_mira_algo() -> None:
