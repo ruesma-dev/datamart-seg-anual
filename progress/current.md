@@ -14,6 +14,11 @@
 - Resumen y detalle movidos a `progress/history.md`. Informes: `progress/impl_F-171.md`, `progress/review_F-171.md`, `progress/mutacion_F-171.md`.
 - **T12 · MANUAL, pendiente** (R21): receta en `specs/F-171-rol-administrativo-partes/tasks.md` §T12 (pasos 1-8). Las escrituras en Azure, el humano; el líder, las huellas en solo lectura antes y después.
 
+## 2026-11-28 · F-172 `human_review` · review principal y de evidencias APROBADAS
+
+- `progress/review_F-172.md`: pasada 1 APPROVED (`3f2cb2d`), pasada 2 de evidencias APPROVED (`c5a1046`). Tabla MANUAL de mutación 86/86 muertos (`progress/mutacion_F-172.md`), 14 filas reproducidas por el reviewer. Puerta del reviewer exit 0 sobre `d7964ca` (14341 passed, 2596 skipped).
+- Pendiente: PARADA 2 (OK del humano), T9 y T10 MANUAL (comandos abajo), diccionario v85 y reinicio de `mcp-bbdd`.
+
 ## 2026-11-28 · F-172 implementada · `in_review` (rigor `critico`) · informe `progress/impl_F-172.md`
 
 - **Hecho** (rama `feature/F-172-cuenta-contable-lineas`, T1-T8 y T11): seis columnas al final de
