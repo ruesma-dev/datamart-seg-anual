@@ -43,7 +43,9 @@
   `SELECT p.nombre_cuenta IS NOT NULL FROM compras.factura_lineas l JOIN contabilidad_restringida.plan_cuentas p ON p.cuenta_id = l.cuenta_linea_id WHERE l.nombre_cuenta_linea = '(cuenta restringida)' LIMIT 1`
   = true; después `python main.py check-diccionario`, `python main.py publicar-diccionario` (v85,
   escritura en Azure: la autoriza el humano) y reinicio de `mcp-bbdd`.
-- **T12** (campaña de mutación): ver el informe; F-172 no cambia Python de producción.
+- **T12** (campaña de mutación): lanzada el 2026-11-28 con `--workers 1 --timeout 2400`: ALCANCE VACÍO
+  (F-172 no cambia Python de producción), 0 mutantes, sin informe `mutacion_F-172.md` (lo omite la
+  herramienta a propósito). `bash harness/init.sh` en verde sobre `7ccdbd2` (14339 passed).
 
 ## 2026-11-27 · Spec de F-172 escrita (cuenta contable de cada línea de albarán y de factura)
 

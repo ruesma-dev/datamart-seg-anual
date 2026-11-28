@@ -3,11 +3,13 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **159 features**, 74 abiertas y 85 terminadas. Por columna: 0 en Review, 0 en Blocked, 1 en In progress, 1 en Spec aprobada, 9 en To do, 63 en Backlog y 85 en Done.
+Resumen: **159 features**, 74 abiertas y 85 terminadas. Por columna: 1 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 9 en To do, 63 en Backlog y 85 en Done.
 
 ## Review
 
-_Nada esperando revisión._
+| # | Feature | La tiene | Prioridad | Rigor | Rama |
+|---|---|---|---|---|---|
+| F-172 | La cuenta contable (la de gasto, grupo 6) y la analítica de CADA LÍNEA de contrato, albarán y factura de compra en `compras`, distintas de la de cabecera (la del proveedor) | reviewer | 1 | critico | `feature/F-172-cuenta-contable-lineas` |
 
 ## Blocked
 
@@ -15,9 +17,7 @@ _Ninguna feature bloqueada._
 
 ## In progress
 
-| # | Feature | La tiene | Prioridad | Rigor | Rama |
-|---|---|---|---|---|---|
-| F-172 | La cuenta contable (la de gasto, grupo 6) y la analítica de CADA LÍNEA de contrato, albarán y factura de compra en `compras`, distintas de la de cabecera (la del proveedor) | implementer | 1 | critico | `feature/F-172-cuenta-contable-lineas` |
+_Ninguna feature en implementación._
 
 ## Spec aprobada
 
@@ -201,7 +201,7 @@ _Ninguna feature bloqueada._
 
 ### F-172 · La cuenta contable (la de gasto, grupo 6) y la analítica de CADA LÍNEA de contrato, albarán y factura de compra en `compras`, distintas de la de cabecera (la del proveedor)
 
-estado **en curso** · spec aprobada el 2026-11-27 · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-172-cuenta-contable-lineas`
+estado **en QA / revisión** · spec aprobada el 2026-11-27 · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-172-cuenta-contable-lineas`
 
 Pedida por Antonio del Puerto (Director Financiero), correo del 2026-11-27: listar los albaranes en estado CON y FAC con fecha del documento del proveedor entre el 01-01-2026 y el 30-09-2026 con la cuenta del grupo 6 de cada línea. Hoy no puede: `compras.albaran_lineas` y `compras.fact_compras_linea` no tienen cuenta y `compras.albaranes.cuenta_contable` es la de CABECERA (la del proveedor, 400/410/414). El humano la amplía a las líneas de FACTURA. Sigrid la guarda en la línea (`dcapro.cueide`, `dcfpro.cueide`, ya ingeridas). MEDIDO por el spec-author el 2026-11-27 (Azure, solo lectura): en albaranes el 99,1 % de las líneas va al grupo 6; en facturas solo el 21,5 %, porque la línea facturada desde un albarán lleva la cuenta PUENTE del proveedor (4009/4109/4149) y su gasto está en la línea del albarán. 1.817 líneas caen en cuentas restringidas de personal (649, 461): su nombre se enmascara con el criterio de F-135. Antonio tiene el perfil restringido del MCP, que lee `compras`. Detalle y decisiones D1-D6: `specs/F-172-cuenta-contable-lineas/`.
 
