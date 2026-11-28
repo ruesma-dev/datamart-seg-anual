@@ -247,7 +247,7 @@ def test_f172_r18_sin_regla_dura_nueva() -> None:
 
 def _parrafos_f172(ruta: Path) -> str:
     texto = ruta.read_text(encoding="utf-8")
-    return _plano(" ".join(p for p in re.split(r"\n\s*\n", texto) if "F-172" in p))
+    return _plano(" ".join(p for p in re.split(r"\n[ \t]*\n", texto) if "F-172" in p))
 
 
 def test_f172_r21_architecture_explica_cabecera_puente_mascaras_y_nombre_abierto() -> None:

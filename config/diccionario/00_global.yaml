@@ -891,7 +891,17 @@
 # `recursos` y `v_pbi_horas_obra_mes` dicen que columnas lee (permisos de
 # columna: `SELECT *` falla). `cantidad` en MES es la fraccion del mes dedicada.
 # Sin objetos ni columnas nuevos.
-version: 84
+#
+# version 85 (F-172, 2026-11-28): LA CUENTA CONTABLE Y LA ANALITICA DE CADA
+# LINEA. `compras.contrato_lineas`, `albaran_lineas` y `factura_lineas` ganan al
+# final seis columnas (`cuenta_linea_id`, `codigo_cuenta_linea`,
+# `nombre_cuenta_linea` y las tres de la analitica) y `fact_compras_linea` esas
+# seis mas `albaran_linea_id`. Las fichas dicen que es la cuenta de la LINEA y
+# no la de cabecera, que la factura de un albaran lleva la cuenta PUENTE y como
+# llegar al gasto, y que el nombre de una CR o una CP viene enmascarado y donde
+# lo lee abierto el total. `albaranes.cuenta_contable` dice que es la de
+# CABECERA. Sin regla nueva ni objetos nuevos.
+version: 85
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
