@@ -131,9 +131,12 @@ def test_f171_r19_regla_y_motivo_siguen_cortos() -> None:
 
 
 def test_f171_r19_la_version_sube_en_uno_con_su_historia() -> None:
+    """F-171 dejó la v84. Desde F-172 (v85) la versión sigue subiendo: aquí basta con
+    no bajar de 84 y con que la entrada de F-171 siga entre la 83 y la 85 (la lección
+    de F-141/F-144: un `== 84` pone en rojo la feature siguiente)."""
     texto = (DIR_DICC / "00_global.yaml").read_text(encoding="utf-8")
-    assert _yaml("00_global.yaml")["version"] == 84
-    historia = texto.split("\nversion: 84\n", 1)[0].rsplit("# version 83", 1)[1]
+    assert _yaml("00_global.yaml")["version"] >= 84
+    historia = texto.split("\n# version 85", 1)[0].rsplit("# version 83", 1)[1]
     assert "# version 84 (F-171, 2026-11-26)" in historia
 
 
