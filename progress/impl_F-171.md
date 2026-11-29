@@ -200,6 +200,19 @@ Tras la nocturna con `r20261128-2300` (lleva F-171; `apply_grants` avisó `apply
 
 El paso 6 (DESPUÉS) es la misma consulta, lanzada por el humano con `psql` como administrador; tiene que dar lo mismo. Si un objeto nuevo entra entre las dos (otra nocturna), cambian las cuatro huellas a la vez y se repite el paso 1.
 
+## T12 · pasos 2-7, resultado real (2026-11-29, los lanza el humano; el líder lee)
+
+Script en el scratchpad de la sesión (runbook §16 tal cual, sin imprimir secretos); dos pasadas, la segunda solo para capturar la salida de `psql` y `python`.
+
+- **P0**: 10:50 hora local, job parado en `r20261128-2300`.
+- **P2-P3**: `kv-mcp-bbdd-dev/pg-password-administrativo` creado; 64 caracteres.
+- **P4** (`02_roles.sql`, exit 0): en la primera pasada «contraseña fijada»; en la segunda, las seis «SIN CAMBIOS» y `COMMIT`. Once roles con `rolsuper = f`; el login administrativo con una sola pertenencia (`sigrid_dm_perfil_administrativo_ro`, `hereda = t`, `set_role = f`); `t` en `personal` y `_meta`, `f` en `postventa_restringida`, `compras_restringida`, `tesoreria`, `contabilidad`, `raw` y `ventas`; `t` en una columna de la lista de cada uno de los cuatro objetos; `f` en `nif`, `dni`, `empleado_id`, `codigo_recurso`, `precio` e `importe`; `f` en `has_table_privilege` de los cuatro; cero privilegios de tabla propios.
+- **P5** (login real): 10/10 negativas «permission denied» (las siete de `personal` y los esquemas `postventa_restringida`, `compras_restringida` y `tesoreria`); 5/5 positivas con fila (nombre del recurso, obra/fecha/unidad/cantidad de los partes, horas de la vista, `compras.facturas`, `_meta.v_diccionario`); `compras.vencimientos` = 200.006 (lo del restringido sigue).
+- **P5 bis** `apply-grants`: SUCCESS (267 sentencias, 20,7 s); `grants_columnas_administrativo_aplicadas ausentes=[]`. SUCCESS exige que no haya motivos en ninguna verificación, también las del administrativo (R8).
+- **P6** huella DESPUÉS = ANTES en los cuatro: postventa 198 `ea28e664…`, restringido 195 `46581134…`, ro 237 `5437bfde…`, total 251 `80afad06…`. Tomada tras el `apply-grants` de la primera pasada (el de la segunda es idempotente).
+- **Paso 7**: el diccionario v85 (que lleva el de F-171) lo publicó la nocturna del 29 con esta misma imagen; no hace falta republicarlo.
+- **Paso 8**: pendiente, fuera de este repositorio (F-037 de `mcp-bbdd`).
+
 ## Evidencias
 
 | Evidencia | Valor |
