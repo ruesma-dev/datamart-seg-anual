@@ -187,6 +187,19 @@ Detalle en `progress/mutacion_F-171.md` («Análisis del implementer»).
   `has_any_column_privilege` y `has_column_privilege`), DESPUÉS de R21 (A8).
 - Documento del ecosistema: `azure-apps/datamart_seg_anual.md`, commit `dd00759` (en `origin/main`).
 
+## T12 · paso 1, huella ANTES (2026-11-29, líder, solo lectura)
+
+Tras la nocturna con `r20261128-2300` (lleva F-171; `apply_grants` avisó `apply_grants_administrativo_inexistente` y siguió). Huella = `md5(string_agg(esquema.objeto:has_any_column_privilege(rol, objeto, 'SELECT'), '|' ORDER BY esquema, objeto))` sobre los 358 objetos r/v/m/p/f fuera de `pg_*`.
+
+| Rol | Con SELECT | Huella |
+|---|---|---|
+| `mcp_sigrid_dm_postventa` | 198 | `ea28e6647d85233a87b23172a66f81df` |
+| `mcp_sigrid_dm_restringido` | 195 | `46581134f9bf530078a8019a79db1f29` |
+| `mcp_sigrid_dm_ro` | 237 | `5437bfde31a7b1a2e47a844717794944` |
+| `mcp_sigrid_dm_total` | 251 | `80afad0630615b1f7458f3deabc518f9` |
+
+El paso 6 (DESPUÉS) es la misma consulta, lanzada por el humano con `psql` como administrador; tiene que dar lo mismo. Si un objeto nuevo entra entre las dos (otra nocturna), cambian las cuatro huellas a la vez y se repite el paso 1.
+
 ## Evidencias
 
 | Evidencia | Valor |

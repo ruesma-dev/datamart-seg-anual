@@ -139,6 +139,21 @@ corría edité las fichas (2973 columnas) y `current.md` aún decía 2948: lo ar
 - Publicar el diccionario v85 y reiniciar `mcp-bbdd` (escritura en Azure: la autoriza el humano).
 - **Push** de la rama y del commit `b4ed309` de `azure-apps` (`pull` antes, como dice `CLAUDE.md`).
 
+## T9 · resultado real (2026-11-29, líder, solo lectura por el MCP con perfil total)
+
+Nocturna `caj-datamart-seg-dev-29931840` con `r20261128-2300`: SUCCESS; `build_compras` 1.924 s; diccionario v85 publicado y servido por el MCP.
+
+| Tabla | Filas | Con cuenta de línea | Con analítica de línea | Cuenta enmascarada | Analítica enmascarada | CR sin máscara | CP sin máscara |
+|---|---|---|---|---|---|---|---|
+| `contrato_lineas` | 249.957 | 243.707 | 243.920 | 0 | 5 | 0 | 0 |
+| `albaran_lineas` | 1.190.135 | 1.179.681 | 1.185.970 | 139 | 3.159 | 0 | 0 |
+| `factura_lineas` | 1.118.794 | 1.118.477 | 1.111.852 | 1.678 | 36.180 | 0 | 0 |
+
+- CP contrastadas con las 849 de `contabilidad_restringida.mayor_analitico` con `es_contrapartida_recurso` (el MCP no lee `raw`): la CTE de F-127 con las 891 la lanza el humano.
+- `fact_compras_linea`: 2.558.886 = suma de las tres ramas; 2.541.865 con cuenta de línea; 873.924 con `albaran_linea_id`.
+- R24 (mitad total): `contabilidad_restringida.plan_cuentas` da el nombre real de una cuenta enmascarada (`true`).
+- Filtro de Antonio con perfil total: 30.000 albaranes / 133.018 líneas / 133.012 del grupo 6. T10 (mismo filtro con el login restringido) sigue MANUAL del humano.
+
 ## Fuera del alcance
 
 - La máscara de `maestro.cuentas_analiticas` (fuga anterior de las CP para todos los perfiles):

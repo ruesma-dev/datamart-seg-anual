@@ -13,11 +13,14 @@
 
 - Resumen y detalle movidos a `progress/history.md`. Informes: `progress/impl_F-171.md`, `progress/review_F-171.md`, `progress/mutacion_F-171.md`.
 - **T12 · MANUAL, pendiente** (R21): receta en `specs/F-171-rol-administrativo-partes/tasks.md` §T12 (pasos 1-8). Las escrituras en Azure, el humano; el líder, las huellas en solo lectura antes y después.
+- **2026-11-29 · T12 paso 1 hecho** (líder, solo lectura, tras la nocturna con `r20261128-2300`): huella ANTES de los cuatro logins (358 objetos; con SELECT: `ro` 237, `total` 251, `restringido` 195, `postventa` 198) en `progress/impl_F-171.md` §T12. Los pasos 2-5 del runbook §16 (vault, `02_roles.sql`, negativas y positivas, `apply-grants`) y la huella DESPUÉS los lanza el humano con `psql`; la nocturna del 29 avisó `apply_grants_administrativo_inexistente` en cada paso y siguió, como estaba previsto.
+- **Hallazgo para `mcp-bbdd`**: su filtro rechaza `pg_catalog.pg_class` pero deja pasar `pg_class` sin esquema (se resuelve por `search_path`). No se volvió a usar; anotarlo en su backlog.
 
-## 2026-11-28 · F-172 `done` (OK del humano) · pendientes MANUAL T9 y T10
+## 2026-11-28 · F-172 `done` (OK del humano) · T9 verificada el 2026-11-29 · pendiente T10
 
 - Resumen y detalle en `progress/history.md`; informes `impl_F-172.md`, `review_F-172.md`, `mutacion_F-172.md`.
 - **Pendiente, MANUAL del humano**: imagen nueva con el diccionario v85 y la nocturna; T9 (recuentos y máscaras) y T10 (login del perfil restringido) con los comandos de `specs/F-172-cuenta-contable-lineas/tasks.md`; reinicio de `mcp-bbdd`. Después, respuesta a Antonio del Puerto (borrador del líder).
+- **2026-11-29 · nocturna y T9** (líder, solo lectura por el MCP): la nocturna con `r20261128-2300` terminó en SUCCESS (05:37 UTC, declarados 339 = construidos 339), publicó el diccionario v85 (2.973 columnas, cobertura 100 %) y el MCP sirve la v85. T9: 0 líneas con cuenta CR sin máscara y 0 con analítica CP sin máscara en las tres tablas (contra las 849 CP con movimiento; la cuenta de las 891 desde `raw` queda para el humano: el MCP no lee `raw`); `fact_compras_linea` 2.558.886 = 249.957 + 1.190.135 + 1.118.794; el total ve el nombre real. Detalle en `progress/impl_F-172.md` §T9. Pendiente T10 (login restringido) y la respuesta a Antonio.
 - **Siguiente en el backlog**: F-167 (prioridad 2, `pending`: la máscara de `maestro.cuentas_analiticas`, D7 de F-172).
 
 ## 2026-11-26 · Backlog: correos de Juan Romero del 2026-11-25 (partes de Mario, campos del DPC y glosario)
