@@ -9,11 +9,12 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-11-28 · F-171 `done` (OK del humano) · integrada en `main` · pendiente T12 MANUAL
+## 2026-11-28 · F-171 `done` (OK del humano) · integrada en `main` · T12 hecha el 2026-11-29
 
 - Resumen y detalle movidos a `progress/history.md`. Informes: `progress/impl_F-171.md`, `progress/review_F-171.md`, `progress/mutacion_F-171.md`.
 - **T12 · MANUAL, pendiente** (R21): receta en `specs/F-171-rol-administrativo-partes/tasks.md` §T12 (pasos 1-8). Las escrituras en Azure, el humano; el líder, las huellas en solo lectura antes y después.
 - **2026-11-29 · T12 paso 1 hecho** (líder, solo lectura, tras la nocturna con `r20261128-2300`): huella ANTES de los cuatro logins (358 objetos; con SELECT: `ro` 237, `total` 251, `restringido` 195, `postventa` 198) en `progress/impl_F-171.md` §T12. Los pasos 2-5 del runbook §16 (vault, `02_roles.sql`, negativas y positivas, `apply-grants`) y la huella DESPUÉS los lanza el humano con `psql`; la nocturna del 29 avisó `apply_grants_administrativo_inexistente` en cada paso y siguió, como estaba previsto.
+- **2026-11-29 · T12 pasos 2-7 hechos** (humano, runbook §16; detalle en `progress/impl_F-171.md` §T12): secreto en el vault, roles creados, 10/10 negativas «permission denied», 5/5 positivas y `compras.vencimientos` 200.006, `apply-grants` SUCCESS y huella DESPUÉS idéntica a la de ANTES en los cuatro logins. El diccionario ya lo publicó la nocturna del 29 (v85, misma imagen). **Queda el paso 8**, fuera de este repositorio: F-037 de `mcp-bbdd` (contrato A1-A8) y, desplegada, el aviso a Negocio (lo da el humano). Vigilar que la nocturna del 30 ya no avise `apply_grants_administrativo_inexistente`.
 - **Hallazgo para `mcp-bbdd`**: su filtro rechaza `pg_catalog.pg_class` pero deja pasar `pg_class` sin esquema (se resuelve por `search_path`). No se volvió a usar; anotarlo en su backlog.
 
 ## 2026-11-28 · F-172 `done` (OK del humano) · T9 verificada el 2026-11-29 · pendiente T10

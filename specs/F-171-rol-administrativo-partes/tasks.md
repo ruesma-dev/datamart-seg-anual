@@ -12,7 +12,7 @@
 - [x] T9: `docs/ARCHITECTURE.md`, `docs/runbook_postgres_azure.md` §16 (alta, comprobación y vuelta atrás con `DROP OWNED BY` como en §14) y `CLAUDE.md` (R20)  |  Verificación: `pytest tests/test_f171_diccionario.py -k r20`
 - [x] T10: `azure-apps/datamart_seg_anual.md`: `git -C ../azure-apps pull --rebase`, fila del perfil y sección con el contrato A1-A8; commit aparte en `azure-apps`, sin push (conflicto = `blocked`)  |  Verificación: `pytest tests/test_f171_diccionario.py -k azure`
 - [x] T11: Ejecutar `bash harness/init.sh` en verde (pytest, cobertura de lo cambiado, topes de tamaño)  |  Verificación: `bash harness/init.sh` termina en verde
-- [ ] T12: Despliegue y prueba de punta a punta (R21)  |  Verificación: MANUAL (humano), pasos de abajo con su resultado real en `progress/impl_F-171.md`
+- [x] T12: Despliegue y prueba de punta a punta (R21) — 2026-11-29, pasos 1-7 hechos; el 8 queda fuera de este repositorio  |  Verificación: MANUAL (humano), pasos de abajo con su resultado real en `progress/impl_F-171.md`
 
 ## T12 · pasos MANUAL (el humano lanza; el líder solo lee)
 
