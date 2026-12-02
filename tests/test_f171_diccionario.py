@@ -198,7 +198,7 @@ def test_f171_r20_azure_apps_lleva_el_contrato_a1_a8() -> None:
     inicio = texto.index("### El perfil administrativo")
     seccion = _plano(texto[inicio: texto.find("\n### ", inicio + 5)])
     for cosa in (LOGIN, GRUPO, "pg-password-administrativo", "F-171",
-                 "has_any_column_privilege", "has_column_privilege", "SIN DESPLEGAR"):
+                 "has_any_column_privilege", "has_column_privilege", "desplegado y verificado"):
         assert cosa in seccion, cosa
     for n in range(1, 9):
         assert f"**A{n}." in seccion, f"falta A{n}"
