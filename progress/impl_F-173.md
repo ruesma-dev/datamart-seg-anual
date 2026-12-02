@@ -2,9 +2,9 @@
 # F-173 · Informe del implementer (`estandar`, sdd=false)
 
 Rama `feature/F-173-conocimiento-sigrid-compartido`. Commits: `be136af` (T1),
-`53516bb` (T2), `0294de8` (T3, `ver:`), T4 (este informe, `current.md`,
-`features.json`). azure-apps: commits aparte **`c047520`** y **`26ddae9`** en
-`main` (sin push; entre ellos, `31dc1d6` de `sigrid-api`).
+`53516bb` (T2), `0294de8` (T3, `ver:`), `fa4ace2` (T4, informe y estado), T5 (punto 1 de
+`R-SIGRID-CON`). azure-apps: commits aparte **`c047520`**, **`26ddae9`** y
+**`a924012`** en `main` (sin push; entre ellos, `31dc1d6` de `sigrid-api`).
 
 ## Hecho
 

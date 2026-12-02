@@ -1562,8 +1562,8 @@ reglas:
       contra su copia literal en el datamart, con los mismos nombres), seis
       cosas.
 
-      **1. `ide` es la clave de las tablas** (de las 100 que lee
-      datamart-seg-anual, todas). Se llama igual en todas, es el indice
+      **1. `ide` es la clave de las tablas** (de las 100 tablas que lee
+      datamart-seg-anual, de todas). Se llama igual en todas, es el indice
       primario y es unico. Un campo que acaba en `ide` —`conide`,
       `entide`, `obride`— es una referencia a el.
 
