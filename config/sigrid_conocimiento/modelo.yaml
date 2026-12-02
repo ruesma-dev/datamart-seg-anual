@@ -1,0 +1,241 @@
+# config/sigrid_conocimiento/modelo.yaml
+#
+# FUENTE de `azure-apps/sigrid_conocimiento/datamart_modelo.yaml` (F-173). El
+# fichero de azure-apps se GENERA desde aquí con
+# `python main.py generar-conocimiento-sigrid`, y un test falla si diverge: no
+# se edita allí a mano.
+#
+# Son reglas de SIGRID medidas por este repositorio, escritas para quien hace
+# SQL contra las tablas de Sigrid (`dbo.*`): nombres de Sigrid, no del datamart.
+# Las reglas del DATAMART siguen en `config/diccionario/` y las publica `_meta`.
+#
+# `desde_diccionario: true` = el título, la severidad, el resumen, la regla y el
+# motivo se toman de la regla del mismo código en
+# `config/diccionario/00_global.yaml`, que es su única fuente; aquí solo se
+# añaden los campos que el formato de azure-apps pide y el diccionario no tiene.
+#
+# Formato y reglas de mantenimiento: README.md de azure-apps/sigrid_conocimiento.
+
+version: 1
+area: datamart_modelo
+descripcion: >-
+  La regla de oro para leer las tablas de Sigrid, empresas y códigos, la
+  auditoría `dbo.log`, la numeración de series y las tablas o columnas que
+  existen pero están vacías o no significan lo que parece.
+reglas:
+
+  - codigo: R-SIGRID-CON
+    desde_diccionario: true
+    tablas: [con, obr, prv, cen, ctr, com, dca, dcf, cob, pag, rec]
+    aplica_a: [leer]
+    medido: >-
+      datamart-seg-anual: config/diccionario/00_global.yaml (R-SIGRID-CON); las
+      listas de los puntos 3 y 4 las deriva
+      etl_sigrid/infrastructure/diccionario/derivacion_sql.py del SQL del
+      repositorio cada vez que se genera este fichero (F-006, F-173,
+      2026-12-02).
+    ver: [S-MOD-CABECERA-EN-CON, S-MOD-FECHAS-DE-ALTA, S-COM-LINEA-VINCULADA]
+
+  - codigo: DM-CODIGO-POR-EMPRESA
+    titulo: Una obra o un recurso tiene una ficha por empresa con el mismo código, sin consolidar
+    severidad: bloqueante
+    tablas: [con, obr, res, caa, cua, auxemp]
+    aplica_a: [leer]
+    resumen: >-
+      El mismo código de obra (`con.tip` 42) o de recurso (`res`) existe una vez
+      por empresa (`con.emp`: 1, 28, cada UTE) y es la misma obra o persona
+      vista desde cada una, SIN consolidar. Se filtra, se cruza y se agrega
+      siempre por (`emp`, `cod`) o por `ide`.
+    regla: >-
+      Las obras, los recursos, las cuentas analíticas (`caa`) y las cuentas
+      contables (`cua`) son POR EMPRESA. Cruzar o agrupar solo por `cod` junta
+      fichas de empresas distintas: devuelve duplicados o la ficha que no es.
+      Los documentos (compras, partes, apuntes) apuntan al `ide` de la ficha de
+      SU empresa: no se traducen a la ficha de otra. Contar obras por código es
+      contar códigos distintos, no fichas, y hay que decirlo. Dentro de una
+      misma empresa no se ha visto ningún código de obra, recurso, cuenta
+      analítica ni cuenta contable repetido. Sin empresa en la pregunta, ver
+      DM-EMPRESA-POR-DEFECTO.
+    motivo: >-
+      Agregando por código de obra sin la empresa, 84.233 líneas de compras de
+      otras empresas se mezclaban con las obras de la empresa 1. Las fichas no
+      están consolidadas: lo de una UTE sumado a la ficha de la empresa 1 cuenta
+      dos veces la misma obra.
+    medido: >-
+      datamart-seg-anual: F-102, F-107 y F-056, solo lectura del 2026-09-23 al
+      2026-09-26 (922 fichas de obra para 846 códigos y 2.618 recursos);
+      config/diccionario/00_global.yaml, R-CODIGO-POR-EMPRESA (su versión para
+      las tablas del datamart).
+    ver: [S-MOD-UNICIDAD-COD, DM-EMPRESA-POR-DEFECTO, R-CODIGO-POR-EMPRESA]
+
+  - codigo: DM-EMPRESA-POR-DEFECTO
+    titulo: Sin empresa en la pregunta, es la empresa 1 (Construcciones Ruesma), y se dice
+    severidad: bloqueante
+    tablas: [con, obr, auxemp]
+    aplica_a: [leer]
+    resumen: >-
+      Si la pregunta no dice empresa, se filtra `con.emp = 1` (Construcciones
+      Ruesma) y la respuesta lo dice. Si pide otra empresa, varias, el grupo o
+      una UTE, se filtra por las que pide. Nunca se suman empresas sin decirlo.
+    regla: >-
+      Es un criterio del responsable del dato, no una medición: sin empresa se
+      entiende la 1 y la respuesta lo declara («he supuesto Construcciones
+      Ruesma, empresa 1»), para que quien pregunta vea el supuesto y lo
+      corrija. Una obra cuyo código tiene ficha en varias empresas se toma por
+      su ficha de la empresa 1 si existe; si esa ficha no tiene datos y otra
+      del mismo código sí, se avisa. Sin el filtro, una consulta mezcla las 38 empresas de Sigrid,
+      que repiten la misma obra sin consolidar (DM-CODIGO-POR-EMPRESA).
+    motivo: >-
+      Sin este criterio, una pregunta sin empresa suma todas las empresas o la
+      IA elige una sin decirlo. Es la misma orden que sigue el diccionario del
+      datamart (R-EMPRESA-POR-DEFECTO).
+    medido: >-
+      datamart-seg-anual: config/diccionario/00_global.yaml,
+      R-EMPRESA-POR-DEFECTO (criterio del responsable del dato del 2026-10-18,
+      ficha por defecto del 2026-11-11, F-162). Que la empresa 1 es
+      CONSTRUCCIONES RUESMA en `auxemp`, medido el 2026-10-18.
+    ver: [DM-CODIGO-POR-EMPRESA, S-MOD-UTE-SIN-MARCA, R-EMPRESA-POR-DEFECTO]
+
+  - codigo: DM-LOG-AUDITORIA
+    titulo: dbo.log es la auditoría de Sigrid; hor es la apertura del formulario y el orden real lo da ide
+    severidad: importante
+    tablas: [log]
+    aplica_a: [leer]
+    resumen: >-
+      Quién cambió qué se lee en `log`: `fec` AAAAMMDD, `hor` HHMMSS, `usu`,
+      `tab`, `tip`, `cod` y `ope`. En `ope` 3, `tex` = `campo: [anterior] <=
+      [nuevo]`. `hor` es la hora en que se ABRIÓ el formulario: para ordenar,
+      `ide`. `cod` es el código ACTUAL del concepto.
+    regla: >-
+      Valores de `ope` medidos: 1 alta, 3 modificación, 5 cambio de estado, 6
+      acción, 10 configuración de usuario (con `tab` 'cab'), 20 y 21 entrada y
+      salida, 23 acceso erróneo, 30 deshacer proceso. `tip` es el tipo de
+      concepto (14 = albarán de compra). En `ope` 3, `tex` lleva cada campo
+      cambiado como `campo: [anterior] <= [nuevo]`. `cod` es el código que el
+      concepto tiene HOY, no el que tenía cuando se escribió la fila: un
+      documento renumerado aparece con su código nuevo en toda su historia.
+      `hor` es la hora en que se abrió el formulario, no la de guardado: dos
+      cambios del mismo formulario llevan la misma `hor`, y el orden real lo da
+      `ide`. Un cambio en `sercon` (las series) no deja rastro en `log`. `tex`
+      es `text`: para `LIKE` hace falta `CAST(tex AS varchar(max))`, y el SQL
+      Server de Sigrid no tiene `TRANSLATE`. Léelo siempre acotado por `fec`:
+      la tabla es muy grande.
+    motivo: >-
+      Ordenar por `fec` + `hor` desordena los cambios de una misma sesión, y
+      buscar un documento por el código que tenía entonces no lo encuentra si
+      se renumeró después.
+    medido: >-
+      datamart-seg-anual: lectura de `dbo.log` en solo lectura por sigrid-api
+      `sql/read`, 2026-12-02 (progress/impl_F-173.md).
+    ver: [S-ESC-LOG-DE-ALTA, DM-SERIE-MAXIMO-ARRASTRA]
+
+  - codigo: DM-SERIE-MAXIMO-ARRASTRA
+    titulo: Un solo código alto con el prefijo de una serie arrastra toda la numeración
+    severidad: bloqueante
+    tablas: [sercon, serconcod, con, log]
+    aplica_a: [escribir, leer]
+    resumen: >-
+      Las series sin contador (`serconcod` vacía para esa serie, p. ej. el
+      albarán de compra `AC<aa>/` con 5 cifras) dan el siguiente código como
+      MÁXIMO del prefijo + 1. Un solo `cod` alto con ese prefijo, aunque viva
+      segundos, hace que toda la serie siga desde él.
+    regla: >-
+      Al ESCRIBIR: nunca se da de alta ni se renombra un concepto con un `cod`
+      del prefijo de una serie que no sea el siguiente de esa serie, ni
+      siquiera de forma transitoria (un `UPDATE` que pone un código provisional
+      y luego lo corrige): el escritorio que dé un alta mientras tanto numerará
+      desde ese máximo. Al LEER: una serie puede tener un salto de numeración
+      (códigos que nunca existieron) y documentos renumerados a mano después;
+      quien busque un documento por un código antiguo tiene que mirar `log`,
+      que guarda el código ACTUAL (DM-LOG-AUDITORIA), y no deducir fechas ni
+      volúmenes de los huecos de la serie.
+    motivo: >-
+      Pasó el 2026-01-23: la serie `AC26/` saltó de 00861 a 34448 por un código
+      alto que existió unos segundos, y se renumeró a mano el 2026-01-26. Un
+      cambio en `sercon` no deja rastro en `log`, así que el salto solo se ve en
+      los códigos.
+    medido: >-
+      datamart-seg-anual: lectura de `dbo.log` y `con` en solo lectura por
+      sigrid-api `sql/read`, 2026-12-02 (progress/impl_F-173.md).
+    ver: [S-MOD-SERIES-COD, S-ESC-RESERVA-COD, DM-LOG-AUDITORIA]
+
+  - codigo: DM-TABLAS-VACIAS
+    titulo: Tablas y columnas que existen en Sigrid pero están vacías en esta instalación
+    severidad: importante
+    tablas: [obrprv, act, auxacttip, actent, actseg, PFfir, logfirdoc, auxfam, obrcer, uve, conact, cer, conala]
+    aplica_a: [leer]
+    resumen: >-
+      Cero filas no es «no hay»: `obrprv`, `act`, `auxacttip`, `actent`,
+      `actseg`, `PFfir`, `logfirdoc`, `auxfam`, `obrcer` y `uve` están vacías y
+      el dato vive en otra tabla. Y hay columnas siempre a 0 que no enlazan ni
+      marcan nada.
+    regla: >-
+      Dónde está de verdad: el proveedor de una obra no está en `obrprv` sino
+      en los contratos (`ctr`); la actividad del proveedor no está en `act`,
+      `auxacttip`, `actent` ni `actseg` sino en `conact` (proveedor ×
+      naturaleza de producto de `auxpronat`), y las familias de producto no
+      están en `auxfam` sino en esas naturalezas; las firmas no están en
+      `PFfir` ni `logfirdoc` sino en `confir`; las certificaciones no están en
+      `obrcer` sino en `cer` (`con.tip` 54); las unidades de venta (`uve`) no
+      existen, así que no hay relación unidad de venta - unidad de posventa.
+      Columnas que no significan nada: `conact.homolo` vale 0 en todas las
+      filas (la homologación no se informa; lo más cercano son los
+      certificados con caducidad de `prvcer`); `cer.idefac` y `cer.feccob`
+      están a 0 en todas (la certificación no enlaza con su factura por ahí:
+      el enlace es `cerprodes`, N:M); en `conala`, `fec1` y `fec2` están a 0
+      en casi todas y `usu` y `rol`, vacías.
+    motivo: >-
+      Una consulta contra una tabla vacía devuelve cero filas sin error, y eso
+      se lee como «esta obra no tiene proveedores» o «nadie ha firmado».
+    medido: >-
+      datamart-seg-anual: config/diccionario/raw.yaml, fichas de cada tabla
+      (`act`, `auxacttip`, `actent`, `actseg`, `PFfir`, `logfirdoc` y
+      `conact.homolo`, F-055, 2026-09-06; `auxfam`, ficha `auxpronat`, F-055;
+      `conala`, 45.741 de 46.242 con `fec1`/`fec2` a 0, 2026-10-14; `cer` y
+      `obrcer`, F-040, 2026-11-06; `uve`, F-156, 2026-11-03; `obrprv`, ficha
+      `obrprv`, sin fecha de medición en la ficha).
+    ver: [R-SIGRID-CON]
+
+  - codigo: DM-APUNTE-OBRA-POR-CENTRO
+    titulo: Un apunte contable se atribuye a obra por su centro de coste, no por apu.obr
+    severidad: importante
+    tablas: [apu, asi, cen]
+    aplica_a: [leer]
+    resumen: >-
+      `apu.fec` es la fecha del apunte (informada siempre): no hace falta pasar
+      por el asiento. La obra de un apunte se saca de `apu.cenide` (el centro),
+      no de `apu.obr`, que casi nunca está informada.
+    regla: >-
+      `apu.fec` es la fecha que usa el mayor de Sigrid y coincide con la del
+      asiento salvo en unos pocos apuntes antiguos (último día del mes frente
+      al primero). La atribución a obra va por `apu.cenide`, informado en algo
+      más de la mitad de los apuntes; `apu.obr` solo tiene 142 filas con 2
+      obras distintas. Un apunte sin centro no es de ninguna obra: se cuenta y
+      se dice.
+    motivo: >-
+      Filtrar el mayor por `apu.obr` devuelve casi nada y parece que la obra no
+      tiene contabilidad.
+    medido: >-
+      datamart-seg-anual: config/diccionario/raw.yaml, ficha `apu` (F-056,
+      2026-09-26: `fec` en el 100 %, `cenide` en el 54 %).
+
+  - codigo: DM-INCIDENCIA-SIN-FILA
+    titulo: Hay cabeceras de parte de posventa en con sin su fila en rcp
+    severidad: aviso
+    tablas: [con, rcp]
+    aplica_a: [leer]
+    resumen: >-
+      1.502 conceptos `con.tip` 708 (parte de reclamación de posventa) no
+      tienen fila en `rcp`: son partes borrados. Contar partes por `con` sin
+      unir `rcp` los cuenta.
+    regla: >-
+      Para contar o leer partes de posventa, `con` (tip 708) con `JOIN rcp ON
+      rcp.ide = con.ide`: la cabecera sola incluye los borrados. En `rcp`,
+      `tel`, `ele`, `fecpre` y `solrcp` estaban vacías en la medición.
+    motivo: >-
+      La regla general de las extensiones de `con` es 1:1; aquí no se cumple y
+      un recuento por `con` sale inflado.
+    medido: >-
+      datamart-seg-anual: config/diccionario/raw.yaml, ficha `rcp` (F-156,
+      22.179 filas el 2026-11-03).
+    ver: [S-DOC-PARTE-RECLAMACION, R-SIGRID-CON]

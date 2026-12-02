@@ -901,7 +901,13 @@
 # llegar al gasto, y que el nombre de una CR o una CP viene enmascarado y donde
 # lo lee abierto el total. `albaranes.cuenta_contable` dice que es la de
 # CABECERA. Sin regla nueva ni objetos nuevos.
-version: 85
+#
+# version 86 (F-173, 2026-12-02): R-SIGRID-CON HABLA CON LOS NOMBRES DE SIGRID.
+# Es la unica fuente del texto que se publica en
+# `azure-apps/sigrid_conocimiento/datamart_modelo.yaml` (lo genera
+# `python main.py generar-conocimiento-sigrid`), asi que deja de decir `raw`,
+# `stg` y «el ETL». Es `fuera_mcp`: `_meta.diccionario_reglas` no cambia.
+version: 86
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
@@ -1533,24 +1539,32 @@ reglas:
       regla: aqui solo se declara la trampa.
 
   - codigo: R-SIGRID-CON
-    titulo: La regla de oro de Sigrid, sin la cual `raw` es ilegible
+    titulo: La regla de oro de Sigrid, sin la cual sus tablas son ilegibles
     severidad: bloqueante
     # F-147: guia del que escribe el SQL del ETL, no de la IA. `raw` no esta en
     # la lista blanca de `mcp-bbdd` y ningun login del MCP tiene USAGE sobre el
     # (comprobado en Azure el 2026-10-22): no se publica en `_meta`.
+    # F-173: es la UNICA fuente del texto que se publica para quien escribe SQL
+    # contra Sigrid en `azure-apps/sigrid_conocimiento/datamart_modelo.yaml`
+    # (`python main.py generar-conocimiento-sigrid`). Por eso habla con los
+    # nombres de Sigrid y no con los del datamart: su copia literal `raw` tiene
+    # las mismas tablas y campos.
     entrega: fuera_mcp
     ambito:
       - raw
     resumen: >-
-      Antes de escribir SQL contra `raw`: `ide` es la clave, diez tablas son
+      Antes de escribir SQL contra Sigrid: `ide` es la clave, diez tablas son
       propiedades 1:1 de `con`, ciertos campos se leen de su tabla y no de
       `con`, las fechas son enteros YYYYMMDD con 0 = NULL y las referencias
       polimórficas se filtran por tipo.
     regla: >-
-      Antes de escribir cualquier consulta contra `raw`, seis cosas.
+      Antes de escribir cualquier consulta contra las tablas de Sigrid (o
+      contra su copia literal en el datamart, con los mismos nombres), seis
+      cosas.
 
-      **1. `ide` es la clave de las 100 tablas.** Se llama igual en todas, es el
-      indice primario y es unico. Un campo que acaba en `ide` —`conide`,
+      **1. `ide` es la clave de las tablas** (de las 100 que lee
+      datamart-seg-anual, todas). Se llama igual en todas, es el indice
+      primario y es unico. Un campo que acaba en `ide` —`conide`,
       `entide`, `obride`— es una referencia a el.
 
       **2. Diez tablas son "Propiedades de `con`" en 1:1**: `obr`, `prv`, `cen`,
@@ -1559,40 +1573,40 @@ reglas:
       con una fila de `con`. Unirlas por `ide` nunca multiplica.
 
       **3. `con` trae `cod`, `res` y `fec`** —codigo, nombre legible y fecha de
-      alta— **y es de donde el datamart los toma para esas diez**. Pero **no
-      asumas que un campo esta en `con` solo porque exista alli**: hay tablas
-      cuyos campos propios el ETL lee **sin pasar por `con`**, y estas son, con
+      alta— **y es de donde se toman para esas diez**. Pero **no asumas que un
+      campo esta en `con` solo porque exista alli**: hay tablas cuyos campos
+      propios se leen **sin pasar por `con`**, y estas son, con
       el campo exacto: `apa` (`apa.fec`, `apa.res`); `apu` (`apu.fec`, `apu.res`); `auxala` (`auxala.cod`, `auxala.res`); `auxban` (`auxban.res`); `auxcob` (`auxcob.cod`, `auxcob.res`); `auxefc` (`auxefc.res`); `auxefp` (`auxefp.res`); `auxemp` (`auxemp.res`); `auxgra` (`auxgra.cod`, `auxgra.res`); `auxhor` (`auxhor.cod`, `auxhor.res`); `auxrestip` (`auxrestip.res`); `auxmun` (`auxmun.res`); `auxnap` (`auxnap.res`); `auxobramb` (`auxobramb.cod`, `auxobramb.res`); `auxobrcla` (`auxobrcla.res`); `auxobrtip` (`auxobrtip.res`); `auxofc` (`auxofc.cod`, `auxofc.res`); `auxpag` (`auxpag.cod`, `auxpag.res`); `auxpro` (`auxpro.res`); `auxpronat` (`auxpronat.cod`, `auxpronat.res`); `auxrcp` (`auxrcp.cod`, `auxrcp.res`); `auxtrcp` (`auxtrcp.cod`, `auxtrcp.res`); `cli` (`cli.cif`, `cli.raz`); `conest` (`conest.cod`, `conest.res`); `conext` (`conext.cod`); `confir` (`confir.cod`, `confir.fec`); `ctrpro` (`ctrpro.res`); `dcapro` (`dcapro.res`); `dcfpro` (`dcfpro.res`); `dcopro` (`dcopro.res`); `dncpro` (`dncpro.fec`, `dncpro.res`); `dvfpro` (`dvfpro.res`); `gra` (`gra.cod`, `gra.fec`, `gra.res`); `obrfas` (`obrfas.res`); `obrfasamb` (`obrfasamb.fec`, `obrfasamb.res`); `hmores` (`hmores.fec`); `log` (`log.cod`, `log.fec`); `obrctr` (`obrctr.cod`, `obrctr.res`); `obrparpar` (`obrparpar.cod`, `obrparpar.res`); `prmtpl` (`prmtpl.cod`, `prmtpl.res`); `prv` (`prv.cif`, `prv.raz`); `rac` (`rac.fec`, `rac.res`); `rcp` (`rcp.fec`); `res` (`res.cif`); `usu` (`usu.cod`, `usu.res`). Ahi el valor bueno es el de la tabla, no el de
       `con`.
 
       **4. Y hay tablas que no cuelgan de `con` en absoluto**: `auxhor`, `auxobramb`, `cerprodes`, `hmores`, `obrfas`, `obrfasamb`, `obrparpre`, `reshor`
-      no se unen a `raw.con` en ningun SQL de este repositorio, asi que para
+      no se unen a `con` en ningun SQL de datamart-seg-anual, asi que para
       ellas el JOIN de los puntos 2 y 3 **no existe**; su nombre esta en su
       propio `res` o no esta.
 
       **5. Las fechas son enteros `YYYYMMDD`**, y el valor `0` no es una fecha
       sino el NULL, porque Sigrid no guarda nulos en los enteros. Lo mismo vale
-      para las referencias: un `entide` a 0 significa "sin asignar". Por eso el
-      ETL las envuelve en `NULLIF(..., 0)` y las convierte con
-      `stg.fn_sigrid_date_to_date`.
+      para las referencias: un `entide` a 0 significa "sin asignar". Por eso se
+      leen envueltas en `NULLIF(..., 0)` antes de convertirlas en fecha o de
+      unirlas.
 
       **6. Hay referencias POLIMORFICAS, y no se pueden unir a ciegas.** En las
       lineas de documento de compra, `docoriide` apunta al documento de origen
       **y `docoritip` dice a que tabla**: 44 es contrato y 14 albaran. Unir
       `docoriide` sin filtrar antes por `docoritip` cruza lineas con documentos
-      de otro tipo que casualmente comparten `ide`. Es lo que hace
-      `compras/01_documentos.sql`:
+      de otro tipo que casualmente comparten `ide`. El patron:
       `CASE WHEN l.docoritip = 44 THEN NULLIF(l.docoriide, 0) END`.
 
-      El nombre legible que usa todo el datamart es **`con.res`**: no hay una
-      sola referencia a `con.nom` en el repositorio.
+      El nombre legible es **`con.res`**: `con.nom` no existe, y ningun SQL de
+      datamart-seg-anual lo usa.
     motivo: >-
-      Todo lo que afirma esta regla se **deriva de este repositorio**, que es la
-      unica fuente de primera mano que tenemos sobre el origen: nuestro SQL no
-      correria contra una columna inexistente, asi que cada `alias.campo` que
-      aparece ahi es una columna real. La lista del punto 3 y la del punto 4 las
-      genera un test (`tests/test_f006_fuente_que_gobierna.py`) barriendo
-      `sql/**`, y la regla queda en rojo si dejan de coincidir.
+      Todo lo que afirma esta regla se **deriva del repositorio
+      datamart-seg-anual**, que lee estas tablas a diario: su SQL no correria
+      contra una columna inexistente, asi que cada `alias.campo` que aparece ahi
+      es una columna real. La lista del punto 3 y la del punto 4 se derivan
+      barriendo su SQL (`etl_sigrid/infrastructure/diccionario/derivacion_sql.py`),
+      y un test (`tests/test_f006_fuente_que_gobierna.py`) queda en rojo si la
+      regla deja de coincidir.
 
       **Lo que esta regla NO dice, y es deliberado**: que campos existen en
       Sigrid y el datamart no lee. Esa pregunta solo la responde
@@ -1602,7 +1616,7 @@ reglas:
       atribuido a `cen` que en realidad es de `cenrep`, tabla que ni se
       ingiere, y una lista de excepciones con una sola acertada
       de siete—. Para preguntar por una columna concreta, ese documento; para
-      fiarse de una afirmacion, este repositorio.
+      fiarse de una afirmacion, el SQL de datamart-seg-anual.
 
       Ninguno de los seis puntos falla con un dato raro que invite a mirar:
       `con.nom` falla con "columna inexistente", consultar `obr` sin unir a `con`
