@@ -141,17 +141,9 @@ FAILED tests/test_f173_conocimiento_sigrid.py::test_f173_el_comando_sin_destino_
 8 failed, 14 passed in 42.02s
 ```
 
-Y con todo lo del repositorio hecho pero sin escribir en azure-apps:
+Con el repositorio hecho y azure-apps sin escribir (`1 failed, 340 passed`):
+`AssertionError: azure-apps/sigrid_conocimiento no coincide ...: [('datamart_compras.yaml', 'no existe en azure-apps'), ...]. Regenera con `python main.py generar-conocimiento-sigrid` ...`
 
-```
-E   AssertionError: azure-apps/sigrid_conocimiento no coincide con lo que genera el repositorio:
-    [('datamart_compras.yaml', 'no existe en azure-apps'), ('datamart_modelo.yaml', 'no existe en azure-apps'),
-     ('datamart_presupuesto.yaml', 'no existe en azure-apps')]. Regenera con
-    `python main.py generar-conocimiento-sigrid` y haz el commit APARTE en azure-apps ...
-1 failed, 340 passed in 62.17s
-```
-
-Verde después: ver «Salida de `init.sh`».
 
 ## Desviaciones
 
@@ -160,10 +152,8 @@ Verde después: ver «Salida de `init.sh`».
   --rebase` se niega con el árbol sucio y `--autostash` habría movido trabajo
   ajeno. `fetch` dio `main...origin/main [ahead 3]`, **0 por detrás**: el pull
   no habría traído nada. Esos dos ficheros no se tocaron ni entraron en el commit.
-- `area` de los ficheros: `datamart_modelo`, `datamart_presupuesto`,
-  `datamart_compras` (igual que el nombre), para no confundirse con las áreas
-  de `sigrid-api`. `datamart_compras.yaml` lleva también personal (recursos y
-  horas): no merecía un cuarto fichero.
+- `area` = nombre del fichero (`datamart_modelo`...); `datamart_compras.yaml`
+  lleva también recursos y horas.
 - Prefijo de código `DM-` para lo nuevo; `R-SIGRID-CON` conserva el suyo porque
   `sigrid-api` ya lo cita en `ver:` y es la misma regla.
 
@@ -174,8 +164,7 @@ Verde después: ver «Salida de `init.sh`».
 2. **README**: la fila `datamart_*.yaml` dice «(pendiente)» y la cabecera «las
    reglas de Sigrid medidas por el datamart están pendientes de traer»: ya
    están. Y conviene que diga que los `datamart_*` son GENERADOS.
-3. Formato: no hace falta campo nuevo. Sugerencia opcional: un campo `fuente`
-   para decir «generado, no editar», que hoy va en la cabecera de comentario.
+3. Formato: no hace falta campo nuevo (el «generado» va en la cabecera).
 4. ~~Su `ver:` a `R-*`~~: **hecho** en `31dc1d6` para las `DM-*` que citaban.
 
 ## Pendiente / fuera de alcance
@@ -184,8 +173,7 @@ Verde después: ver «Salida de `init.sh`».
   C:\Users\pgris\PycharmProjects\azure-apps pull --rebase` y luego `push` (el
   pull, con los cambios sin commitear de la otra sesión resueltos antes).
 - Retirar `R-ALBARAN-ABSURDO` del diccionario (ya anotado en F-150; no es de F-173).
-- MANUAL: ninguna verificación contra Azure; la publicación v86 la hace la
-  nocturna con la imagen nueva.
+- MANUAL: ninguna; la v86 la publica la nocturna con la imagen nueva.
 
 ## Salida de `init.sh`
 
