@@ -2832,7 +2832,7 @@
         "Commit aparte en azure-apps (pull --rebase antes) que solo toca `sigrid_conocimiento/datamart_*.yaml` y, si hace falta, `datamart_seg_anual.md`; el push lo hace el humano",
         "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
       ],
-      "status": "blocked",
+      "status": "in_review",
       "sdd": false,
       "priority": 1,
       "rigor": "estandar",

@@ -9,13 +9,14 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-02 · F-173 `in_progress` (PARADA 1 aprobada) · reglas de Sigrid a `azure-apps/sigrid_conocimiento/`
+## 2026-12-02 · F-173 `in_review` (PARADA 1 aprobada) · reglas de Sigrid a `azure-apps/sigrid_conocimiento/`
 
 - Petición de la sesión de `sigrid-api` (encargo del humano): llevar las reglas de SIGRID del diccionario a la fuente única compartida, en `datamart_*.yaml` con `dueno: datamart-seg-anual`. `mcp-sigrid` admite desde hoy SQL libre de lectura y escritura por perfiles (decisión del humano confirmada en chat).
 - Decisión del humano: los `datamart_*.yaml` se GENERAN desde este repositorio con un comando y un test de no divergencia; el diccionario no lee de azure-apps. `sdd=false`, rigor `estandar`. Rama `feature/F-173-conocimiento-sigrid-compartido`.
 - Estado del diccionario en `main` (v85, publicado): **339 objetos, 2973 columnas y 170 de consumo**. Arreglado de paso: este fichero seguía con los recuentos de v82 y la puerta estaba en rojo en `main` (`test_f006_los_recuentos_de_current_son_los_de_hoy`).
 - **Implementado (implementer, 2026-12-02)**: fuentes en `config/sigrid_conocimiento/` (15 reglas en tres ficheros), generador `etl_sigrid/infrastructure/diccionario/conocimiento_sigrid.py`, comando `python main.py generar-conocimiento-sigrid [--comprobar]`, test de no divergencia `tests/test_f173_conocimiento_sigrid.py` (FALLA si no encuentra azure-apps; se apaga a sabiendas con `SIGRID_CONOCIMIENTO_SIN_AZURE_APPS=1`). `R-SIGRID-CON` (fuera_mcp) pasa a nombres de Sigrid y es la única fuente de su texto; diccionario v86 sin cambio en `_meta.diccionario_reglas` (comparado fila a fila). Commit aparte en azure-apps `c047520` (sin push). Desviación: `pull --rebase` sustituido por `fetch` (0 commits por detrás) porque azure-apps tenía cambios sin commitear de otra sesión en `README.md` y `mcp_sigrid.md`, que no se tocan. Detalle: `progress/impl_F-173.md`.
 - **BLOCKED (implementer, 2026-12-02)** · `bash harness/init.sh` rojo por un test AJENO a F-173: `tests/test_f171_diccionario.py::test_f171_r20_azure_apps_lleva_el_contrato_a1_a8` exige «SIN DESPLEGAR» en la sección del perfil administrativo de `azure-apps/datamart_seg_anual.md`, que el commit `cffb01d` (2026-11-29, «F-171 desplegada y verificada») ya cambió. Falla igual en `main` (la pasada de `main` paraba antes, con `-x`, en el test de `current.md`). No se toca: es de F-171. Arreglo propuesto para el líder: quitar `"SIN DESPLEGAR"` de la lista (o exigir «desplegado»). Por el `-x`, la PUERTA COBERTURA midió sin llegar a `test_f173_*` (34,1 %); medida aparte: 94 % `conocimiento_sigrid.py`, 100 % `derivacion_sql.py`. Con el test de F-171 arreglado, relanzar `init.sh` y pasar F-173 a `in_review`.
+- **Desbloqueada (líder, 2026-12-02)**: test de F-171 corregido en la rama (commit `45fcda0`: exige «desplegado y verificado», que es lo que dice hoy azure-apps). F-173 a `in_review`; el reviewer pasa la puerta completa.
 
 ## 2026-11-28 · F-171 `done` (OK del humano) · integrada en `main` · T12 hecha el 2026-11-29
 
