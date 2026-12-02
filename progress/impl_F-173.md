@@ -189,8 +189,42 @@ Verde después: ver «Salida de `init.sh`».
 
 ## Salida de `init.sh`
 
-PENDIENTE_INIT
+**ROJO por un test ajeno a F-173** (segunda pasada, tras arreglar la primera):
+
+```
+FAILED tests/test_f171_diccionario.py::test_f171_r20_azure_apps_lleva_el_contrato_a1_a8
+E   AssertionError: SIN DESPLEGAR
+1 failed, 13606 passed, 2555 skipped, 2879 warnings in 6707.65s (1:51:47)
+[KO] pytest en rojo
+[KO] PUERTA COBERTURA: 34.1% de 276 líneas cambiadas cubiertas (94/276, umbral 80% (global), nivel estandar)
+[OK] PUERTA TAMAÑO: F-173 dentro de los topes (impl 196/220)
+[OK] PUERTA CARRIL: N/A (F-173 es de nivel estandar: no declara límites)
+[OK] CAPA E2E: N/A
+2 comprobaciones fallidas. EXIT=1
+```
+
+- Ese test de F-171 exige «SIN DESPLEGAR» en la sección del perfil
+  administrativo de `azure-apps/datamart_seg_anual.md`, que `cffb01d`
+  (2026-11-29, F-171 desplegada) ya cambió: la sección no lo dice ni antes ni
+  después de `c047520` (comprobado con `git show` de `ccd9c0d`, `c047520` y
+  `HEAD`). Falla igual en `main`. **No lo toco (es de F-171): F-173 `blocked`.**
+  Arreglo propuesto: quitar `"SIN DESPLEGAR"` de la tupla de la línea 201 (o
+  exigir «desplegado»).
+- Primera pasada: `test_f066_r13_la_regla_de_oro_cuenta_las_tablas_que_hay`
+  (pedía «100 tablas» en `00_global.yaml`; mi reescritura del punto 1 lo había
+  quitado). Arreglado en T5 y regenerado en azure-apps (`a924012`).
+- La cobertura de 34,1 % es un efecto del `-x`: la suite paró en `test_f171`
+  antes de llegar a `test_f173_*`. Medida aparte con
+  `coverage run -m pytest tests/test_f173_conocimiento_sigrid.py tests/test_f006_fuente_que_gobierna.py`:
+  `conocimiento_sigrid.py` 94 % (208 sentencias, 13 sin cubrir: ramas de error),
+  `derivacion_sql.py` 100 %.
 
 ## Evidencias
 
-PENDIENTE_EVIDENCIAS
+| Evidencia | Valor |
+|---|---|
+| Tests ejecutados | Suite completa: 1 failed (ajeno), 13.606 passed, 2.555 skipped; F-173 + F-006 fuente: 337 passed |
+| Cobertura líneas cambiadas | `PUERTA COBERTURA` 34,1 % (truncada por `-x`, ver arriba); módulos nuevos 94 % y 100 % |
+| Mutación | Se lanza en la pasada de campaña, tras el APPROVED |
+| Tiempo de la suite | 6.707,65 s (1 h 51 min) en `init.sh`; F-173 sola, 26,6 s |
+| Capa e2e | N/A (sin `harness/servicios.json`) |
