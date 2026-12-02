@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **160 features**, 74 abiertas y 86 terminadas. Por columna: 0 en Review, 0 en Blocked, 1 en In progress, 1 en Spec aprobada, 9 en To do, 63 en Backlog y 86 en Done.
+Resumen: **160 features**, 74 abiertas y 86 terminadas. Por columna: 0 en Review, 1 en Blocked, 0 en In progress, 1 en Spec aprobada, 9 en To do, 63 en Backlog y 86 en Done.
 
 ## Review
 
@@ -11,13 +11,13 @@ _Nada esperando revisión._
 
 ## Blocked
 
-_Ninguna feature bloqueada._
+| # | Feature | Prioridad | Rigor | Rama |
+|---|---|---|---|---|
+| F-173 | Las reglas de SIGRID medidas por el datamart, en la fuente única compartida `azure-apps/sigrid_conocimiento/` (ficheros `datamart_*.yaml` GENERADOS desde este repositorio), sin copias | 1 | estandar | `feature/F-173-conocimiento-sigrid-compartido` |
 
 ## In progress
 
-| # | Feature | La tiene | Prioridad | Rigor | Rama |
-|---|---|---|---|---|---|
-| F-173 | Las reglas de SIGRID medidas por el datamart, en la fuente única compartida `azure-apps/sigrid_conocimiento/` (ficheros `datamart_*.yaml` GENERADOS desde este repositorio), sin copias | implementer | 1 | estandar | `feature/F-173-conocimiento-sigrid-compartido` |
+_Ninguna feature en implementación._
 
 ## Spec aprobada
 
@@ -202,7 +202,7 @@ _Ninguna feature bloqueada._
 
 ### F-173 · Las reglas de SIGRID medidas por el datamart, en la fuente única compartida `azure-apps/sigrid_conocimiento/` (ficheros `datamart_*.yaml` GENERADOS desde este repositorio), sin copias
 
-estado **en curso** · prioridad 1 · rigor `estandar` · SDD no · rama `feature/F-173-conocimiento-sigrid-compartido`
+estado **bloqueada** · prioridad 1 · rigor `estandar` · SDD no · rama `feature/F-173-conocimiento-sigrid-compartido`
 
 Petición de la sesión de `sigrid-api` del 2026-12-02, encargada por el humano: `mcp-sigrid` admite desde hoy SQL libre de lectura y escritura contra Sigrid por perfiles (decisión del humano confirmada en chat el 2026-12-02), así que la IA necesita las reglas medidas del origen. La fuente única es `azure-apps/sigrid_conocimiento/` (README de `sigrid-api`: un YAML por área, un dueño por fichero, campos `codigo`, `titulo`, `severidad`, `tablas`, `aplica_a`, `resumen`, `regla`, `motivo`, `medido`, `ver`). Los ficheros de este repositorio son `datamart_*.yaml` con `dueno: datamart-seg-anual`. Decisión del humano (PARADA 1, 2026-12-02): se GENERAN desde este repositorio con un comando y un test que falla si divergen (como `BACKLOG.md`), no se copian a mano y el diccionario NO pasa a leer de azure-apps (la imagen del job no lo lleva). Candidatas: R-SIGRID-CON entera (sus listas las genera `tests/test_f006_fuente_que_gobierna.py` desde `sql/**`), la parte de Sigrid de R-CODIGO-POR-EMPRESA, R-EMPRESA-POR-DEFECTO, R-PARTIDA-CODIGO-NO-UNICO, R-FAS-AMBIGUO, R-PROVEEDOR-INTRAGRUPO, R-ALBARAN-ABSURDO y R-DESCOMPUESTO-ORIGEN; de `raw.yaml`, tablas vacías o sin uso y trampas de origen; la regla de lectura de la planificación (`etl_sigrid/domain/planif.py`, F-157); y lo medido el 2026-12-02 sobre `dbo.log` (auditoría) y la numeración de series por máximo del prefijo + 1.
 
