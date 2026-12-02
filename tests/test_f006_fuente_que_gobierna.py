@@ -171,64 +171,16 @@ def test_f006_r13_el_detector_de_banderas_reconoce_una_inventada() -> None:
 # tenemos sobre el origen, y es la que estaba sin usar cuando se inventó
 # `cen.res`.
 
-#: Los campos cuyo «¿vive en `con` o en la tabla específica?» es la duda que
-#: `R-SIGRID-CON` existe para resolver.
-CAMPOS_DEL_PATRON = ("cod", "res", "fec", "raz", "cif")
-
-
-#: Palabras que nunca son un alias, aunque sigan a `raw.<tabla>`.
-_NO_SON_ALIAS = frozenset(
-    {"ON", "WHERE", "LEFT", "RIGHT", "FULL", "JOIN", "INNER", "OUTER", "CROSS",
-     "GROUP", "ORDER", "UNION", "SELECT", "AND", "OR", "USING", "LIMIT", "HAVING",
-     "WITH", "AS", "SET", "VALUES", "RETURNING"}
+# F-173: la derivación vive en `etl_sigrid/infrastructure/diccionario/
+# derivacion_sql.py` para que el generador de azure-apps la use sin copiarla.
+from etl_sigrid.infrastructure.diccionario.derivacion_sql import (  # noqa: E402
+    CAMPOS_DEL_PATRON,
+    alias_de_raw,
+    campos_declarados,
+    campos_propios_usados,
+    sentencias,
+    tablas_sin_relacion_con_con,
 )
-
-
-def sentencias(sql: str) -> list[str]:
-    """Trocea un fichero SQL en sentencias, que es el ámbito de un alias.
-
-    **Este trozo es el que estaba mal y produjo una lista incompleta.** El
-    derivador mapeaba alias→tabla con un `dict` **por fichero**, y en
-    `compras/01_documentos.sql` las tres tablas de línea comparten el alias `l`:
-
-        FROM raw.ctrpro l    (línea 61)
-        FROM raw.dcapro l    (línea 126)
-        FROM raw.dcfpro l    (línea 179)
-
-    Las tres proyectan `l.res AS descripcion`. El `dict` se quedaba con la
-    última, así que `ctrpro.res` y `dcapro.res` desaparecían de la derivación y
-    de la regla que la copia.
-
-    Es el mismo vicio que ya apareció en `_proyeccion_de`, que leía el fichero
-    entero cuando ese fichero construye **seis objetos**: aquí también hay que
-    tratarlo como seis ámbitos, no como uno.
-    """
-    limpio = re.sub(r"--[^\n]*", " ", sql)
-    return [s for s in limpio.split(";") if s.strip()]
-
-
-def alias_de_raw(sentencia: str) -> dict[str, str]:
-    """Alias → tabla de `raw` dentro de UNA sentencia."""
-    alias: dict[str, str] = {}
-    for m in re.finditer(r"\braw\.(\w+)\s+(?:AS\s+)?(\w+)\b", sentencia, re.IGNORECASE):
-        if m.group(2).upper() in _NO_SON_ALIAS:
-            continue
-        alias[m.group(2)] = m.group(1).lower()
-    return alias
-
-
-@lru_cache(maxsize=1)
-def campos_propios_usados() -> dict[str, tuple[str, ...]]:
-    """Por tabla de `raw`, qué campos propios lee nuestro SQL directamente."""
-    usos: dict[str, set[str]] = {}
-    for fichero in sorted(DIR_SQL.rglob("*.sql")):
-        for sentencia in sentencias(fichero.read_text(encoding="utf-8")):
-            for al, tabla in alias_de_raw(sentencia).items():
-                for campo in CAMPOS_DEL_PATRON:
-                    if re.search(rf"\b{re.escape(al)}\.{campo}\b", sentencia):
-                        usos.setdefault(tabla, set()).add(campo)
-    usos.pop("con", None)
-    return {t: tuple(sorted(c)) for t, c in sorted(usos.items())}
 
 
 def test_f006_r9_el_derivador_de_campos_propios_encuentra_los_conocidos() -> None:
@@ -260,13 +212,7 @@ def campos_que_declara_la_regla() -> dict[str, tuple[str, ...]]:
 
     dicc, _ = cargar_diccionario(DIR_DICCIONARIO)
     regla = next(r for r in dicc.reglas if r.codigo == "R-SIGRID-CON")
-    mapa: dict[str, set[str]] = {}
-    for tabla, campo in re.findall(r"`(\w+)\.(\w+)`", regla.regla):
-        # `con.res` se menciona al cierre de la regla como el nombre legible
-        # que usa el datamart: es otra afirmacion, no una excepcion del punto 3.
-        if campo in CAMPOS_DEL_PATRON and tabla != "con":
-            mapa.setdefault(tabla, set()).add(campo)
-    return {t: tuple(sorted(c)) for t, c in mapa.items()}
+    return campos_declarados(regla.regla)
 
 
 def test_f006_r9_la_regla_declara_exactamente_los_campos_derivados() -> None:
@@ -289,24 +235,6 @@ def test_f006_r9_control_el_lector_de_la_regla_lee_algo() -> None:
         f"el lector solo encuentra {len(declarados)} tablas en la regla: o el "
         f"formato cambió, o el punto 3 se ha quedado sin lista"
     )
-
-
-@lru_cache(maxsize=1)
-def tablas_sin_relacion_con_con() -> tuple[str, ...]:
-    """Tablas de `raw` que ningún SQL une con `raw.con`.
-
-    Para ellas el JOIN que sugiere la regla **no existe**, así que decirles «une
-    con `con` para tener el nombre» las manda a un sitio inexistente.
-    """
-    usadas: set[str] = set()
-    con_con: set[str] = set()
-    for fichero in sorted(DIR_SQL.rglob("*.sql")):
-        texto = re.sub(r"--[^\n]*", " ", fichero.read_text(encoding="utf-8"))
-        tablas = {m.group(1).lower() for m in re.finditer(r"\braw\.(\w+)\b", texto)}
-        usadas |= tablas
-        if "con" in tablas:
-            con_con |= tablas
-    return tuple(sorted(usadas - con_con - {"con"}))
 
 
 def test_f006_r9_la_regla_avisa_de_las_tablas_que_no_cuelgan_de_con() -> None:
