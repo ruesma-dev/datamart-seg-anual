@@ -132,6 +132,44 @@ def test_f173_los_codigos_son_unicos_en_toda_la_carpeta() -> None:
     assert len(ajenos) > 20, "control: los ficheros de sigrid-api se leen"
 
 
+def test_f173_todo_ver_generado_existe_en_la_carpeta() -> None:
+    """Petición de `sigrid-api` (2026-12-02): `contexto_sigrid()` no encuentra
+    un `ver:` a una `R-*` del diccionario. Lee también los YAML de sigrid-api."""
+    destino = _destino_obligatorio()
+    en_la_carpeta = set(cs.codigos_ajenos(destino))
+    generados = _generados()
+    for texto in generados.values():
+        en_la_carpeta |= {r["codigo"] for r in _reglas(texto)}
+    rotos = [
+        (nombre, r["codigo"], v)
+        for nombre, texto in generados.items()
+        for r in _reglas(texto)
+        for v in r.get("ver") or []
+        if v not in en_la_carpeta
+    ]
+    assert rotos == [], f"`ver:` a códigos que no están en sigrid_conocimiento/: {rotos}"
+
+
+def test_f173_ver_traduce_la_regla_del_diccionario_a_su_parte_de_sigrid() -> None:
+    traduccion = {"R-CODIGO-POR-EMPRESA": "DM-CODIGO-POR-EMPRESA"}
+    assert cs.traducir_ver(
+        ["S-A", "R-CODIGO-POR-EMPRESA", "DM-CODIGO-POR-EMPRESA", "DM-X"], traduccion, "DM-X"
+    ) == ["S-A", "DM-CODIGO-POR-EMPRESA"]
+    origen = next(
+        r for r in _reglas(_generados()["datamart_modelo.yaml"])
+        if r["codigo"] == "DM-CODIGO-POR-EMPRESA"
+    )
+    assert "R-CODIGO-POR-EMPRESA" in origen["medido"], "el origen en el diccionario va en `medido`"
+
+
+def test_f173_un_ver_a_una_r_que_la_carpeta_no_tiene_no_se_publica() -> None:
+    regla = {"codigo": "DM-X", "ver": ["R-SALDO-CONTABLE", "S-NO-EXISTE"]}
+    sin_carpeta = cs._errores_ver("x", regla, {"DM-X"}, exigir_ajenos=False)
+    assert [e for e in sin_carpeta if "R-SALDO-CONTABLE" in e] and len(sin_carpeta) == 1
+    con_carpeta = cs._errores_ver("x", regla, {"DM-X"}, exigir_ajenos=True)
+    assert len(con_carpeta) == 2
+
+
 @pytest.mark.parametrize(
     "texto, porque",
     [

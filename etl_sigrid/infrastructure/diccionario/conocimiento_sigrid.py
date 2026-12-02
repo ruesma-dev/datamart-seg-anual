@@ -78,7 +78,7 @@ class ErrorConocimiento(ValueError):  # noqa: N818 - nombre en español, como el
     """La fuente no produce un fichero publicable."""
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Diferencia:
     """Un fichero de azure-apps que no es lo que genera el repositorio."""
 
@@ -126,7 +126,11 @@ def componer(fuente: dict, del_diccionario: dict) -> list[dict]:
     """Las reglas de una fuente, ya con el texto del diccionario y las constantes."""
     reglas = []
     for bruta in fuente.get("reglas") or []:
-        regla = {k: v for k, v in bruta.items() if k != "desde_diccionario"}
+        regla = {k: v for k, v in bruta.items() if k not in ("desde_diccionario", "parte_de")}
+        if bruta.get("parte_de") and bruta["parte_de"] not in (regla.get("medido") or ""):
+            raise ErrorConocimiento(
+                f"{regla['codigo']}: `parte_de: {bruta['parte_de']}` pero `medido` no cita esa regla"
+            )
         if bruta.get("desde_diccionario"):
             origen = del_diccionario.get(regla["codigo"])
             if origen is None:
@@ -270,25 +274,65 @@ def generar(
     """Nombre de fichero -> texto, para cada fuente. Lanza si algo no es publicable."""
     del_diccionario = _reglas_del_diccionario(dir_diccionario)
     ajenos = codigos_ajenos(destino)
-    ficheros: dict[str, str] = {}
     errores: list[str] = []
     todos: list[str] = []
+    compuestos: list[tuple[str, dict, list[dict]]] = []
+    traduccion: dict[str, str] = {}
     for fichero in sorted(dir_fuente.glob("*.yaml")):
         fuente = yaml.safe_load(fichero.read_text(encoding="utf-8"))
         nombre = f"{PREFIJO}{fichero.stem}.yaml"
         if fuente.get("area") != f"{PREFIJO}{fichero.stem}":
             errores.append(f"{fichero.name}: `area` tiene que ser {PREFIJO}{fichero.stem}")
             continue
+        traduccion |= {
+            r["parte_de"]: r["codigo"] for r in fuente.get("reglas") or [] if r.get("parte_de")
+        }
         reglas = componer(fuente, del_diccionario)
         errores += validar(nombre, reglas, ajenos)
         todos += [r["codigo"] for r in reglas]
-        ficheros[nombre] = renderizar(nombre, fuente, reglas)
+        compuestos.append((nombre, fuente, reglas))
     repetidos = sorted({c for c in todos if todos.count(c) > 1})
     if repetidos:
         errores.append(f"códigos repetidos entre ficheros: {repetidos}")
+    conocidos = set(todos) | ajenos
+    for nombre, _fuente, reglas in compuestos:
+        for regla in reglas:
+            regla["ver"] = traducir_ver(regla.get("ver") or [], traduccion, regla["codigo"])
+            if not regla["ver"]:
+                regla.pop("ver")
+            errores += _errores_ver(nombre, regla, conocidos, exigir_ajenos=bool(ajenos))
     if errores:
         raise ErrorConocimiento("; ".join(errores))
-    return ficheros
+    return {nombre: renderizar(nombre, fuente, reglas) for nombre, fuente, reglas in compuestos}
+
+
+def traducir_ver(ver: list[str], traduccion: dict[str, str], propio: str) -> list[str]:
+    """`R-XXX` del diccionario -> su parte de Sigrid `DM-*`; sin repetidos ni a sí misma."""
+    salida: list[str] = []
+    for codigo in ver:
+        codigo = traduccion.get(codigo, codigo)
+        if codigo != propio and codigo not in salida:
+            salida.append(codigo)
+    return salida
+
+
+def _errores_ver(nombre: str, regla: dict, conocidos: set[str], *, exigir_ajenos: bool) -> list[str]:
+    """Un `ver:` solo lleva códigos que existen en la carpeta de azure-apps.
+
+    Sin los ficheros de otros dueños a mano (`exigir_ajenos` falso) no se pueden comprobar los
+    `S-*` de otros dueños, pero sí que no quede ninguna `R-*` del diccionario
+    que la carpeta no tiene.
+    """
+    errores = []
+    for codigo in regla.get("ver") or []:
+        falta = codigo not in conocidos if exigir_ajenos else (
+            not codigo.startswith("S-") and codigo not in conocidos
+        )
+        if falta:
+            errores.append(
+                f"{nombre} {regla['codigo']}: `ver: {codigo}` no existe en sigrid_conocimiento/"
+            )
+    return errores
 
 
 def comprobar(destino: Path, generados: dict[str, str]) -> list[Diferencia]:

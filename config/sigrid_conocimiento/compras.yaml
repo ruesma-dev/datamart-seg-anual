@@ -16,6 +16,9 @@ descripcion: >-
 reglas:
 
   - codigo: DM-PROVEEDOR-INTRAGRUPO
+    # Parte de Sigrid de R-PROVEEDOR-INTRAGRUPO (diccionario): el generador traduce
+    # `R-PROVEEDOR-INTRAGRUPO` a `DM-PROVEEDOR-INTRAGRUPO` en todo `ver:` de la carpeta.
+    parte_de: R-PROVEEDOR-INTRAGRUPO
     titulo: El mayor proveedor de la empresa 1 es la propia empresa, y detrás van UTE del grupo
     severidad: bloqueante
     tablas: [prv, dcf, dcfpro, con]

@@ -14,6 +14,12 @@
 # `config/diccionario/00_global.yaml`, que es su única fuente; aquí solo se
 # añaden los campos que el formato de azure-apps pide y el diccionario no tiene.
 #
+# `parte_de: R-XXX` = esta regla es la parte de Sigrid de la regla `R-XXX` del
+# diccionario. El generador traduce `R-XXX` a esta regla en todo `ver:`: un
+# `ver:` solo puede llevar códigos que existen en la carpeta de azure-apps
+# (`R-SIGRID-CON` sí está; las demás `R-*`, no). El origen en el diccionario se
+# dice en `medido`.
+#
 # Formato y reglas de mantenimiento: README.md de azure-apps/sigrid_conocimiento.
 
 version: 1
@@ -37,6 +43,9 @@ reglas:
     ver: [S-MOD-CABECERA-EN-CON, S-MOD-FECHAS-DE-ALTA, S-COM-LINEA-VINCULADA]
 
   - codigo: DM-CODIGO-POR-EMPRESA
+    # Parte de Sigrid de R-CODIGO-POR-EMPRESA (diccionario): el generador traduce
+    # `R-CODIGO-POR-EMPRESA` a `DM-CODIGO-POR-EMPRESA` en todo `ver:` de la carpeta.
+    parte_de: R-CODIGO-POR-EMPRESA
     titulo: Una obra o un recurso tiene una ficha por empresa con el mismo código, sin consolidar
     severidad: bloqueante
     tablas: [con, obr, res, caa, cua, auxemp]
@@ -69,6 +78,9 @@ reglas:
     ver: [S-MOD-UNICIDAD-COD, DM-EMPRESA-POR-DEFECTO, R-CODIGO-POR-EMPRESA]
 
   - codigo: DM-EMPRESA-POR-DEFECTO
+    # Parte de Sigrid de R-EMPRESA-POR-DEFECTO (diccionario): el generador traduce
+    # `R-EMPRESA-POR-DEFECTO` a `DM-EMPRESA-POR-DEFECTO` en todo `ver:` de la carpeta.
+    parte_de: R-EMPRESA-POR-DEFECTO
     titulo: Sin empresa en la pregunta, es la empresa 1 (Construcciones Ruesma), y se dice
     severidad: bloqueante
     tablas: [con, obr, auxemp]

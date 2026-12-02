@@ -17,6 +17,9 @@ descripcion: >-
 reglas:
 
   - codigo: DM-PARTIDA-CODIGO-REPETIDO
+    # Parte de Sigrid de R-PARTIDA-CODIGO-NO-UNICO (diccionario): el generador traduce
+    # `R-PARTIDA-CODIGO-NO-UNICO` a `DM-PARTIDA-CODIGO-REPETIDO` en todo `ver:` de la carpeta.
+    parte_de: R-PARTIDA-CODIGO-NO-UNICO
     titulo: El código de partida se repite dentro de la obra; se une por obrparpar.ide, ni el contrato ni la ruta lo arreglan
     severidad: bloqueante
     tablas: [obrparpar, obrparpre]
@@ -45,6 +48,9 @@ reglas:
     ver: [S-PRE-ARBOL-PARTIDAS, R-PARTIDA-CODIGO-NO-UNICO]
 
   - codigo: DM-FAS-MES-O-VERSION
+    # Parte de Sigrid de R-FAS-AMBIGUO (diccionario): el generador traduce
+    # `R-FAS-AMBIGUO` a `DM-FAS-MES-O-VERSION` en todo `ver:` de la carpeta.
+    parte_de: R-FAS-AMBIGUO
     titulo: fas es el MES en los ámbitos reales y la VERSIÓN en los master
     severidad: bloqueante
     tablas: [obrparpre, obrfas, obrfasamb]
@@ -68,6 +74,9 @@ reglas:
     ver: [S-PRE-FILA-POR-AMBITO-Y-FASE, R-FAS-AMBIGUO]
 
   - codigo: DM-DESCOMPUESTO-ORIGEN
+    # Parte de Sigrid de R-DESCOMPUESTO-ORIGEN (diccionario): el generador traduce
+    # `R-DESCOMPUESTO-ORIGEN` a `DM-DESCOMPUESTO-ORIGEN` en todo `ver:` de la carpeta.
+    parte_de: R-DESCOMPUESTO-ORIGEN
     titulo: La descomposición de una partida existe por origen y por versión; no se suman
     severidad: bloqueante
     tablas: [obrparpre, dncpro]
