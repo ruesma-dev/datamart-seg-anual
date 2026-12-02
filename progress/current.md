@@ -9,6 +9,12 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-02 · F-173 `in_progress` (PARADA 1 aprobada) · reglas de Sigrid a `azure-apps/sigrid_conocimiento/`
+
+- Petición de la sesión de `sigrid-api` (encargo del humano): llevar las reglas de SIGRID del diccionario a la fuente única compartida, en `datamart_*.yaml` con `dueno: datamart-seg-anual`. `mcp-sigrid` admite desde hoy SQL libre de lectura y escritura por perfiles (decisión del humano confirmada en chat).
+- Decisión del humano: los `datamart_*.yaml` se GENERAN desde este repositorio con un comando y un test de no divergencia; el diccionario no lee de azure-apps. `sdd=false`, rigor `estandar`. Rama `feature/F-173-conocimiento-sigrid-compartido`.
+- Estado del diccionario en `main` (v85, publicado): **339 objetos, 2973 columnas y 170 de consumo**. Arreglado de paso: este fichero seguía con los recuentos de v82 y la puerta estaba en rojo en `main` (`test_f006_los_recuentos_de_current_son_los_de_hoy`).
+
 ## 2026-11-28 · F-171 `done` (OK del humano) · integrada en `main` · T12 hecha el 2026-11-29
 
 - Resumen y detalle movidos a `progress/history.md`. Informes: `progress/impl_F-171.md`, `progress/review_F-171.md`, `progress/mutacion_F-171.md`.

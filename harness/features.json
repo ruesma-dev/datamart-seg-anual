@@ -2818,6 +2818,26 @@
       "notes": "2026-11-27: alta del spec-author con la spec escrita. 2026-11-27: el humano decide D1-D6 (literales en design.md §9) y la spec se aprueba: D1 enmascarado para todos menos el total, D2 (c) con la analítica, D3 (c) con contratos, D4 (a) con la unión al albarán de origen, D5 (a), D6 (a) a revisar. Revisado por el spec-author: rigor `critico` (disparador 3: las analíticas de contrapartida llevan el nombre del trabajador y el perfil restringido pasa a ver nombres de cuentas). Abierta D7 (nueva): `maestro.cuentas_analiticas` sigue dando el nombre de las CP a todos hasta F-167. Prioridad 1 provisional. Queda en `todo` mientras F-171 sea la activa. 2026-11-27: D7 decidida (a) y F-167 a prioridad 2. 2026-11-28: F-171 cerrada (OK del humano); F-172 pasa a `in_progress`. 2026-11-28: implementada (T1-T8, T11; T9 y T10 MANUAL del humano; T12 campaña): `in_review`, informe `progress/impl_F-172.md`.",
       "ok_humano": "2026-11-28",
       "fecha_cierre": "2026-11-28"
+    },
+    {
+      "id": "F-173",
+      "title": "Las reglas de SIGRID medidas por el datamart, en la fuente única compartida `azure-apps/sigrid_conocimiento/` (ficheros `datamart_*.yaml` GENERADOS desde este repositorio), sin copias",
+      "description": "Petición de la sesión de `sigrid-api` del 2026-12-02, encargada por el humano: `mcp-sigrid` admite desde hoy SQL libre de lectura y escritura contra Sigrid por perfiles (decisión del humano confirmada en chat el 2026-12-02), así que la IA necesita las reglas medidas del origen. La fuente única es `azure-apps/sigrid_conocimiento/` (README de `sigrid-api`: un YAML por área, un dueño por fichero, campos `codigo`, `titulo`, `severidad`, `tablas`, `aplica_a`, `resumen`, `regla`, `motivo`, `medido`, `ver`). Los ficheros de este repositorio son `datamart_*.yaml` con `dueno: datamart-seg-anual`. Decisión del humano (PARADA 1, 2026-12-02): se GENERAN desde este repositorio con un comando y un test que falla si divergen (como `BACKLOG.md`), no se copian a mano y el diccionario NO pasa a leer de azure-apps (la imagen del job no lo lleva). Candidatas: R-SIGRID-CON entera (sus listas las genera `tests/test_f006_fuente_que_gobierna.py` desde `sql/**`), la parte de Sigrid de R-CODIGO-POR-EMPRESA, R-EMPRESA-POR-DEFECTO, R-PARTIDA-CODIGO-NO-UNICO, R-FAS-AMBIGUO, R-PROVEEDOR-INTRAGRUPO, R-ALBARAN-ABSURDO y R-DESCOMPUESTO-ORIGEN; de `raw.yaml`, tablas vacías o sin uso y trampas de origen; la regla de lectura de la planificación (`etl_sigrid/domain/planif.py`, F-157); y lo medido el 2026-12-02 sobre `dbo.log` (auditoría) y la numeración de series por máximo del prefijo + 1.",
+      "acceptance": [
+        "Sin spec (sdd=false, PARADA 1 aprobada por el humano el 2026-12-02); informe en progress/impl_F-173.md con qué regla se lleva, cuál no y por qué",
+        "Existe una ÚNICA fuente en este repositorio para cada regla de Sigrid llevada; los `datamart_*.yaml` de `azure-apps/sigrid_conocimiento/` se generan desde ella con un comando del CLI y cumplen el formato del README (campos, `dueno: datamart-seg-anual`, códigos únicos en la carpeta, `medido` con repositorio, fichero y fecha)",
+        "El texto generado usa los nombres de Sigrid (`dbo.con`, `dcapro`...) y no los del datamart (`raw`, `stg`, «el ETL»), y no lleva CIF/NIF, nombres de personas, importes de proveedores ni secretos",
+        "Lo publicado en `_meta` para `mcp-bbdd` no cambia de significado: diferencias en `_meta.diccionario_reglas` justificadas una a una en el informe",
+        "Un test falla si el fichero de azure-apps no coincide con lo que genera el repositorio (y dice cómo regenerarlo); los tests de copias del diccionario siguen en verde",
+        "Commit aparte en azure-apps (pull --rebase antes) que solo toca `sigrid_conocimiento/datamart_*.yaml` y, si hace falta, `datamart_seg_anual.md`; el push lo hace el humano",
+        "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
+      ],
+      "status": "in_progress",
+      "sdd": false,
+      "priority": 1,
+      "rigor": "estandar",
+      "branch": "feature/F-173-conocimiento-sigrid-compartido",
+      "notes": "2026-12-02: alta del líder tras la petición de `sigrid-api` y la PARADA 1 aprobada por el humano («si a todo. es solo documental lanzala»). Rigor `estandar` y no `documental`: hay código (comando generador y test de no divergencia). No `critico`: no escribe en producción, no toca seguridad ni dinero, y la comprobación es un test, no un cambio del mecanismo de las puertas; ante la duda, `estandar`."
     }
   ]
 }
