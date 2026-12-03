@@ -109,36 +109,40 @@ reglas:
     ver: [DM-CODIGO-POR-EMPRESA, S-MOD-UTE-SIN-MARCA, R-EMPRESA-POR-DEFECTO]
 
   - codigo: DM-LOG-AUDITORIA
-    titulo: dbo.log es la auditoría de Sigrid; hor es la apertura del formulario y el orden real lo da ide
+    titulo: dbo.log es la auditoría de Sigrid; hor no sigue el orden de escritura y el orden real lo da ide
     severidad: importante
     tablas: [log]
     aplica_a: [leer]
     resumen: >-
       Quién cambió qué se lee en `log`: `fec` AAAAMMDD, `hor` HHMMSS, `usu`,
       `tab`, `tip`, `cod` y `ope`. En `ope` 3, `tex` = `campo: [anterior] <=
-      [nuevo]`. `hor` es la hora en que se ABRIÓ el formulario: para ordenar,
-      `ide`. `cod` es el código ACTUAL del concepto.
+      [nuevo]`. `hor` no sigue el orden de escritura: para ordenar, `ide`.
+      `cod` es el código ACTUAL del concepto.
     regla: >-
-      Valores de `ope` medidos: 1 alta, 3 modificación, 5 cambio de estado, 6
-      acción, 10 configuración de usuario (con `tab` 'cab'), 20 y 21 entrada y
-      salida, 23 acceso erróneo, 30 deshacer proceso. `tip` es el tipo de
-      concepto (14 = albarán de compra). En `ope` 3, `tex` lleva cada campo
+      Valores de `ope` que se leen en la propia fila: 1 alta (primera fila del
+      concepto, sin `tex`), 3 modificación, 5 cambio de estado o proceso
+      («Comprobar albarán», «Aprobar factura»), 6 acción, 23 acceso erróneo y
+      30 deshacer proceso. 10 (con `tab` 'cab'), 20 y 21 no traen texto: su
+      significado no se deduce de la fila. `tip` es el tipo de concepto (14 =
+      albarán de compra). En `ope` 3, `tex` lleva normalmente cada campo
       cambiado como `campo: [anterior] <= [nuevo]`. `cod` es el código que el
       concepto tiene HOY, no el que tenía cuando se escribió la fila: un
       documento renumerado aparece con su código nuevo en toda su historia.
-      `hor` es la hora en que se abrió el formulario, no la de guardado: dos
-      cambios del mismo formulario llevan la misma `hor`, y el orden real lo da
-      `ide`. Un cambio en `sercon` (las series) no deja rastro en `log`. `tex`
-      es `text`: para `LIKE` hace falta `CAST(tex AS varchar(max))`, y el SQL
-      Server de Sigrid no tiene `TRANSLATE`. Léelo siempre acotado por `fec`:
-      la tabla es muy grande.
+      `hor` no es la hora de guardado (lo más probable, la de apertura del
+      formulario): una fila posterior por `ide` puede llevar una `hor` anterior,
+      y el orden real lo da `ide`. Un cambio en `sercon` (las series) no deja
+      rastro en `log`. `tex` es `text`: para `LIKE` hace falta `CAST(tex AS
+      varchar(max))`, y el SQL Server de Sigrid no tiene `TRANSLATE`. Léelo
+      siempre acotado por `fec`: la tabla es muy grande.
     motivo: >-
-      Ordenar por `fec` + `hor` desordena los cambios de una misma sesión, y
-      buscar un documento por el código que tenía entonces no lo encuentra si
-      se renumeró después.
+      Ordenar por `fec` + `hor` desordena los cambios: el 2026-01-23 hubo 400
+      filas con una `hor` menor que la de la fila anterior por `ide`. Y buscar
+      un documento por el código que tenía entonces no lo encuentra si se
+      renumeró después.
     medido: >-
-      datamart-seg-anual: lectura de `dbo.log` en solo lectura por sigrid-api
-      `sql/read`, 2026-12-02 (progress/impl_F-173.md).
+      datamart-seg-anual: consultas de solo lectura a `dbo.log`, `sercon` y
+      `serconcod` por sigrid-api `sql/read`, 2026-12-02 y 2026-12-03; consultas
+      y recuentos en progress/explore_F-173_log.md (puntos 1 a 4).
     ver: [S-ESC-LOG-DE-ALTA, DM-SERIE-MAXIMO-ARRASTRA]
 
   - codigo: DM-SERIE-MAXIMO-ARRASTRA
@@ -147,10 +151,10 @@ reglas:
     tablas: [sercon, serconcod, con, log]
     aplica_a: [escribir, leer]
     resumen: >-
-      Las series sin contador (`serconcod` vacía para esa serie, p. ej. el
-      albarán de compra `AC<aa>/` con 5 cifras) dan el siguiente código como
-      MÁXIMO del prefijo + 1. Un solo `cod` alto con ese prefijo, aunque viva
-      segundos, hace que toda la serie siga desde él.
+      Las series sin contador (`serconcod` está vacía; p. ej. el albarán de
+      compra `AC<aa>/` con 5 cifras) dan el siguiente código como MÁXIMO del
+      prefijo + 1. Un solo `cod` alto con ese prefijo, aunque viva segundos,
+      hace que toda la serie siga desde él.
     regla: >-
       Al ESCRIBIR: nunca se da de alta ni se renombra un concepto con un `cod`
       del prefijo de una serie que no sea el siguiente de esa serie, ni
@@ -162,13 +166,16 @@ reglas:
       que guarda el código ACTUAL (DM-LOG-AUDITORIA), y no deducir fechas ni
       volúmenes de los huecos de la serie.
     motivo: >-
-      Pasó el 2026-01-23: la serie `AC26/` saltó de 00861 a 34448 por un código
-      alto que existió unos segundos, y se renumeró a mano el 2026-01-26. Un
-      cambio en `sercon` no deja rastro en `log`, así que el salto solo se ve en
-      los códigos.
+      Pasó el 2026-01-23: un albarán se renombró por error de `AC26/00765` a
+      `AC26/34447` y se corrigió 44 segundos después; el alta que entró entre
+      medias recibió `AC26/34448`, y la serie `AC26/`, que iba por 00861, siguió
+      desde ahí. El 2026-01-26 se renumeraron a mano 138 albaranes, de
+      `AC26/34448`..`AC26/34678` a `AC26/00862`..`AC26/00999`. Ni el error ni
+      el salto tocaron `sercon`: solo se ven en `cod` y en el `tex` de `log`.
     medido: >-
-      datamart-seg-anual: lectura de `dbo.log` y `con` en solo lectura por
-      sigrid-api `sql/read`, 2026-12-02 (progress/impl_F-173.md).
+      datamart-seg-anual: consultas de solo lectura a `dbo.log` y `con` por
+      sigrid-api `sql/read`, 2026-12-02 y 2026-12-03; consultas y recuentos en
+      progress/explore_F-173_log.md (puntos 5 y 6).
     ver: [S-MOD-SERIES-COD, S-ESC-RESERVA-COD, DM-LOG-AUDITORIA]
 
   - codigo: DM-TABLAS-VACIAS

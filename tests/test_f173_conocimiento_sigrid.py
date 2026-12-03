@@ -102,6 +102,124 @@ def test_f173_localiza_azure_apps_desde_un_worktree(tmp_path: Path) -> None:
     assert cs.localizar_destino(tmp_path / "repo") == tmp_path / "azure-apps" / "sigrid_conocimiento"
 
 
+def _git(*args: str, cwd: Path) -> None:
+    import subprocess
+
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        cwd=cwd, check=True, capture_output=True,
+    )
+
+
+def test_f173_localiza_azure_apps_desde_un_worktree_fuera_del_repo(tmp_path: Path) -> None:
+    """Review F-173, H1: la campaña paralela crea sus worktrees en el temp del
+    sistema, lejos de azure-apps; se busca junto al worktree PRINCIPAL."""
+    principal = tmp_path / "puesto" / "repo"
+    principal.mkdir(parents=True)
+    _git("init", "-q", cwd=principal)
+    (principal / "a.txt").write_text("a", encoding="utf-8")
+    _git("add", "a.txt", cwd=principal)
+    _git("commit", "-q", "-m", "a", cwd=principal)
+    worktree = tmp_path / "temp" / "mutacion" / "wk_0"
+    _git("worktree", "add", "-q", "--detach", str(worktree), "HEAD", cwd=principal)
+
+    assert cs.localizar_destino(worktree) is None, "control: sin azure-apps no lo inventa"
+    destino = tmp_path / "puesto" / "azure-apps" / "sigrid_conocimiento"
+    destino.mkdir(parents=True)
+    assert cs.localizar_destino(worktree) == destino
+    assert cs.localizar_destino(tmp_path / "temp") is None, "fuera de git, None y sin error"
+
+
+# ---------------------------------------------------------------------------
+# Las cifras que comparte con el diccionario (review F-173, H2)
+# ---------------------------------------------------------------------------
+
+#: Una cifra de tres o más dígitos, con o sin separador de miles.
+CIFRA = re.compile(r"\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d{3,}(?:,\d+)?")
+#: Las reglas cuyo hecho medido es una ficha de `raw.yaml`, no una `R-*`.
+FICHA_RAW = {"DM-APUNTE-OBRA-POR-CENTRO": "apu", "DM-INCIDENCIA-SIN-FILA": "rcp"}
+#: Un informe de `progress/` citado en `medido`.
+INFORME = re.compile(r"progress/[\w.-]+\.md")
+
+
+def _texto_de_origen(regla: dict, fuente: dict) -> str | None:
+    """El texto donde vive el hecho medido que la regla publica."""
+    del_diccionario = fuente.get("parte_de") or (regla["codigo"] if fuente.get("desde_diccionario") else None)
+    if del_diccionario:
+        origen = cs._reglas_del_diccionario(cs.DIR_DICCIONARIO)[del_diccionario]
+        return " ".join((origen.titulo, origen.resumen, origen.regla, origen.motivo))
+    if regla["codigo"] in FICHA_RAW:
+        raw = yaml.safe_load((RAIZ / "config" / "diccionario" / "raw.yaml").read_text(encoding="utf-8"))
+        return yaml.safe_dump(raw["objetos"][FICHA_RAW[regla["codigo"]]], allow_unicode=True, width=10**6)
+    informes = INFORME.findall(" ".join(str(regla["medido"]).split()))
+    if informes:
+        return " ".join((RAIZ / i).read_text(encoding="utf-8") for i in informes)
+    return None
+
+
+def _cifras_huerfanas(regla: dict, fuente: dict) -> list[str]:
+    texto = " ".join(str(regla.get(c, "")) for c in ("resumen", "regla", "motivo"))
+    cifras = sorted(set(CIFRA.findall(texto)))
+    if not cifras:
+        return []
+    origen = _texto_de_origen(regla, fuente)
+    if origen is None:
+        return cifras
+    return [c for c in cifras if c not in origen]
+
+
+def _fuentes() -> dict[str, dict]:
+    fuentes = {}
+    for f in sorted((RAIZ / "config" / "sigrid_conocimiento").glob("*.yaml")):
+        for r in yaml.safe_load(f.read_text(encoding="utf-8"))["reglas"]:
+            fuentes[r["codigo"]] = r
+    return fuentes
+
+
+def test_f173_toda_cifra_publicada_esta_en_su_origen() -> None:
+    fuentes = _fuentes()
+    huerfanas = {
+        r["codigo"]: h
+        for texto in _generados().values()
+        for r in _reglas(texto)
+        if (h := _cifras_huerfanas(r, fuentes[r["codigo"]]))
+    }
+    assert huerfanas == {}, (
+        f"cifras que no están en la `R-*` de `parte_de`, en la ficha de raw.yaml "
+        f"ni en el informe de progress/ que cita `medido`: {huerfanas}. Si se "
+        f"volvió a medir, la cifra cambia en el origen, no solo aquí"
+    )
+
+
+def test_f173_control_una_cifra_plantada_no_pasa() -> None:
+    fuentes = _fuentes()
+    for codigo in ("DM-CODIGO-POR-EMPRESA", "DM-INCIDENCIA-SIN-FILA", "DM-SERIE-MAXIMO-ARRASTRA"):
+        regla = next(
+            r for t in _generados().values() for r in _reglas(t) if r["codigo"] == codigo
+        )
+        assert _cifras_huerfanas(regla, fuentes[codigo]) == []
+        plantada = {**regla, "motivo": regla["motivo"] + " Son 98.765."}
+        assert _cifras_huerfanas(plantada, fuentes[codigo]) == ["98.765"], codigo
+    sin_origen = {"codigo": "DM-X", "medido": "datamart-seg-anual, 2026-12", "regla": "Son 123."}
+    assert _cifras_huerfanas(sin_origen, {}) == ["123"]
+
+
+def test_f173_los_ver_de_otros_duenos_a_un_dm_existen() -> None:
+    """Review F-173, O4: renombrar aquí un `DM-*` rompería sin aviso los `ver:`
+    de `sigrid-api` que lo citan."""
+    destino = _destino_obligatorio()
+    nuestros = {r["codigo"] for t in _generados().values() for r in _reglas(t)}
+    rotos = [
+        (f.name, r["codigo"], v)
+        for f in sorted(destino.glob("*.yaml"))
+        if not f.name.startswith(cs.PREFIJO)
+        for r in (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("reglas") or []
+        for v in r.get("ver") or []
+        if str(v).startswith("DM-") and v not in nuestros
+    ]
+    assert rotos == [], f"`ver:` de otros dueños a un DM-* que ya no generamos: {rotos}"
+
+
 # ---------------------------------------------------------------------------
 # El formato del README y el contenido
 # ---------------------------------------------------------------------------
@@ -234,6 +352,13 @@ def test_f173_r_sigrid_con_sale_del_diccionario_sin_copia() -> None:
 def test_f173_el_generador_se_niega_si_la_lista_no_es_la_derivada(monkeypatch) -> None:
     monkeypatch.setattr(derivacion_sql, "campos_propios_usados", lambda: {"zzz": ("res",)})
     with pytest.raises(cs.ErrorConocimiento, match="punto 3"):
+        cs.generar()
+
+
+def test_f173_el_generador_se_niega_si_el_punto_4_no_avisa(monkeypatch) -> None:
+    """Review F-173, O1: la rama de error del punto 4 no la cubría nadie."""
+    monkeypatch.setattr(derivacion_sql, "tablas_sin_relacion_con_con", lambda dir_sql=None: ["zzz_suelta"])
+    with pytest.raises(cs.ErrorConocimiento, match="punto 4"):
         cs.generar()
 
 

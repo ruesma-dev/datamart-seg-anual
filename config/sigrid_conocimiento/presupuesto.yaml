@@ -65,8 +65,9 @@ reglas:
       `fas` de coste real con uno del master por igualdad compara un mes con
       una versión. La fase 0 de 3 y 7 no es un mes: es el presupuesto vivo.
     motivo: >-
-      Es la ambigüedad estructural del modelo de presupuesto de Sigrid. Tratar
-      una versión como si fuera un mes produce series temporales inventadas.
+      La misma columna `fas` guarda dos cosas distintas según el ámbito, y nada
+      en la fila lo avisa: una versión 12 del master leída como diciembre da
+      una curva mensual que nunca existió.
     medido: >-
       datamart-seg-anual: config/diccionario/00_global.yaml, R-FAS-AMBIGUO (su
       versión para las tablas del datamart), verificado sobre el DDL del
