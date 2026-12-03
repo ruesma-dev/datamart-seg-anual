@@ -232,7 +232,10 @@ def cli(ctx: click.Context) -> None:
     # 'version' se salta la configuración a propósito: get_settings() aborta si
     # faltan SIGRID_API_BASE_URL o SIGRID_API_FUNCTION_KEY, y este comando es
     # justo el que se usa para diagnosticar un contenedor mal configurado.
-    if ctx.invoked_subcommand == "version":
+    # 'generar-conocimiento-sigrid' (F-173) solo lee ficheros del repositorio y
+    # escribe en azure-apps: no habla con Sigrid ni con Postgres, y tiene que
+    # correr en los worktrees de la campaña, que no llevan .env (review O6).
+    if ctx.invoked_subcommand in {"version", "generar-conocimiento-sigrid"}:
         return
     settings = get_settings()
     configure_logging(level=settings.logging.log_level, fmt=settings.logging.log_format)
