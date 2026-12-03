@@ -232,7 +232,10 @@ def cli(ctx: click.Context) -> None:
     # 'version' se salta la configuración a propósito: get_settings() aborta si
     # faltan SIGRID_API_BASE_URL o SIGRID_API_FUNCTION_KEY, y este comando es
     # justo el que se usa para diagnosticar un contenedor mal configurado.
-    if ctx.invoked_subcommand == "version":
+    # 'generar-conocimiento-sigrid' (F-173) solo lee ficheros del repositorio y
+    # escribe en azure-apps: no habla con Sigrid ni con Postgres, y tiene que
+    # correr en los worktrees de la campaña, que no llevan .env (review O6).
+    if ctx.invoked_subcommand in {"version", "generar-conocimiento-sigrid"}:
         return
     settings = get_settings()
     configure_logging(level=settings.logging.log_level, fmt=settings.logging.log_format)
@@ -979,6 +982,55 @@ def apply_grants() -> None:
     pg = _get_pg()
     ejecucion = _arrancar_ejecucion(pg)
     _ejecutar_paso(ApplyGrantsStep(settings), pg, ejecucion)
+
+
+@cli.command("generar-conocimiento-sigrid")
+@click.option(
+    "--destino",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=None,
+    help="Carpeta sigrid_conocimiento de azure-apps (por defecto, la que hay junto al repositorio).",
+)
+@click.option(
+    "--comprobar",
+    is_flag=True,
+    default=False,
+    help="No escribe: sale con codigo 1 si azure-apps no es lo que se genera.",
+)
+def generar_conocimiento_sigrid(destino: Path | None, comprobar: bool) -> None:
+    """
+    Genera `azure-apps/sigrid_conocimiento/datamart_*.yaml` (F-173).
+
+    Las reglas de SIGRID medidas por este repositorio salen de
+    `config/sigrid_conocimiento/` y, las marcadas, de `R-SIGRID-CON` del
+    diccionario. No toca los ficheros de otros duenos de la carpeta, no hace
+    commit ni push: el commit va APARTE en azure-apps (pull --rebase antes) y
+    el push lo hace el humano. Sin red ni base de datos.
+    """
+    from etl_sigrid.infrastructure.diccionario import conocimiento_sigrid as cs
+
+    destino = destino or cs.localizar_destino()
+    if destino is None:
+        raise click.UsageError(
+            "no encuentro azure-apps/sigrid_conocimiento junto al repositorio: indicalo con --destino"
+        )
+    try:
+        generados = cs.generar(destino=destino)
+    except cs.ErrorConocimiento as exc:
+        raise click.ClickException(str(exc)) from exc
+    if comprobar:
+        difs = cs.comprobar(destino, generados)
+        for dif in difs:
+            click.echo(f"DIVERGE {dif.fichero}: {dif.motivo}")
+        if difs:
+            click.echo(f"Regenera con `{cs.COMANDO}` y haz el commit aparte en azure-apps.")
+            sys.exit(1)
+        click.echo(f"OK: {len(generados)} ficheros al dia en {destino}")
+        return
+    cambiados = cs.escribir(destino, generados)
+    click.echo(
+        f"{len(cambiados)} ficheros cambiados en {destino}: {', '.join(cambiados) or 'ninguno'}"
+    )
 
 
 @cli.command("check-diccionario")

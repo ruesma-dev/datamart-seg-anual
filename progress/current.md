@@ -9,6 +9,12 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-03 · F-173 `done` (OK del humano) · reglas de Sigrid a `azure-apps/sigrid_conocimiento/`
+
+- Resumen en `progress/history.md`; informes `impl_F-173.md`, `review_F-173.md` (APPROVED en la pasada 2, `591dd88`) y `explore_F-173_log.md`.
+- Estado del diccionario (v86 en la rama, sin cambio en `_meta` frente a v85): **339 objetos, 2973 columnas y 170 de consumo**.
+- **Pendiente**: merge a `main` (se pregunta) y push del humano de este repo y de azure-apps (`c047520`, `26ddae9`, `a924012`, `0be7161`). `sigrid-api` tiene que quitar el «(pendiente)» de su README. Observaciones O7-O9 del review, sin abrir feature.
+
 ## 2026-11-28 · F-171 `done` (OK del humano) · integrada en `main` · T12 hecha el 2026-11-29
 
 - Resumen y detalle movidos a `progress/history.md`. Informes: `progress/impl_F-171.md`, `progress/review_F-171.md`, `progress/mutacion_F-171.md`.

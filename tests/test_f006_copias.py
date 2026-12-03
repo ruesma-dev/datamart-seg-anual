@@ -35,6 +35,9 @@ from tests._texto import contiene
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 DIR_DICCIONARIO = RAIZ / "config" / "diccionario"
+#: F-173: la fuente de lo que se publica en `azure-apps/sigrid_conocimiento`
+#: también publica, así que el barrido la recorre igual (review F-173, O2).
+DIR_CONOCIMIENTO = RAIZ / "config" / "sigrid_conocimiento"
 
 #: Frases que una revisión rechazó por falsas. Aparecer en CUALQUIER sitio de
 #: `config/diccionario/` —incluida una cabecera— vuelve a publicar el error, o
@@ -54,7 +57,7 @@ FRASES_RECHAZADAS = {
 
 
 def _ficheros() -> list[pathlib.Path]:
-    return sorted(DIR_DICCIONARIO.glob("*.yaml"))
+    return sorted(DIR_DICCIONARIO.glob("*.yaml")) + sorted(DIR_CONOCIMIENTO.glob("*.yaml"))
 
 
 def _texto_barrible(fichero: pathlib.Path) -> str:
@@ -84,7 +87,7 @@ def _texto_barrible(fichero: pathlib.Path) -> str:
     return crudo + "\n" + cargado
 
 
-@pytest.mark.parametrize("fichero", _ficheros(), ids=lambda p: p.name)
+@pytest.mark.parametrize("fichero", _ficheros(), ids=lambda p: f"{p.parent.name}/{p.name}")
 def test_f006_r26_ninguna_frase_rechazada_sobrevive_en_el_fichero(
     fichero: pathlib.Path,
 ) -> None:

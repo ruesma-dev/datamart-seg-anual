@@ -1,0 +1,104 @@
+# config/sigrid_conocimiento/compras.yaml
+#
+# FUENTE de `azure-apps/sigrid_conocimiento/datamart_compras.yaml` (F-173). Se
+# GENERA con `python main.py generar-conocimiento-sigrid`; un test falla si el
+# de azure-apps diverge. Formato: ver la cabecera de `modelo.yaml`.
+#
+# Sin CIF ni importes de proveedor: azure-apps está en GitHub. La versión del
+# datamart de la regla del proveedor intragrupo (R-PROVEEDOR-INTRAGRUPO) sí
+# los lleva y sigue en `_meta`, que no es público.
+
+version: 1
+area: datamart_compras
+descripcion: >-
+  Compras y personal leídos en Sigrid: el proveedor intragrupo, los recursos
+  que no son personas y la cantidad de las horas, que no son horas.
+reglas:
+
+  - codigo: DM-PROVEEDOR-INTRAGRUPO
+    # Parte de Sigrid de R-PROVEEDOR-INTRAGRUPO (diccionario): el generador traduce
+    # `R-PROVEEDOR-INTRAGRUPO` a `DM-PROVEEDOR-INTRAGRUPO` en todo `ver:` de la carpeta.
+    parte_de: R-PROVEEDOR-INTRAGRUPO
+    titulo: El mayor proveedor de la empresa 1 es la propia empresa, y detrás van UTE del grupo
+    severidad: bloqueante
+    tablas: [prv, dcf, dcfpro, con]
+    aplica_a: [leer]
+    resumen: >-
+      En un ranking de proveedores de la empresa 1 el primero es la propia
+      Construcciones Ruesma, con más del doble que el segundo, y detrás hay
+      UTE del grupo. Sigrid no marca el intragrupo: dalo diciendo cuáles son, o
+      exclúyelos por su ficha y dilo.
+    regla: >-
+      Todo ranking de «a quién le hemos comprado más» dice qué hace con las
+      operaciones intragrupo. No hay marca de grupo en `prv` ni en `auxemp`
+      (S-MOD-UTE-SIN-MARCA): la única salida es declararlo en la respuesta, o
+      dando la lista tal cual y señalando cuáles son del grupo, o excluyendo
+      esas fichas de proveedor (las de las empresas del grupo y sus UTE) y
+      diciendo que se han excluido.
+    motivo: >-
+      Salió mal en la primera batería de preguntas del 2026-08-22: un ranking
+      sin avisar dice que el mayor proveedor somos nosotros, que es cierto y no
+      es lo que se preguntaba. Las UTE son coinversiones, no proveedores
+      externos.
+    medido: >-
+      datamart-seg-anual: facturas y abonos de compra, medido el 2026-08-25 y
+      el 2026-10-22; config/diccionario/00_global.yaml, R-PROVEEDOR-INTRAGRUPO
+      (su versión para las tablas del datamart).
+    ver: [S-MOD-UTE-SIN-MARCA, S-MOD-PROVEEDOR-POR-CIF, R-PROVEEDOR-INTRAGRUPO]
+
+  - codigo: DM-RECURSO-NO-ES-PERSONA
+    titulo: res no es la plantilla; lo clasifica res.cla y la baja es la del concepto
+    severidad: importante
+    tablas: [res, con, auxrestip, emp]
+    aplica_a: [leer]
+    resumen: >-
+      `res` (`con.tip` 33) mezcla personas, consumos imputables (móvil, gasoil,
+      kilómetros) y medios (vehículos, grúas). Clasifica `res.cla`: 1 persona,
+      0 consumo, 2 medio. `res` no tiene baja propia: la baja es `con.fecbaj` >
+      0.
+    regla: >-
+      Para contar personas, `res.cla = 1`; `auxrestip` (por `res.restipide`) da
+      el literal descriptivo pero no clasifica por sí solo (hay tipos de
+      persona con `cla` 0 y de consumo con `cla` 2, y muchas personas y medios
+      sin tipo). La relación recurso - empleado no es 1:1 en ninguna
+      dirección: menos de un tercio de los recursos casan con un empleado. Un
+      recurso de baja hoy pudo imputar horas ayer: no se filtra la historia por
+      la baja.
+    motivo: >-
+      Tratar `res` como el maestro de personal cuenta como plantilla cosas que
+      no lo son; filtrar las horas por recursos de alta borraba el 43 % de las
+      horas imputadas.
+    medido: >-
+      datamart-seg-anual: etl_sigrid/infrastructure/postgres/sql/personal/01_recursos.sql
+      (F-057, 2026-09-18: 1.354 personas, 1.158 consumos y 106 medios de 2.618
+      recursos; 824 casan con empleado).
+    ver: [DM-HORAS-NO-SON-HORAS, R-SIGRID-CON]
+
+  - codigo: DM-HORAS-NO-SON-HORAS
+    titulo: hmores.can no son horas; la unidad la da auxhor.medide y la obra va en la línea
+    severidad: bloqueante
+    tablas: [hmores, hmo, auxhor, res]
+    aplica_a: [leer]
+    resumen: >-
+      `hmores.can` mezcla HORA, DIA, MES y UD según el tipo de hora: la unidad
+      es `auxhor.medide` (por `hmores.horide`): 1 HORA, 2 DIA, 3 MES, 19 UD. Para
+      horas, `medide = 1`. El recurso y la obra van en la línea, no en `hmo`.
+    regla: >-
+      `SUM(can)` sin cortar por `medide` suma horas de oficio con meses de jefe
+      de obra, días y kilómetros. `auxhor.ext` («Extra») está a 0 en todo el
+      catálogo y no clasifica nada. Hay líneas cuyo `horide` no está en
+      `auxhor`: con `LEFT JOIN` salen sin unidad, con `JOIN` desaparecen. Y al
+      revés: las horas no son el coste de personal; la mayor parte del euro
+      está en las líneas de MES (coste de estructura de obra). El recurso es
+      `hmores.reside` y la obra `hmores.obride`: en la cabecera `hmo`, `reside`
+      casi nunca está informado.
+    motivo: >-
+      Sumar la cantidad en bruto da un total que parece mano de obra y no lo
+      es; leer el coste solo de las horas deja fuera casi tres cuartas partes
+      del coste de personal.
+    medido: >-
+      datamart-seg-anual: etl_sigrid/infrastructure/postgres/sql/personal/02_partes_lineas.sql
+      (F-057, 330.638 líneas el 2026-09-18: 241.004 en HORA, 36.034 en MES,
+      43.867 en UD, 9.723 en DIA y 10 sin catálogo; el 71,7 % del importe en
+      MES); config/diccionario/raw.yaml, ficha `hmo` (`reside` en 6 de 6.850).
+    ver: [DM-RECURSO-NO-ES-PERSONA]
