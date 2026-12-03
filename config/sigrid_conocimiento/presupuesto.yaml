@@ -1,0 +1,139 @@
+# config/sigrid_conocimiento/presupuesto.yaml
+#
+# FUENTE de `azure-apps/sigrid_conocimiento/datamart_presupuesto.yaml` (F-173).
+# Se GENERA con `python main.py generar-conocimiento-sigrid`; un test falla si
+# el de azure-apps diverge. Formato: ver la cabecera de `modelo.yaml`.
+#
+# Los marcadores `{planif.numero}`, `{planif.decimales}` y `{planif.tope}` los
+# rellena el generador con las constantes de `etl_sigrid/domain/planif.py`, la
+# regla validada al céntimo: si el código cambia, el fichero generado cambia y
+# el test de no divergencia obliga a regenerarlo.
+
+version: 1
+area: datamart_presupuesto
+descripcion: >-
+  Partidas, fases y versiones, descompuestos por origen y la lectura de la
+  planificación temporal, medidos por el datamart.
+reglas:
+
+  - codigo: DM-PARTIDA-CODIGO-REPETIDO
+    # Parte de Sigrid de R-PARTIDA-CODIGO-NO-UNICO (diccionario): el generador traduce
+    # `R-PARTIDA-CODIGO-NO-UNICO` a `DM-PARTIDA-CODIGO-REPETIDO` en todo `ver:` de la carpeta.
+    parte_de: R-PARTIDA-CODIGO-NO-UNICO
+    titulo: El código de partida se repite dentro de la obra; se une por obrparpar.ide, ni el contrato ni la ruta lo arreglan
+    severidad: bloqueante
+    tablas: [obrparpar, obrparpre]
+    aplica_a: [leer]
+    resumen: >-
+      Une y cuenta partidas por `obrparpar.ide`, nunca por obra + `cod`: el
+      mismo código cuelga de varios capítulos de la misma obra (contrato,
+      vivienda tipo, bloque, fase o raíz paralela) y cada copia es otra
+      partida. Agrupar por código vale si se dice.
+    regla: >-
+      Un JOIN por (`obride`, `obrparpar.cod`) multiplica importes. Añadir el
+      contrato no lo arregla, y la ruta de capítulos tampoco es clave: para
+      unir y contar, solo `obrparpar.ide`. Agrupar por código es válido cuando
+      se quiere sumar todas las copias del concepto (la misma partida en todos
+      los bloques), y hay que decirlo. Para nombrar una partida ante una
+      persona, su ruta de capítulos.
+    motivo: >-
+      Medido el 2026-09-25 sobre las obras del seguimiento: 5.202 códigos
+      repetidos en 158 obras; con el contrato siguen repetidos 4.437 y por ruta
+      de capítulos, 155. Unir hechos por obra + código inflaba la historia de
+      coste y de venta de decenas de obras.
+    medido: >-
+      datamart-seg-anual: F-109, solo lectura, 2026-09-25;
+      config/diccionario/00_global.yaml, R-PARTIDA-CODIGO-NO-UNICO (su versión
+      para las tablas del datamart).
+    ver: [S-PRE-ARBOL-PARTIDAS, R-PARTIDA-CODIGO-NO-UNICO]
+
+  - codigo: DM-FAS-MES-O-VERSION
+    # Parte de Sigrid de R-FAS-AMBIGUO (diccionario): el generador traduce
+    # `R-FAS-AMBIGUO` a `DM-FAS-MES-O-VERSION` en todo `ver:` de la carpeta.
+    parte_de: R-FAS-AMBIGUO
+    titulo: fas es el MES en los ámbitos reales y la VERSIÓN en los master
+    severidad: bloqueante
+    tablas: [obrparpre, obrfas, obrfasamb]
+    aplica_a: [leer, escribir]
+    resumen: >-
+      En los ámbitos reales (3 coste, 7 venta) `fas` es el MES y `fas` 0 el
+      previsto vivo; en los master (8 coste, 11 venta) `fas` es el NÚMERO DE
+      VERSIÓN. No se cruzan las dos lecturas.
+    regla: >-
+      Una serie temporal se construye con `fas` de los ámbitos 3 y 7; una
+      versión del master se elige con `fas` de los ámbitos 8 y 11. Cruzar un
+      `fas` de coste real con uno del master por igualdad compara un mes con
+      una versión. La fase 0 de 3 y 7 no es un mes: es el presupuesto vivo.
+    motivo: >-
+      La misma columna `fas` guarda dos cosas distintas según el ámbito, y nada
+      en la fila lo avisa: una versión 12 del master leída como diciembre da
+      una curva mensual que nunca existió.
+    medido: >-
+      datamart-seg-anual: config/diccionario/00_global.yaml, R-FAS-AMBIGUO (su
+      versión para las tablas del datamart), verificado sobre el DDL del
+      repositorio (F-006, 2026-08).
+    ver: [S-PRE-FILA-POR-AMBITO-Y-FASE, R-FAS-AMBIGUO]
+
+  - codigo: DM-DESCOMPUESTO-ORIGEN
+    # Parte de Sigrid de R-DESCOMPUESTO-ORIGEN (diccionario): el generador traduce
+    # `R-DESCOMPUESTO-ORIGEN` a `DM-DESCOMPUESTO-ORIGEN` en todo `ver:` de la carpeta.
+    parte_de: R-DESCOMPUESTO-ORIGEN
+    titulo: La descomposición de una partida existe por origen y por versión; no se suman
+    severidad: bloqueante
+    tablas: [obrparpre, dncpro]
+    aplica_a: [leer]
+    resumen: >-
+      La descomposición (`obrparpre.des`) del COSTE fase 0 es la planificación
+      de compras del jefe de obra (`dncpro`), no la de Estudios; el master
+      guarda una copia por versión. Orígenes y versiones se ponen lado a lado,
+      nunca se suman.
+    regla: >-
+      La «Descomposición» de COSTE (ámbito 3, `fas` 0) la reescribe la
+      planificación de compras: muchas partidas son copia de su línea de
+      `dncpro`, así que la fase viva no es Estudios: Estudios está en el master
+      (ámbito 8), en la versión que corresponda a cada obra. El master
+      tiene una copia de la descomposición POR VERSIÓN (`fas`): sin fijar
+      versión, cada componente cuenta tantas veces como versiones tenga la
+      obra. La misma partida vale distinto en cada origen.
+    motivo: >-
+      Medido el 2026-09-27: 7.866 de 42.958 partidas de COSTE tenían la
+      descomposición copiada de su `dncpro`, y el master tenía 3.023 versiones
+      con una copia cada una (mediana 14 por obra, hasta 46). Medido el
+      2026-10-02 (F-123): donde hay master 0, la descomposición de la fase viva
+      coincidía con la versión 0 en 26.833 de 26.959 partidas pero no cuadraba
+      con su precio en 18.132 de 24.855, frente al master 0, que cuadraba en
+      34.174 de 34.849.
+    medido: >-
+      datamart-seg-anual: F-097 (2026-09-27) y F-123 (2026-10-02), solo
+      lectura; config/diccionario/00_global.yaml, R-DESCOMPUESTO-ORIGEN (su
+      versión para las tablas del datamart).
+    ver: [S-PRE-DESCOMPOSICION-TEXTO, DM-FAS-MES-O-VERSION, R-DESCOMPUESTO-ORIGEN]
+
+  - codigo: DM-PLANIF-LECTURA
+    titulo: La lectura de obrparpre.planif que cuadra al céntimo con Sigrid
+    severidad: bloqueante
+    tablas: [obrparpre, obrfasamb]
+    aplica_a: [leer]
+    resumen: >-
+      Partir `planif` por `|` numerando desde 1. Un positivo vale lo que dice;
+      un no positivo con un positivo DESPUÉS vale 0; un no positivo al final,
+      tras un positivo, vale el ÚLTIMO positivo (no el máximo); sin positivo
+      antes, 0. El % del mes es la diferencia con la posición anterior.
+    regla: >-
+      Posición a posición: las posiciones vacías se quitan sin renumerar. Un
+      valor es numérico si casa entero con `{planif.numero}` (admite coma
+      decimal) y se redondea a {planif.decimales} decimales, mitad hacia
+      arriba; lo no numérico cuenta como no positivo. El % acumulado de cada
+      posición sale de la regla del resumen y el % del mes es ese acumulado
+      menos el de la posición anterior (0 en la primera). La posición p es el
+      mes de `obrfasamb.plafec` + (p − 1). Para el master se descartan además
+      las posiciones con acumulado 0 y sin movimiento y las de acumulado mayor
+      que {planif.tope}. Importe del mes = total de la partida × % del mes.
+    motivo: >-
+      Es la lectura que cuadra al céntimo con Sigrid; cualquier otra (tomar el
+      máximo, leer el 0 final como 0 %) da planes plausibles y falsos.
+    medido: >-
+      datamart-seg-anual: etl_sigrid/domain/planif.py (`explotar_planif`,
+      `conservar`), validada al céntimo contra Sigrid (F-157, 2026-11); las
+      constantes de esta regla se leen de ese fichero al generarla.
+    ver: [S-PRE-PLANIF-ACUMULADO, S-PRE-PLANIF-LECTURA, S-PRE-TOTAL-PARTIDA]
