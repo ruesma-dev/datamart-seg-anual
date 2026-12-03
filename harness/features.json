@@ -2832,12 +2832,14 @@
         "Commit aparte en azure-apps (pull --rebase antes) que solo toca `sigrid_conocimiento/datamart_*.yaml` y, si hace falta, `datamart_seg_anual.md`; el push lo hace el humano",
         "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
       ],
-      "status": "human_review",
+      "status": "done",
       "sdd": false,
       "priority": 1,
       "rigor": "estandar",
       "branch": "feature/F-173-conocimiento-sigrid-compartido",
-      "notes": "2026-12-02: alta del líder tras la petición de `sigrid-api` y la PARADA 1 aprobada por el humano («si a todo. es solo documental lanzala»). Rigor `estandar` y no `documental`: hay código (comando generador y test de no divergencia). No `critico`: no escribe en producción, no toca seguridad ni dinero, y la comprobación es un test, no un cambio del mecanismo de las puertas; ante la duda, `estandar`."
+      "notes": "2026-12-02: alta del líder tras la petición de `sigrid-api` y la PARADA 1 aprobada por el humano («si a todo. es solo documental lanzala»). Rigor `estandar` y no `documental`: hay código (comando generador y test de no divergencia). No `critico`: no escribe en producción, no toca seguridad ni dinero, y la comprobación es un test, no un cambio del mecanismo de las puertas; ante la duda, `estandar`.",
+      "ok_humano": "2026-12-03",
+      "fecha_cierre": "2026-12-03"
     }
   ]
 }

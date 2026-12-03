@@ -3,13 +3,11 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **160 features**, 74 abiertas y 86 terminadas. Por columna: 1 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 9 en To do, 63 en Backlog y 86 en Done.
+Resumen: **160 features**, 73 abiertas y 87 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 9 en To do, 63 en Backlog y 87 en Done.
 
 ## Review
 
-| # | Feature | La tiene | Prioridad | Rigor | Rama |
-|---|---|---|---|---|---|
-| F-173 | Las reglas de SIGRID medidas por el datamart, en la fuente única compartida `azure-apps/sigrid_conocimiento/` (ficheros `datamart_*.yaml` GENERADOS desde este repositorio), sin copias | humano | 1 | estandar | `feature/F-173-conocimiento-sigrid-compartido` |
+_Nada esperando revisión._
 
 ## Blocked
 
@@ -111,6 +109,7 @@ _Ninguna feature en implementación._
 
 | # | Feature | Cierre | OK humano | Prioridad | Rigor |
 |---|---|---|---|---|---|
+| F-173 | Las reglas de SIGRID medidas por el datamart, en la fuente única compartida `azure-apps/sigrid_conocimiento/` (ficheros `datamart_*.yaml` GENERADOS desde este repositorio), sin copias | 2026-12-03 | 2026-12-03 | 1 | estandar |
 | F-172 | La cuenta contable (la de gasto, grupo 6) y la analítica de CADA LÍNEA de contrato, albarán y factura de compra en `compras`, distintas de la de cabecera (la del proveedor) | 2026-11-28 | 2026-11-28 | 1 | critico |
 | F-171 | Rol ADMINISTRATIVO del MCP: el restringido MÁS los partes de trabajo (quién fue a qué obra, qué días y con qué dedicación), sin NIF, DNI ni importes, por permisos de columna y sin tocar la estructura | 2026-11-28 | 2026-11-28 | 2 | critico |
 | F-164 | Los partes firmados de postventa (con el DNI manuscrito del cliente) van siempre a la familia restringida, cuelguen de donde cuelguen en Sigrid | 2026-11-17 | 2026-11-17 | 1 | critico |
@@ -199,12 +198,6 @@ _Ninguna feature en implementación._
 | F-142 | Que cualquier IA pueda leer los adjuntos: `abrir_adjunto` devuelve el contenido CONVERTIDO (texto por página, o imagen si es un escaneo) de PDF y ofimática, también Word 97 y Excel antiguos, y el original a petición | sin fecha | sin anotar | 74 | estandar |
 
 ## Detalle
-
-### F-173 · Las reglas de SIGRID medidas por el datamart, en la fuente única compartida `azure-apps/sigrid_conocimiento/` (ficheros `datamart_*.yaml` GENERADOS desde este repositorio), sin copias
-
-estado **en revisión humana** · prioridad 1 · rigor `estandar` · SDD no · rama `feature/F-173-conocimiento-sigrid-compartido`
-
-Petición de la sesión de `sigrid-api` del 2026-12-02, encargada por el humano: `mcp-sigrid` admite desde hoy SQL libre de lectura y escritura contra Sigrid por perfiles (decisión del humano confirmada en chat el 2026-12-02), así que la IA necesita las reglas medidas del origen. La fuente única es `azure-apps/sigrid_conocimiento/` (README de `sigrid-api`: un YAML por área, un dueño por fichero, campos `codigo`, `titulo`, `severidad`, `tablas`, `aplica_a`, `resumen`, `regla`, `motivo`, `medido`, `ver`). Los ficheros de este repositorio son `datamart_*.yaml` con `dueno: datamart-seg-anual`. Decisión del humano (PARADA 1, 2026-12-02): se GENERAN desde este repositorio con un comando y un test que falla si divergen (como `BACKLOG.md`), no se copian a mano y el diccionario NO pasa a leer de azure-apps (la imagen del job no lo lleva). Candidatas: R-SIGRID-CON entera (sus listas las genera `tests/test_f006_fuente_que_gobierna.py` desde `sql/**`), la parte de Sigrid de R-CODIGO-POR-EMPRESA, R-EMPRESA-POR-DEFECTO, R-PARTIDA-CODIGO-NO-UNICO, R-FAS-AMBIGUO, R-PROVEEDOR-INTRAGRUPO, R-ALBARAN-ABSURDO y R-DESCOMPUESTO-ORIGEN; de `raw.yaml`, tablas vacías o sin uso y trampas de origen; la regla de lectura de la planificación (`etl_sigrid/domain/planif.py`, F-157); y lo medido el 2026-12-02 sobre `dbo.log` (auditoría) y la numeración de series por máximo del prefijo + 1.
 
 ### F-167 · Las descripciones de las cuentas analíticas de contrapartida (CP) llevan el nombre del trabajador y hoy las publica `maestro.cuentas_analiticas` a los perfiles estándar y restringido
 
@@ -643,6 +636,12 @@ RENUMERADA el 2026-09-29 al integrar main en la rama de F-052: se ficho como F-0
 estado **pendiente** · prioridad 85 · rigor `estandar` · SDD sí · rama `feature/F-143-tipo-contrato-compra`
 
 Nace el 2026-10-17 de la decisión D5 = A del humano en F-128: F-128 no ingiere catálogos nuevos y «el tipo de contrato de compra (cocide) pasa al backlog como feature aparte». QUÉ ES: `cocide` («Tipo de contrato de compra», índice a `auxobrcoc`, «Obras: Tipos de contratos compra») está en `ctr`, `dca`, `dcf` (y en `com`, `dco`, `dcp`, `defpli`, según `azure-apps/sigrid_tablas.md`). LO MEDIDO EL 2026-10-17 en `raw` (Azure, solo lectura): `ctr.cocide` informado en 14.453 de 19.137 contratos (75,5 %, 19 valores distintos); `dcf.cocide` en 15.726 facturas (9,4 %); `dca.cocide` en 37.157 albaranes (11,8 %); el catálogo tiene ~20 valores. La columna ya se ingiere en las tres tablas; el catálogo `auxobrcoc` NO se ingiere y ningún SQL del datamart usa `cocide` hoy. HAY QUE: ingerir `auxobrcoc` (catálogo pequeño, refresco completo) y publicar el tipo de contrato (id y nombre) AL FINAL de `compras.contratos` y, si la spec lo justifica, de `compras.albaranes` y `compras.facturas` (en F-128 están inventariados como CATALOGO_NO_INGERIDO). La spec decide si en el documento se publica o se hereda del contrato.
+
+### F-173 · Las reglas de SIGRID medidas por el datamart, en la fuente única compartida `azure-apps/sigrid_conocimiento/` (ficheros `datamart_*.yaml` GENERADOS desde este repositorio), sin copias
+
+estado **terminada** · cerrada el 2026-12-03 · OK del humano el 2026-12-03 · prioridad 1 · rigor `estandar` · SDD no · rama `feature/F-173-conocimiento-sigrid-compartido`
+
+Petición de la sesión de `sigrid-api` del 2026-12-02, encargada por el humano: `mcp-sigrid` admite desde hoy SQL libre de lectura y escritura contra Sigrid por perfiles (decisión del humano confirmada en chat el 2026-12-02), así que la IA necesita las reglas medidas del origen. La fuente única es `azure-apps/sigrid_conocimiento/` (README de `sigrid-api`: un YAML por área, un dueño por fichero, campos `codigo`, `titulo`, `severidad`, `tablas`, `aplica_a`, `resumen`, `regla`, `motivo`, `medido`, `ver`). Los ficheros de este repositorio son `datamart_*.yaml` con `dueno: datamart-seg-anual`. Decisión del humano (PARADA 1, 2026-12-02): se GENERAN desde este repositorio con un comando y un test que falla si divergen (como `BACKLOG.md`), no se copian a mano y el diccionario NO pasa a leer de azure-apps (la imagen del job no lo lleva). Candidatas: R-SIGRID-CON entera (sus listas las genera `tests/test_f006_fuente_que_gobierna.py` desde `sql/**`), la parte de Sigrid de R-CODIGO-POR-EMPRESA, R-EMPRESA-POR-DEFECTO, R-PARTIDA-CODIGO-NO-UNICO, R-FAS-AMBIGUO, R-PROVEEDOR-INTRAGRUPO, R-ALBARAN-ABSURDO y R-DESCOMPUESTO-ORIGEN; de `raw.yaml`, tablas vacías o sin uso y trampas de origen; la regla de lectura de la planificación (`etl_sigrid/domain/planif.py`, F-157); y lo medido el 2026-12-02 sobre `dbo.log` (auditoría) y la numeración de series por máximo del prefijo + 1.
 
 ### F-172 · La cuenta contable (la de gasto, grupo 6) y la analítica de CADA LÍNEA de contrato, albarán y factura de compra en `compras`, distintas de la de cabecera (la del proveedor)
 
