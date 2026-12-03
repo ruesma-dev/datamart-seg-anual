@@ -2,9 +2,10 @@
 # F-173 · Informe del implementer (`estandar`, sdd=false)
 
 Rama `feature/F-173-conocimiento-sigrid-compartido`. Commits: `be136af` (T1),
-`53516bb` (T2), `0294de8` (T3, `ver:`), `fa4ace2` (T4, informe y estado), T5 (punto 1 de
-`R-SIGRID-CON`). azure-apps: commits aparte **`c047520`**, **`26ddae9`** y
-**`a924012`** en `main` (sin push; entre ellos, `31dc1d6` de `sigrid-api`).
+`53516bb` (T2), `0294de8` (T3, `ver:`), `fa4ace2` (T4), `43ca2f4` (T5, punto 1 de
+`R-SIGRID-CON`); review pasada 1: `e37a647` (T6), `ad1f663` (T7), `cae7e12` (T8).
+azure-apps: commits aparte **`c047520`**, **`26ddae9`**, **`a924012`** y
+**`0be7161`** en `main` (sin push; entre ellos, `31dc1d6` de `sigrid-api`).
 
 ## Hecho
 
@@ -12,58 +13,78 @@ Las reglas de SIGRID medidas por el datamart se publican en
 `azure-apps/sigrid_conocimiento/datamart_{modelo,presupuesto,compras}.yaml`
 (15 reglas, `dueno: datamart-seg-anual`), **generadas** desde este repositorio.
 
-- **Fuente única**: `config/sigrid_conocimiento/<area>.yaml` (una por fichero
-  generado). Una regla con `desde_diccionario: true` toma `titulo`,
-  `severidad`, `resumen`, `regla` y `motivo` de la regla del mismo código de
-  `config/diccionario/00_global.yaml`: hoy solo `R-SIGRID-CON`, que así no
-  tiene copia. La fuente solo añade `tablas`, `aplica_a`, `medido` y `ver`.
-- **Derivación reutilizada, no copiada**: las funciones que derivan los puntos
-  3 y 4 de `R-SIGRID-CON` desde `sql/**` se mudaron de
-  `tests/test_f006_fuente_que_gobierna.py` a
-  `etl_sigrid/infrastructure/diccionario/derivacion_sql.py`; el test las importa
-  y el generador las usa para **negarse a publicar** si la lista del diccionario
-  no es la derivada.
-- **planif**: `DM-PLANIF-LECTURA` lleva marcadores `{planif.numero}`,
-  `{planif.decimales}`, `{planif.tope}` que el generador rellena con las
-  constantes de `etl_sigrid/domain/planif.py`: si el código cambia, el fichero
-  generado cambia y el test de no divergencia obliga a regenerar.
+- **Fuente única**: `config/sigrid_conocimiento/<area>.yaml`. Con
+  `desde_diccionario: true` la regla toma `titulo`, `severidad`, `resumen`,
+  `regla` y `motivo` de `00_global.yaml` (hoy solo `R-SIGRID-CON`, sin copia).
+- **Derivación reutilizada**: los puntos 3 y 4 de `R-SIGRID-CON` se derivan en
+  `etl_sigrid/infrastructure/diccionario/derivacion_sql.py` (antes, en el test
+  de F-006); el generador se niega a publicar si el diccionario no coincide.
+- **planif**: `DM-PLANIF-LECTURA` rellena `{planif.numero}`, `{planif.decimales}`
+  y `{planif.tope}` con las constantes de `etl_sigrid/domain/planif.py`.
 - **Comando**: `python main.py generar-conocimiento-sigrid` (escribe; borra un
   `datamart_*.yaml` que ya no se genere; nunca toca ficheros de otro dueño) y
-  `--comprobar` (no escribe, sale 1 y dice el comando). `--destino` opcional;
-  por defecto busca `azure-apps/sigrid_conocimiento` junto al repositorio o a
-  un ancestro (así lo encuentra un worktree de subagente). Sin red ni BBDD.
-- **Validación al generar** (`validar`): campos y orden del README, severidad,
-  `aplica_a`, códigos únicos en la carpeta (también contra los de `sigrid-api`),
-  `medido` con repositorio y fecha, y patrones prohibidos: `raw`, `stg`,
-  `mart.`, «el ETL», CIF, NIF, IP, GUID, `€`/`EUR`, secretos. Ida y vuelta: el
-  YAML escrito, cargado, devuelve exactamente lo compuesto.
+  `--comprobar` (no escribe, sale 1 y dice el comando). Sin red ni BBDD.
+- **Validación al generar**: campos y orden del README, severidad, `aplica_a`,
+  códigos únicos en la carpeta, `medido` con repositorio y fecha, patrones
+  prohibidos (`raw`, `stg`, `mart.`, «el ETL», CIF, NIF, IP, GUID, `€`/`EUR`,
+  secretos) e ida y vuelta del YAML.
 
 ## Ficheros
 
 - `config/sigrid_conocimiento/{modelo,presupuesto,compras}.yaml`: fuentes (nuevo).
 - `etl_sigrid/infrastructure/diccionario/conocimiento_sigrid.py`: generador (nuevo).
 - `etl_sigrid/infrastructure/diccionario/derivacion_sql.py`: derivación (movida).
-- `main.py`: comando `generar-conocimiento-sigrid`.
+- `main.py`: comando `generar-conocimiento-sigrid` (sin cargar configuración, T8).
 - `config/diccionario/00_global.yaml`: `R-SIGRID-CON` con nombres de Sigrid; v86.
 - `tests/test_f006_fuente_que_gobierna.py`: importa la derivación.
-- `tests/test_f173_conocimiento_sigrid.py`: 25 tests (nuevo).
+- `tests/test_f173_conocimiento_sigrid.py`: 30 tests (nuevo); `tests/test_f006_copias.py` (O2).
+- `progress/explore_F-173_log.md`: la medición de `dbo.log` (H3).
 - azure-apps `c047520`: los tres `datamart_*.yaml` y una fila + una sección en
   `datamart_seg_anual.md`; `26ddae9`: solo los tres `datamart_*.yaml` (`ver:`).
 
+## Review pasada 1 (CHANGES_REQUESTED): qué se corrigió
+
+- **H1** (`e37a647`): `localizar_destino` prueba, si los ancestros no dan
+  azure-apps, junto al worktree PRINCIPAL (padre de `git rev-parse
+  --path-format=absolute --git-common-dir`). Test con un `git worktree add` real
+  en `tmp_path` lejos de azure-apps, con control (sin azure-apps → `None`).
+  Reproducido el caso del reviewer (`git worktree add --detach
+  %TEMP%\mutacion_impl_f173\wk_0`): antes 3 FAILED; ahora **30 passed** (con
+  T8 y sin `SIGRID_API_*` en el entorno).
+- **H2** (`ad1f663`): `test_f173_toda_cifra_publicada_esta_en_su_origen`: toda
+  cifra de ≥ 3 dígitos de `resumen`/`regla`/`motivo` tiene que estar en su
+  origen: la `R-*` de `parte_de` (o la propia, si `desde_diccionario`), la ficha
+  de `raw.yaml` (`apu`, `rcp`) o el informe de `progress/` que cita `medido`; sin
+  origen, toda cifra falla. Control: `98.765` plantada en tres reglas, y una
+  regla sin origen. `DM-FAS-MES-O-VERSION.motivo` reescrito sin la frase 0,99.
+- **H3** (`ad1f663`): `progress/explore_F-173_log.md` con las consultas y los
+  recuentos (sin `usu`, proveedores, facturas ni importes). Repetí q1, q7-q9,
+  q12-q14, q17, q18 el 2026-12-03 (mismos resultados) y añadí q19-q32. Lo que
+  la medición **no** sostenía se quitó del texto: significado de `ope` 10, 20 y
+  21 (sin texto en la fila: la regla lo dice), «dos cambios del mismo
+  formulario llevan la misma `hor`» (q32: 0 casos) y «`hor` ES la apertura» (se
+  mide que no sigue el orden de escritura, 400 inversiones; la apertura queda
+  como lo más probable). El salto, reconstruido por `ide`: `AC26/00765` →
+  `AC26/34447` (44 s), alta intermedia → `AC26/34448`; 138 renumerados el 26.
+  Los dos `medido` apuntan a ese fichero.
+- **Cambio 4**: regenerado; azure-apps `0be7161` (solo `datamart_modelo.yaml` y
+  `datamart_presupuesto.yaml`), tras `pull --rebase` («up to date»).
+- **O1**: `derivacion_sql.tablas_sueltas_no_avisadas`, usada por el test de
+  F-006 y el generador; su rama de error, cubierta (`..._punto_4_no_avisa`).
+- **O2**: `test_f006_copias.py` barre también `config/sigrid_conocimiento/`.
+- **O4**: `test_f173_los_ver_de_otros_duenos_a_un_dm_existen`.
+- **O6** (`cae7e12`, no pedido pero H1 lo destapó): en el worktree de la
+  campaña, sin `.env`, los dos tests del CLI fallaban por `SigridApiSettings`.
+  `generar-conocimiento-sigrid` se salta la configuración, como `version`.
+- **O3, O5**: no tocadas (O3: `planif` no expone las constantes; O5: hoy no hay).
+
 ## Corrección pedida por `sigrid-api` (`ver:` rotos)
 
-Revisando `c047520`, `sigrid-api` vio seis `ver:` a `R-*` del diccionario que
-no existen en la carpeta (`contexto_sigrid()` no las encuentra). Arreglado en el
-generador: cada `DM-*` que es parte de Sigrid de una `R-*` lo declara con
-`parte_de: R-XXX` (no se publica; el generador exige que `medido` cite esa
-`R-*`), y `traducir_ver` cambia `R-XXX` por su `DM-*` en todo `ver:`, sin
-autorreferencias ni repetidos. Al generar, un `ver:` a un código que no está en
-la carpeta (leídos los YAML de `sigrid-api`) **no se publica**; sin esos
-ficheros a mano, al menos se rechaza toda `R-*` que la carpeta no tenga.
-Test nuevo `test_f173_todo_ver_generado_existe_en_la_carpeta` (lee los YAML de
-`sigrid-api`). `pull --rebase` hecho con el árbol ya limpio («up to date»: el
-`31dc1d6` de `sigrid-api` estaba en la misma copia local) y commit NUEVO
-encima, sin amend ni rebase. Sus ficheros, sin tocar.
+Seis `ver:` a `R-*` que no existen en la carpeta. Cada `DM-*` que es parte de
+Sigrid de una `R-*` lo declara con `parte_de` (no se publica; `medido` tiene que
+citarla) y `traducir_ver` cambia `R-XXX` por su `DM-*`. Un `ver:` a un código
+que no está en la carpeta no se publica. Test
+`test_f173_todo_ver_generado_existe_en_la_carpeta`. Commit nuevo `26ddae9`.
 
 ## Qué regla se lleva y cuál no
 
@@ -77,7 +98,7 @@ encima, sin amend ni rebase. Sus ficheros, sin tocar.
 | R-DESCOMPUESTO-ORIGEN | **Parte Sigrid** → `DM-DESCOMPUESTO-ORIGEN` | La fase viva es `dncpro`, no Estudios; copia por versión; sin precios de partidas |
 | R-PROVEEDOR-INTRAGRUPO | **Parte Sigrid** → `DM-PROVEEDOR-INTRAGRUPO` | **Sin** el CIF ni los M€ (azure-apps es público); queda «más del doble» |
 | R-ALBARAN-ABSURDO | **No se lleva** | F-150 midió (2026-10-27) que las líneas 588705 y 588733 **ya no están** en Sigrid: llevarla a la fuente de Sigrid sería publicar una trampa que no existe. Sigue en `_meta` como regla del datamart (su retirada es trabajo aparte, ya anotado en F-150) |
-| `dbo.log` (líder, 2026-12-02) | **Sí** → `DM-LOG-AUDITORIA` | Completa `S-ESC-LOG-DE-ALTA` (que da `ope` 2, 5 «proceso», 24): aquí 5 = cambio de estado, 10, 20/21, 23, `cod` actual, `hor` de apertura, orden por `ide`, `CAST` y sin `TRANSLATE` |
+| `dbo.log` (2026-12-02/03) | **Sí** → `DM-LOG-AUDITORIA` | Completa `S-ESC-LOG-DE-ALTA`: `ope` leídos en la fila, `cod` actual, orden por `ide`, `CAST` y sin `TRANSLATE` |
 | Series por máximo | **Sí** → `DM-SERIE-MAXIMO-ARRASTRA` (`aplica_a: [escribir, leer]`) | `S-MOD-SERIES-COD` ya dice `MAX`+1; esta añade el arrastre y el caso del 2026-01-23 (sin usuarios ni proveedores) |
 | planif (F-157) | **Sí** → `DM-PLANIF-LECTURA`, constantes del código | Ver «Pendiente para `sigrid-api`» |
 | `raw.yaml`: tablas vacías | **Sí** → `DM-TABLAS-VACIAS` | `obrprv`, `act`, `auxacttip`, `actent`, `actseg`, `PFfir`, `logfirdoc`, `auxfam`, `obrcer`, `uve`; `conact.homolo`, `cer.idefac/feccob`, `conala` |
@@ -92,7 +113,7 @@ humano: `_meta` no cambia de significado) y la parte de Sigrid es una regla
 `DM-*` nueva, escrita en nombres de Sigrid, con `ver:` a su `R-*`. Cada `DM-*`
 tiene una sola fuente (`config/sigrid_conocimiento/`); el hecho medido que
 comparten (p. ej. 922 fichas para 846 códigos) aparece en las dos, con su
-`medido` apuntando a la `R-*`. Partirlas de verdad exigiría que la publicación
+`medido` apuntando a la `R-*`; desde H2 un test ata cada cifra a su origen. Partirlas de verdad exigiría que la publicación
 en `_meta` compusiera texto de dos sitios, que es justo lo que se pidió no tocar.
 
 ## Diferencias en `_meta.diccionario_reglas`: **ninguna**
@@ -106,16 +127,11 @@ la v86 con las mismas reglas y fichas.
 
 ## Test de no divergencia y azure-apps ausente
 
-`test_f173_azure_apps_no_diverge_de_lo_generado` compara los `datamart_*.yaml`
-de azure-apps con lo generado (falta, distinto o sobrante) y el mensaje dice
-`python main.py generar-conocimiento-sigrid` y el commit aparte. **Si no
-encuentra azure-apps, FALLA**: en el puesto siempre está (también desde un
-worktree, que se busca subiendo por los ancestros), y un skip ahí dejaría la
-comprobación muerta donde sirve. Para una máquina sin azure-apps hay un
-apagado explícito, `SIGRID_CONOCIMIENTO_SIN_AZURE_APPS=1`, que salta **diciendo
-por qué**. La imagen del job no corre tests (`.dockerignore` excluye `tests/`) y
-el diccionario no lee de azure-apps. El resto de tests de F-173 (formato,
-nombres, constantes, CLI) no necesitan azure-apps.
+`test_f173_azure_apps_no_diverge_de_lo_generado` compara (falta, distinto o
+sobrante) y dice el comando y el commit aparte. **Sin azure-apps, FALLA** (en el
+puesto siempre está, también desde un worktree: ancestros o junto al principal);
+en una máquina sin él, `SIGRID_CONOCIMIENTO_SIN_AZURE_APPS=1` lo salta diciendo
+por qué. El diccionario no lee de azure-apps.
 
 ## Fase RED
 
@@ -141,78 +157,53 @@ FAILED tests/test_f173_conocimiento_sigrid.py::test_f173_el_comando_sin_destino_
 8 failed, 14 passed in 42.02s
 ```
 
-Con el repositorio hecho y azure-apps sin escribir (`1 failed, 340 passed`):
-`AssertionError: azure-apps/sigrid_conocimiento no coincide ...: [('datamart_compras.yaml', 'no existe en azure-apps'), ...]. Regenera con `python main.py generar-conocimiento-sigrid` ...`
+Review pasada 1: los tests nuevos contra el código y la fuente ANTERIORES
+(`git stash` de `conocimiento_sigrid.py`, `derivacion_sql.py` y los YAML fuente;
+`-k "fuera_del_repo or toda_cifra or control_una_cifra or otros_duenos or punto_4"`):
 
+```
+E   AssertionError: assert None == WindowsPath('C:/Users/pgris/AppData/Local/Temp/pytest-of-pgris/pytest-171464/test_f173_localiza_azure_apps_0/puesto/azure-apps/sigrid_conocimiento')
+E   AssertionError: cifras que no están en la `R-*` de `parte_de`, en la ficha de raw.yaml ni en el informe de progress/ que cita `medido`: {'DM-SERIE-MAXIMO-ARRASTRA': ['00861', '34448']}
+E   AssertionError: assert ['00861', '34448'] == []
+FAILED ...::test_f173_localiza_azure_apps_desde_un_worktree_fuera_del_repo
+FAILED ...::test_f173_toda_cifra_publicada_esta_en_su_origen
+FAILED ...::test_f173_control_una_cifra_plantada_no_pasa
+3 failed, 2 passed, 25 deselected in 15.09s
+```
+
+(Los dos que pasan, O1 y O4, son guardas nuevas sobre código que ya era correcto.)
 
 ## Desviaciones
 
-- **`git pull --rebase` en azure-apps → `git fetch` + estado**: azure-apps tenía
-  cambios SIN commitear de otra sesión (`README.md`, `mcp_sigrid.md`); `pull
-  --rebase` se niega con el árbol sucio y `--autostash` habría movido trabajo
-  ajeno. `fetch` dio `main...origin/main [ahead 3]`, **0 por detrás**: el pull
-  no habría traído nada. Esos dos ficheros no se tocaron ni entraron en el commit.
-- `area` = nombre del fichero (`datamart_modelo`...); `datamart_compras.yaml`
-  lleva también recursos y horas.
-- Prefijo de código `DM-` para lo nuevo; `R-SIGRID-CON` conserva el suyo porque
-  `sigrid-api` ya lo cita en `ver:` y es la misma regla.
+- Primer commit de azure-apps: `fetch` en vez de `pull --rebase` (árbol sucio
+  de otra sesión; 0 por detrás). Los siguientes, ya con `pull --rebase`.
+- `area` = nombre del fichero; prefijo `DM-` para lo nuevo; `R-SIGRID-CON`
+  conserva su código (`sigrid-api` ya lo cita).
+- T8 (`main.py`) no lo pedía la review: sin él H1 dejaba dos FAILED en la campaña.
 
 ## Pendiente para `sigrid-api` (pedírselo; no se tocan sus ficheros)
 
-1. ~~`S-PRE-PLANIF-LECTURA` duplica `DM-PLANIF-LECTURA`~~: **hecho** por
-   `sigrid-api` en `31dc1d6` (remite a `DM-PLANIF-LECTURA`).
-2. **README**: la fila `datamart_*.yaml` dice «(pendiente)» y la cabecera «las
-   reglas de Sigrid medidas por el datamart están pendientes de traer»: ya
-   están. Y conviene que diga que los `datamart_*` son GENERADOS.
-3. Formato: no hace falta campo nuevo (el «generado» va en la cabecera).
-4. ~~Su `ver:` a `R-*`~~: **hecho** en `31dc1d6` para las `DM-*` que citaban.
+- README: la fila `datamart_*.yaml` dice «(pendiente)»; ya están, y conviene
+  decir que son GENERADOS. (Su `S-PRE-PLANIF-LECTURA` y sus `ver:` a `R-*`:
+  hechos en `31dc1d6`.)
 
 ## Pendiente / fuera de alcance
 
 - **Push**: el humano, en los dos repositorios. azure-apps: `git -C
-  C:\Users\pgris\PycharmProjects\azure-apps pull --rebase` y luego `push` (el
-  pull, con los cambios sin commitear de la otra sesión resueltos antes).
+  C:\Users\pgris\PycharmProjects\azure-apps pull --rebase` y luego `push`.
 - Retirar `R-ALBARAN-ABSURDO` del diccionario (ya anotado en F-150; no es de F-173).
 - MANUAL: ninguna; la v86 la publica la nocturna con la imagen nueva.
 
 ## Salida de `init.sh`
 
-**ROJO por un test ajeno a F-173** (segunda pasada, tras arreglar la primera):
-
-```
-FAILED tests/test_f171_diccionario.py::test_f171_r20_azure_apps_lleva_el_contrato_a1_a8
-E   AssertionError: SIN DESPLEGAR
-1 failed, 13606 passed, 2555 skipped, 2879 warnings in 6707.65s (1:51:47)
-[KO] pytest en rojo
-[KO] PUERTA COBERTURA: 34.1% de 276 líneas cambiadas cubiertas (94/276, umbral 80% (global), nivel estandar)
-[OK] PUERTA TAMAÑO: F-173 dentro de los topes (impl 196/220)
-[OK] PUERTA CARRIL: N/A (F-173 es de nivel estandar: no declara límites)
-[OK] CAPA E2E: N/A
-2 comprobaciones fallidas. EXIT=1
-```
-
-- Ese test de F-171 exige «SIN DESPLEGAR» en la sección del perfil
-  administrativo de `azure-apps/datamart_seg_anual.md`, que `cffb01d`
-  (2026-11-29, F-171 desplegada) ya cambió: la sección no lo dice ni antes ni
-  después de `c047520` (comprobado con `git show` de `ccd9c0d`, `c047520` y
-  `HEAD`). Falla igual en `main`. **No lo toco (es de F-171): F-173 `blocked`.**
-  Arreglo propuesto: quitar `"SIN DESPLEGAR"` de la tupla de la línea 201 (o
-  exigir «desplegado»).
-- Primera pasada: `test_f066_r13_la_regla_de_oro_cuenta_las_tablas_que_hay`
-  (pedía «100 tablas» en `00_global.yaml`; mi reescritura del punto 1 lo había
-  quitado). Arreglado en T5 y regenerado en azure-apps (`a924012`).
-- La cobertura de 34,1 % es un efecto del `-x`: la suite paró en `test_f171`
-  antes de llegar a `test_f173_*`. Medida aparte con
-  `coverage run -m pytest tests/test_f173_conocimiento_sigrid.py tests/test_f006_fuente_que_gobierna.py`:
-  `conocimiento_sigrid.py` 94 % (208 sentencias, 13 sin cubrir: ramas de error),
-  `derivacion_sql.py` 100 %.
+PENDIENTE_INIT
 
 ## Evidencias
 
 | Evidencia | Valor |
 |---|---|
-| Tests ejecutados | Suite completa: 1 failed (ajeno), 13.606 passed, 2.555 skipped; F-173 + F-006 fuente: 337 passed |
-| Cobertura líneas cambiadas | `PUERTA COBERTURA` 34,1 % (truncada por `-x`, ver arriba); módulos nuevos 94 % y 100 % |
-| Mutación | Se lanza en la pasada de campaña, tras el APPROVED |
-| Tiempo de la suite | 6.707,65 s (1 h 51 min) en `init.sh`; F-173 sola, 26,6 s |
+| Tests ejecutados | PENDIENTE_TESTS; F-173 + F-006 (fuente y copias): 374 passed |
+| Cobertura líneas cambiadas | PENDIENTE_COB |
+| Mutación | Se lanza en la pasada de campaña, tras el APPROVED (H1 ya no la invalida) |
+| Tiempo de la suite | PENDIENTE_T; F-173 sola, ~25 s |
 | Capa e2e | N/A (sin `harness/servicios.json`) |
