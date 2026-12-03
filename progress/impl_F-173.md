@@ -196,14 +196,23 @@ FAILED ...::test_f173_control_una_cifra_plantada_no_pasa
 
 ## Salida de `init.sh`
 
-PENDIENTE_INIT
+**VERDE** (`bash harness/init.sh`, 2026-12-03, HEAD `37258e4`):
+
+```
+14375 passed, 2597 skipped, 2963 warnings in 2911.07s (0:48:31)
+[OK] pytest en verde (con medición de cobertura)
+[OK] PUERTA COBERTURA: 94.9% de 293 líneas cambiadas cubiertas (278/293, umbral 80% (global), nivel estandar)
+[OK] PUERTA TAMAÑO: F-173 dentro de los topes (impl 209/220, review 140/140)
+[OK] PUERTA CARRIL: N/A · [OK] CAPA E2E: N/A
+EXIT=0
+```
 
 ## Evidencias
 
 | Evidencia | Valor |
 |---|---|
-| Tests ejecutados | PENDIENTE_TESTS; F-173 + F-006 (fuente y copias): 374 passed |
-| Cobertura líneas cambiadas | PENDIENTE_COB |
+| Tests ejecutados | Suite completa: 14.375 passed, 2.597 skipped, 0 failed; F-173 + F-006 (fuente y copias): 374 passed |
+| Cobertura líneas cambiadas | `PUERTA COBERTURA` 94,9 % (278/293) |
 | Mutación | Se lanza en la pasada de campaña, tras el APPROVED (H1 ya no la invalida) |
-| Tiempo de la suite | PENDIENTE_T; F-173 sola, ~25 s |
+| Tiempo de la suite | 2.911,07 s (48 min 31 s) en `init.sh`; F-173 sola, ~25 s |
 | Capa e2e | N/A (sin `harness/servicios.json`) |
