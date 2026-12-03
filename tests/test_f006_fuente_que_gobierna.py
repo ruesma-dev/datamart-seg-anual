@@ -180,6 +180,7 @@ from etl_sigrid.infrastructure.diccionario.derivacion_sql import (  # noqa: E402
     campos_propios_usados,
     sentencias,
     tablas_sin_relacion_con_con,
+    tablas_sueltas_no_avisadas,
 )
 
 
@@ -245,7 +246,7 @@ def test_f006_r9_la_regla_avisa_de_las_tablas_que_no_cuelgan_de_con() -> None:
     regla = next(r for r in dicc.reglas if r.codigo == "R-SIGRID-CON")
     sueltas = tablas_sin_relacion_con_con()
     assert sueltas, "el derivador no encuentra ninguna; revisar antes de fiarse"
-    faltan = [t for t in sueltas if f"`{t}`" not in regla.regla]
+    faltan = tablas_sueltas_no_avisadas(regla.regla)
     assert faltan == [], (
         f"la regla no avisa de que {faltan} no se unen a `con` en ningún SQL: "
         f"el JOIN que sugiere no existe para ellas"

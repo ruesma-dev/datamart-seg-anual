@@ -101,3 +101,8 @@ def campos_declarados(texto_regla: str) -> dict[str, tuple[str, ...]]:
         if campo in CAMPOS_DEL_PATRON and tabla != "con":
             mapa.setdefault(tabla, set()).add(campo)
     return {t: tuple(sorted(c)) for t, c in mapa.items()}
+
+
+def tablas_sueltas_no_avisadas(texto_regla: str, dir_sql: Path = DIR_SQL) -> list[str]:
+    """Las tablas que no cuelgan de `con` y el punto 4 de la regla no nombra."""
+    return [t for t in tablas_sin_relacion_con_con(dir_sql) if f"`{t}`" not in texto_regla]

@@ -21,6 +21,7 @@ azure-apps.
 from __future__ import annotations
 
 import re
+import subprocess
 import textwrap
 from dataclasses import dataclass
 from pathlib import Path
@@ -106,7 +107,7 @@ def _comprobar_derivacion(regla_texto: str) -> None:
             "(tests/test_f006_fuente_que_gobierna.py lo detalla); corrige "
             "config/diccionario/00_global.yaml antes de generar"
         )
-    faltan = [t for t in derivacion_sql.tablas_sin_relacion_con_con() if f"`{t}`" not in regla_texto]
+    faltan = derivacion_sql.tablas_sueltas_no_avisadas(regla_texto)
     if faltan:
         raise ErrorConocimiento(
             f"R-SIGRID-CON: el punto 4 no avisa de {faltan}; corrige "
@@ -367,11 +368,33 @@ def localizar_destino(raiz: Path = RAIZ) -> Path | None:
     """`azure-apps/sigrid_conocimiento` junto a este repositorio o a un ancestro.
 
     Se sube por los ancestros porque los worktrees de los subagentes viven en
-    `<repo>/.claude/worktrees/<x>`: así también lo encuentran en el puesto.
+    `<repo>/.claude/worktrees/<x>`. Si no está, se prueba junto al worktree
+    PRINCIPAL (el padre del `git-common-dir`): la campaña de mutación paralela
+    crea sus worktrees en el temp del sistema (review F-173, H1). Donde no hay
+    azure-apps sigue sin encontrarlo, y el test sigue fallando.
     """
     for base in (raiz, *raiz.parents):
         candidato = base.parent / "azure-apps" / "sigrid_conocimiento"
         if candidato.is_dir():
             return candidato
+    principal = _worktree_principal(raiz)
+    if principal is not None and principal != raiz:
+        candidato = principal.parent / "azure-apps" / "sigrid_conocimiento"
+        if candidato.is_dir():
+            return candidato
     return None
+
+
+def _worktree_principal(raiz: Path) -> Path | None:
+    """La raíz del worktree principal de git (padre del `git-common-dir`)."""
+    try:
+        salida = subprocess.run(
+            ["git", "-C", str(raiz), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if salida.returncode != 0 or not salida.stdout.strip():
+        return None
+    return Path(salida.stdout.strip()).resolve().parent
 
