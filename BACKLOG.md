@@ -3,13 +3,11 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **161 features**, 74 abiertas y 87 terminadas. Por columna: 1 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 9 en To do, 63 en Backlog y 87 en Done.
+Resumen: **161 features**, 73 abiertas y 88 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 9 en To do, 63 en Backlog y 88 en Done.
 
 ## Review
 
-| # | Feature | La tiene | Prioridad | Rigor | Rama |
-|---|---|---|---|---|---|
-| F-174 | Observaciones O7 y O8 de la review de F-173: las cifras publicadas en `sigrid_conocimiento` se comparan como números enteros, y dos frases de `dbo.log` dicen solo lo medido | humano | 1 | documental | `feature/F-174-observaciones-f173` |
+_Nada esperando revisión._
 
 ## Blocked
 
@@ -111,6 +109,7 @@ _Ninguna feature en implementación._
 
 | # | Feature | Cierre | OK humano | Prioridad | Rigor |
 |---|---|---|---|---|---|
+| F-174 | Observaciones O7 y O8 de la review de F-173: las cifras publicadas en `sigrid_conocimiento` se comparan como números enteros, y dos frases de `dbo.log` dicen solo lo medido | 2026-12-09 | 2026-12-09 | 1 | documental |
 | F-173 | Las reglas de SIGRID medidas por el datamart, en la fuente única compartida `azure-apps/sigrid_conocimiento/` (ficheros `datamart_*.yaml` GENERADOS desde este repositorio), sin copias | 2026-12-03 | 2026-12-03 | 1 | estandar |
 | F-172 | La cuenta contable (la de gasto, grupo 6) y la analítica de CADA LÍNEA de contrato, albarán y factura de compra en `compras`, distintas de la de cabecera (la del proveedor) | 2026-11-28 | 2026-11-28 | 1 | critico |
 | F-171 | Rol ADMINISTRATIVO del MCP: el restringido MÁS los partes de trabajo (quién fue a qué obra, qué días y con qué dedicación), sin NIF, DNI ni importes, por permisos de columna y sin tocar la estructura | 2026-11-28 | 2026-11-28 | 2 | critico |
@@ -200,12 +199,6 @@ _Ninguna feature en implementación._
 | F-142 | Que cualquier IA pueda leer los adjuntos: `abrir_adjunto` devuelve el contenido CONVERTIDO (texto por página, o imagen si es un escaneo) de PDF y ofimática, también Word 97 y Excel antiguos, y el original a petición | sin fecha | sin anotar | 74 | estandar |
 
 ## Detalle
-
-### F-174 · Observaciones O7 y O8 de la review de F-173: las cifras publicadas en `sigrid_conocimiento` se comparan como números enteros, y dos frases de `dbo.log` dicen solo lo medido
-
-estado **en revisión humana** · prioridad 1 · rigor `documental` · SDD no · rama `feature/F-174-observaciones-f173`
-
-Orden del humano del 2026-12-09 («corrige 7 y 8 como documental»). O7: `test_f173_toda_cifra_publicada_esta_en_su_origen` compara por subcadena (`c not in origen`), así que una cifra que sea trozo de otra mayor del origen pasa (`158` dentro de `1580`); debe comparar contra el conjunto de cifras del origen (`CIFRA.findall`). O8 (a): `DM-SERIE-MAXIMO-ARRASTRA.motivo` dice «se corrigió 44 segundos después», pero los 44 s son de `hor`, que la regla hermana dice que no es la hora de guardado: «44 s según `hor`». O8 (b): «un cambio en `sercon` no deja rastro en `log`» se apoya en q31 (0 filas `tab` `ser%` en enero), un negativo sin caso: rebajar la frase a lo medido y anotarlo en §7 de `progress/explore_F-173_log.md`. Fuente en `config/sigrid_conocimiento/`, regenerar `azure-apps/sigrid_conocimiento/datamart_*.yaml` con el comando y commit aparte en azure-apps.
 
 ### F-167 · Las descripciones de las cuentas analíticas de contrapartida (CP) llevan el nombre del trabajador y hoy las publica `maestro.cuentas_analiticas` a los perfiles estándar y restringido
 
@@ -644,6 +637,12 @@ RENUMERADA el 2026-09-29 al integrar main en la rama de F-052: se ficho como F-0
 estado **pendiente** · prioridad 85 · rigor `estandar` · SDD sí · rama `feature/F-143-tipo-contrato-compra`
 
 Nace el 2026-10-17 de la decisión D5 = A del humano en F-128: F-128 no ingiere catálogos nuevos y «el tipo de contrato de compra (cocide) pasa al backlog como feature aparte». QUÉ ES: `cocide` («Tipo de contrato de compra», índice a `auxobrcoc`, «Obras: Tipos de contratos compra») está en `ctr`, `dca`, `dcf` (y en `com`, `dco`, `dcp`, `defpli`, según `azure-apps/sigrid_tablas.md`). LO MEDIDO EL 2026-10-17 en `raw` (Azure, solo lectura): `ctr.cocide` informado en 14.453 de 19.137 contratos (75,5 %, 19 valores distintos); `dcf.cocide` en 15.726 facturas (9,4 %); `dca.cocide` en 37.157 albaranes (11,8 %); el catálogo tiene ~20 valores. La columna ya se ingiere en las tres tablas; el catálogo `auxobrcoc` NO se ingiere y ningún SQL del datamart usa `cocide` hoy. HAY QUE: ingerir `auxobrcoc` (catálogo pequeño, refresco completo) y publicar el tipo de contrato (id y nombre) AL FINAL de `compras.contratos` y, si la spec lo justifica, de `compras.albaranes` y `compras.facturas` (en F-128 están inventariados como CATALOGO_NO_INGERIDO). La spec decide si en el documento se publica o se hereda del contrato.
+
+### F-174 · Observaciones O7 y O8 de la review de F-173: las cifras publicadas en `sigrid_conocimiento` se comparan como números enteros, y dos frases de `dbo.log` dicen solo lo medido
+
+estado **terminada** · cerrada el 2026-12-09 · OK del humano el 2026-12-09 · prioridad 1 · rigor `documental` · SDD no · rama `feature/F-174-observaciones-f173`
+
+Orden del humano del 2026-12-09 («corrige 7 y 8 como documental»). O7: `test_f173_toda_cifra_publicada_esta_en_su_origen` compara por subcadena (`c not in origen`), así que una cifra que sea trozo de otra mayor del origen pasa (`158` dentro de `1580`); debe comparar contra el conjunto de cifras del origen (`CIFRA.findall`). O8 (a): `DM-SERIE-MAXIMO-ARRASTRA.motivo` dice «se corrigió 44 segundos después», pero los 44 s son de `hor`, que la regla hermana dice que no es la hora de guardado: «44 s según `hor`». O8 (b): «un cambio en `sercon` no deja rastro en `log`» se apoya en q31 (0 filas `tab` `ser%` en enero), un negativo sin caso: rebajar la frase a lo medido y anotarlo en §7 de `progress/explore_F-173_log.md`. Fuente en `config/sigrid_conocimiento/`, regenerar `azure-apps/sigrid_conocimiento/datamart_*.yaml` con el comando y commit aparte en azure-apps.
 
 ### F-173 · Las reglas de SIGRID medidas por el datamart, en la fuente única compartida `azure-apps/sigrid_conocimiento/` (ficheros `datamart_*.yaml` GENERADOS desde este repositorio), sin copias
 

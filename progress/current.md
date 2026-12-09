@@ -9,10 +9,10 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-09 · F-174 `in_progress` → `in_review` · observaciones O7 y O8 de la review de F-173 (rigor documental, sdd=false)
+## 2026-12-09 · F-174 `done` (OK del humano) · O7 y O8 de la review de F-173
 
-- O7: el test de cifras de `sigrid_conocimiento` compara números enteros, no subcadenas. O8: «44 s según `hor`» y el rastro de `sercon` en `log`, no demostrado (§7 de `explore_F-173_log.md`). `azure-apps` `588ad2d` (solo `datamart_modelo.yaml`), sin push. Informe: `progress/impl_F-174.md`.
-
+- Resumen en `progress/history.md`; informes `impl_F-174.md` y `review_F-174.md` (APPROVED, `e562313`).
+- **Pendiente**: merge a `main` (se pregunta) y push del humano (datamart y azure-apps `588ad2d`). Observaciones no bloqueantes del review: «aunque viva segundos» en `DM-SERIE-MAXIMO-ARRASTRA.resumen` y dos frases heredadas de F-173 sin medición propia.
 ## 2026-12-03 · F-173 `done` (OK del humano) · reglas de Sigrid a `azure-apps/sigrid_conocimiento/`
 
 - Resumen en `progress/history.md`; informes `impl_F-173.md`, `review_F-173.md` (APPROVED en la pasada 2, `591dd88`) y `explore_F-173_log.md`.

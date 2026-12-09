@@ -2481,3 +2481,25 @@ Rama `feature/F-173-conocimiento-sigrid-compartido`, `estandar`, `sdd=false`. Pe
 - **Review pasada 1 corregida (implementer, 2026-12-03)**: H1 (azure-apps se busca también junto al worktree principal; probado en un worktree de `%TEMP%`), H2 (test que ata cada cifra publicada a su origen, con control), H3 (medición de `dbo.log` en `progress/explore_F-173_log.md`, sin usuarios ni proveedores; lo no medido se quitó del texto), O1, O2, O4 y O6 (el comando no carga la configuración de Sigrid). Commits `e37a647`, `ad1f663`, `cae7e12`; azure-apps `0be7161` (sin push). Detalle: `progress/impl_F-173.md`.
 
 </details>
+
+---
+
+## F-174 — Observaciones O7 y O8 de la review de F-173 · 2026-12-09
+
+Rama `feature/F-174-observaciones-f173`, `documental` (el humano lo pidió así; la excepción declarada es un test), `sdd=false`. Orden del humano del 2026-12-09; OK a la PARADA 2 el mismo día.
+
+**Qué cambió:** O7, el test de cifras de `sigrid_conocimiento` compara números enteros y no subcadenas. O8, «44 s según `hor`» y el rastro de `sercon` en `log` como no demostrado, en `DM-LOG-AUDITORIA` y `DM-SERIE-MAXIMO-ARRASTRA` (§7 de `explore_F-173_log.md`). De paso: `current.md` sin los pendientes ya hechos de F-173, la nocturna sin avisos del perfil administrativo desde el 30-11 y T10 de F-172 verificada por permisos (`impl_F-172.md` §T10).
+
+**Verificado:** `init.sh` exit 0 (14.376 passed); el reviewer plantó una cifra contenida en otra mayor y el test la caza; `--comprobar` en verde.
+
+**Ecosistema:** azure-apps `588ad2d`.
+
+**Fuera:** «aunque viva segundos» en el resumen de `DM-SERIE-MAXIMO-ARRASTRA`; dos frases heredadas de F-173 sin medición propia; O9 (coste aceptado).
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-09 · F-174 `in_progress` → `in_review` · observaciones O7 y O8 de la review de F-173 (rigor documental, sdd=false)
+
+- O7: el test de cifras de `sigrid_conocimiento` compara números enteros, no subcadenas. O8: «44 s según `hor`» y el rastro de `sercon` en `log`, no demostrado (§7 de `explore_F-173_log.md`). `azure-apps` `588ad2d` (solo `datamart_modelo.yaml`), sin push. Informe: `progress/impl_F-174.md`.
+
+</details>

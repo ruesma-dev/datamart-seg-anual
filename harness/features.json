@@ -2852,11 +2852,13 @@
         "`python main.py generar-conocimiento-sigrid --comprobar` en verde tras regenerar; commit aparte en azure-apps (pull --rebase antes) que solo toca `sigrid_conocimiento/datamart_*.yaml`; el push lo hace el humano",
         "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
       ],
-      "status": "human_review",
+      "status": "done",
       "sdd": false,
       "priority": 1,
       "rigor": "documental",
-      "branch": "feature/F-174-observaciones-f173"
+      "branch": "feature/F-174-observaciones-f173",
+      "ok_humano": "2026-12-09",
+      "fecha_cierre": "2026-12-09"
     }
   ]
 }
