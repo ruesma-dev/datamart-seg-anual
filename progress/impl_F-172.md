@@ -154,6 +154,15 @@ Nocturna `caj-datamart-seg-dev-29931840` con `r20261128-2300`: SUCCESS; `build_c
 - R24 (mitad total): `contabilidad_restringida.plan_cuentas` da el nombre real de una cuenta enmascarada (`true`).
 - Filtro de Antonio con perfil total: 30.000 albaranes / 133.018 líneas / 133.012 del grupo 6. T10 (mismo filtro con el login restringido) sigue MANUAL del humano.
 
+## T10 · 2026-12-09, líder, solo lectura (conexión del ETL, sin login de perfil)
+- Tablas `r` sin RLS ni vistas con current_user: lo que ve un perfil depende solo de sus permisos.
+- `mcp_sigrid_dm_restringido` (login, puede entrar): USAGE en `compras`; SELECT en albaran_id, codigo/nombre/id de cuenta y analítica de línea de `compras.albaran_lineas` y en albaran_id, estado_codigo, fecha_documento de `compras.albaranes`; SIN USAGE en `contabilidad_restringida` ni SELECT en `plan_cuentas`.
+- Consulta 1: 30.011 albaranes / 133.038 líneas / 133.032 del grupo 6 (spec: ≈ 30.000 / 133.018 / 133.012; +20 líneas por albaranes nuevos desde el 2026-11-28).
+- `mcp_sigrid_dm_total`: USAGE en `contabilidad_restringida`, SELECT en `plan_cuentas.nombre_cuenta` y en `cuenta_linea_id` y `nombre_cuenta_linea` de `compras.factura_lineas`.
+- Consulta 2: 1.681 líneas de factura con «(cuenta restringida)»; las 1.681 con nombre real en `contabilidad_restringida.plan_cuentas` (true).
+- check-diccionario/publicar-diccionario/reinicio de mcp-bbdd: los hace cada nocturna desde la v85 (29-11).
+- No hecho: ejecutar con los logins (contraseña, la tiene el humano).
+
 ## Fuera del alcance
 
 - La máscara de `maestro.cuentas_analiticas` (fuga anterior de las CP para todos los perfiles):
