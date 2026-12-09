@@ -130,8 +130,10 @@ reglas:
       documento renumerado aparece con su código nuevo en toda su historia.
       `hor` no es la hora de guardado (lo más probable, la de apertura del
       formulario): una fila posterior por `ide` puede llevar una `hor` anterior,
-      y el orden real lo da `ide`. Un cambio en `sercon` (las series) no deja
-      rastro en `log`. `tex` es `text`: para `LIKE` hace falta `CAST(tex AS
+      y el orden real lo da `ide`. No está demostrado que un cambio en `sercon`
+      (las series) deje o no rastro en `log`: en enero de 2026 no hubo filas de
+      `log` con `tab` `ser%`, pero no se conoce un cambio de serie de ese mes con
+      el que contrastarlo. `tex` es `text`: para `LIKE` hace falta `CAST(tex AS
       varchar(max))`, y el SQL Server de Sigrid no tiene `TRANSLATE`. Léelo
       siempre acotado por `fec`: la tabla es muy grande.
     motivo: >-
@@ -167,11 +169,12 @@ reglas:
       volúmenes de los huecos de la serie.
     motivo: >-
       Pasó el 2026-01-23: un albarán se renombró por error de `AC26/00765` a
-      `AC26/34447` y se corrigió 44 segundos después; el alta que entró entre
+      `AC26/34447` y se corrigió 44 s después según `hor`; el alta que entró entre
       medias recibió `AC26/34448`, y la serie `AC26/`, que iba por 00861, siguió
       desde ahí. El 2026-01-26 se renumeraron a mano 138 albaranes, de
       `AC26/34448`..`AC26/34678` a `AC26/00862`..`AC26/00999`. Ni el error ni
-      el salto tocaron `sercon`: solo se ven en `cod` y en el `tex` de `log`.
+      el salto dejaron filas de `log` con `tab` `ser%`: solo se ven en `cod` y
+      en el `tex` de `log`.
     medido: >-
       datamart-seg-anual: consultas de solo lectura a `dbo.log` y `con` por
       sigrid-api `sql/read`, 2026-12-02 y 2026-12-03; consultas y recuentos en

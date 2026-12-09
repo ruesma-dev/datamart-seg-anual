@@ -82,7 +82,7 @@ SELECT COUNT(*) AS grupos, SUM(n) AS filas FROM (SELECT l.tip, l.cod, l.hor, COU
   NO se midió que dos cambios del mismo formulario compartan `hor`, y la regla
   no lo afirma.
 
-## 4. Una serie cambiada no deja rastro (q31)
+## 4. Filas de `log` de las series en enero (q31)
 
 ```sql
 SELECT COUNT(*) AS filas_tab_ser FROM dbo.log l
@@ -148,3 +148,9 @@ WHERE c.tip = 14 AND c.emp = 1 AND c.cod LIKE 'AC26/34%' AND c.fec < 20260201
   afirman.
 - Que `hor` sea literalmente la hora de apertura del formulario: se mide que no
   sigue el orden de escritura (400 inversiones), no el porqué.
+- Que un cambio en `sercon` no deje rastro en `log` (F-174, O8 de la review de
+  F-173): q31 da 0 filas con `tab` `ser%` en enero de 2026, pero no se conoce
+  un cambio de serie fechado ese mes con el que contrastarlo. Es un negativo
+  sin caso: las reglas lo publican como no demostrado.
+- Los 44 s del código alto (§5) son de `hor`, que no es la hora de guardado
+  (§3): las reglas dicen «44 s según `hor`».

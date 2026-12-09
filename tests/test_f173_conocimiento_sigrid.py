@@ -157,6 +157,14 @@ def _texto_de_origen(regla: dict, fuente: dict) -> str | None:
     return None
 
 
+def _cifras_enteras(texto: str) -> set[str]:
+    """Las cifras de un texto como números enteros, sin separador de miles.
+
+    Review F-173, O7: comparar por subcadena dejaba pasar una cifra que solo es
+    trozo de otra mayor (`158` dentro de `1580`)."""
+    return {c.replace(".", "") for c in CIFRA.findall(texto)}
+
+
 def _cifras_huerfanas(regla: dict, fuente: dict) -> list[str]:
     texto = " ".join(str(regla.get(c, "")) for c in ("resumen", "regla", "motivo"))
     cifras = sorted(set(CIFRA.findall(texto)))
@@ -165,7 +173,8 @@ def _cifras_huerfanas(regla: dict, fuente: dict) -> list[str]:
     origen = _texto_de_origen(regla, fuente)
     if origen is None:
         return cifras
-    return [c for c in cifras if c not in origen]
+    del_origen = _cifras_enteras(origen)
+    return [c for c in cifras if c.replace(".", "") not in del_origen]
 
 
 def _fuentes() -> dict[str, dict]:
@@ -202,6 +211,19 @@ def test_f173_control_una_cifra_plantada_no_pasa() -> None:
         assert _cifras_huerfanas(plantada, fuentes[codigo]) == ["98.765"], codigo
     sin_origen = {"codigo": "DM-X", "medido": "datamart-seg-anual, 2026-12", "regla": "Son 123."}
     assert _cifras_huerfanas(sin_origen, {}) == ["123"]
+
+
+def test_f173_control_un_trozo_de_otra_cifra_no_pasa() -> None:
+    """Review F-173, O7: una cifra que en el origen solo existe como trozo de
+    otra mayor no está en el origen."""
+    fuentes = _fuentes()
+    codigo = "DM-SERIE-MAXIMO-ARRASTRA"
+    regla = next(r for t in _generados().values() for r in _reglas(t) if r["codigo"] == codigo)
+    del_origen = _cifras_enteras(_texto_de_origen(regla, fuentes[codigo]))
+    trozo = next(c[:3] for c in sorted(del_origen) if len(c) > 3 and c[:3] not in del_origen)
+    plantada = {**regla, "motivo": regla["motivo"] + f" Son {trozo}."}
+    assert _cifras_huerfanas(plantada, fuentes[codigo]) == [trozo]
+    assert _cifras_enteras("1.580 y 1580,5") == {"1580", "1580,5"}
 
 
 def test_f173_los_ver_de_otros_duenos_a_un_dm_existen() -> None:
