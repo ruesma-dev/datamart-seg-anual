@@ -2840,6 +2840,23 @@
       "notes": "2026-12-02: alta del líder tras la petición de `sigrid-api` y la PARADA 1 aprobada por el humano («si a todo. es solo documental lanzala»). Rigor `estandar` y no `documental`: hay código (comando generador y test de no divergencia). No `critico`: no escribe en producción, no toca seguridad ni dinero, y la comprobación es un test, no un cambio del mecanismo de las puertas; ante la duda, `estandar`.",
       "ok_humano": "2026-12-03",
       "fecha_cierre": "2026-12-03"
+    },
+    {
+      "id": "F-174",
+      "title": "Observaciones O7 y O8 de la review de F-173: las cifras publicadas en `sigrid_conocimiento` se comparan como números enteros, y dos frases de `dbo.log` dicen solo lo medido",
+      "description": "Orden del humano del 2026-12-09 («corrige 7 y 8 como documental»). O7: `test_f173_toda_cifra_publicada_esta_en_su_origen` compara por subcadena (`c not in origen`), así que una cifra que sea trozo de otra mayor del origen pasa (`158` dentro de `1580`); debe comparar contra el conjunto de cifras del origen (`CIFRA.findall`). O8 (a): `DM-SERIE-MAXIMO-ARRASTRA.motivo` dice «se corrigió 44 segundos después», pero los 44 s son de `hor`, que la regla hermana dice que no es la hora de guardado: «44 s según `hor`». O8 (b): «un cambio en `sercon` no deja rastro en `log`» se apoya en q31 (0 filas `tab` `ser%` en enero), un negativo sin caso: rebajar la frase a lo medido y anotarlo en §7 de `progress/explore_F-173_log.md`. Fuente en `config/sigrid_conocimiento/`, regenerar `azure-apps/sigrid_conocimiento/datamart_*.yaml` con el comando y commit aparte en azure-apps.",
+      "acceptance": [
+        "Sin spec (sdd=false; orden del humano del 2026-12-09); informe en progress/impl_F-174.md",
+        "El test de cifras compara números enteros: una cifra publicada que solo exista como trozo de otra mayor del origen hace FALLAR el test (demostrado con una cifra plantada en una copia desechable, salida real en el informe). Es el único código que se toca y es de test: el humano pidió rigor documental el 2026-12-09",
+        "Ninguna frase publicada sobre `dbo.log` afirma más de lo medido en progress/explore_F-173_log.md: «según `hor`» en los 44 s, y lo de `sercon` como no demostrado; §7 del informe de exploración lo recoge",
+        "`python main.py generar-conocimiento-sigrid --comprobar` en verde tras regenerar; commit aparte en azure-apps (pull --rebase antes) que solo toca `sigrid_conocimiento/datamart_*.yaml`; el push lo hace el humano",
+        "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
+      ],
+      "status": "in_progress",
+      "sdd": false,
+      "priority": 1,
+      "rigor": "documental",
+      "branch": "feature/F-174-observaciones-f173"
     }
   ]
 }

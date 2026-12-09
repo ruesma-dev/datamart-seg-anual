@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **160 features**, 73 abiertas y 87 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 9 en To do, 63 en Backlog y 87 en Done.
+Resumen: **161 features**, 74 abiertas y 87 terminadas. Por columna: 0 en Review, 0 en Blocked, 1 en In progress, 1 en Spec aprobada, 9 en To do, 63 en Backlog y 87 en Done.
 
 ## Review
 
@@ -15,7 +15,9 @@ _Ninguna feature bloqueada._
 
 ## In progress
 
-_Ninguna feature en implementación._
+| # | Feature | La tiene | Prioridad | Rigor | Rama |
+|---|---|---|---|---|---|
+| F-174 | Observaciones O7 y O8 de la review de F-173: las cifras publicadas en `sigrid_conocimiento` se comparan como números enteros, y dos frases de `dbo.log` dicen solo lo medido | implementer | 1 | documental | `feature/F-174-observaciones-f173` |
 
 ## Spec aprobada
 
@@ -198,6 +200,12 @@ _Ninguna feature en implementación._
 | F-142 | Que cualquier IA pueda leer los adjuntos: `abrir_adjunto` devuelve el contenido CONVERTIDO (texto por página, o imagen si es un escaneo) de PDF y ofimática, también Word 97 y Excel antiguos, y el original a petición | sin fecha | sin anotar | 74 | estandar |
 
 ## Detalle
+
+### F-174 · Observaciones O7 y O8 de la review de F-173: las cifras publicadas en `sigrid_conocimiento` se comparan como números enteros, y dos frases de `dbo.log` dicen solo lo medido
+
+estado **en curso** · prioridad 1 · rigor `documental` · SDD no · rama `feature/F-174-observaciones-f173`
+
+Orden del humano del 2026-12-09 («corrige 7 y 8 como documental»). O7: `test_f173_toda_cifra_publicada_esta_en_su_origen` compara por subcadena (`c not in origen`), así que una cifra que sea trozo de otra mayor del origen pasa (`158` dentro de `1580`); debe comparar contra el conjunto de cifras del origen (`CIFRA.findall`). O8 (a): `DM-SERIE-MAXIMO-ARRASTRA.motivo` dice «se corrigió 44 segundos después», pero los 44 s son de `hor`, que la regla hermana dice que no es la hora de guardado: «44 s según `hor`». O8 (b): «un cambio en `sercon` no deja rastro en `log`» se apoya en q31 (0 filas `tab` `ser%` en enero), un negativo sin caso: rebajar la frase a lo medido y anotarlo en §7 de `progress/explore_F-173_log.md`. Fuente en `config/sigrid_conocimiento/`, regenerar `azure-apps/sigrid_conocimiento/datamart_*.yaml` con el comando y commit aparte en azure-apps.
 
 ### F-167 · Las descripciones de las cuentas analíticas de contrapartida (CP) llevan el nombre del trabajador y hoy las publica `maestro.cuentas_analiticas` a los perfiles estándar y restringido
 
