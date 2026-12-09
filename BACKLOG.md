@@ -9,7 +9,7 @@ Resumen: **161 features**, 74 abiertas y 87 terminadas. Por columna: 1 en Review
 
 | # | Feature | La tiene | Prioridad | Rigor | Rama |
 |---|---|---|---|---|---|
-| F-174 | Observaciones O7 y O8 de la review de F-173: las cifras publicadas en `sigrid_conocimiento` se comparan como números enteros, y dos frases de `dbo.log` dicen solo lo medido | reviewer | 1 | documental | `feature/F-174-observaciones-f173` |
+| F-174 | Observaciones O7 y O8 de la review de F-173: las cifras publicadas en `sigrid_conocimiento` se comparan como números enteros, y dos frases de `dbo.log` dicen solo lo medido | humano | 1 | documental | `feature/F-174-observaciones-f173` |
 
 ## Blocked
 
@@ -203,7 +203,7 @@ _Ninguna feature en implementación._
 
 ### F-174 · Observaciones O7 y O8 de la review de F-173: las cifras publicadas en `sigrid_conocimiento` se comparan como números enteros, y dos frases de `dbo.log` dicen solo lo medido
 
-estado **en QA / revisión** · prioridad 1 · rigor `documental` · SDD no · rama `feature/F-174-observaciones-f173`
+estado **en revisión humana** · prioridad 1 · rigor `documental` · SDD no · rama `feature/F-174-observaciones-f173`
 
 Orden del humano del 2026-12-09 («corrige 7 y 8 como documental»). O7: `test_f173_toda_cifra_publicada_esta_en_su_origen` compara por subcadena (`c not in origen`), así que una cifra que sea trozo de otra mayor del origen pasa (`158` dentro de `1580`); debe comparar contra el conjunto de cifras del origen (`CIFRA.findall`). O8 (a): `DM-SERIE-MAXIMO-ARRASTRA.motivo` dice «se corrigió 44 segundos después», pero los 44 s son de `hor`, que la regla hermana dice que no es la hora de guardado: «44 s según `hor`». O8 (b): «un cambio en `sercon` no deja rastro en `log`» se apoya en q31 (0 filas `tab` `ser%` en enero), un negativo sin caso: rebajar la frase a lo medido y anotarlo en §7 de `progress/explore_F-173_log.md`. Fuente en `config/sigrid_conocimiento/`, regenerar `azure-apps/sigrid_conocimiento/datamart_*.yaml` con el comando y commit aparte en azure-apps.
 
