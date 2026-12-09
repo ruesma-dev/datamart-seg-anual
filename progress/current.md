@@ -9,18 +9,22 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-09 · F-174 `in_progress` → `in_review` · observaciones O7 y O8 de la review de F-173 (rigor documental, sdd=false)
+
+- O7: el test de cifras de `sigrid_conocimiento` compara números enteros, no subcadenas. O8: «44 s según `hor`» y el rastro de `sercon` en `log`, no demostrado (§7 de `explore_F-173_log.md`). `azure-apps` `588ad2d` (solo `datamart_modelo.yaml`), sin push. Informe: `progress/impl_F-174.md`.
+
 ## 2026-12-03 · F-173 `done` (OK del humano) · reglas de Sigrid a `azure-apps/sigrid_conocimiento/`
 
 - Resumen en `progress/history.md`; informes `impl_F-173.md`, `review_F-173.md` (APPROVED en la pasada 2, `591dd88`) y `explore_F-173_log.md`.
 - Estado del diccionario (v86 en la rama, sin cambio en `_meta` frente a v85): **339 objetos, 2973 columnas y 170 de consumo**.
-- **Pendiente**: merge a `main` (se pregunta) y push del humano de este repo y de azure-apps (`c047520`, `26ddae9`, `a924012`, `0be7161`). `sigrid-api` tiene que quitar el «(pendiente)» de su README. Observaciones O7-O9 del review, sin abrir feature.
+- **Hecho**: merge a `main` (`57d694f`); push de azure-apps (`c047520`, `26ddae9`, `a924012`, `0be7161`) hecho por el humano; el README de `sigrid-api` ya sin el «(pendiente)» (azure-apps `ec6292b`). O7 y O8 del review, en F-174; O9, coste aceptado.
 
 ## 2026-11-28 · F-171 `done` (OK del humano) · integrada en `main` · T12 hecha el 2026-11-29
 
 - Resumen y detalle movidos a `progress/history.md`. Informes: `progress/impl_F-171.md`, `progress/review_F-171.md`, `progress/mutacion_F-171.md`.
 - **T12 · MANUAL, pendiente** (R21): receta en `specs/F-171-rol-administrativo-partes/tasks.md` §T12 (pasos 1-8). Las escrituras en Azure, el humano; el líder, las huellas en solo lectura antes y después.
 - **2026-11-29 · T12 paso 1 hecho** (líder, solo lectura, tras la nocturna con `r20261128-2300`): huella ANTES de los cuatro logins (358 objetos; con SELECT: `ro` 237, `total` 251, `restringido` 195, `postventa` 198) en `progress/impl_F-171.md` §T12. Los pasos 2-5 del runbook §16 (vault, `02_roles.sql`, negativas y positivas, `apply-grants`) y la huella DESPUÉS los lanza el humano con `psql`; la nocturna del 29 avisó `apply_grants_administrativo_inexistente` en cada paso y siguió, como estaba previsto.
-- **2026-11-29 · T12 pasos 2-7 hechos** (humano, runbook §16; detalle en `progress/impl_F-171.md` §T12): secreto en el vault, roles creados, 10/10 negativas «permission denied», 5/5 positivas y `compras.vencimientos` 200.006, `apply-grants` SUCCESS y huella DESPUÉS idéntica a la de ANTES en los cuatro logins. El diccionario ya lo publicó la nocturna del 29 (v85, misma imagen). **Queda el paso 8**, fuera de este repositorio: F-037 de `mcp-bbdd` (contrato A1-A8) y, desplegada, el aviso a Negocio (lo da el humano). Vigilar que la nocturna del 30 ya no avise `apply_grants_administrativo_inexistente`.
+- **2026-11-29 · T12 pasos 2-7 hechos** (humano, runbook §16; detalle en `progress/impl_F-171.md` §T12): secreto en el vault, roles creados, 10/10 negativas «permission denied», 5/5 positivas y `compras.vencimientos` 200.006, `apply-grants` SUCCESS y huella DESPUÉS idéntica a la de ANTES en los cuatro logins. El diccionario ya lo publicó la nocturna del 29 (v85, misma imagen). **Queda el paso 8**, fuera de este repositorio: F-037 de `mcp-bbdd` (contrato A1-A8) y, desplegada, el aviso a Negocio (lo da el humano). Vigilar que la nocturna del 30 ya no avise `apply_grants_administrativo_inexistente`. **Comprobado** (líder, `_meta.etl_runs`, solo lectura): del 30-11 al 09-12 las 13 ejecuciones de cada noche en SUCCESS con las 9 comprobaciones del perfil administrativo en «ok»; el 29-11, 13 avisos, antes de crear los roles.
 - **Hallazgo para `mcp-bbdd`**: su filtro rechaza `pg_catalog.pg_class` pero deja pasar `pg_class` sin esquema (se resuelve por `search_path`). Comunicado el 2026-11-29: ya lo conocen, lo cubre su F-016 (aprobada, bloqueada desde el 2026-09-23 por una decisión del humano entre tres salidas).
 - **Paso 8, respuesta de `mcp-bbdd` (2026-11-29)**: F-037 con spec aprobada contra A1-A8 y código sin implementar; esperando turno (su F-035 ocupa `in_progress`, con la campaña de mutación atascada por memoria). Luego: review, merge, secreto `mcp-perfil-administrativo-oids`, variables por referencia a Key Vault (`PG_ADMINISTRATIVO_PASSWORD` -> nuestro `pg-password-administrativo`), revisión nueva y prueba con la cuenta del administrativo. De nuestra parte nada más; avisarles si cambia `COLUMNAS_ADMINISTRATIVO` (su guía de alta la cita).
 
