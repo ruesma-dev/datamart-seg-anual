@@ -9,6 +9,17 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-10 · F-160 implementada (implementer) · rama `feature/F-160-ventas-contraste-fase2`
+
+- T1-T10 hechas, un commit por tarea (`59e8697`..`5778bb4`); azure-apps `c44c9be` (local, sin push).
+  Informe: `progress/impl_F-160.md`. Pendientes MANUAL: T11 (medir en Azure), T13 (despliegue) y
+  T14 (`init.sh` fuera del worktree: aquí sale rojo por `.env`). T12 (sandbox) ya corrida en un
+  Postgres 16 local de usar y tirar: verde.
+- Desviaciones justificadas en el informe: guarda R21 de `07` con salida temprana si no existe
+  `ventas.contraste_obra` (la sandbox de F-040 no monta `stg`/`mart`); `LECTURAS_PARA_REANUDAR` sin
+  tocar (precedente F-104, a decidir por el líder); tope de `contexto_bbdd` subido a 39.360.
+- Estado del diccionario (v87 en la rama): **348 objetos, 3055 columnas y 175 de consumo**.
+
 ## 2026-12-10 · F-160 spec escrita (spec-author) · rama `feature/F-160-ventas-contraste-fase2`
 
 - Spec en `specs/F-160-ventas-contraste-fase2/`; mediciones en `progress/spec_F-160.md` (§8 es la
