@@ -1916,8 +1916,9 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 26,
-      "branch": "feature/F-121-recurso-principal-auxiliar"
+      "priority": 87,
+      "branch": "feature/F-121-recurso-principal-auxiliar",
+      "notes": "2026-12-10: SIN CONSUMIDOR EN EL DATAMART. Juan Romero (referencia 06 §3) y el humano: el campo «Recurso Asociado» se creó para la app de dedicación (`porcentajes`), que vincula los auxiliares (teléfono, gasoil, vehículo) al trabajador y escribe su línea en el parte (`azure-apps/dedicacion.md`, F-044). Se deja al final del backlog; no arrancar sin una pregunta de negocio nueva."
     },
     {
       "id": "F-122",
@@ -2756,7 +2757,8 @@
       "sdd": true,
       "priority": 9,
       "rigor": "critico",
-      "branch": "feature/F-169-cobros-agr-retencion-cliente"
+      "branch": "feature/F-169-cobros-agr-retencion-cliente",
+      "notes": "2026-12-10: Juan Romero está de acuerdo en conciliar: «el saldo de la cuenta 4308 es diferente al de los efectos. Tendremos que hacer un chequeo y conciliar» (referencia 06 §3; a 2026-11-25, 14,67 M€ contables frente a 9,99 M€ en efectos)."
     },
     {
       "id": "F-170",
@@ -2862,19 +2864,19 @@
     },
     {
       "id": "F-175",
-      "title": "Revisar si la caja (F-150) aplica dos veces el coeficiente a la venta de las obras PEM: +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación",
-      "description": "Hallazgo medido por el spec-author de F-160 el 2026-12-10 (`progress/spec_F-160.md` §3 y §6, rama `feature/F-160-ventas-contraste-fase2`), solo lectura. En las obras que certifican en PEM (GG y BI como recargos aparte), el precio de la venta (ámbito 7) ya es el de certificación con coeficientes: precio 7 = precio 13 (CERTIFICACIÓN PEC) en 39 de 41 obras, y precio 7 / precio 5 (CERTIFICACION) = el coeficiente de la obra (1,19 en la mayoría; 0702 1,26; 0676-B 1,238; en 0678, 0680 y 0721 = 1,000). Producido 217,12 M€ frente a certificado con coeficientes 216,94 M€ en las 55 obras PEM. F-150 (`tesoreria.devengo_pendiente_partida`, venta de fuente CONTRATO) multiplica además por el coeficiente del contrato: pendiente 42,02 → 50,34 M€ (+8,32, 9 obras) y corte producido 141,32 → 155,56 M€ (+14,24); contradice `R-VENTA-COEFICIENTES`. El coeficiente NO es siempre 1,19 y puede variar por partida (el humano, 2026-12-10; medido: en la 0696, 63 cocientes distintos, el 87,8 % de las partidas a 1,19): la revisión debe trabajar partida a partida, no con un coeficiente por obra. Depende de la respuesta de Control de Costes (Juan Romero) al punto 1 de la pregunta de F-160 §7.",
+      "title": "La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación",
+      "description": "Hallazgo medido por el spec-author de F-160 el 2026-12-10 (`progress/spec_F-160.md` §3 y §6, rama `feature/F-160-ventas-contraste-fase2`), solo lectura. En las obras que certifican en PEM (GG y BI como recargos aparte), el precio de la venta (ámbito 7) ya es el de certificación con coeficientes: precio 7 = precio 13 (CERTIFICACIÓN PEC) en 39 de 41 obras, y precio 7 / precio 5 (CERTIFICACION) = el coeficiente de la obra (1,19 en la mayoría; 0702 1,26; 0676-B 1,238; en 0678, 0680 y 0721 = 1,000). Producido 217,12 M€ frente a certificado con coeficientes 216,94 M€ en las 55 obras PEM. F-150 (`tesoreria.devengo_pendiente_partida`, venta de fuente CONTRATO) multiplica además por el coeficiente del contrato: pendiente 42,02 → 50,34 M€ (+8,32, 9 obras) y corte producido 141,32 → 155,56 M€ (+14,24); contradice `R-VENTA-COEFICIENTES`. El coeficiente NO es siempre 1,19 y puede variar por partida (el humano, 2026-12-10; medido: en la 0696, 63 cocientes distintos, el 87,8 % de las partidas a 1,19): la revisión debe trabajar partida a partida, no con un coeficiente por obra. CONFIRMADO por Control de Costes (Juan Romero, correo del 2026-12-10, `docs/referencia/06_correos_coeficientes_iva_caja.md` §3): «la venta ya se carga en PEC en el ámbito venta, por lo que no podemos añadir coeficientes aparte»; la venta es siempre la columna «Importe Origen», nunca «Imp + coe». La corrección es quitar el coeficiente a la venta de la caja (no hace falta coeficiente por partida para la venta); el IVA y la retención del contrato se mantienen.",
       "acceptance": [
-        "Confirmado con Control de Costes si la venta de las obras PEM ya va a precio con coeficientes",
-        "Medido obra a obra y partida a partida cuánto cambia la caja publicada (cobro pendiente y hueco) si no se reaplica el coeficiente, también en las obras con coeficiente distinto de 1,19 o variable por partida",
+        "Confirmado con Control de Costes que la venta ya va a precio con coeficientes (Juan Romero, 2026-12-10: hecho, referencia 06 §3)",
+        "Medido obra a obra y partida a partida cuánto cambia la caja publicada (cobro pendiente y hueco) al no reaplicar el coeficiente a la venta",
         "Si es un error: corregido en `tesoreria` con su test, ficha del diccionario y hipótesis de caja al día"
       ],
-      "status": "pending",
+      "status": "todo",
       "sdd": true,
       "rigor": "critico",
       "priority": 3,
       "branch": "feature/F-175-caja-coeficiente-doble",
-      "notes": "2026-12-10: alta del líder a petición del humano («si hay un error en caja apúntalo para revisarlo»). Prioridad 3 provisional (la fija el humano): afecta a cifras ya publicadas."
+      "notes": "2026-12-10: alta del líder a petición del humano («si hay un error en caja apúntalo para revisarlo»). Prioridad 3 provisional (la fija el humano): afecta a cifras ya publicadas. 2026-12-10 (tarde): Juan confirma el error (referencia 06 §3); pasa a todo por OK del humano, ya sin dependencia."
     }
   ]
 }
