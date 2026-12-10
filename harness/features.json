@@ -2753,12 +2753,12 @@
         "Ficha del diccionario para cada objeto o columna nueva y `azure-apps/datamart_seg_anual.md` al día",
         "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
       ],
-      "status": "pending",
+      "status": "todo",
       "sdd": true,
-      "priority": 9,
+      "priority": 2,
       "rigor": "critico",
       "branch": "feature/F-169-cobros-agr-retencion-cliente",
-      "notes": "2026-12-10: Juan Romero está de acuerdo en conciliar: «el saldo de la cuenta 4308 es diferente al de los efectos. Tendremos que hacer un chequeo y conciliar» (referencia 06 §3; a 2026-11-25, 14,67 M€ contables frente a 9,99 M€ en efectos)."
+      "notes": "2026-12-10: Juan Romero está de acuerdo en conciliar: «el saldo de la cuenta 4308 es diferente al de los efectos. Tendremos que hacer un chequeo y conciliar» (referencia 06 §3; a 2026-11-25, 14,67 M€ contables frente a 9,99 M€ en efectos). 2026-12-10 (noche): COMPROMETIDA por el humano con prioridad máxima (2, detrás de F-175): pasa de pending a todo."
     },
     {
       "id": "F-170",
@@ -2874,9 +2874,9 @@
       "status": "todo",
       "sdd": true,
       "rigor": "critico",
-      "priority": 3,
+      "priority": 1,
       "branch": "feature/F-175-caja-coeficiente-doble",
-      "notes": "2026-12-10: alta del líder a petición del humano («si hay un error en caja apúntalo para revisarlo»). Prioridad 3 provisional (la fija el humano): afecta a cifras ya publicadas. 2026-12-10 (tarde): Juan confirma el error (referencia 06 §3); pasa a todo por OK del humano, ya sin dependencia."
+      "notes": "2026-12-10: alta del líder a petición del humano («si hay un error en caja apúntalo para revisarlo»). Prioridad 3 provisional (la fija el humano): afecta a cifras ya publicadas. 2026-12-10 (tarde): Juan confirma el error (referencia 06 §3); pasa a todo por OK del humano, ya sin dependencia. 2026-12-10 (noche): PRIORIDAD MÁXIMA (1) por decisión del humano. Juan Romero confirma además que la retención solo afecta a la caja: `RET5` genera efecto en cada cobro y `RETESP` se resta de la base y se cobra con una factura final aparte (referencia 06 §3.1)."
     }
   ]
 }
