@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **161 features**, 73 abiertas y 88 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 9 en To do, 63 en Backlog y 88 en Done.
+Resumen: **161 features**, 73 abiertas y 88 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 2 en Spec aprobada, 8 en To do, 63 en Backlog y 88 en Done.
 
 ## Review
 
@@ -21,6 +21,7 @@ _Ninguna feature en implementación._
 
 | # | Feature | Spec aprobada | Prioridad | Rigor | Rama |
 |---|---|---|---|---|---|
+| F-166 | La ficha de obra completa: delegación, área y división, marcas UTE y obra pública, gestión comercial, almacenes y las personas de la obra (+DATOS) | pendiente de tu aprobación | 5 | critico | `feature/F-166-ficha-obra-completa` |
 | F-111 | Los nombres de partida se resuelven por codigo en los niveles del arbol y en la dimension de costes indirectos: 10.593 filas con un escalon con el nombre de otra partida | pendiente de tu aprobación | 25 | estandar | `feature/F-111-nombres-partida-por-ancestro` |
 
 ## To do
@@ -29,7 +30,6 @@ _Ninguna feature en implementación._
 |---|---|---|---|---|
 | F-165 | La versión vigente del master con el criterio de Control de Costes: la «Planif Inicial» no es vigente; antes del ABC manda el master 0 (coste directo) y el v1 (indirectos) | 3 | estandar | `feature/F-165-version-vigente-master` |
 | F-160 | Ventas fase 2: contraste producido / certificado de todas las obras y los conceptos certificados fuera de coeficiente | 4 | estandar | `feature/F-160-ventas-contraste-fase2` |
-| F-166 | La ficha de obra completa: delegación, área y división, marcas UTE y obra pública, gestión comercial, almacenes y las personas de la obra (+DATOS) | 5 |  | `feature/F-166-ficha-obra-completa` |
 | F-099 | Los contratos de obra con el cliente (expedientes): importe adjudicado, coeficientes por separado, fechas y las partidas que cuelgan de cada uno | 6 | estandar | `feature/F-099-expedientes-obra` |
 | F-076 | La certificacion al cliente se puede consultar pero no esta modelada ni explicada: los ambitos VEN y CER_PEC viven en stg y no llegan al seguimiento | 7 | estandar | `feature/F-076-ambitos-certificacion` |
 | F-119 | La cartera de obra: lo contratado que queda por ejecutar, por obra y en total | 8 | estandar | `feature/F-119-cartera-de-obra` |
@@ -220,7 +220,7 @@ Nace de la D1 = A de F-040 (decisión del humano, 2026-11-07): F-040 publica cer
 
 ### F-166 · La ficha de obra completa: delegación, área y división, marcas UTE y obra pública, gestión comercial, almacenes y las personas de la obra (+DATOS)
 
-estado **to do (comprometida)** · prioridad 5 · SDD sí · rama `feature/F-166-ficha-obra-completa`
+estado **spec lista** · prioridad 5 · rigor `critico` · SDD sí · rama `feature/F-166-ficha-obra-completa`
 
 Pedida por Juan Romero (Dir. Admón y Control de Costes), correo «Datamart: datos de la ficha de obra que faltan» del 2026-11-19, tras revisar la ficha de obra de Sigrid (pestaña General) contra el datamart con la obra 0723 de ejemplo. LO QUE FALTA: (1) DATOS GENERALES de la cabecera: DELEGACIÓN (ej. «MAD · Madrid»; «es lo más importante: sin ella no podemos sacar nada por delegación»), área (zona) y división; marcas «Es UTE», «Es obra pública (oficial)» y «Debe presentar documentación». (2) GENERAL > OBRA > GESTIÓN: agente comercial (el técnico responsable, el tipo y el subtipo ya están); % de incremento sobre el precio de compra (K) y la marca «Aplicar coeficiente K al pasar de compras a ventas»; obra potencial asociada; marcas «Usar fecha de tarifa para tarifas en ventas / en compras»; almacén de la obra y almacén para materiales de alquiler. (3) +DATOS (campos extendidos de la obra): delegado, jefe de grupo, jefe de administración, administrativo de obra y el número de versión de planificación para el informe. PARA QUÉ: repartir las revisiones por responsable y sacar informes por delegación, jefe de grupo o administrativo; y, con las fechas y la garantía, controlar los plazos de las obras y las retenciones (ej.: en la 0723 el fin previsto en Sigrid, 13/04/2026, es ANTERIOR al inicio, 13/07/2026: «eso lo detectaríamos a la primera»). DE DÓNDE SE PARTE: la ficha administrativa publicada es `cierre.v_pbi_cierre_cabecera` (cliente, técnico responsable, centro de coste, tipo y clase, fechas, plazo y presupuestos); las fechas reales salen de `obrctr` (`config/tables_sigrid.yaml`). Hay que localizar en Sigrid dónde viven delegación, área, división y los campos extendidos (+DATOS suele ser una tabla de valores extendidos por entidad, no columnas de `obr`), con `azure-apps/sigrid_tablas.md`. RIESGOS: las personas de la obra (delegado, jefe de grupo, jefe de administración, administrativo) son empleados con nombre: decidir si van a un esquema restringido como `personal` (el único con datos personales autorizados) o solo con su código y cargo; y la «obra potencial» puede ser de otra empresa del grupo (R-CODIGO-POR-EMPRESA). La validación de fechas incoherentes (fin antes que inicio) puede ser una alarma de calidad aparte. ================ AMPLIACIÓN 2026-11-25 (correo de Juan Romero del 2026-11-24, «Datamart: pendientes de la lista de deseos, por prioridad»). Punto 4 del correo: lo reitera sin alcance nuevo y recuerda que los campos extendidos de la obra YA se cargan (`raw.conext`, uno de ellos se usa para elegir la ficha principal), así que para +DATOS solo falta publicarlos. RELACIÓN CON F-165: el campo extendido «versión de planificación para el informe» puede ser el `conext` cod 15 que citaba F-002 (absorbida por F-165): medirlo y decidirlo en F-165.
 

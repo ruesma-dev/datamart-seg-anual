@@ -2700,11 +2700,12 @@
         "Las personas de la obra (+DATOS) publicadas con la decisión del humano sobre su perfil (restringido o no) y sin datos personales en esquemas no autorizados",
         "Ficha del diccionario para cada columna nueva y `azure-apps/datamart_seg_anual.md` al día"
       ],
-      "status": "todo",
+      "status": "spec_ready",
       "sdd": true,
       "priority": 5,
       "branch": "feature/F-166-ficha-obra-completa",
-      "notes": "2026-11-20: alta del líder a petición del humano («lee los últimos 2 correos de Juan para añadir a backlog»). 2026-11-20: el humano le da prioridad 5 («ponle 5»): F-099, F-076, F-119 y F-127 bajan un puesto. Relacionadas: F-099 (contratos de obra, del correo hermano del mismo día) y F-162 (fichas de obra por empresa). 2026-11-20: COMPROMETIDA por el humano («y todas estas llévalas a todo», tras el alta de los correos de Juan Romero)."
+      "notes": "2026-11-20: alta del líder a petición del humano («lee los últimos 2 correos de Juan para añadir a backlog»). 2026-11-20: el humano le da prioridad 5 («ponle 5»): F-099, F-076, F-119 y F-127 bajan un puesto. Relacionadas: F-099 (contratos de obra, del correo hermano del mismo día) y F-162 (fichas de obra por empresa). 2026-11-20: COMPROMETIDA por el humano («y todas estas llévalas a todo», tras el alta de los correos de Juan Romero).",
+      "rigor": "critico"
     },
     {
       "id": "F-167",
