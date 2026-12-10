@@ -16,9 +16,13 @@
   `harness/features.json`: lo lleva el líder (no tocado).
 - **El criterio de Juan no consta por escrito**: D1 (producción) y D4 (fuera de coeficiente) quedan
   provisionales; sin su respuesta en `docs/referencia/` no hay `done` (T13).
-- **Hallazgo**: en las obras PEM la venta REAL ya está a precio con coeficientes (precio 7 = 13 = 1,19 ×
-  5); F-150 los aplica otra vez: +8,32 M€ de cobro pendiente y +14,24 M€ en el hueco (D7: feature aparte).
-- Decisiones abiertas para la PARADA 1: D1-D10 (`design.md` §9).
+- **Rehecha el mismo día (humano)**: D1 se decide PARTIDA A PARTIDA (`ventas.produccion_partida`,
+  `ventas.fn_clase_produccion`): el ámbito 13 manda si difiere del 5; si no, el coeficiente de la
+  partida (contrato > master 9 > master 11, D11); lo no decidible se declara (135,32 M€ de 850,89, sobre
+  todo partidas sin precio en el ámbito 5, D12). Decidible el 84,1 % del producido; en las PEM, el 94,8 %.
+- La 0678, la 0680 y la 0721 venden sin coeficientes y CERTIFICAN casi sin ellos (1,007; 1,001; 1,026):
+  quedan NEUTRA, sin aplicarles el 1,19. La pregunta para Juan (§7, cinco puntos) lo pregunta.
+- El coeficiente doble de F-150 en la caja es F-175 (D7). Decisiones abiertas: D1-D12 (`design.md` §9).
 
 ## 2026-12-09 · F-174 `done` (OK del humano) · O7 y O8 de la review de F-173
 
