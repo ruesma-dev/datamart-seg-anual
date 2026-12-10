@@ -8,6 +8,11 @@ venta: F-175), ni `stg` ni `mart` (la serie de la certificación por partida es
 F-076), ni las certificaciones ni las vistas de F-040 (D6), ni el dominio de
 la caja. El diff se mide contra la base común con `main` (`git merge-base`);
 sin git o sin `main`, salta con aviso.
+
+La comprobación del diff SOLO vigila mientras se trabaja en la rama de F-160
+(`feature/F-160-*`): integrada F-160, las features siguientes pueden tocar lo
+que aquí es intocable (F-175 cambia justo `tesoreria`), así que en cualquier
+otra rama salta con el motivo.
 """
 
 from __future__ import annotations
@@ -40,9 +45,18 @@ def _git(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+#: La frontera es de F-160 mientras se construye; no de quien venga detrás.
+PREFIJO_RAMA = "feature/F-160-"
+
+
 def _base_comun() -> str:
     if shutil.which("git") is None:
         pytest.skip("R23: sin git en el entorno, no se puede medir el diff")
+    rama = _git("branch", "--show-current").stdout.strip()
+    if not rama.startswith(PREFIJO_RAMA):
+        pytest.skip(f"R23: solo vigila en la rama de F-160 (`{PREFIJO_RAMA}*`), no en "
+                    f"`{rama or 'HEAD desacoplado'}`: integrada F-160, otras features "
+                    f"pueden tocar lo que aquí es intocable")
     base = _git("merge-base", "main", "HEAD")
     if base.returncode != 0 or not base.stdout.strip():
         pytest.skip(f"R23: sin rama `main` con la que comparar ({base.stderr.strip()})")

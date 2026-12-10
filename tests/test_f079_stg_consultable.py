@@ -199,6 +199,11 @@ GRUPO_H_F040 = {
     "ventas.fn_clase_recargo": "funcion auxiliar del build",
     "ventas.fn_es_persona_fisica": "funcion auxiliar del build",
     "ventas.fn_fecha": "funcion auxiliar del build",
+    # F-160 (2026-12-10): las cuatro del contraste, que ya aplica 06c.
+    "ventas.fn_clase_coeficiente": "funcion auxiliar del build",
+    "ventas.fn_coeficiente_certificacion": "funcion auxiliar del build",
+    "ventas.fn_cuadre_documentos": "funcion auxiliar del build",
+    "ventas.fn_pista_contrato": "funcion auxiliar del build",
 }
 
 
