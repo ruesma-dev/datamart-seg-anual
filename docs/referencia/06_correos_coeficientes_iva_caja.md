@@ -146,3 +146,38 @@ multiplican) y la 01.05 (contrato MAD MED AUX, 94.189,89) no lleva coeficiente: 
 Consecuencias para el backlog (líder, 2026-12-10): F-175 confirmada (la caja no debe reaplicar el coeficiente a la
 venta); F-160 lleva el coeficiente a la certificación (ámbito 5 por los coeficientes del contrato de cada partida), no
 a la producción, y deja fuera el ámbito 14; F-121 sin consumidor en el datamart.
+
+### 3.1 La retención: solo afecta a la caja · 2026-12-10 (tarde)
+
+**Pregunta de Pablo Gris:** si lo certificado es «ImpOri + coe» del ámbito 5, en obras con `RETESP` (como la 0696)
+no coincidirá con la base de las certificaciones, porque la retención se resta de la base. ¿Hay que sumarla? ¿Cómo
+funciona `RETESP`?
+
+**Respuesta de Juan Romero (resumida):**
+
+> La retención, sea sobre base imponible o «sin IVA», solo afecta a los flujos de caja. En los cierres y en cualquier
+> cuadro de mando la certificación se refleja **sin tener en cuenta retenciones ni IVA**; eso es para las
+> estimaciones de tesorería, donde sí tiene impacto. Con retención sobre la base imponible (por ejemplo, la 0721) se
+> genera una línea de efecto a cobrar. Con `RETESP` («sin IVA», por ejemplo, la 0726) la retención **no genera
+> efecto**: cuando llega el momento se gira una factura por el total de retenciones. Cuando se usa `RETESP`, en sus
+> números **dividen entre 0,95** para homogeneizar la base de lo certificado.
+
+**Ejemplos de Elena Díaz (Control de Costes), capturas de factura de venta y de cierre:**
+
+| | 0702 (`RETESP`, «Retención 5 % garantía (sin iva)») | 0700 Ahorramas (`RET5`, «Retención garantía 5 % (sobre base imponible)») |
+|---|---|---|
+| Factura de ejemplo | 26/03/0039 (contrato CONT_SEG) | 25/12/0034 (CONT_PPAL) |
+| Neto | 250.148,23 | 231.837,67 |
+| Recargos GG + BI | 63.470,36 (20 % + 6 %) | 44.049,16 (13 % + 6 %) |
+| Retención | 15.680,93 como DESCUENTO sobre 313.618,59: resta de la base | 13.794,34 sobre la base, como RETENCIÓN (8) |
+| Base imponible = total documento | 297.937,66 | 275.886,83 |
+| Total a pagar | 297.937,66 | 262.092,49 |
+| Cierre (origen): venta / certificación | 4.312.699,79 / 4.710.027,23 (adelanto de certificación 397.327,44) | 5.735.688,13 / 5.735.688,13 |
+| Cierre: facturado | 4.710.019,56 = Σ «total sin ret.» = Σ base ÷ 0,95 | 5.735.688,04 = Σ base imponible |
+
+Consecuencias (líder, 2026-12-10):
+- **F-160, D2 confirmada:** lo certificado es «ImpOri + coe» del ámbito 5 sin descontar retenciones. En el cuadre con
+  los documentos, en las obras con `RETESP` se compara con la base más la retención (base ÷ 0,95), no con la base. La
+  0702 es caso de control: unos 4,71 M€ certificados frente a 4,31 M€ de venta.
+- **F-175 (caja):** las dos retenciones tienen calendario de cobro distinto. `RET5` se descuenta del cobro de cada
+  certificación y genera su propio efecto; `RETESP` se descuenta de la base y se cobra con una factura final aparte.
