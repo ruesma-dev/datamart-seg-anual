@@ -290,11 +290,13 @@ def test_f160_r10_documentos_solo_los_que_cuentan_y_sin_base() -> None:
     assert "k.base" not in doc, "D2: la base no interviene"
 
 
-def test_f160_r12_facturado_es_la_base_de_todas_las_facturas() -> None:
+def test_f160_r12_facturado_es_base_mas_retesp_de_todas_las_facturas() -> None:
+    """D15 (H2 de la review, OK del humano 2026-12-10): sin retenciones, como D2."""
     sql = _contraste()
     fac = sql[sql.index("CREATE TEMP TABLE _con_fac"):]
     fac = fac[: fac.index(";")]
-    assert "SUM(fa.base)" in fac and "FROM ventas.facturas fa WHERE fa.obra_id IS NOT NULL" in fac
+    assert "SUM(fa.base + fa.retencion_retesp)" in fac
+    assert "FROM ventas.facturas fa WHERE fa.obra_id IS NOT NULL" in fac
     assert "anulada" not in fac, "anuladas y rectificativas incluidas (criterio de F-040)"
 
 
@@ -304,6 +306,18 @@ def test_f160_r8_claves_con_el_contrato_null_y_unico() -> None:
     assert ("CREATE UNIQUE INDEX ux_ven_contraste_contrato ON ventas.contraste_contrato "
             "(obra_id, contrato_id) NULLS NOT DISTINCT;") in sql
     assert "FULL JOIN _con_doc" not in sql, "FULL JOIN con IS NOT DISTINCT FROM no existe en PG"
+
+
+def test_f160_r8_las_facturas_ponen_clave_en_las_obras_del_universo() -> None:
+    """H1 de la review: una factura sin fila (sin contrato en una obra sin fila
+    NULL, o de un contrato sin partidas ni documentos) no se pierde; D9 no
+    cambia: una obra que solo tiene facturas no entra."""
+    sql = _contraste()
+    claves = sql[sql.index("), claves AS ("):]
+    claves = claves[: claves.index("), obra AS (")]
+    assert "SELECT obra_id, contrato_id FROM _con_doc" in claves
+    assert ("SELECT fa.obra_id, fa.contrato_id FROM _con_fac fa WHERE fa.obra_id IN "
+            "(SELECT obra_id FROM partidas UNION SELECT obra_id FROM _con_doc)") in claves
 
 
 def test_f160_r13_r14_modalidad_mayoritario_y_clase() -> None:
@@ -429,7 +443,7 @@ def _guarda_f160() -> str:
     return sql[sql.rindex("DO $$"):]
 
 
-def test_f160_r21_las_cuatro_igualdades() -> None:
+def test_f160_r21_las_cinco_igualdades() -> None:
     guarda = _guarda_f160()
     assert "FROM ventas.contraste_obra o" in guarda and "FROM ventas.contraste_contrato" in guarda
     assert "FROM mart.fact_seguimiento_mensual f WHERE f.concepto = 'VENTA' AND f.tipo_dato = 'REAL'" in guarda
@@ -438,8 +452,11 @@ def test_f160_r21_las_cuatro_igualdades() -> None:
     assert ("p.estado_coeficiente = 'CON_COEFICIENTES' AND p.certificado_origen IS DISTINCT FROM "
             "(p.certificado_ambito_origen * p.coeficiente_certificacion)::NUMERIC(18, 2)") in guarda
     assert guarda.count("> 0.01") >= 3
+    # H1 de la review: la quinta, lo facturado frente a las facturas de la obra
+    assert ("SUM(fa.base + fa.retencion_retesp) AS facturado FROM ventas.facturas fa "
+            "WHERE fa.obra_id IS NOT NULL") in guarda
     mensajes = re.findall(r"RAISE EXCEPTION '([^']*)'", guarda)
-    assert len(mensajes) == 4
+    assert len(mensajes) == 5
     for mensaje in mensajes:
         assert mensaje.startswith("F-160 R21: ") and "%" in mensaje, mensaje
 

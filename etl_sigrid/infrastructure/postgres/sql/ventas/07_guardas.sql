@@ -125,7 +125,7 @@ BEGIN
 END $$;
 
 -- ============================================================================
--- F-160 · R21: LAS CUATRO IGUALDADES DEL CONTRASTE (06c_contraste.sql), cada
+-- F-160 · R21: LAS CINCO IGUALDADES DEL CONTRASTE (06c_contraste.sql), cada
 -- una con el recuento de lo que falla y a 0,01 por obra o por partida:
 --   1. Σ producido_origen de `ventas.contraste_partida` = la venta REAL de
 --      `mart.fact_seguimiento_mensual`, obra a obra;
@@ -133,7 +133,10 @@ END $$;
 --      cuenta + coeficientes) de las certificaciones que cuentan, obra a obra;
 --   3. la suma por obra de `ventas.contraste_contrato` = `ventas.contraste_obra`;
 --   4. una partida CON_COEFICIENTES tiene certificado_origen = su ambito x
---      coeficiente, redondeado al centimo.
+--      coeficiente, redondeado al centimo;
+--   5. Σ facturado_origen de `ventas.contraste_obra` = Σ (base + RETESP) de las
+--      facturas de esa obra (H1 de la review, pasada 2: que no se pierda
+--      ninguna factura de una obra del universo).
 -- R22: la guarda de columnas personales de F-040 (arriba) ya recorre todo
 -- `ventas`, tambien las cinco del contraste, sin cambiar su lista.
 -- Solo se evalua con `ventas.contraste_obra` construida: en el paso siempre lo
@@ -196,5 +199,15 @@ BEGIN
      WHERE p.estado_coeficiente = 'CON_COEFICIENTES' AND p.certificado_origen IS DISTINCT FROM (p.certificado_ambito_origen * p.coeficiente_certificacion)::NUMERIC(18, 2);
     IF v_fallan <> 0 THEN
         RAISE EXCEPTION 'F-160 R21: % partidas con coeficiente cuyo certificado_origen no es su ambito por el coeficiente', v_fallan;
+    END IF;
+
+    -- 5 · lo facturado son todas las facturas de la obra (base + RETESP) --------
+    SELECT count(*) INTO v_fallan
+      FROM ventas.contraste_obra o
+      LEFT JOIN (SELECT fa.obra_id, SUM(fa.base + fa.retencion_retesp) AS facturado FROM ventas.facturas fa WHERE fa.obra_id IS NOT NULL
+             GROUP BY fa.obra_id) b ON b.obra_id = o.obra_id
+     WHERE abs(COALESCE(o.facturado_origen, 0) - COALESCE(b.facturado, 0)) > 0.01;
+    IF v_fallan <> 0 THEN
+        RAISE EXCEPTION 'F-160 R21: % obras de ventas.contraste_obra con lo facturado distinto de sus facturas', v_fallan;
     END IF;
 END $$;

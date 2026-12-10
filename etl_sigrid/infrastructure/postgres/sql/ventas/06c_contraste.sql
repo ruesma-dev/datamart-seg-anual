@@ -15,9 +15,11 @@
 --     sin herencia del capitulo, D11; `raw.obrctr.coestr`, la pestaña
 --     «Coeficientes»), redondeado POR PARTIDA.
 --   * Los DOCUMENTOS (certificaciones que cuentan: a cuenta + recargos de clase
---     0) van AL LADO, como medida de fiabilidad del ambito 5 (R11); el RETESP
---     aparte y la `base` no interviene (D2, provisional).
---   * FACTURADO = `base` de `ventas.facturas` de la obra y el contrato.
+--     0) van AL LADO, como medida de fiabilidad del ambito 5 (R11): SIN
+--     retenciones ni IVA, es decir, base + RETESP (D2, confirmada por Control de
+--     Costes el 2026-12-10); el RETESP, aparte.
+--   * FACTURADO = `base` + RETESP de `ventas.facturas` de la obra y el contrato,
+--     tambien sin retenciones (D15: el cierre de Control de Costes, base / 0,95).
 -- El coeficiente es el de `ventas.fn_coeficiente_certificacion` (GG + BI
 -- sumados, otros y baja en cascada, D14): NO es `coeficiente_contrato` de F-150
 -- (eso lo corrige F-175, no aqui).
@@ -231,17 +233,22 @@ SELECT
 FROM ventas.certificaciones k WHERE k.cuenta AND k.obra_id IS NOT NULL
 GROUP BY k.obra_id, k.contrato_id;
 
--- R12 · la base de todas las facturas, anuladas y rectificativas incluidas
--- (el criterio de F-040); sin contrato, a la fila de contrato NULL
+-- R12 · base + RETESP de todas las facturas (sin retenciones, D15), anuladas y
+-- rectificativas incluidas (el criterio de F-040); sin contrato, a la fila de
+-- contrato NULL
 CREATE TEMP TABLE _con_fac ON COMMIT DROP AS
 SELECT
     fa.obra_id                                  AS obra_id,
     fa.contrato_id                              AS contrato_id,
-    SUM(fa.base)                                AS facturado_origen
+    SUM(fa.base + fa.retencion_retesp)          AS facturado_origen
 FROM ventas.facturas fa WHERE fa.obra_id IS NOT NULL
 GROUP BY fa.obra_id, fa.contrato_id;
 
--- R8 · una fila por (obra, contrato) de las partidas o de los documentos; el
+-- R8 · una fila por (obra, contrato) de las partidas, de los documentos o de
+-- las facturas de una obra que YA esta por las otras dos (D9: una obra que solo
+-- tiene facturas no entra; H1 de la review: sin esto se perdian las facturas
+-- sin contrato de una obra sin fila NULL y las de un contrato sin partidas ni
+-- documentos, 19,47 M EUR en Azure); el
 -- contrato NULL es una clave mas (por eso UNION y IS NOT DISTINCT FROM: un
 -- FULL JOIN no admite esa condicion)
 CREATE TEMP TABLE _con_filas ON COMMIT DROP AS
@@ -264,6 +271,8 @@ WITH partidas AS (
     SELECT obra_id, contrato_id FROM partidas
     UNION
     SELECT obra_id, contrato_id FROM _con_doc
+    UNION
+    SELECT fa.obra_id, fa.contrato_id FROM _con_fac fa WHERE fa.obra_id IN (SELECT obra_id FROM partidas UNION SELECT obra_id FROM _con_doc)
 ), obra AS (
     -- lo de la obra, para las filas que solo vienen de los documentos
     SELECT

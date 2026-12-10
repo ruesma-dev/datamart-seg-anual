@@ -89,6 +89,11 @@ INSERT INTO mart.fact_seguimiento_mensual (obra_id, partida_id, anio_mes, tipo_d
   (500, 9001, '2026-02-01', 'REAL', 'COSTE', 999),
   (501, 9101, '2026-02-01', 'REAL', 'VENTA', 30),
   (503, 9301, '2026-01-01', 'REAL', 'VENTA', 70);
+-- O1 de la review: en Sigrid el RETESP va en POSITIVO (0702: +235.500,98; en las
+-- certificaciones, +14,18 M EUR), y la base es lo de antes MENOS el RETESP. La
+-- sandbox de F-040 lo trae en negativo; aqui se alinea con Azure.
+UPDATE raw.cerrec SET cuo = -cuo WHERE reccla = 1;
+UPDATE raw.dvfrec SET cuo = -cuo WHERE reccla = 1;
 """
 
 FICHEROS = (
@@ -116,6 +121,12 @@ def _fn_coeficientes_de_tesoreria() -> str:
 
 def _ejecutar(c, fichero: str) -> None:
     c.execute((_dir_sql() / fichero).read_text(encoding="utf-8"))
+
+
+def _reconstruir(c) -> None:
+    """Todo `build_ventas` (sin `06b`) otra vez, guardas incluidas."""
+    for fichero in FICHEROS:
+        _ejecutar(c, fichero)
 
 
 @pytest.fixture(scope="module")
@@ -283,7 +294,7 @@ def test_f160_sandbox_r8_r16_contraste_contrato(conexion) -> None:
                           (501, None), (502, None), (503, None)}
     assert filas[(500, 700)] == (
         D(1100), D("2810.05"), D("3343.96"), D(0), D("-2243.96"), D("140.10"), D("10.00"),
-        D("150.10"), D("-2.50"), "2026-02-01", "AMBITO_POR_ENCIMA", D("100.10"), D("50.00"),
+        D("150.10"), D("2.50"), "2026-02-01", "AMBITO_POR_ENCIMA", D("105.11"), D("44.99"),
         "PEM", "DENTRO", None, 3, 2, D("1.19"))
     assert filas[(500, 701)][:14] == (
         D(200), D(150), D("150.00"), D(0), D("50.00"), D(0), D(0), D(0), D(0), None,
@@ -316,7 +327,7 @@ def test_f160_sandbox_r17_contraste_obra(conexion) -> None:
         FROM ventas.contraste_obra""")}
     assert set(filas) == {500, 501, 502, 503}
     assert filas[500] == (3, D("1.19"), "MIXTA", "AMBOS", D(1350), D("3010.10"), D("3504.01"),
-                          D(40), D("-2204.01"), D("170.10"), D("100.10"), D("70.00"),
+                          D(40), D("-2204.01"), D("170.10"), D("105.11"), D("64.99"),
                           D("150.00"), D("10.05"), "AMBITO_POR_ENCIMA", "2026-03-01", 2,
                           "2026-02-01", "0500")
     assert filas[501][:5] == (1, D(1), "PEC", "AMBOS", D(30))
@@ -340,7 +351,7 @@ def test_f160_sandbox_r18_vistas_de_cobertura(conexion) -> None:
         SELECT cobertura, cuadre_documentos, obras, producido_origen, certificado_origen,
                facturado_origen FROM ventas.v_cobertura_contraste""")}
     assert cob == {
-        ("AMBOS", "AMBITO_POR_ENCIMA"): (1, D(1350), D("3504.01"), D("100.10")),
+        ("AMBOS", "AMBITO_POR_ENCIMA"): (1, D(1350), D("3504.01"), D("105.11")),
         ("AMBOS", "SOLO_DOCUMENTOS"): (1, D(30), None, D("70.33")),
         ("SOLO_CERTIFICADO", "SOLO_AMBITO"): (1, D(0), D("500.00"), D(0)),
         ("SOLO_PRODUCCION", None): (1, D(70), None, D(0)),
@@ -374,6 +385,10 @@ def test_f160_sandbox_r21_r22_la_guarda_pasa_con_lo_construido(conexion) -> None
      "WHERE obra_id = 501 AND contrato_id IS NULL", "certificaciones"),
     ("UPDATE ventas.contraste_partida SET certificado_origen = 1 WHERE partida_id = 9006",
      "coeficiente"),
+    # H1 de la review: la quinta (contrato y obra a la vez, para que la 3 no salte antes)
+    ("UPDATE ventas.contraste_contrato SET facturado_origen = facturado_origen + 1 "
+     "WHERE obra_id = 501 AND contrato_id IS NULL; UPDATE ventas.contraste_obra "
+     "SET facturado_origen = facturado_origen + 1 WHERE obra_id = 501", "facturas"),
 ])
 def test_f160_sandbox_r21_la_guarda_revienta_con_su_cifra(conexion, estropeo, trozo) -> None:
     import psycopg
@@ -435,7 +450,10 @@ def test_f160_sandbox_d2_documentos_son_base_mas_retesp_caso_0702(conexion) -> N
     clave = "WHERE obra_id = 500 AND contrato_id = 700"
     sql_contrato = ("SELECT certificado_documentos_origen, retencion_retesp_origen, "
                     f"num_certificaciones FROM ventas.contraste_contrato {clave}")
+    sql_factura = ("SELECT facturado_origen, certificado_sin_facturar "
+                   f"FROM ventas.contraste_contrato {clave}")
     docs0, retesp0, num0 = _uno(conexion, sql_contrato)
+    fac0, sin0 = _uno(conexion, sql_factura)
     conexion.execute("BEGIN")
     try:
         conexion.execute("""
@@ -447,22 +465,87 @@ def test_f160_sandbox_d2_documentos_son_base_mas_retesp_caso_0702(conexion) -> N
             INSERT INTO raw.cerpro (ide, docide, pos, tot, imporiori, imporiant) VALUES
               (3010, 4010, 1, 250148.23, 250148.23, 0);
             INSERT INTO raw.cerrec (ide, docide, recide, cuo, reccla) VALUES
-              (7010, 4010, 8010, 63470.36, 0), (7011, 4010, 8011, -15680.93, 1);
+              (7010, 4010, 8010, 63470.36, 0), (7011, 4010, 8011, 15680.93, 1);
+            -- D15 (H2): la factura de esa certificacion, con su RETESP
+            INSERT INTO raw.con (ide, tip, cod, res, emp, est, fecbaj) VALUES
+              (1012, 11, 'FV12', 'f12', 1, 2, 0);
+            INSERT INTO raw.dvf (ide, cla, entide, cenide, ctride, fecdoc, totbas, totiva,
+                                 totdoc, obride, tot, totpag) VALUES
+              (1012, 1, 1, 900, 700, 20260326, 297937.66, 0, 297937.66, 0, 297937.66, 0);
+            INSERT INTO raw.dvfrec (ide, docide, recide, bas, valpor, cuo, reccla) VALUES
+              (6012, 1012, 8011, 313618.59, 5, 15680.93, 1);
         """)
-        _ejecutar(conexion, "03_certificaciones.sql")
-        _ejecutar(conexion, "06c_contraste.sql")
+        _reconstruir(conexion)
         base, a_cuenta, coef, retesp, cuenta = _uno(
             conexion,
             "SELECT base, importe_a_cuenta, importe_coeficientes, retencion_retesp, cuenta "
             "FROM ventas.certificaciones WHERE certificacion_id = 4010")
         assert (base, a_cuenta, coef, retesp, cuenta) == (
-            D("297937.66"), D("250148.23"), D("63470.36"), D("-15680.93"), True)
+            D("297937.66"), D("250148.23"), D("63470.36"), D("15680.93"), True)
         docs, retesp_ctr, num = _uno(conexion, sql_contrato)
         assert num == num0 + 1
         assert docs - docs0 == D("313618.59") == a_cuenta + coef
         assert docs - docs0 == (base / D("0.95")).quantize(D("0.01"))
-        assert docs - docs0 == base - retesp
-        assert retesp_ctr - retesp0 == D("-15680.93")
+        assert docs - docs0 == base + retesp
+        assert retesp_ctr - retesp0 == D("15680.93")
+        # D15: lo facturado tambien sin retenciones; el RETESP no es «sin facturar»
+        fac, sin = _uno(conexion, sql_factura)
+        assert fac - fac0 == D("313618.59") == docs - docs0
+        assert sin - sin0 == 0
     finally:
         conexion.execute("ROLLBACK")
     assert _uno(conexion, sql_contrato) == (docs0, retesp0, num0)
+
+
+# ===========================================================================
+# H1 de la review (pasada 2): ninguna factura de una obra del universo se pierde
+# ===========================================================================
+
+
+def test_f160_sandbox_h1_las_facturas_sin_fila_no_se_pierden(conexion) -> None:
+    """Obra 504, del universo por su venta REAL (partida T1 del contrato 704):
+    la factura 1010 va SIN contrato y la obra no tiene fila NULL; la 1011 es del
+    contrato 705, sin partidas ni certificaciones. Las dos tienen que estar, con
+    su base + RETESP (D15). La 1013, de la obra 505 (solo facturas), NO entra
+    (D9). Todo dentro de una transaccion que se deshace."""
+    conexion.execute("BEGIN")
+    try:
+        conexion.execute("""
+            INSERT INTO raw.con (ide, tip, cod, res, emp, est, fecbaj) VALUES
+              (504, 3, '0504', 'OBRA 504', 1, 0, 0), (505, 3, '0505', 'OBRA 505', 1, 0, 0),
+              (1010, 11, 'FV10', 'f10', 1, 2, 0), (1011, 11, 'FV11', 'f11', 1, 2, 0),
+              (1013, 11, 'FV13', 'f13', 1, 2, 0);
+            INSERT INTO raw.obr (ide, cenide, entide) VALUES (504, 904, 1), (505, 905, 1);
+            INSERT INTO maestro.centros_coste VALUES (904, 504, '0504'), (905, 505, '0505');
+            INSERT INTO raw.obrctr (ide, obride, cliide, cod, res, coestr) VALUES
+              (704, 504, 1, 'C704', 'CONTRATO 704', NULL),
+              (705, 504, 1, 'C705', 'CONTRATO 705', NULL);
+            INSERT INTO raw.obrparpar (ide, obride, tip, cod, ctride) VALUES
+              (9401, 504, 1, 'T1', 704);
+            INSERT INTO mart.fact_seguimiento_mensual
+                   (obra_id, partida_id, anio_mes, tipo_dato, concepto, importe_mes) VALUES
+              (504, 9401, '2026-01-01', 'REAL', 'VENTA', 80);
+            INSERT INTO raw.dvf (ide, cla, entide, cenide, ctride, fecdoc, totbas, totiva,
+                                 totdoc, obride, tot, totpag) VALUES
+              (1010, 1, 1, 904, 0, 20260115, 25, 0, 25, 0, 25, 0),
+              (1011, 1, 1, 904, 705, 20260120, 35, 0, 35, 0, 35, 0),
+              (1013, 1, 1, 905, 0, 20260120, 99, 0, 99, 0, 99, 0);
+            INSERT INTO raw.dvfrec (ide, docide, recide, bas, valpor, cuo, reccla) VALUES
+              (6010, 1011, 8011, 36.75, 5, 1.75, 1);
+        """)
+        _reconstruir(conexion)
+        filas = {f[0]: f[1:] for f in _filas(conexion, """
+            SELECT contrato_id, facturado_origen, certificado_sin_facturar, num_partidas,
+                   num_certificaciones, modalidad
+            FROM ventas.contraste_contrato WHERE obra_id = 504""")}
+        assert filas == {
+            704: (D(0), D(0), 1, 0, "PEC"),
+            None: (D(25), D(-25), 0, 0, "SIN_CONTRATO"),
+            705: (D("36.75"), D("-36.75"), 0, 0, "PEC"),
+        }
+        assert _uno(conexion, "SELECT facturado_origen, num_contratos FROM ventas.contraste_obra "
+                              "WHERE obra_id = 504") == (D("61.75"), 2)
+        assert _uno(conexion, "SELECT count(*) FROM ventas.contraste_obra WHERE obra_id = 505")[0] == 0
+    finally:
+        conexion.execute("ROLLBACK")
+    assert _uno(conexion, "SELECT count(*) FROM ventas.contraste_obra WHERE obra_id = 504")[0] == 0
