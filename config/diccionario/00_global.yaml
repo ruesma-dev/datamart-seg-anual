@@ -1383,7 +1383,8 @@ reglas:
       F-104; la retencion se concilia en `ventas.retencion_factura`): dilo si
       pesa en la respuesta (`ventas.cobertura_enlace`). En el contraste
       (`ventas.contraste_*`, F-160) lo certificado por documentos es a cuenta
-      mas los recargos de coeficientes, una base neta del RETESP, que va
+      mas los recargos de coeficientes, SIN retenciones ni IVA: la `base`
+      neta del RETESP mas el RETESP (con el 5 %, base / 0,95), y el RETESP va
       aparte (`retencion_retesp_origen`); `pendiente_certificar` y
       `certificado_sin_facturar` son medidas con nombre y con signo.
     motivo: >-

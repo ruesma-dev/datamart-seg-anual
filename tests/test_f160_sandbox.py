@@ -418,3 +418,51 @@ def test_f160_sandbox_idempotente(conexion) -> None:
     _ejecutar(conexion, "06c_contraste.sql")
     _ejecutar(conexion, "07_guardas.sql")
     assert _filas(conexion, "SELECT * FROM ventas.contraste_obra ORDER BY obra_id") == antes
+
+
+# ===========================================================================
+# D2 confirmada (Control de Costes, 2026-12-10): los documentos son base + RETESP
+# ===========================================================================
+
+
+def test_f160_sandbox_d2_documentos_son_base_mas_retesp_caso_0702(conexion) -> None:
+    """Caso de control de Elena Díaz (obra 0702, factura 26/03/0039): neto
+    250.148,23 + GG+BI (20 % + 6 %) 63.470,36 = 313.618,59; RETESP 5 %
+    15.680,93 restada -> base 297.937,66. La certificación va SIN retenciones:
+    lo que el contraste cuenta como documentos es 313.618,59 = base / 0,95, y el
+    RETESP queda aparte. Se ejecutan 03 y 06c dentro de una transacción que se
+    deshace: el resto de la sandbox no cambia."""
+    clave = "WHERE obra_id = 500 AND contrato_id = 700"
+    sql_contrato = ("SELECT certificado_documentos_origen, retencion_retesp_origen, "
+                    f"num_certificaciones FROM ventas.contraste_contrato {clave}")
+    docs0, retesp0, num0 = _uno(conexion, sql_contrato)
+    conexion.execute("BEGIN")
+    try:
+        conexion.execute("""
+            INSERT INTO raw.con (ide, tip, cod, res, emp, est, fecbaj) VALUES
+              (4010, 54, '0500.CONT_PPAL.10', 'c10', 1, 3, 0);
+            INSERT INTO raw.cer (ide, cla, entide, cenide, obride, ctride, fas, fecdoc,
+                                 estfac, docoriide, totbas, totiva, totdoc) VALUES
+              (4010, 1, 1, 900, 500, 700, 10, 20260326, 1, 0, 297937.66, 0, 297937.66);
+            INSERT INTO raw.cerpro (ide, docide, pos, tot, imporiori, imporiant) VALUES
+              (3010, 4010, 1, 250148.23, 250148.23, 0);
+            INSERT INTO raw.cerrec (ide, docide, recide, cuo, reccla) VALUES
+              (7010, 4010, 8010, 63470.36, 0), (7011, 4010, 8011, -15680.93, 1);
+        """)
+        _ejecutar(conexion, "03_certificaciones.sql")
+        _ejecutar(conexion, "06c_contraste.sql")
+        base, a_cuenta, coef, retesp, cuenta = _uno(
+            conexion,
+            "SELECT base, importe_a_cuenta, importe_coeficientes, retencion_retesp, cuenta "
+            "FROM ventas.certificaciones WHERE certificacion_id = 4010")
+        assert (base, a_cuenta, coef, retesp, cuenta) == (
+            D("297937.66"), D("250148.23"), D("63470.36"), D("-15680.93"), True)
+        docs, retesp_ctr, num = _uno(conexion, sql_contrato)
+        assert num == num0 + 1
+        assert docs - docs0 == D("313618.59") == a_cuenta + coef
+        assert docs - docs0 == (base / D("0.95")).quantize(D("0.01"))
+        assert docs - docs0 == base - retesp
+        assert retesp_ctr - retesp0 == D("-15680.93")
+    finally:
+        conexion.execute("ROLLBACK")
+    assert _uno(conexion, sql_contrato) == (docs0, retesp0, num0)

@@ -1262,8 +1262,9 @@ objetos:
       **EL CONTRASTE POR CONTRATO DE VENTA** (F-160): producido («Importe
       Origen»), ambito 5 y «ImpOri + coe» de sus partidas, al lado de lo que
       dicen los DOCUMENTOS (solo las certificaciones que cuentan: a cuenta mas
-      los recargos de coeficientes, con el RETESP aparte; la `base` no
-      interviene, D2 provisional) y de lo facturado (`base` de sus facturas).
+      los recargos de coeficientes, SIN retenciones ni IVA: la `base` mas el
+      RETESP, base / 0,95 con el 5 %; D2, confirmada por Control de Costes el
+      2026-12-10) y de lo facturado (`base` de sus facturas, neta del RETESP).
       `cuadre_documentos` mide la fiabilidad del ambito 5: CUADRA a menos del
       2 % o de 1.000 EUR; si el ambito va por encima o por debajo, el
       pendiente de ese contrato hay que leerlo con cuidado. `modalidad` es PEM
