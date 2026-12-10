@@ -352,9 +352,21 @@ def _git(*args: str) -> subprocess.CompletedProcess[str]:
                           encoding="utf-8", check=False)
 
 
+#: La frontera del diff es de F-104 mientras se construye (O2 de la review de
+#: F-160): integrada, las features siguientes pueden tocar `ventas`,
+#: `retenciones` o `tesoreria` (F-175 cambia justo `tesoreria`). Fuera de su
+#: rama, los dos tests del diff saltan con el motivo.
+PREFIJO_RAMA = "feature/F-104-"
+
+
 def _base_comun() -> str:
     if shutil.which("git") is None:
         pytest.skip("R14: sin git en el entorno, no se puede medir el diff")
+    rama = _git("branch", "--show-current").stdout.strip()
+    if not rama.startswith(PREFIJO_RAMA):
+        pytest.skip(f"R14: solo vigila en la rama de F-104 (`{PREFIJO_RAMA}*`), no en "
+                    f"`{rama or 'HEAD desacoplado'}`: integrada F-104, otras features "
+                    f"pueden tocar lo que aquí es intocable")
     base = _git("merge-base", "main", "HEAD")
     if base.returncode != 0 or not base.stdout.strip():
         pytest.skip(f"R14: sin rama `main` con la que comparar ({base.stderr.strip()})")
@@ -388,14 +400,8 @@ def test_f104_r14_en_ventas_solo_06b_es_nuevo() -> None:
     base = _base_comun()
     diff = _git("diff", "--name-only", base, "--", "etl_sigrid/infrastructure/postgres/sql/ventas")
     assert diff.returncode == 0, diff.stderr
-    # F-160 (R19, R21, R24) añade el contraste: un fichero nuevo, sus cuatro
-    # funciones al final de `00_setup.sql` y sus igualdades al final de
-    # `07_guardas.sql`. Lo que F-104 protege (el resto de `ventas`) sigue igual.
     assert set(diff.stdout.split()) <= {
-        "etl_sigrid/infrastructure/postgres/sql/ventas/06b_retencion_cliente.sql",
-        "etl_sigrid/infrastructure/postgres/sql/ventas/06c_contraste.sql",
-        "etl_sigrid/infrastructure/postgres/sql/ventas/00_setup.sql",
-        "etl_sigrid/infrastructure/postgres/sql/ventas/07_guardas.sql",
+        "etl_sigrid/infrastructure/postgres/sql/ventas/06b_retencion_cliente.sql"
     }
 
 
