@@ -2,7 +2,7 @@
 # F-160 · Informe del implementer (`estandar`)
 
 Rama `feature/F-160-ventas-contraste-fase2` (worktree del implementer). Commits, de
-`59e8697` (T1) a `bdae2d5`, uno por tarea. azure-apps: `c44c9be` (local, **sin push**).
+`59e8697` (T1) a `bdae2d5`, uno por tarea; pasada 2, de `0ae4377` a `119e246`. azure-apps: `c44c9be` (local, **sin push**).
 
 ## Qué cambió
 
@@ -84,33 +84,10 @@ por partida. `07_guardas.sql` comprueba cuatro igualdades (R21). La vista antigu
 
 ## D2 confirmada (mensaje del líder, 2026-12-10 tarde)
 
-El SQL no cambia. Los documentos ya son a cuenta + coeficientes (clase 0), sin el RETESP; es
-decir, base + RETESP (= base / 0,95 con el 5 %). He añadido el **caso de control de la 0702**
-(factura 26/03/0039) a la sandbox: `test_f160_sandbox_d2_documentos_son_base_mas_retesp_caso_0702`.
-
-| Concepto | Importe |
-|---|---|
-| A cuenta | 250.148,23 |
-| Coeficientes | 63.470,36 |
-| RETESP | −15.680,93 |
-| `totbas` | 297.937,66 |
-
-El test comprueba tres cosas:
-
-- `certificado_documentos_origen` sube 313.618,59, que es igual a base / 0,95 y a base − RETESP.
-- `retencion_retesp_origen` baja 15.680,93.
-- Todo se deshace con ROLLBACK.
-
-**Resultado: verde.** La cifra de obra (≈4,71 M€ certificado frente a ≈4,31 M€ de venta) **no
-está medida**: hace falta Azure (T11).
-
-He corregido los textos de `R-VENTAS-TRES-CIFRAS` y de la ficha de `contraste_contrato`: decían
-«base neta del RETESP» de forma ambigua; ahora dicen «sin retenciones ni IVA: base + RETESP».
-
-**Observación para el líder (no la he cambiado, fuera de lo pedido):** `facturado_origen` es la
-`base` de las facturas, neta del RETESP. Por tanto, `certificado_sin_facturar` muestra el RETESP
-como «sin facturar» en las obras que lo tienen. Juan homogeneiza lo facturado como Σ base / 0,95:
-en la 0702 da 4.710.019,56. Si se quiere lo mismo aquí, hace falta un cambio de spec.
+El SQL no cambió: los documentos ya eran a cuenta + coeficientes, es decir, base + RETESP. Caso
+de control de la 0702 (factura 26/03/0039) en la sandbox: a cuenta 250.148,23 + coeficientes
+63.470,36 = 313.618,59 = `totbas` 297.937,66 + RETESP 15.680,93 (en positivo desde la pasada 2,
+O1). Mi observación sobre `facturado_origen` es el H2 de la review, resuelto como D15 (pasada 2).
 
 ## Fase RED (trazas reales)
 
@@ -164,6 +141,41 @@ estaba en `07`). Tras T6, `38 passed`.
   (el Python del sistema no tiene pytest) y la cobertura sin medir. Hay OK en PUERTA TAMAÑO
   (requirements 149/150, design 216/250), PUERTA CARRIL N/A y CAPA E2E N/A. **El líder pasa la
   puerta fuera, en una copia con `.env`.**
+
+## Pasada 2 (review CHANGES_REQUESTED; H1 y D15 con OK del humano 2026-12-10)
+
+Commits: `0ae4377` (H1 + H2, código y tests), `5acd2e2` (spec), `ae3eccf` (textos), `119e246` (O2).
+- **H1.** `claves` de `_con_filas` suma las de `_con_fac` de las obras que ya están por partidas
+  o documentos (D9 igual). Quinta igualdad en `07`: Σ `facturado_origen` de `contraste_obra` =
+  Σ (`base` + `retencion_retesp`) de sus facturas. Sandbox: obra 504 (factura 1010 sin contrato
+  y sin fila NULL; 1011 del contrato 705, sin partidas ni certificaciones), 505 solo con facturas,
+  fuera (D9), y el estropeo de la quinta. Todo dentro de una transacción con ROLLBACK.
+- **H2 = D15.** `facturado_origen` = Σ (`base` + `retencion_retesp`). La 0702 de la sandbox ya
+  lleva su factura: facturado sube 313.618,59, lo mismo que los documentos, y
+  `certificado_sin_facturar` no se mueve. R8, R12, R16 y R21 enmendados sin añadir líneas
+  (requirements 149/150); D15 en `design.md` §9.
+- **Textos.** `00_global` (comentario v87 y `R-VENTAS-TRES-CIFRAS`), cabecera y `COMMENT` de
+  `06c`, fichas de `contraste_contrato`, `contraste_obra` y `v_cobertura_contraste`, y
+  `current.md`. azure-apps no cambia: su texto no decía qué es lo facturado.
+- **O1.** En `DATOS_F160`, el RETESP de `cerrec`/`dvfrec` cambia de signo (positivo, como Azure).
+  Los datos de F-040 siguen igual. Cifras de la sandbox nuevas: (500, 700) facturado 105,11 y sin
+  facturar 44,99; obra 500, 105,11 y 64,99.
+- **O2.** `_base_comun` de `test_f104_retenciones_cliente` salta fuera de `feature/F-104-*`.
+  Afecta a sus DOS tests de diff, porque el de `retenciones`/`tesoreria` rompería F-175. La
+  lista de r14 vuelve a la original. **Ojo:** `test_f040_frontera` (`TOCADOS_DESPUES`) puede
+  tener el mismo defecto; no lo he tocado.
+- **RED** (`F160_SANDBOX_DSN=… pytest tests/test_f160_sandbox.py`, antes del SQL): `6 failed, 74 passed`
+  ```
+  E  At index 11 diff: Decimal('100.10') != Decimal('105.11')        (r8_r16, contrato 500/700)
+  E  At index 10 diff: Decimal('100.10') != Decimal('105.11')        (r17, obra 500)
+  E  {('AMBOS','AMBITO_POR_ENCIMA'): (..., Decimal('100.10'))} != {... Decimal('105.11'))}  (r18)
+  E  Failed: DID NOT RAISE RaiseException                            (estropeo de la quinta)
+  E  assert (Decimal('298037.76') - Decimal('100.10')) == Decimal('313618.59')   (0702, D15)
+  E  Right contains 2 more items: {None: (Decimal('25'), ...), 705: (Decimal('36.75'), ...)}  (H1)
+  ```
+  En `test_f160_sql.py` (texto): `3 failed, 36 passed` (r12, r8 de las facturas y r21 de las cinco).
+- **Verde:** `test_f160_sql` 39 passed. Sandbox 80 passed. F-040, F-104, F-160, F-006 fichas,
+  F-147, F-149 y F-079, con los tres DSN: `4402 passed, 371 skipped` en 723 s.
 
 ## Pendiente
 

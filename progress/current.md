@@ -19,6 +19,9 @@
   `ventas.contraste_obra` (la sandbox de F-040 no monta `stg`/`mart`); `LECTURAS_PARA_REANUDAR` sin
   tocar (precedente F-104, a decidir por el líder); tope de `contexto_bbdd` subido a 39.360.
 - Estado del diccionario (v87 en la rama): **348 objetos, 3055 columnas y 175 de consumo**.
+- **Pasada 2** (review CHANGES_REQUESTED): H1 (facturas del universo sin fila, quinta igualdad en `07`),
+  H2 = D15 (facturado = base + RETESP), textos de D2, O1 (RETESP positivo en la sandbox) y O2 (`skip`
+  de `test_f104_r14` fuera de su rama). Detalle en «Pasada 2» de `progress/impl_F-160.md`.
 
 ## 2026-12-10 · F-160 spec escrita (spec-author) · rama `feature/F-160-ventas-contraste-fase2`
 
@@ -33,8 +36,8 @@
   difiere de F-150 solo en la 0316). Ámbito 5 × coef. frente a documentos: 797,27 / 797,60 M€, 273 de
   320 obras a ±2 %, con el corte en la última fase de total ≠ 0 (D3).
 - Retirados: clasificación de la producción y NO_DECIDIBLE*, master, ámbito 13, `es_principal` (D5: el
-  principal no hace falta). Decisiones abiertas: D1-D14 (`design.md` §9; N = nueva o cambiada). D2
-  (qué es lo certificado) sigue pendiente de Juan: no bloquea (D10).
+  principal no hace falta). Decisiones: D1-D15 (`design.md` §9; N = nueva o cambiada). D2
+  (qué es lo certificado) confirmada por Control de Costes el 2026-12-10; D15 (facturado sin retenciones), OK del humano.
 
 ## 2026-12-09 · F-174 `done` (OK del humano) · O7 y O8 de la review de F-173
 
