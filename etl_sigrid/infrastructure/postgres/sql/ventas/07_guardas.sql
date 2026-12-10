@@ -123,3 +123,78 @@ BEGIN
         RAISE EXCEPTION 'F-040 R24: el esquema ventas tiene % columnas personales: %', v_publicadas, v_columnas;
     END IF;
 END $$;
+
+-- ============================================================================
+-- F-160 · R21: LAS CUATRO IGUALDADES DEL CONTRASTE (06c_contraste.sql), cada
+-- una con el recuento de lo que falla y a 0,01 por obra o por partida:
+--   1. Σ producido_origen de `ventas.contraste_partida` = la venta REAL de
+--      `mart.fact_seguimiento_mensual`, obra a obra;
+--   2. Σ certificado_documentos_origen de `ventas.contraste_contrato` = Σ (a
+--      cuenta + coeficientes) de las certificaciones que cuentan, obra a obra;
+--   3. la suma por obra de `ventas.contraste_contrato` = `ventas.contraste_obra`;
+--   4. una partida CON_COEFICIENTES tiene certificado_origen = su ambito x
+--      coeficiente, redondeado al centimo.
+-- R22: la guarda de columnas personales de F-040 (arriba) ya recorre todo
+-- `ventas`, tambien las cinco del contraste, sin cambiar su lista.
+-- Solo se evalua con `ventas.contraste_obra` construida: en el paso siempre lo
+-- esta (06c corre antes y, si falla, el paso para alli); la sandbox de F-040,
+-- que no monta `stg` ni `mart`, no la construye.
+-- ============================================================================
+
+DO $$
+DECLARE
+    v_fallan BIGINT;
+BEGIN
+    IF to_regclass('ventas.contraste_obra') IS NULL THEN RETURN; END IF;
+
+    -- 1 · el producido es la venta REAL de mart --------------------------------
+    SELECT count(*) INTO v_fallan
+      FROM (SELECT p.obra_id, SUM(p.producido_origen) AS producido
+              FROM ventas.contraste_partida p GROUP BY p.obra_id) a
+      FULL JOIN (SELECT f.obra_id, SUM(f.importe_mes) AS venta
+              FROM mart.fact_seguimiento_mensual f WHERE f.concepto = 'VENTA' AND f.tipo_dato = 'REAL'
+             GROUP BY f.obra_id) b ON b.obra_id = a.obra_id
+     WHERE abs(COALESCE(a.producido, 0) - COALESCE(b.venta, 0)) > 0.01;
+    IF v_fallan <> 0 THEN
+        RAISE EXCEPTION 'F-160 R21: % obras con el producido de ventas.contraste_partida distinto de la venta REAL de mart', v_fallan;
+    END IF;
+
+    -- 2 · los documentos son los de las certificaciones que cuentan ------------
+    SELECT count(*) INTO v_fallan
+      FROM (SELECT c.obra_id, SUM(c.certificado_documentos_origen) AS docs
+              FROM ventas.contraste_contrato c GROUP BY c.obra_id) a
+      FULL JOIN (SELECT k.obra_id, SUM(k.importe_a_cuenta + k.importe_coeficientes) AS docs
+              FROM ventas.certificaciones k WHERE k.cuenta AND k.obra_id IS NOT NULL
+             GROUP BY k.obra_id) b ON b.obra_id = a.obra_id
+     WHERE abs(COALESCE(a.docs, 0) - COALESCE(b.docs, 0)) > 0.01;
+    IF v_fallan <> 0 THEN
+        RAISE EXCEPTION 'F-160 R21: % obras con los documentos de ventas.contraste_contrato distintos de las certificaciones que cuentan', v_fallan;
+    END IF;
+
+    -- 3 · la obra es la suma de sus contratos -----------------------------------
+    SELECT count(*) INTO v_fallan
+      FROM ventas.contraste_obra o
+      LEFT JOIN (SELECT c.obra_id,
+                        SUM(c.producido_origen) AS producido,
+                        SUM(c.certificado_ambito_origen) AS ambito,
+                        SUM(c.certificado_origen) AS certificado,
+                        SUM(c.certificado_documentos_origen) AS docs,
+                        SUM(c.facturado_origen) AS facturado
+                   FROM ventas.contraste_contrato c GROUP BY c.obra_id) s ON s.obra_id = o.obra_id
+     WHERE abs(COALESCE(o.producido_origen, 0) - COALESCE(s.producido, 0)) > 0.01
+        OR abs(COALESCE(o.certificado_ambito_origen, 0) - COALESCE(s.ambito, 0)) > 0.01
+        OR abs(COALESCE(o.certificado_origen, 0) - COALESCE(s.certificado, 0)) > 0.01
+        OR abs(COALESCE(o.certificado_documentos_origen, 0) - COALESCE(s.docs, 0)) > 0.01
+        OR abs(COALESCE(o.facturado_origen, 0) - COALESCE(s.facturado, 0)) > 0.01;
+    IF v_fallan <> 0 THEN
+        RAISE EXCEPTION 'F-160 R21: % obras de ventas.contraste_obra no son la suma de ventas.contraste_contrato', v_fallan;
+    END IF;
+
+    -- 4 · «ImpOri + coe», partida a partida -------------------------------------
+    SELECT count(*) INTO v_fallan
+      FROM ventas.contraste_partida p
+     WHERE p.estado_coeficiente = 'CON_COEFICIENTES' AND p.certificado_origen IS DISTINCT FROM (p.certificado_ambito_origen * p.coeficiente_certificacion)::NUMERIC(18, 2);
+    IF v_fallan <> 0 THEN
+        RAISE EXCEPTION 'F-160 R21: % partidas con coeficiente cuyo certificado_origen no es su ambito por el coeficiente', v_fallan;
+    END IF;
+END $$;
