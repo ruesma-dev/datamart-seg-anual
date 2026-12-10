@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **161 features**, 73 abiertas y 88 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 2 en Spec aprobada, 8 en To do, 63 en Backlog y 88 en Done.
+Resumen: **161 features**, 73 abiertas y 88 terminadas. Por columna: 0 en Review, 0 en Blocked, 1 en In progress, 1 en Spec aprobada, 8 en To do, 63 en Backlog y 88 en Done.
 
 ## Review
 
@@ -15,13 +15,14 @@ _Ninguna feature bloqueada._
 
 ## In progress
 
-_Ninguna feature en implementación._
+| # | Feature | La tiene | Prioridad | Rigor | Rama |
+|---|---|---|---|---|---|
+| F-160 | Ventas fase 2: contraste producido / certificado de todas las obras y los conceptos certificados fuera de coeficiente | implementer | 4 | estandar | `feature/F-160-ventas-contraste-fase2` |
 
 ## Spec aprobada
 
 | # | Feature | Spec aprobada | Prioridad | Rigor | Rama |
 |---|---|---|---|---|---|
-| F-160 | Ventas fase 2: contraste producido / certificado de todas las obras y los conceptos certificados fuera de coeficiente | pendiente de tu aprobación | 4 | estandar | `feature/F-160-ventas-contraste-fase2` |
 | F-111 | Los nombres de partida se resuelven por codigo en los niveles del arbol y en la dimension de costes indirectos: 10.593 filas con un escalon con el nombre de otra partida | pendiente de tu aprobación | 25 | estandar | `feature/F-111-nombres-partida-por-ancestro` |
 
 ## To do
@@ -214,7 +215,7 @@ Pedida por Juan Romero (correo «RV: expresiones ruemsa», 2026-11-16, al revisa
 
 ### F-160 · Ventas fase 2: contraste producido / certificado de todas las obras y los conceptos certificados fuera de coeficiente
 
-estado **spec lista** · prioridad 4 · rigor `estandar` · SDD sí · rama `feature/F-160-ventas-contraste-fase2`
+estado **en curso** · spec aprobada el 2026-12-10 · prioridad 4 · rigor `estandar` · SDD sí · rama `feature/F-160-ventas-contraste-fase2`
 
 Nace de la D1 = A de F-040 (decisión del humano, 2026-11-07): F-040 publica certificaciones, facturas de venta, clientes y el enlace hasta el cobro, y deja el contraste de la venta producida con coeficientes frente a lo certificado SOLO para las 22 obras de la receta de caja (`ventas.v_contraste_certificado_obra`, que lee `tesoreria.devengo_corte_obra`). Esta fase lo extiende a TODAS las obras y separa los conceptos certificados FUERA del coeficiente (revisión de precios, contradictorios, órdenes de cambio). MEDIDO por F-040 el 2026-11-06 (`progress/spec_F-040.md` §§ 2-3): Sigrid NO los marca: `obrcer` (con `cerrev`) está VACÍA; `cerpro.paride` solo en 5 de 6.362 líneas, así que la certificación no baja a partida y el contraste solo puede ser por obra o contrato; los recargos `COEF_RECGG`/`COEF_RECBI`/`COEF_DESADJ` (clase 0) están en 1.286 de 6.308 certificaciones (en la mayoría de los CONTRATO PRINCIPAL el coeficiente va dentro del precio); 36 líneas dicen «revisión»/«contradictorio» (1,88 M€); los contratos lo insinúan por nombre («ORDENES DE CAMBIO», «PARTIDAS SIN COEFICIENTES», «MEDICIONES NO ACREDITADAS», «CONTRATO SIN PEM»). Hace falta el CRITERIO de Juan Romero (Control de Costes) antes de escribir la spec: cómo se reconoce un concepto fuera de coeficiente y contra qué producción se contrasta cada obra. Depende de F-040 en `done`. RELACIONADA con F-076 (los ámbitos de seguimiento 5 `VEN` «CERTIFICACION» y 13 `CER_PEC`, que llegan a `stg.presupuesto` y no al seguimiento): la spec debe decidir si el contraste lee esos ámbitos, los documentos `cer` de F-040 o los dos.
 
