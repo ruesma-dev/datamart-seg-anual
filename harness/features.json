@@ -2573,7 +2573,7 @@
         "Contraste producido con coeficientes / certificado a origen / facturado para todas las obras con certificaciones, no solo las de la receta, con la cobertura medida",
         "Los conceptos certificados fuera de coeficiente identificados según ese criterio, con su importe por obra y contrato y la parte que no se sabe clasificar declarada"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "sdd": true,
       "rigor": "estandar",
       "priority": 4,
