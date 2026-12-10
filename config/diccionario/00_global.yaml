@@ -913,8 +913,9 @@
 # `contraste_obra`, `v_cobertura_contraste`, `v_cobertura_coeficientes` y sus
 # cuatro funciones; aviso en `ventas.v_contraste_certificado_obra` (F-175).
 # R-VENTA-COEFICIENTES dice que lo comparable con el «Importe Origen» es
-# «ImpOri + coe» y cubre el contraste; R-VENTAS-TRES-CIFRAS, que el
-# certificado por documentos es neto del RETESP.
+# «ImpOri + coe» y cubre el contraste; R-VENTAS-TRES-CIFRAS, que en el
+# contraste el certificado por documentos y lo facturado van SIN retenciones
+# (base + RETESP; D2 y D15, confirmadas por Control de Costes el 2026-12-10).
 version: 87
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
@@ -1385,7 +1386,8 @@ reglas:
       (`ventas.contraste_*`, F-160) lo certificado por documentos es a cuenta
       mas los recargos de coeficientes, SIN retenciones ni IVA: la `base`
       neta del RETESP mas el RETESP (con el 5 %, base / 0,95), y el RETESP va
-      aparte (`retencion_retesp_origen`); `pendiente_certificar` y
+      aparte (`retencion_retesp_origen`); lo facturado, igual (base + RETESP
+      de las facturas); `pendiente_certificar` y
       `certificado_sin_facturar` son medidas con nombre y con signo.
     motivo: >-
       Medido el 2026-11-06/07 en solo lectura: 268 facturas son de dos

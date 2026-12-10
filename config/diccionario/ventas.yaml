@@ -1264,8 +1264,11 @@ objetos:
       dicen los DOCUMENTOS (solo las certificaciones que cuentan: a cuenta mas
       los recargos de coeficientes, SIN retenciones ni IVA: la `base` mas el
       RETESP, base / 0,95 con el 5 %; D2, confirmada por Control de Costes el
-      2026-12-10) y de lo facturado (`base` de sus facturas, neta del RETESP).
-      `cuadre_documentos` mide la fiabilidad del ambito 5: CUADRA a menos del
+      2026-12-10) y de lo facturado (base + RETESP de sus facturas, tambien sin
+      retenciones, D15: un RETESP no sale como «sin facturar»). Las filas salen
+      de las partidas, de los documentos y, en una obra que ya esta por ellos,
+      de sus facturas: ninguna factura de la obra se pierde (una factura sin
+      contrato va a la fila NULL). `cuadre_documentos` mide la fiabilidad del ambito 5: CUADRA a menos del
       2 % o de 1.000 EUR; si el ambito va por encima o por debajo, el
       pendiente de ese contrato hay que leerlo con cuidado. `modalidad` es PEM
       si el contrato tiene coeficientes alimentados y PEC si no. Lo «fuera de
@@ -1376,11 +1379,11 @@ objetos:
         nulo_significa: No hay ni certificado ni documentos que cuadrar.
         valores: [CUADRA, AMBITO_POR_ENCIMA, AMBITO_POR_DEBAJO, SOLO_AMBITO, SOLO_DOCUMENTOS]
       facturado_origen:
-        significado: Base de sus facturas de venta, anuladas y rectificativas incluidas, con su signo.
+        significado: Base + RETESP (sin retenciones, D15) de sus facturas de venta, anuladas y rectificativas incluidas, con su signo.
         unidad: EUR
         agregacion: suma
       certificado_sin_facturar:
-        significado: certificado_documentos_origen - facturado_origen, con signo.
+        significado: certificado_documentos_origen - facturado_origen, con signo; los dos sin retenciones, asi que el RETESP no cuenta como sin facturar.
         unidad: EUR
         agregacion: suma
     relaciones:
@@ -1493,11 +1496,11 @@ objetos:
         nulo_significa: No hay ni certificado ni documentos que cuadrar.
         valores: [CUADRA, AMBITO_POR_ENCIMA, AMBITO_POR_DEBAJO, SOLO_AMBITO, SOLO_DOCUMENTOS]
       facturado_origen:
-        significado: Base de las facturas de venta de la obra en el contraste, con su signo.
+        significado: Base + RETESP (sin retenciones) de todas las facturas de venta de la obra, con su signo.
         unidad: EUR
         agregacion: suma
       certificado_sin_facturar:
-        significado: Documentos certificados menos facturado, con signo.
+        significado: Documentos certificados menos facturado, con signo; los dos sin retenciones.
         unidad: EUR
         agregacion: suma
       certificado_fuera_coeficiente:
@@ -1562,7 +1565,7 @@ objetos:
         unidad: EUR
         agregacion: suma
       facturado_origen:
-        significado: Suma de lo facturado (base) de esas obras.
+        significado: Suma de lo facturado (base + RETESP, sin retenciones) de esas obras.
         unidad: EUR
         agregacion: suma
     relaciones: []
