@@ -9,6 +9,13 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-10 · F-160 en `human_review` (líder) · rama `feature/F-160-ventas-contraste-fase2`
+
+- Review pasada 2 APPROVED (`progress/review_F-160.md`); puerta del líder en verde (14607 passed, 0
+  failed, cobertura 100 % de 118 líneas). Espera el OK del humano para integrar y el push.
+- Pendientes MANUAL tras el despliegue: T11 (EXPLAIN ANALYZE y cifras en Azure) y T13 (despliegue).
+- Siguiente: F-175 (prioridad 1), cuya primera tarea es acotar `tests/test_f040_frontera.py` a su rama.
+
 ## 2026-12-10 · F-160 implementada (implementer) · rama `feature/F-160-ventas-contraste-fase2`
 
 - T1-T10 hechas, un commit por tarea (`59e8697`..`5778bb4`); azure-apps `c44c9be` (local, sin push).

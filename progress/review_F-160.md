@@ -1,7 +1,7 @@
 <!-- progress/review_F-160.md -->
 Revisión incremental desde 8f30c16 (pasada 2, principal) · `git diff 8f30c16..6e33f8d` (7 commits)
 
-## Veredicto: APPROVED (C1 condicionado a la puerta del líder)
+## Veredicto: APPROVED (C1 cumplido: puerta del líder en verde el 2026-12-10)
 
 H1 y H2 están corregidos según lo que decidió el humano el 2026-12-10: la enmienda de R8 y D15 (a). Los
 textos, O1 y O2, también. Lo aprobado hasta `8f30c16` queda dado por bueno: el delta no cambia ninguna
@@ -24,6 +24,11 @@ Además pedí poner al día tres textos y dejé las observaciones O1-O4. El deta
 git (`a6ad89f`).
 
 ## Puerta (C1)
+
+- **Puerta del líder, en verde** (anotado por el líder, 2026-12-10): `bash harness/init.sh` en el checkout
+  principal con `.env`, rama temporal `feature/F-160-puerta-lider` sobre `6e33f8d` (ya borrada). Sin caché
+  efectiva (pytest entero): **14607 passed, 2683 skipped, 0 failed en 2 h 38 min**; cobertura 100 % de 118
+  líneas cambiadas (umbral 80 %); tamaño dentro de topes; «ENTORNO LISTO», código 0.
 
 - **Con `.env`:** la pasa el líder. Por indicación suya, no la lancé yo.
 - **Ejecutado por mí** (worktree en `6e33f8d`, venv del repo y mi Postgres 16 de usar y tirar del
@@ -69,7 +74,7 @@ es de F-160 y no los identifiqué uno a uno.
 
 ## Checkpoints
 
-- **C1** [ ] Pendiente de la puerta del líder (ver arriba). [x] Ficheros base. **C2** [x] Una sola
+- **C1** [x] Puerta del líder en verde (ver arriba). [x] Ficheros base. **C2** [x] Una sola
   feature activa (`in_review`), la rama correcta y `current.md` al día. `history.md` es N/A porque la
   feature no está `done`.
 - **C3** [x] Hexagonal: el delta es SQL de `infrastructure` y tests. [x] Ruta en la primera línea, sin
