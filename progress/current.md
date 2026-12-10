@@ -9,6 +9,24 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-10 · F-166 spec escrita (spec-author) · rama `feature/F-166-ficha-obra-completa`
+
+- Spec en `specs/F-166-ficha-obra-completa/` (rigor `critico`: nombres de personas y contrato de
+  `maestro.obras`); medición en `progress/spec_F-166.md`. Estado en `features.json` sin tocar (lo
+  lleva el líder).
+- **Hallazgos que el humano debe conocer**: (1) la delegación está en 35 de 928 fichas (30 de las 183
+  EN CURSO, 0 antes de la 0672) y no hay de dónde inferirla: se completa en Sigrid o no existe; (2)
+  área y división NO existen (`auxzon` y `auxdiv` vacíos en Sigrid); (3) K, marcas de tarifa y
+  almacén de alquiler: 0 de 928; (4) el código de los empleados y de 20 de los 30 agentes es su número
+  de afiliación a la Seguridad Social: no se publica en ningún sitio; (5) la 0723 ya tiene el fin
+  previsto corregido en Sigrid (13/04/2027); (6) hace falta una tabla nueva, `auxdel` (3 filas).
+- **Decisiones abiertas** (tabla de `design.md` §9, «Decidido» vacío): D1 dónde se publica (rec.
+  `maestro.obras` + delegación en la cabecera de cierre); D2 las personas (rec. solo `ide` en
+  `maestro.obras` y el nombre en `personal.obra_personas`); D3 área y división fuera (catálogos
+  vacíos); D4 publicar K, tarifas y almacén de alquiler aunque estén a 0; D5 no tocar el nombre del
+  técnico ya público en la cabecera; D6 la alarma de fechas incoherentes, alta aparte; D7 la versión
+  de planificación ya es `stg.version_master_vigente` (F-165).
+
 ## 2026-12-09 · F-174 `done` (OK del humano) · O7 y O8 de la review de F-173
 
 - Resumen en `progress/history.md`; informes `impl_F-174.md` y `review_F-174.md` (APPROVED, `e562313`).
