@@ -8,6 +8,11 @@ scripts (`q.py` y `m1.sql` a `m23.sql`) viven en el scratchpad de la sesión, fu
 Sigrid no hizo falta: todo lo necesario ya está en `raw`. Lote leído: nocturna
 `20261210T000023Z-f66bc7` (diccionario v85 publicado a las 05:11 UTC). Solo cifras agregadas.
 
+> **2026-12-10, tarde: §8 manda.** Con las respuestas de Juan Romero (`docs/referencia/06_*` §3) el
+> coeficiente pasa a la certificación. §3 (clasificación de la producción, master, ámbito 13), §5 (fuera
+> de coeficiente frente al principal) y §7 (la pregunta, ya contestada) quedan como historia; §2, §4 y
+> §6 siguen valiendo como contexto.
+
 ## 1. El criterio de Juan Romero: qué hay escrito
 
 Buscado en `docs/referencia/` y `progress/` («fuera de coeficiente», «contradictorio», «CER_PEC»,
@@ -198,3 +203,121 @@ cociente 13/5 distinto del de su obra, 86 a 1 en obras con coeficiente.
 >    ¿Se certifica en una certificación o un contrato aparte? ¿Cómo la reconocemos en el resto?
 > 5. **Lo certificado.** Tomamos lo certificado con coeficientes SIN descontar la «Retención 5 % garantía
 >    (sin iva)» (esa retención, aparte) y hasta el mes del último cierre de la obra. ¿Correcto?
+
+## 8. Tercera versión con las respuestas de Control de Costes (2026-12-10, tarde)
+
+Spec-author, 2026-12-10, ~13:30-14:10 UTC, mismo método (solo lectura, `_bootstrap_done`, lote
+`20261210T000023Z-f66bc7`), scripts `m24.sql` a `m35.sql` en el scratchpad. Fuente del criterio:
+`docs/referencia/06_correos_coeficientes_iva_caja.md` §3 (copiado a la rama). Solo cifras agregadas.
+
+### 8.1 Dónde están los datos (sin ingesta nueva)
+
+- **Coeficientes de cada contrato de venta** (pestaña «Coeficientes»): `raw.obrctr.coestr`
+  («Coeficientes», texto; `sigrid_tablas.md`, tabla `obrctr`), una línea `CODIGO|etiqueta|valor||base`
+  por concepto, el mismo campo que ya lee F-150. Lo «visto en 164 de 980 contratos» ERA este campo:
+  solo 164 contratos tienen la pestaña rellena, y los demás no llevan coeficientes (PEC). Los
+  `coegen`/`coeben`/`coebaj`/`coe1-4` son OBSOLETOS; `ctrrec` es de contratos de COMPRA.
+- **Asociación partida → contrato** (columna «Cto.»): `raw.obrparpar.ctride` (índice a `obrctr`), en
+  partidas (`tip` 1) y capítulos (`tip` 0). No hace falta tocar `config/tables_sigrid.yaml`.
+- 0676-B (obra 2442725), sus siete contratos: CONT MADERA `COEF_RECGG` 3,5 + `COEF_RECBI` 3,5 → 1,07;
+  F.2 S MADERA y PCP_MOBI `COEF_RECGG` «Gastos Generales+Beneficio Industrial» 23,79 → 1,2379; MORTERO
+  `COEF_RECBI` 7 → 1,07; UD PTES EJEC, MAD MED AUX y PCP_PARADA sin coeficientes. 0700: CONT_PPAL 13 + 6
+  → 1,19. 0678: ocho contratos, ninguno con coeficientes.
+
+### 8.2 Reproducción de la captura y de 0700 y 0678 (m26, m30)
+
+| Obra | Ámbito 5 (fase) | «ImpOri» | «ImpOri + coe» (Σ ROUND por partida) | Documentos (a cuenta + coef.) | Producido (ámbito 7, último cierre) |
+|---|---|---:|---:|---:|---:|
+| 0676-B | 0 | 16.511.290,04 | **19.885.094,80** (Sigrid ,79; sin ROUND ,60) | — | — |
+| 0676-B | 23 (corte) | 15.737.925,51 | 18.927.746,68 | 18.920.230,75 (a cuenta 15.737.925,73) | 19.662.667,01 |
+| 0700 | 20 | 4.819.905,62 | 5.735.687,76 | 5.735.688,05 | 5.735.688,13 |
+| 0678 | 35 | 9.295.460,68 | 9.295.460,68 | 9.277.388,20 (64.783,81 de recargos en la certificación) | 8.918.738,67 |
+| 0680 | 27 | 11.396.934,00 | 11.406.099,35 | 11.407.436,62 | 11.249.497,34 |
+| 0696 | 27 | 29.075.164,72 | 34.522.044,12 | 31.241.085,17 | 31.023.804,33 |
+| 0702 | 18 | 4.383.778,27 | 5.501.307,76 | 4.710.019,59 | 5.095.771,15 |
+| 0721 | 6 | 884.843,27 | 884.843,27 | 677.947,26 | 663.856,71 |
+
+- **GG y BI se SUMAN**: con 1,035² la 0676-B daría ~2.850 € más (CONT MADERA, 2,33 M€). Todas sus
+  partidas con importe tienen contrato propio: no hay herencia de capítulo en la captura. El
+  capítulo 01 lo comprobó el líder (`06_*` §3): (2.419.817,65 − 94.189,89 de MAD MED AUX) × 1,07 + 94.189,89.
+- En la 0700 coinciden los tres (venta ya en PEC). En la 0696, la 0702 y la 0721 el ámbito 5 va por
+  delante de los documentos (certificado en el ámbito antes de emitir el papel); `cuadre_documentos` lo
+  publica.
+
+### 8.3 Cobertura del coeficiente (m27; ámbito 5 en su última fase, sin la regla «≠ 0»)
+
+| Estado | Partidas | Obras | Ámbito 5 M€ | Con coef. M€ |
+|---|---:|---:|---:|---:|
+| Contrato con coeficientes | 21.085 | 57 | 163,73 | 194,23 |
+| Contrato con `coestr` vacío | 91.093 | 264 | 510,71 | 510,71 |
+| `coestr` solo con retenciones (`RET5` 32 contratos, `RETESP` 5, `RET10` 3, `RET5T` 1; F-150 no reconoce los `RET5`/`RET10`/`RET5T`) | 2.246 | 10 | 6,96 | 6,96 |
+| Sin `ctride` propio pero con capítulo con contrato | 335 | 37 | 0,59 | 0,59 |
+| Sin contrato | 395 | 13 | 3,56 | 3,56 |
+| **Total** | **115.154** | **322** | **685,55** | **716,05** |
+
+Contrato de otra obra: ninguno. Ningún `COEF_*` desconocido. Obras por número de coeficientes distintos
+en su ámbito 5 (con importe): 1 → 299; 2 → 18; 3 → 2.
+
+### 8.4 Composición, contrastada con los documentos (m34, m35)
+
+Contratos con baja u «otros» (11): ámbito 5 sin coef. = a cuenta de sus documentos al euro en los 10 que
+certifican, y (a cuenta + coef.) / a cuenta:
+
+- **Baja en cascada** sobre GG + BI (13 + 6): 0246 1,038000; 0247 0,961838; 0248 0,952818 (dos
+  contratos); 0252 1,066240; 0272 1,142400; 0327 0,773500; 0660 0,966850. Iguales al millonésimo a
+  `coeficiente_contrato` de F-150 (cascada); sumada daría 1,062269, 0,998267… No.
+- **Otros en cascada**: 0316 (contrato 95: BI 23 «Total Ejecución Contrata», CC 1,5, SyS 3,5 «Total
+  Presupuesto»): los documentos aplican BI sobre 702.905 (el PEM) y CC y SyS sobre 864.573 (= PEM ×
+  1,23) → 1,2915. F-150 da 1,28 (los suma). Es la única obra donde difieren (D14).
+- 0391 (CC 1 %): sus documentos no aplican recargo (factor 1,000): 0,70 M€ con un 1 % de diferencia que
+  verá `cuadre_documentos` (dentro del 2 %). 0392: sin certificaciones.
+- El quinto campo de `coestr` («base») no sirve para componer: en la 0700 el BI dice «TOTAL EJECUCION
+  CONTRATA» y se aplica sobre el PEM como el GG.
+
+### 8.5 Corte, cuadre con los documentos, universo y «fuera» (m29, m31-m34)
+
+- **Corte**: 28 obras (26 con la misma última fase en 5 y 7) tienen el ámbito 5 a 0 en su última fase:
+  obras cerradas (0581, 0561, 0592, 0606, 0517…). Con la última fase sin más, el ámbito × coef. da 716,05
+  M€ y 33 obras «por debajo» con 109,30 M€ de documentos. Con la última fase de total ≠ 0 (R3, D3):
+  | Cuadre (obra, ±2 % o 1.000 €) | Obras | Ámbito 5 | Ámbito × coef. | Docs a cuenta | Docs con coef. |
+  |---|---:|---:|---:|---:|---:|
+  | CUADRA | 273 | 621,94 | 640,50 | 621,76 | 640,36 |
+  | AMBITO_POR_ENCIMA | 26 | 117,57 | 128,64 | 108,53 | 118,48 |
+  | AMBITO_POR_DEBAJO | 11 | 22,49 | 23,55 | 36,52 | 37,84 |
+  | SOLO_AMBITO / SOLO_DOCUMENTOS | 9 / 1 | 4,59 / — | 4,59 / — | — / 0,92 | — / 0,92 |
+  | **Total** | **320** | **766,58** | **797,27** | **767,72** | **797,60** |
+- Alineación de fases (ámbito 5 frente a 7): igual 265 obras, el 5 antes 19, después 1, sin ámbito 5 32,
+  sin ámbito 7 37. Por eso se publican los dos meses (R2, R3).
+- **Universo** (venta REAL ∪ ámbito 5 ≠ 0 ∪ certificaciones que cuentan): 346 obras; 281 con las dos
+  cifras, 39 solo certificado, 26 solo producción; 1 con documentos y sin ámbito 5.
+- **Fuera de coeficiente frente al MAYORITARIO** (certificado con coef., M€): DENTRO 788,20 (307 obras,
+  668 contratos; 9,04 en contratos llamados orden de cambio / modificado / ampliación / mejora y 2,35
+  contradictorios o PCP); FUERA_COEF_DISTINTO 3,19 (3 obras, 10 contratos; 0,63 de orden de cambio);
+  FUERA_CON_COEF 0,19 (4, 5); FUERA_SIN_COEF 1,52 (13, 21); SIN_CONTRATO 4,17 (49 obras). Lo de «contrato
+  aparte para órdenes de cambio» de Juan es real, pero casi siempre con los MISMOS coeficientes.
+- **Ventana**: cada consulta de m29-m34 (pasada por el ámbito 5 con el corte y los contratos) tardó
+  65-150 s de día; la de `mart` ~55 s. El contraste entero se estima en ~3 min (T11 lo mide).
+
+### 8.6 Lo que contestan y lo que no las respuestas pendientes
+
+- **Contrato principal** (pregunta de Pablo): con la asociación partida → contrato NO hace falta. Cada
+  partida lleva el coeficiente de su contrato, y la referencia de «fuera» es el coeficiente mayoritario de
+  la obra (D4, D5). La respuesta solo serviría para nombrar un contrato, no para ninguna cifra.
+- **¿El ámbito CERTIFICACION va siempre en PEM?** Juan ya lo contestó: depende del contrato, y se sabe por
+  sus coeficientes alimentados (D13). Lo medido lo confirma: ámbito 5 = a cuenta (sin coeficientes) en
+  las obras con `coestr`, y la 0678 (sin `coestr`) va en PEC.
+- **Lo certificado** (D2): sin respuesta. Recomendación: la cifra del contraste es «ImpOri + coe» del
+  ámbito 5 al corte (partida a partida y en la misma fase que la producción) y los documentos van al
+  lado como cuadre; la retención `RETESP` no se descuenta. Reformulación propuesta para Juan: «Para
+  comparar con la venta tomamos, en cada partida, el ámbito CERTIFICACION a origen del último cierre con
+  los coeficientes de su contrato ("ImpOri + coe"). ¿Es esa la cifra que usáis vosotros como
+  "certificado", o la de las certificaciones emitidas? ¿Y la retención del 5 % se descuenta?»
+- **F-175**: confirmado por Juan («la venta, siempre Importe Origen»). F-160 solo lo cita (D7).
+
+### 8.7 Qué cambia en la spec
+
+Nuevo: `ventas.contraste_partida` (sustituye a `produccion_partida`), `ventas.v_cobertura_coeficientes`
+(sustituye a `v_cobertura_produccion`), `fn_coeficiente_certificacion` y `fn_cuadre_documentos`.
+Retirado: `fn_clase_produccion`, `producido_homogeneo` y las clases NO_DECIDIBLE*, el coeficiente del
+master, el ámbito 13, `es_principal` y la tarea de esperar a Juan. Decisiones: D1-D5, D8, D10-D14
+nuevas o cambiadas (marcadas «N» en `design.md` §9); D6, D7 y D9 se mantienen.

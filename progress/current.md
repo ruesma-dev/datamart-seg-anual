@@ -11,18 +11,19 @@
 
 ## 2026-12-10 · F-160 spec escrita (spec-author) · rama `feature/F-160-ventas-contraste-fase2`
 
-- Spec en `specs/F-160-ventas-contraste-fase2/`; mediciones y borrador de la pregunta a Juan Romero en
-  `progress/spec_F-160.md` (§7: el líder decide con el humano si se envía). Estado en
-  `harness/features.json`: lo lleva el líder (no tocado).
-- **El criterio de Juan no consta por escrito**: D1 (producción) y D4 (fuera de coeficiente) quedan
-  provisionales; sin su respuesta en `docs/referencia/` no hay `done` (T13).
-- **Rehecha el mismo día (humano)**: D1 se decide PARTIDA A PARTIDA (`ventas.produccion_partida`,
-  `ventas.fn_clase_produccion`): el ámbito 13 manda si difiere del 5; si no, el coeficiente de la
-  partida (contrato > master 9 > master 11, D11); lo no decidible se declara (135,32 M€ de 850,89, sobre
-  todo partidas sin precio en el ámbito 5, D12). Decidible el 84,1 % del producido; en las PEM, el 94,8 %.
-- La 0678, la 0680 y la 0721 venden sin coeficientes y CERTIFICAN casi sin ellos (1,007; 1,001; 1,026):
-  quedan NEUTRA, sin aplicarles el 1,19. La pregunta para Juan (§7, cinco puntos) lo pregunta.
-- El coeficiente doble de F-150 en la caja es F-175 (D7). Decisiones abiertas: D1-D12 (`design.md` §9).
+- Spec en `specs/F-160-ventas-contraste-fase2/`; mediciones en `progress/spec_F-160.md` (§8 es la
+  vigente). Estado en `harness/features.json`: lo lleva el líder (no tocado).
+- **Tercera versión (tarde), con las respuestas de Juan Romero** (`docs/referencia/06_*` §3, copiado a la
+  rama): el coeficiente va en la CERTIFICACIÓN, no en la producción. Producido = «Importe Origen» del
+  ámbito 7 tal cual; certificado = ámbito 5 × coeficiente del contrato de cada partida («ImpOri + coe»).
+  Fuentes, ya en `raw` (sin ingesta nueva): `obrctr.coestr` (pestaña «Coeficientes») y
+  `obrparpar.ctride` (columna «Cto.»). Reproducida la captura de la 0676-B: 19.885.094,80 frente a ,79.
+- Composición contrastada con los documentos: GG + BI sumados; otros (CC, SyS) y baja en cascada (D14;
+  difiere de F-150 solo en la 0316). Ámbito 5 × coef. frente a documentos: 797,27 / 797,60 M€, 273 de
+  320 obras a ±2 %, con el corte en la última fase de total ≠ 0 (D3).
+- Retirados: clasificación de la producción y NO_DECIDIBLE*, master, ámbito 13, `es_principal` (D5: el
+  principal no hace falta). Decisiones abiertas: D1-D14 (`design.md` §9; N = nueva o cambiada). D2
+  (qué es lo certificado) sigue pendiente de Juan: no bloquea (D10).
 
 ## 2026-12-09 · F-174 `done` (OK del humano) · O7 y O8 de la review de F-173
 
