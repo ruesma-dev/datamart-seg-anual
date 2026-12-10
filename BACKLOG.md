@@ -41,7 +41,6 @@ _Ninguna feature en implementación._
 
 | # | Feature | Prioridad | Rigor | Rama |
 |---|---|---|---|---|
-| F-167 | Las descripciones de las cuentas analíticas de contrapartida (CP) llevan el nombre del trabajador y hoy las publica `maestro.cuentas_analiticas` a los perfiles estándar y restringido | 2 | critico | `feature/F-167-cp-sin-nombre-trabajador` |
 | F-169 | Los cobros con efectos agrupados (AGR) asignados a sus facturas de venta, y la retención de cliente cuadrada efecto a efecto contra la contabilidad | 9 | critico | `feature/F-169-cobros-agr-retencion-cliente` |
 | F-151 | La función de caja proyectada (fase 2): `tesoreria.fn_caja_proyectada(obra, hipótesis del usuario)` | 13 | critico | `feature/F-151-funcion-caja-proyectada` |
 | F-152 | La forma de pago por defecto de la ficha del proveedor (`prv.pagide` -> `auxpag`), junto a los días fijos y los meses sin pago que ya se publican | 15 | estandar | `feature/F-152-forma-pago-ficha-proveedor` |
@@ -104,6 +103,7 @@ _Ninguna feature en implementación._
 | F-116 | Un error de Postgres al escribir UNA version del descompuesto aborta la ingesta entera de esa noche | 82 | estandar | `feature/F-116-ingesta-descompuestos-error-por-version` |
 | F-117 | Cuatro obras no publican ni una fila en los ambitos master: 0578, 0585, 0670 y 0687 | 83 | estandar | `feature/F-117-obras-ciegas-en-master` |
 | F-143 | El TIPO DE CONTRATO DE COMPRA (`cocide` → `auxobrcoc`) en contratos, albaranes y facturas | 85 | estandar | `feature/F-143-tipo-contrato-compra` |
+| F-167 | Las descripciones de las cuentas analíticas de contrapartida (CP) llevan el nombre del trabajador y hoy las publica `maestro.cuentas_analiticas` a los perfiles estándar y restringido | 86 | critico | `feature/F-167-cp-sin-nombre-trabajador` |
 
 ## Done
 
@@ -199,12 +199,6 @@ _Ninguna feature en implementación._
 | F-142 | Que cualquier IA pueda leer los adjuntos: `abrir_adjunto` devuelve el contenido CONVERTIDO (texto por página, o imagen si es un escaneo) de PDF y ofimática, también Word 97 y Excel antiguos, y el original a petición | sin fecha | sin anotar | 74 | estandar |
 
 ## Detalle
-
-### F-167 · Las descripciones de las cuentas analíticas de contrapartida (CP) llevan el nombre del trabajador y hoy las publica `maestro.cuentas_analiticas` a los perfiles estándar y restringido
-
-estado **pendiente** · prioridad 2 · rigor `critico` · SDD sí · rama `feature/F-167-cp-sin-nombre-trabajador`
-
-Hallada por el spec-author de F-127 el 2026-11-20 (`progress/spec_F-127.md` §4, decisión D5 de su spec, aprobada por el humano el 2026-11-20 como feature aparte). Medido en Azure (solo lectura): de las 853 cuentas CP de los recursos (`raw.res.caaconide`), 207 llevan en la descripción el nombre completo de su trabajador y 758 (~89 %) su primera palabra. `maestro.cuentas_analiticas` (F-107) publica esa descripción, y la leen el perfil estándar y el restringido: es una fuga de datos personales ANTERIOR a F-127, que F-127 no corrige para no cambiar F-107 dentro de su alcance. QUÉ HACER: decidir con el humano entre enmascarar la descripción de las CP en `maestro.cuentas_analiticas` (con la descripción completa solo en un esquema restringido, como `personal` o `contabilidad_restringida`), quitar las CP del catálogo general o sustituir la descripción por el código del recurso; revisar si otros objetos publicados repiten esa descripción (por ejemplo, `personal.recursos` o el mayor analítico general de F-127, que ya excluye las CP) y añadir una guarda que pare la carga si una descripción de CP llega a un esquema no autorizado. RIESGO: romper consumidores de `maestro.cuentas_analiticas` (Power BI, MCP, F-126) si cambian columnas.
 
 ### F-165 · La versión vigente del master con el criterio de Control de Costes: la «Planif Inicial» no es vigente; antes del ABC manda el master 0 (coste directo) y el v1 (indirectos)
 
@@ -637,6 +631,12 @@ RENUMERADA el 2026-09-29 al integrar main en la rama de F-052: se ficho como F-0
 estado **pendiente** · prioridad 85 · rigor `estandar` · SDD sí · rama `feature/F-143-tipo-contrato-compra`
 
 Nace el 2026-10-17 de la decisión D5 = A del humano en F-128: F-128 no ingiere catálogos nuevos y «el tipo de contrato de compra (cocide) pasa al backlog como feature aparte». QUÉ ES: `cocide` («Tipo de contrato de compra», índice a `auxobrcoc`, «Obras: Tipos de contratos compra») está en `ctr`, `dca`, `dcf` (y en `com`, `dco`, `dcp`, `defpli`, según `azure-apps/sigrid_tablas.md`). LO MEDIDO EL 2026-10-17 en `raw` (Azure, solo lectura): `ctr.cocide` informado en 14.453 de 19.137 contratos (75,5 %, 19 valores distintos); `dcf.cocide` en 15.726 facturas (9,4 %); `dca.cocide` en 37.157 albaranes (11,8 %); el catálogo tiene ~20 valores. La columna ya se ingiere en las tres tablas; el catálogo `auxobrcoc` NO se ingiere y ningún SQL del datamart usa `cocide` hoy. HAY QUE: ingerir `auxobrcoc` (catálogo pequeño, refresco completo) y publicar el tipo de contrato (id y nombre) AL FINAL de `compras.contratos` y, si la spec lo justifica, de `compras.albaranes` y `compras.facturas` (en F-128 están inventariados como CATALOGO_NO_INGERIDO). La spec decide si en el documento se publica o se hereda del contrato.
+
+### F-167 · Las descripciones de las cuentas analíticas de contrapartida (CP) llevan el nombre del trabajador y hoy las publica `maestro.cuentas_analiticas` a los perfiles estándar y restringido
+
+estado **pendiente** · prioridad 86 · rigor `critico` · SDD sí · rama `feature/F-167-cp-sin-nombre-trabajador`
+
+Hallada por el spec-author de F-127 el 2026-11-20 (`progress/spec_F-127.md` §4, decisión D5 de su spec, aprobada por el humano el 2026-11-20 como feature aparte). Medido en Azure (solo lectura): de las 853 cuentas CP de los recursos (`raw.res.caaconide`), 207 llevan en la descripción el nombre completo de su trabajador y 758 (~89 %) su primera palabra. `maestro.cuentas_analiticas` (F-107) publica esa descripción, y la leen el perfil estándar y el restringido: es una fuga de datos personales ANTERIOR a F-127, que F-127 no corrige para no cambiar F-107 dentro de su alcance. QUÉ HACER: decidir con el humano entre enmascarar la descripción de las CP en `maestro.cuentas_analiticas` (con la descripción completa solo en un esquema restringido, como `personal` o `contabilidad_restringida`), quitar las CP del catálogo general o sustituir la descripción por el código del recurso; revisar si otros objetos publicados repiten esa descripción (por ejemplo, `personal.recursos` o el mayor analítico general de F-127, que ya excluye las CP) y añadir una guarda que pare la carga si una descripción de CP llega a un esquema no autorizado. RIESGO: romper consumidores de `maestro.cuentas_analiticas` (Power BI, MCP, F-126) si cambian columnas.
 
 ### F-174 · Observaciones O7 y O8 de la review de F-173: las cifras publicadas en `sigrid_conocimiento` se comparan como números enteros, y dos frases de `dbo.log` dicen solo lo medido
 

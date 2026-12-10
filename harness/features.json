@@ -2718,9 +2718,9 @@
       "status": "pending",
       "sdd": true,
       "rigor": "critico",
-      "priority": 2,
+      "priority": 86,
       "branch": "feature/F-167-cp-sin-nombre-trabajador",
-      "notes": "2026-11-20: alta del líder con el OK del humano a D5 de F-127. Prioridad 86 provisional (la fija el humano): es una fuga de datos personales ya publicada, conviene subirla. Relacionadas: F-107 (catálogo de cuentas analíticas), F-127 (mayor analítico), F-135 y F-141 (perfiles)."
+      "notes": "2026-11-20: alta del líder con el OK del humano a D5 de F-127. Prioridad 86 provisional (la fija el humano): es una fuga de datos personales ya publicada, conviene subirla. Relacionadas: F-107 (catálogo de cuentas analíticas), F-127 (mayor analítico), F-135 y F-141 (perfiles). 2026-12-10: el humano la baja al final del backlog («no es prioritaria. no es un problema. déjalo para lo último»)."
     },
     {
       "id": "F-168",
