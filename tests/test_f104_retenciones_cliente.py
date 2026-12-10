@@ -388,8 +388,14 @@ def test_f104_r14_en_ventas_solo_06b_es_nuevo() -> None:
     base = _base_comun()
     diff = _git("diff", "--name-only", base, "--", "etl_sigrid/infrastructure/postgres/sql/ventas")
     assert diff.returncode == 0, diff.stderr
+    # F-160 (R19, R21, R24) añade el contraste: un fichero nuevo, sus cuatro
+    # funciones al final de `00_setup.sql` y sus igualdades al final de
+    # `07_guardas.sql`. Lo que F-104 protege (el resto de `ventas`) sigue igual.
     assert set(diff.stdout.split()) <= {
-        "etl_sigrid/infrastructure/postgres/sql/ventas/06b_retencion_cliente.sql"
+        "etl_sigrid/infrastructure/postgres/sql/ventas/06b_retencion_cliente.sql",
+        "etl_sigrid/infrastructure/postgres/sql/ventas/06c_contraste.sql",
+        "etl_sigrid/infrastructure/postgres/sql/ventas/00_setup.sql",
+        "etl_sigrid/infrastructure/postgres/sql/ventas/07_guardas.sql",
     }
 
 

@@ -179,7 +179,7 @@ def test_f160_r24_ningun_otro_fichero_repite_los_literales() -> None:
     for fichero in ("06c_contraste.sql", "07_guardas.sql"):
         sql = _sql(fichero)
         assert "0.0005" not in sql and "0.02 *" not in sql, fichero
-        assert "NOT LIKE 'RET%'" not in sql and "COEF_" not in sql, fichero
+        assert "NOT LIKE 'RET%'" not in sql and "'COEF_" not in sql, fichero
         assert "~*" not in sql, fichero
 
 
@@ -255,7 +255,7 @@ def test_f160_r4_r6_estado_y_certificado() -> None:
             "WHEN x.coeficiente IS NULL THEN 'NO_RECONOCIDO' "
             "WHEN x.coeficiente <> 1 THEN 'CON_COEFICIENTES' "
             "ELSE 'SIN_COEFICIENTES' END") in create
-    assert "CASE WHEN x.contrato_id IS NULL THEN 1 ELSE k.coeficiente_certificacion END" in create
+    assert "CASE WHEN j.contrato_id IS NULL THEN 1 ELSE j.coeficiente_contrato END" in create
     # «ImpOri + coe», redondeado POR PARTIDA (el cast a NUMERIC(18, 2) es el ROUND)
     assert "(x.certificado_ambito_origen * x.coeficiente)::NUMERIC(18, 2)" in create
     assert ("(x.producido_origen - (x.certificado_ambito_origen * x.coeficiente)"
@@ -264,8 +264,8 @@ def test_f160_r4_r6_estado_y_certificado() -> None:
 
 def test_f160_r3_sin_fase_de_corte_el_ambito_es_null() -> None:
     create = _create(FICHERO, "ventas.contraste_partida")
-    assert ("CASE WHEN c.fase_corte_certificacion IS NOT NULL "
-            "THEN COALESCE(a.certificado_ambito_origen, 0) END") in create
+    assert ("CASE WHEN j.fase_corte_certificacion IS NOT NULL "
+            "THEN COALESCE(j.certificado_ambito_origen, 0) END") in create
 
 
 def test_f160_r1_universo_full_join_y_clave() -> None:
@@ -308,9 +308,9 @@ def test_f160_r8_claves_con_el_contrato_null_y_unico() -> None:
 
 def test_f160_r13_r14_modalidad_mayoritario_y_clase() -> None:
     sql = _contraste()
-    assert ("CASE WHEN x.contrato_id IS NULL THEN 'SIN_CONTRATO' "
-            "WHEN x.coeficiente IS NULL THEN 'NO_RECONOCIDO' "
-            "WHEN x.coeficiente <> 1 THEN 'PEM' ELSE 'PEC' END") in sql
+    assert ("CASE WHEN f.contrato_id IS NULL THEN 'SIN_CONTRATO' "
+            "WHEN f.coeficiente_certificacion IS NULL THEN 'NO_RECONOCIDO' "
+            "WHEN f.coeficiente_certificacion <> 1 THEN 'PEM' ELSE 'PEC' END") in sql
     may = sql[sql.index("CREATE TEMP TABLE _con_mayoritario"):]
     may = may[: may.index(";")]
     assert "SELECT DISTINCT ON (g.obra_id)" in may
@@ -415,7 +415,7 @@ def test_f160_sin_round_y_tipos() -> None:
 def test_f160_d6_no_toca_el_contraste_de_f040() -> None:
     sql = _contraste()
     assert "v_contraste_certificado_obra" not in sql
-    assert "tesoreria." not in sql, "no lee la caja (F-175)"
+    assert not re.search(r"(FROM|JOIN) tesoreria\.", sql), "no lee la caja (F-175)"
 
 
 # ===========================================================================

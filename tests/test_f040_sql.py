@@ -37,7 +37,9 @@ FICHEROS = (
     "04_enlace.sql", "05_vistas.sql", "06_restringida.sql",
     # F-104: la retención de cliente por factura (va en el índice 7: los cortes
     # [1:6] y [1:7] de abajo siguen siendo los de F-040).
-    "06b_retencion_cliente.sql", "07_guardas.sql",
+    "06b_retencion_cliente.sql",
+    # F-160: el contraste (índice 8; los cortes de abajo no cambian).
+    "06c_contraste.sql", "07_guardas.sql",
 )
 #: Los ficheros del esquema GENERAL: ninguno toca lo personal de la cabecera.
 GENERALES = FICHEROS[1:6]
@@ -626,5 +628,6 @@ def test_f040_r24_guarda_de_lo_personal() -> None:
 def test_f040_r25_la_guarda_dice_la_cifra() -> None:
     guarda = _guarda()
     for mensaje in re.findall(r"RAISE EXCEPTION '([^']*)'", guarda):
-        assert mensaje.startswith("F-040 R2"), mensaje
+        # F-160 añade al fichero su bloque de igualdades del contraste (R21).
+        assert mensaje.startswith(("F-040 R2", "F-160 R21")), mensaje
         assert "%" in mensaje, f"sin cifra: {mensaje}"
