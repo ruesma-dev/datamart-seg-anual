@@ -55,7 +55,7 @@ por delante), NULL si `certificado_origen` es NULL. (capa: sandbox)
 ## El contraste por contrato
 
 R8. El sistema debe publicar `ventas.contraste_contrato` con UNA fila por (`obra_id`, `contrato_id`)
-de `contraste_partida` o de las certificaciones que `cuenta` en `ventas.certificaciones`.
+de `contraste_partida`, de las certificaciones que `cuenta` o, en una obra que ya está por ellas (D9), de sus facturas (enmienda H1, OK del humano 2026-12-10).
 `contrato_id` NULL es una clave válida y no se repite. (capa: sandbox)
 
 R9. Por fila, de `contraste_partida`: `producido_origen`, `certificado_ambito_origen`,
@@ -70,7 +70,7 @@ R11. `cuadre_documentos` sale SOLO de `ventas.fn_cuadre_documentos(certificado_o
 certificado_documentos_origen)`: CUADRA (a menos del 2 % o de 1.000 €), AMBITO_POR_ENCIMA,
 AMBITO_POR_DEBAJO, SOLO_AMBITO o SOLO_DOCUMENTOS. Es la medida de fiabilidad del ámbito 5. (capa: unit + sandbox)
 
-R12. `facturado_origen` = Σ `base` de `ventas.facturas` de la obra y el contrato, anuladas y
+R12. `facturado_origen` = Σ (`base` + `retencion_retesp`) de `ventas.facturas` (sin retenciones, D15, OK del humano 2026-12-10) de la obra y el contrato, anuladas y
 rectificativas incluidas (el criterio de F-040); sin contrato, a la fila de `contrato_id` NULL. (capa: sandbox)
 
 R13. `modalidad` = PEM si el contrato tiene coeficientes (`coeficiente_certificacion` ≠ 1, Juan: «se
@@ -90,7 +90,7 @@ informativa: ninguna suma, clase ni guarda la usa. (capa: unit + sandbox)
 
 R16. La fila publica también `codigo_obra`, `codigo_contrato`, `contrato_nombre`, `coestr` tal cual
 (`coeficientes_texto`), `coeficiente_certificacion`, `mes_ultimo_cierre`, `mes_corte_certificacion`
-y `certificado_sin_facturar` = `certificado_documentos_origen` − `facturado_origen`, CON SIGNO. (capa: sandbox)
+y `certificado_sin_facturar` = `certificado_documentos_origen` − `facturado_origen`, CON SIGNO; los dos sin retenciones (D2, D15). (capa: sandbox)
 
 ## El contraste por obra y su cobertura
 
@@ -117,7 +117,7 @@ R20. SI falta `mart.fact_seguimiento_mensual`, `stg.presupuesto`, `stg.fases`, `
 R21. SI la suma por obra de `contraste_contrato` no iguala `contraste_obra` al céntimo, o Σ
 `producido_origen` difiere de la venta REAL de `mart`, o Σ `certificado_documentos_origen` difiere de Σ
 (`importe_a_cuenta` + `importe_coeficientes`) de las que cuentan, o una partida con coeficiente tiene
-`certificado_origen` distinto de su `ROUND(ámbito × coeficiente, 2)`, ENTONCES `07_guardas.sql` tumba
+`certificado_origen` distinto de su `ROUND(ámbito × coeficiente, 2)`, o Σ `facturado_origen` de una obra difiere de Σ (`base` + `retencion_retesp`) de sus facturas (H1), ENTONCES `07_guardas.sql` tumba
 el paso con el recuento. (capa: sandbox)
 
 R22. Ninguna publica una columna personal: la guarda de `ventas` (R24 de F-040) las recorre sin cambio
