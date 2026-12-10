@@ -203,13 +203,13 @@ cambia (`psql-albaranes-rs9k2` solo recibe las tablas de siempre del datamart). 
 
 | Decisión | Opciones | Recomendado | Decidido |
 |---|---|---|---|
-| D1 ingesta de `cypcyp` | (a) entera, completa cada noche, sin `usu` ni `hor`; (b) solo los enlaces de cobro; (c) no ingerirla y aproximar el AGR por (cuenta, fecha de baja, importe), la D11 b de F-104 | (a) | |
-| D2 dónde y para qué sentido | (a) en `ventas`, solo cobros; los enlaces de pago, anotados para F-175 (H29); (b) en `tesoreria`, cobros y pagos (rompe la frontera de F-040 y toca la caja) | (a) | |
-| D3 cómo se publica lo atribuido | (a) cinco columnas nuevas en `v_factura_cobro` con `cobrado` y `pendiente` intactos, y el seguimiento de certificaciones con los totales; (b) `cobrado` pasa a incluir lo agrupado (misma columna, otra cifra); (c) solo la tabla, sin tocar vistas | (a) | |
-| D4 reparto de un AGR entre facturas | (a) por importe de los originales, multiplicado en cadena (1.071 de 1.082 AGR conservan); (b) por orden de vencimiento (FIFO); (c) no repartir: solo los AGR de una factura | (a) | |
-| D5 grano de la conciliación | (a) partida a partida (factura, efecto, cobro, asiento, residuo) con agregados por cuenta, cliente y obra; (b) solo por cuenta y categoría | (a) | |
-| D6 `diferencia_sin_explicar` de `retencion_cuenta` | (a) pasa a ser el residuo SIN_EXPLICAR y la fórmula de F-104 se retira; (b) se conserva y se añade `residuo` | (a) | |
-| D7 la clase del apunte | (a) tabla de apuntes en `retenciones/08` y el saldo agregado de ella (un solo CASE); (b) copiar el CASE en `ventas` | (a) | |
-| D8 AGR manual que casa con una factura final | (a) subcategoría EFECTO_SIN_ORIGEN_FACTURADO (cuenta e importe exactos) para Administración, sin corregir nada; (b) sin subcategoría | (a) | |
-| D9 vista por obra | (a) `v_retencion_obra` por el documento de cada partida (atribuye, no reparte el saldo), con fila sin obra; (b) sin vista por obra (como D5 de F-104) | (a) | |
-| D10 orden con F-160 | (a) implementar sobre `main` con F-160 integrada; la rama lleva solo la spec hasta entonces; (b) en paralelo y resolver al integrar | (a) | |
+| D1 ingesta de `cypcyp` | (a) entera, completa cada noche, sin `usu` ni `hor`; (b) solo los enlaces de cobro; (c) no ingerirla y aproximar el AGR por (cuenta, fecha de baja, importe), la D11 b de F-104 | (a) | (a) (OK del humano 2026-12-10) |
+| D2 dónde y para qué sentido | (a) en `ventas`, solo cobros; los enlaces de pago, anotados para F-175 (H29); (b) en `tesoreria`, cobros y pagos (rompe la frontera de F-040 y toca la caja) | (a) | (a) (OK del humano 2026-12-10) |
+| D3 cómo se publica lo atribuido | (a) cinco columnas nuevas en `v_factura_cobro` con `cobrado` y `pendiente` intactos, y el seguimiento de certificaciones con los totales; (b) `cobrado` pasa a incluir lo agrupado (misma columna, otra cifra); (c) solo la tabla, sin tocar vistas | (a) | (a) (OK del humano 2026-12-10) |
+| D4 reparto de un AGR entre facturas | (a) por importe de los originales, multiplicado en cadena (1.071 de 1.082 AGR conservan); (b) por orden de vencimiento (FIFO); (c) no repartir: solo los AGR de una factura | (a) | (a) (OK del humano 2026-12-10) |
+| D5 grano de la conciliación | (a) partida a partida (factura, efecto, cobro, asiento, residuo) con agregados por cuenta, cliente y obra; (b) solo por cuenta y categoría | (a) | (a) (OK del humano 2026-12-10) |
+| D6 `diferencia_sin_explicar` de `retencion_cuenta` | (a) pasa a ser el residuo SIN_EXPLICAR y la fórmula de F-104 se retira; (b) se conserva y se añade `residuo` | (a) | (a) (OK del humano 2026-12-10) |
+| D7 la clase del apunte | (a) tabla de apuntes en `retenciones/08` y el saldo agregado de ella (un solo CASE); (b) copiar el CASE en `ventas` | (a) | (a) (OK del humano 2026-12-10) |
+| D8 AGR manual que casa con una factura final | (a) subcategoría EFECTO_SIN_ORIGEN_FACTURADO (cuenta e importe exactos) para Administración, sin corregir nada; (b) sin subcategoría | (a) | (a) (OK del humano 2026-12-10) |
+| D9 vista por obra | (a) `v_retencion_obra` por el documento de cada partida (atribuye, no reparte el saldo), con fila sin obra; (b) sin vista por obra (como D5 de F-104) | (a) | (a) (OK del humano 2026-12-10) |
+| D10 orden con F-160 | (a) implementar sobre `main` con F-160 integrada; la rama lleva solo la spec hasta entonces; (b) en paralelo y resolver al integrar | (a) | (a) (OK del humano 2026-12-10) |

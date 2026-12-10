@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **162 features**, 74 abiertas y 88 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 11 en To do, 62 en Backlog y 88 en Done.
+Resumen: **162 features**, 74 abiertas y 88 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 2 en Spec aprobada, 10 en To do, 62 en Backlog y 88 en Done.
 
 ## Review
 
@@ -21,6 +21,7 @@ _Ninguna feature en implementación._
 
 | # | Feature | Spec aprobada | Prioridad | Rigor | Rama |
 |---|---|---|---|---|---|
+| F-169 | Los cobros con efectos agrupados (AGR) asignados a sus facturas de venta, y la retención de cliente cuadrada efecto a efecto contra la contabilidad | 2026-12-10 | 2 | critico | `feature/F-169-cobros-agr-retencion-cliente` |
 | F-111 | Los nombres de partida se resuelven por codigo en los niveles del arbol y en la dimension de costes indirectos: 10.593 filas con un escalon con el nombre de otra partida | pendiente de tu aprobación | 25 | estandar | `feature/F-111-nombres-partida-por-ancestro` |
 
 ## To do
@@ -28,7 +29,6 @@ _Ninguna feature en implementación._
 | # | Feature | Prioridad | Rigor | Rama |
 |---|---|---|---|---|
 | F-175 | La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación | 1 | critico | `feature/F-175-caja-coeficiente-doble` |
-| F-169 | Los cobros con efectos agrupados (AGR) asignados a sus facturas de venta, y la retención de cliente cuadrada efecto a efecto contra la contabilidad | 2 | critico | `feature/F-169-cobros-agr-retencion-cliente` |
 | F-165 | La versión vigente del master con el criterio de Control de Costes: la «Planif Inicial» no es vigente; antes del ABC manda el master 0 (coste directo) y el v1 (indirectos) | 3 | estandar | `feature/F-165-version-vigente-master` |
 | F-160 | Ventas fase 2: contraste producido / certificado de todas las obras y los conceptos certificados fuera de coeficiente | 4 | estandar | `feature/F-160-ventas-contraste-fase2` |
 | F-166 | La ficha de obra completa: delegación, área y división, marcas UTE y obra pública, gestión comercial, almacenes y las personas de la obra (+DATOS) | 5 |  | `feature/F-166-ficha-obra-completa` |
@@ -209,7 +209,7 @@ Hallazgo medido por el spec-author de F-160 el 2026-12-10 (`progress/spec_F-160.
 
 ### F-169 · Los cobros con efectos agrupados (AGR) asignados a sus facturas de venta, y la retención de cliente cuadrada efecto a efecto contra la contabilidad
 
-estado **to do (comprometida)** · prioridad 2 · rigor `critico` · SDD sí · rama `feature/F-169-cobros-agr-retencion-cliente`
+estado **spec lista** · spec aprobada el 2026-12-10 · prioridad 2 · rigor `critico` · SDD sí · rama `feature/F-169-cobros-agr-retencion-cliente`
 
 Pedida por Juan Romero, correo de Juan Romero del 2026-11-24, «Datamart: pendientes de la lista de deseos, por prioridad», punto 2 (ventas). Es la continuación de F-104, que decidió a propósito NO atribuir a ninguna factura lo cobrado por un AGR (D11 de su spec: «se explica allí y no se atribuye a ninguna factura»). LO QUE PIDE: (1) los cobros con efectos agrupados (AGR) asignados a las facturas de venta que liquidan; (2) las retenciones de clientes cuadradas EFECTO A EFECTO con la contabilidad. OJO CON SU CIFRA: Juan cita «unos 21,9 M€ frente a los 14,5 M€ de la cuenta 4308», que es la de ANTES de F-104. MEDIDO HOY (2026-11-25, Azure, solo lectura, `retenciones.v_cuadre_cliente`): la viva de cliente en efectos es 10,53 M€ (347 efectos); por cuenta, la 4308 da 14,67 M€ contables frente a 9,99 M€ en efectos vivos (64 cuentas), la 4338 1,48 frente a 0,45 y la 4328 0,08 frente a 0,08. Por categoría del cuadre: CUADRA 20 cuentas (2,39 M€), CONTABILIDAD_MAYOR 20 (11,43 contable frente a 5,61), SIN_EFECTOS_VIVOS 19 (1,91), EFECTOS_MAYOR 2 y SIN_SALDO_CONTABLE 6 (1,69 en efectos). Lo que queda por explicar son unos 4,7 M€ en la 4308. HAY QUE AVISAR A JUAN de que el 21,9 ya no es la cifra publicada. Relacionadas: F-104 (retención de cliente saneada), F-150 (AGR de pagarés por sus originales, lado pagos), F-040 (`ventas.v_factura_cobro`).
 
