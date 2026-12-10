@@ -9,6 +9,17 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-10 · F-160 spec escrita (spec-author) · rama `feature/F-160-ventas-contraste-fase2`
+
+- Spec en `specs/F-160-ventas-contraste-fase2/`; mediciones y borrador de la pregunta a Juan Romero en
+  `progress/spec_F-160.md` (§7: el líder decide con el humano si se envía). Estado en
+  `harness/features.json`: lo lleva el líder (no tocado).
+- **El criterio de Juan no consta por escrito**: D1 (producción) y D4 (fuera de coeficiente) quedan
+  provisionales; sin su respuesta en `docs/referencia/` no hay `done` (T13).
+- **Hallazgo**: en las obras PEM la venta REAL ya está a precio con coeficientes (precio 7 = 13 = 1,19 ×
+  5); F-150 los aplica otra vez: +8,32 M€ de cobro pendiente y +14,24 M€ en el hueco (D7: feature aparte).
+- Decisiones abiertas para la PARADA 1: D1-D10 (`design.md` §9).
+
 ## 2026-12-09 · F-174 `done` (OK del humano) · O7 y O8 de la review de F-173
 
 - Resumen en `progress/history.md`; informes `impl_F-174.md` y `review_F-174.md` (APPROVED, `e562313`).
