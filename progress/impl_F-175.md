@@ -168,10 +168,10 @@ La caja proyectada (F-151), el `RETESP` del pago, la revisión de precios (F-040
 | Evidencia | Valor |
 |---|---|
 | Tests ejecutados (worktree sin `.env`) | 14538 passed, 120 failed (7 de F-175, corregidos; 113 iguales en `main` sin `.env`), 2721 skipped |
-| Tests nuevos de F-175 | 42 dominio + 64 SQL + 25 diccionario |
+| Tests nuevos de F-175 | 42 dominio + 66 SQL + 25 diccionario = 133 |
 | Sandboxes con Postgres local | F-040 2072 passed; F-104 + F-160 92 passed |
 | Cobertura de las líneas cambiadas | 13/13 (100 %, umbral 90 %), puerta del líder sobre `a2fbad1` |
-| Mutantes generados / supervivientes | Campaña oficial: 12 generados, 7 evaluados (uno por línea), 7 muertos, **0 supervivientes**; aparte, 12 de dominio y 35 de SQL (manual), todos muertos (`progress/mutacion_F-175.md`) |
+| Mutantes generados / supervivientes | Campaña oficial (workers: 1, en serie): 12 generados, 7 evaluados (uno por línea), 7 muertos, **0 supervivientes**; aparte, 12 de dominio y 35 de SQL (manual), todos muertos (`progress/mutacion_F-175.md`) |
 | Tiempo de la suite | 4279 s en el worktree (secuencial); 4326 s en la puerta del líder |
 | Capa e2e | N/A: ningún requisito `(capa: e2e)` |
 

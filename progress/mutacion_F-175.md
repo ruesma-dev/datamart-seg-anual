@@ -7,13 +7,46 @@
 `.venv/Scripts/python.exe -m harness.mutacion --feature F-175 --base main --rama feature/F-175-mutacion-lider
 --workers 1 --con-seleccion --timeout 2400 --salida <scratchpad>` (la rama era temporal, en el mismo commit).
 
+### Alcance (tal cual lo escribió la herramienta)
+
+Origen del diff: **rama** (`3a1ff65020776c515ff2df7786ab08acdf4ba21d` .. `feature/F-175-mutacion-lider`).
+
+| Fichero | Líneas en alcance | Mutantes generados |
+|---|---|---|
+| `etl_sigrid/domain/proyeccion_caja.py` | 58 | 12 |
+| **Total** | **58** | **12** |
+
+### Totales (tal cual)
+
 | Métrica | Valor |
 |---|---|
-| Alcance | `etl_sigrid/domain/proyeccion_caja.py`, 58 líneas (`3a1ff65`..`dc10b8b`) |
-| Mutantes generados / evaluados | 12 / 7 (uno por línea, nivel `critico`; sin muestreo: 7 ≤ tope 100) |
-| Muertos / supervivientes / timeouts / sin veredicto | 7 / 0 / 0 / 0 |
-| Podados / revalidados con la suite entera | 0 / 0 (5 juzgados con su subconjunto, 2 con la suite entera) |
-| Línea base / tiempo total | 2503,6 s / 9693,9 s |
+| Mutantes generados | 12 |
+| Mutantes evaluados | 7 |
+| Muertos | 7 |
+| Supervivientes | 0 (0 podados sin ejecutar, 0 medidos) |
+| Timeouts | 0 |
+| Indeterminados | 0 |
+| Timeouts repasados en serie | 0: ningún mutante agotó el reloj |
+| Sin veredicto (base rota) | 0 |
+| Tiempo total | 9693.9 s |
+| SHA de HEAD medido | `dc10b8b9cf160ed7f1f0e1f7ebf8ec9b8ed421d7` |
+| Línea base (s) — `.` | 2503.6 |
+| Media por mutante evaluado (s) | 1384.8 |
+| Timeout efectivo por mutante (s) | 2400 — fijado a mano con `--timeout`, sin derivar |
+| Suelo configurado (s) | 2400 |
+| Workers | 1 |
+| Un mutante por línea | sí — 12 generados → 7 candidatos, uno por línea |
+| Muestreo | no: campaña completa (7 candidatos ≤ tope 100 del nivel `critico`) |
+| Selección de tests | activa — mapa línea -> tests, poda y subconjuntos validados |
+| SHA del mapa | `dc10b8b9cf160ed7f1f0e1f7ebf8ec9b8ed421d7` |
+| Medición del mapa (s) | `.`: 3665.5 |
+| Tests en la suite | `.`: 17381 |
+| Tamaño medio del subconjunto | 19.0 tests (5 mutantes) |
+| Revalidados con la suite entera | 0 (0 murieron al revalidar) |
+| Subconjuntos descartados | 0 |
+| Podados (sin ejecutar) | 0 |
+| Tiempo ahorrado por la poda (s) — derivado: podados × línea base | 0.0 |
+| Media por mutante juzgado con la suite entera (s) | 1749.0 (2 mutantes) |
 
 Dos intentos previos salieron con código 3 sin evaluar nada, por el entorno: en el worktree no hay `.env`
 y en el checkout principal se usó primero el Python del sistema, sin `coverage`. No cuentan.
