@@ -2756,12 +2756,13 @@
         "Ficha del diccionario para cada objeto o columna nueva y `azure-apps/datamart_seg_anual.md` al día",
         "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
       ],
-      "status": "todo",
+      "status": "spec_ready",
       "sdd": true,
       "priority": 2,
       "rigor": "critico",
       "branch": "feature/F-169-cobros-agr-retencion-cliente",
-      "notes": "2026-12-10: Juan Romero está de acuerdo en conciliar: «el saldo de la cuenta 4308 es diferente al de los efectos. Tendremos que hacer un chequeo y conciliar» (referencia 06 §3; a 2026-11-25, 14,67 M€ contables frente a 9,99 M€ en efectos). 2026-12-10 (noche): COMPROMETIDA por el humano con prioridad máxima (2, detrás de F-175): pasa de pending a todo."
+      "notes": "2026-12-10: Juan Romero está de acuerdo en conciliar: «el saldo de la cuenta 4308 es diferente al de los efectos. Tendremos que hacer un chequeo y conciliar» (referencia 06 §3; a 2026-11-25, 14,67 M€ contables frente a 9,99 M€ en efectos). 2026-12-10 (noche): COMPROMETIDA por el humano con prioridad máxima (2, detrás de F-175): pasa de pending a todo. 2026-12-10 (noche): spec APROBADA por el humano, todas las decisiones en (a); espera a que F-160 esté integrada (una sola feature activa).",
+      "spec_aprobada": "2026-12-10"
     },
     {
       "id": "F-170",
