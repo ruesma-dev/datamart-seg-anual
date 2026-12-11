@@ -409,6 +409,23 @@ def test_f175_r8_iva_y_retencion_del_hueco_por_el_peso_en_la_venta_sin_coeficien
             "NULLIF(h.real_bruto, 0), 2), 0) AS retencion_pendiente_facturar_descuento") in hueco
 
 
+def test_f175_r7_la_obra_sin_descuento_facturado_no_se_pierde_y_va_al_centimo() -> None:
+    """Mutantes M16 y M17: redondeo a euros y `JOIN` (perdería 8 de las 21 obras)."""
+    hueco = _hueco()
+    assert ("ROUND(COALESCE(df.retencion_descuento_facturada, 0), 2) "
+            "AS retencion_descuento_facturada") in hueco
+    assert "LEFT JOIN descuento_facturado df ON df.obra_id = v.obra_id" in hueco
+
+
+def test_f175_r8_el_mecanismo_y_el_peso_descuento_llegan_al_hueco() -> None:
+    """Mutantes M25 y M28: el mecanismo es el del contrato de la partida y el peso
+    DESCUENTO no es el de toda la retención."""
+    hueco = _hueco()
+    assert "c.fuente_retencion, c.retencion_mecanismo FROM _dev_real r" in hueco
+    assert ("COALESCE(ro.retencion_descuento_ponderado, 0) "
+            "AS retencion_descuento_ponderado") in hueco
+
+
 def test_f175_r7_el_corte_publica_lo_nuevo_solo_en_venta() -> None:
     _cols, select = _insert(RUTA_DEVENGO, "tesoreria.devengo_corte_obra")
     assert "hu.retencion_descuento_facturada AS retencion_descuento_facturada" in select
@@ -433,7 +450,9 @@ def test_f175_r12_la_guarda_de_la_obra_mes_tras_su_insert() -> None:
     assert ("WHERE concepto = 'VENTA' AND (importe_retencion_descuento < 0 OR "
             "importe_retencion_descuento > importe_retencion_contrato)") in guarda
     assert "FROM tesoreria.devengo_pendiente_obra_mes" in guarda
-    assert "RAISE EXCEPTION" in guarda and "fallo.obra_id" in guarda and "fallo.anio_mes" in guarda
+    # M11: la condicion que dispara es FOUND, no una constante.
+    assert "LIMIT 1; IF FOUND THEN RAISE EXCEPTION" in guarda
+    assert "fallo.obra_id" in guarda and "fallo.anio_mes" in guarda
     i_guarda = texto.index(guarda)
     assert texto.index("INSERT INTO tesoreria.devengo_pendiente_obra_mes") < i_guarda
     assert i_guarda < texto.index("TRUNCATE tesoreria.devengo_corte_obra")
@@ -443,9 +462,10 @@ def test_f175_r12_la_guarda_del_hueco_antes_de_vaciar_el_corte() -> None:
     texto = _devengo()
     guarda = _guarda(texto, "retencion_pendiente_facturar_descuento < 0")
     assert ("FROM _dev_hueco WHERE retencion_pendiente_facturar_descuento < 0 OR "
-            "retencion_pendiente_facturar_descuento > retencion_pendiente_facturar_contrato"
-            ) in guarda
-    assert "RAISE EXCEPTION" in guarda and "fallo.obra_id" in guarda
+            "retencion_pendiente_facturar_descuento > retencion_pendiente_facturar_contrato "
+            "ORDER BY obra_id") in guarda  # M31: sin holgura en el limite superior
+    # M32: la condicion que dispara es FOUND, no una constante.
+    assert "LIMIT 1; IF FOUND THEN RAISE EXCEPTION" in guarda and "fallo.obra_id" in guarda
     i_guarda = texto.index(guarda)
     assert texto.index("ANALYZE _dev_hueco;") < i_guarda
     assert i_guarda < texto.index("TRUNCATE tesoreria.devengo_corte_obra")
