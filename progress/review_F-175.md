@@ -2,8 +2,8 @@ Revisión incremental desde bf37a2a (pasada 2) · HEAD `69581ed`; `azure-apps` `
 
 # F-175 · Review · la caja sin coeficiente doble y la retención por mecanismo
 
-**Veredicto: APPROVED, condicionado a C1**: la puerta completa (`bash harness/init.sh`, con la
-`PUERTA COBERTURA`) la pasa el líder en el checkout con `.env`. Si sale en rojo, este APPROVED no vale.
+**Veredicto: APPROVED (C1 cumplido: puerta del líder en verde el 2026-12-11 sobre `a2fbad1`).**
+Mutación (T16) y su reviewer de evidencias, pendientes: el nivel `critico` la exige.
 
 **Pasada 1** (completa, contra `main`, HEAD `fceef37`): CHANGES_REQUESTED por un único motivo, la
 cifra «de 2,61 a ~15 M EUR» del hueco en el `motivo` de `R-VENTA-COEFICIENTES` y en `azure-apps`. Todo
@@ -37,8 +37,8 @@ lo demás quedó aprobado y no se ha vuelto a leer (detalle abajo, «Pasada 1»)
 
 ## Checkpoints
 
-- **C1** `[ ]` pendiente del líder: `ARNES_SIN_CACHE=1 bash harness/init.sh` en la copia con `.env`
-  (el worktree no lo tiene: `progress/impl_F-175.md`, 113 fallos de entorno iguales en `main`).
+- **C1** `[x]` puerta del líder (checkout con `.env`, `a2fbad1`): exit 0, 14696 passed, 2683 skipped en
+  1 h 12 min; PUERTA COBERTURA 13/13 (100 %, umbral 90 %); TAMAÑO y CARRIL en verde.
   `[x]` existen `CLAUDE.md`, `features.json`, `specs/SPECS.md` y demás.
 - **C2** `[x]` una sola activa (F-175 `in_review`); prioridad 1; rama `feature/F-175-...`; `current.md`
   abre con la sesión de F-175 (el resto es histórico previo, no de esta feature); `history.md` sin cambios
