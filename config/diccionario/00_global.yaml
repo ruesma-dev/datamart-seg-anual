@@ -1088,8 +1088,10 @@ reglas:
       `06_correos_coeficientes_iva_caja` §3): la 0676-B, ambito 5 por su
       coeficiente, da 19.885.094,80 EUR frente a los 19.885.094,79 de Sigrid.
       F-175 (2026-12-11) saca a `tesoreria` de esta regla: la caja cobraba la
-      venta real reescalada por el coeficiente, que ya va en PEC, e inflaba
-      el hueco de facturacion de 2,61 a ~15 M EUR en las 21 obras.
+      venta real reescalada por el coeficiente, que ya va en PEC: con el
+      coeficiente el hueco de facturacion publicado subia de 7,40 a 20,76 M
+      EUR en las 21 obras (2026-12-10). El paso de 7,40 a 2,61 no es del
+      coeficiente: es el RETESP ya facturado, que se suma a lo facturado (D2).
 
   - codigo: R-UNIVERSO-OBRA
     titulo: Hay dos universos de obra y no cuentan lo mismo

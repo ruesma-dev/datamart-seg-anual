@@ -28,7 +28,8 @@ el 2026-12-10 (D1-D7 en la opción a). Rigor: `critico` en `harness/features.jso
   H11 y H26 (fuente: 2,61 M EUR en 21 obras, 2026-12-10); siguen 30, ningún `paso_receta` cambia.
 - **Documentos**: `docs/ARCHITECTURE.md` (receta y F-160), mapa de `CLAUDE.md`,
   `azure-apps/datamart_seg_anual.md` (commit aparte **`289325b`** en `azure-apps`, sin push; el
-  `pull --rebase` de antes y de después, sin conflicto) y `progress/current.md` (T12).
+  `pull --rebase` de antes y de después, sin conflicto); corrección de cifras tras el review en **`e7e8ff9`** (commit nuevo, no
+  reescribe `289325b`; entre los dos hay un `1f91ae1` local de otro proyecto, F-077, que no es de F-175) y `progress/current.md` (T12).
 
 ## Commits (rama)
 
@@ -173,3 +174,18 @@ La caja proyectada (F-151), el `RETESP` del pago, la revisión de precios (F-040
 | Mutantes generados / supervivientes | PENDIENTE: la campaña es de la pasada de campaña (T16), tras el APPROVED |
 | Tiempo de la suite | 4279 s en el worktree (secuencial); el de la puerta, del líder |
 | Capa e2e | N/A: ningún requisito `(capa: e2e)` |
+
+## Cambios del review (CHANGES_REQUESTED, `progress/review_F-175.md`)
+
+- `00_global.yaml`, `motivo` de `R-VENTA-COEFICIENTES`: fuera «de 2,61 a ~15 M EUR» (falso). Ahora,
+  las cifras de `design.md` §1: con el coeficiente el hueco publicado subía de 7,40 a 20,76 M EUR en
+  las 21 obras; el paso de 7,40 a 2,61 es el RETESP facturado (D2). Aserto nuevo en
+  `test_f175_r15_r_venta_coeficientes_sin_tesoreria`: exige 7,40, 20,76 y D2, y prohíbe «~15».
+- `azure-apps/datamart_seg_anual.md`: la misma cifra, corregida en `e7e8ff9` (sin push).
+- Buscado «~15» en lo demás que tocó F-175 (H26, `tesoreria.yaml`, `ARCHITECTURE.md`, `CLAUDE.md`,
+  `current.md`): no aparece como cifra del hueco (en `current.md` solo queda la nota histórica de
+  F-150 del 2026-10-28, cierta entonces, que F-175 no tocó).
+- Tests dirigidos tras el cambio (`test_f175_*`, `test_f150_diccionario`, `test_f006_*`, `test_f028`):
+  **3275 passed, 22 failed, 367 skipped (791 s)**. Los 22 son `test_f006_comandos` (21, CLI con
+  `SigridApiSettings` sin `.env`) y `test_f006_reglas` r9, los mismos que fallan en `main` limpio sin
+  `.env` (ver «Salida de los tests»); todos los de F-175 en verde.

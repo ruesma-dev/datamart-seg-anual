@@ -226,7 +226,12 @@ def test_f175_r15_ficha_de_fn_mecanismo_retencion() -> None:
 def test_f175_r15_r_venta_coeficientes_sin_tesoreria() -> None:
     regla = _reglas()["R-VENTA-COEFICIENTES"]
     assert not [o for o in regla["ambito"] if o.startswith("tesoreria.")]
-    assert "F-175" in _plano(regla["motivo"])
+    motivo = _plano(regla["motivo"])
+    assert "F-175" in motivo
+    # Las cifras de design.md §1: el coeficiente subia el hueco de 7,40 a 20,76;
+    # el paso a 2,61 es del RETESP facturado (D2). Nunca «~15» (review de F-175).
+    assert "7,40" in motivo and "20,76" in motivo and "D2" in motivo
+    assert "~15" not in motivo
 
 
 def test_f175_r15_r_caja_hipotesis_venta_sin_coeficiente_y_retencion_por_mecanismo() -> None:
