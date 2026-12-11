@@ -9,6 +9,13 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-11 · F-169 `in_progress` (implementer) · los cobros AGR en sus facturas y la retención de cliente conciliada
+
+- Rama `feature/F-169-cobros-agr-retencion-cliente` (worktree del implementer). Spec aprobada el 2026-12-10.
+- **Tarea en curso**: T1 hecha (tests en rojo); siguen T2-T11. T12 (mutación) tras el APPROVED; T13, T14
+  MANUAL; T15 la puerta del líder.
+- Decisiones y desviaciones: se apuntan aquí según aparecen (resumen final en `progress/impl_F-169.md`).
+
 ## 2026-12-11 · F-175 `done` (OK del humano) · la caja sin coeficiente doble y la retención por mecanismo
 
 - Resumen en `progress/history.md`; informes `impl_F-175.md`, `review_F-175.md` (APPROVED pasada 4) y
