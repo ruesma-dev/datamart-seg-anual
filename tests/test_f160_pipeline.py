@@ -22,7 +22,9 @@ def test_f160_r19_contraste_tras_retencion_cliente_y_antes_de_guardas() -> None:
     nombres = [s.name for s in build_ventas_step.SUB_PASOS]
     i = nombres.index("contraste")
     assert nombres[i - 1] == "retencion_cliente"
-    assert nombres[i + 1] == "guardas" and i + 1 == len(nombres) - 1
+    # F-169 mete `conciliacion_retencion` entre el contraste y la guarda.
+    assert nombres[i + 1: i + 3] == ["conciliacion_retencion", "guardas"]
+    assert i + 2 == len(nombres) - 1
     sub = build_ventas_step.SUB_PASOS[i]
     assert sub.sql_file == "06c_contraste.sql"
     assert (sub.target_schema, sub.target_table) == ("ventas", "contraste_obra")
@@ -54,8 +56,9 @@ def test_f160_r19_el_paso_ejecuta_el_contraste_y_lo_cuenta(
     monkeypatch.setattr(build_ventas_step, "build_postgres_client", lambda _s: pg)
     resultado = BuildVentasStep(SimpleNamespace()).run()
     assert resultado.status == StepStatus.SUCCESS
-    assert pg.ejecutados[-2:] == ["06c_contraste.sql", "07_guardas.sql"]
-    assert pg.contados[-1] == ("ventas", "contraste_obra")
+    assert pg.ejecutados[-3:] == ["06c_contraste.sql", "06d_conciliacion_retencion.sql",
+                                  "07_guardas.sql"]  # F-169: 06d tras el contraste
+    assert pg.contados[-2] == ("ventas", "contraste_obra")
 
 
 def test_f160_r20_un_fallo_del_contraste_sale_con_su_nombre(

@@ -42,7 +42,9 @@ FICHEROS = (
     # F-104: la retención de cliente por factura (índice 8).
     "06b_retencion_cliente.sql",
     # F-160: el contraste (índice 8; los cortes de abajo no cambian).
-    "06c_contraste.sql", "07_guardas.sql",
+    "06c_contraste.sql",
+    # F-169: la conciliación de la retención de cliente (índice 10).
+    "06d_conciliacion_retencion.sql", "07_guardas.sql",
 )
 #: Los ficheros del esquema GENERAL: ninguno toca lo personal de la cabecera.
 GENERALES = FICHEROS[1:7]
