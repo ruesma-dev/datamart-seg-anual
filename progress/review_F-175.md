@@ -1,24 +1,20 @@
-Revisión de evidencias desde 4de55db (pasada 3) · HEAD `3b2c3a6`
+Revisión de evidencias desde 71708db (pasada 4) · HEAD `7111c8d`
 
 # F-175 · Review · la caja sin coeficiente doble y la retención por mecanismo
 
-**Veredicto: CHANGES_REQUESTED**, solo por el papeleo de la campaña: los tests, los 7/7 y los 35/35 están
-bien y comprobados. Falta que `progress/` conserve los datos que exigen RM1, RM2 y «Evidencias».
+**Veredicto: APPROVED, condicionado a C1**: la puerta completa la está pasando el líder sobre `3b2c3a6`. Si
+sale en rojo, este APPROVED no vale.
 **Pasada 1** (`fceef37`): CHANGES_REQUESTED por la cifra «~15 M EUR» del hueco en `R-VENTA-COEFICIENTES` y
 `azure-apps`. **Pasada 2** (`69581ed`, `azure-apps` `e7e8ff9`): corregida; APPROVED condicionado a C1.
+**Pasada 3** (evidencias, desde `4de55db`, HEAD `3b2c3a6`): CHANGES_REQUESTED solo por papeleo de la campaña.
 
-## Cambios requeridos (pasada 3)
+## Pasada 4 · solo el delta (`7111c8d`, dos ficheros de `progress/`)
 
-1. **`progress/mutacion_F-175.md`, tabla «Oficial»** (RM1, RM2): es una transcripción a mano del informe de
-   la herramienta y se dejó filas obligatorias. El original solo vive en un directorio temporal: cuando se
-   borre, nadie podrá aplicar RM1 ni RM2. Añadir, tal cual salen del original:
-   - SHA de HEAD medido COMPLETO: `dc10b8b9cf160ed7f1f0e1f7ebf8ec9b8ed421d7` (hoy solo `dc10b8b`);
-   - Media por mutante evaluado 1384,8 s y **media por mutante juzgado con la suite entera 1749,0 s (2
-     mutantes)**, la que RM2 compara con la línea base cuando la selección está activa;
-   - Medición del mapa 3665,5 s, timeout efectivo 2400 s (a mano), workers 1, selección activa e
-     indeterminados 0. Sin el mapa, los 9693,9 s no se explican.
-2. **`progress/impl_F-175.md`, «Evidencias»**: falta el nº de workers de la campaña (C4 bis lo pide ahí: 1)
-   y «Tests nuevos» sigue en 64 SQL; desde `57276da` son **66** (42 + 66 + 25 = 133, recontados).
+- **Cambio 1 `[x]`**: `mutacion_F-175.md` lleva las tablas «Alcance» y «Totales» de la herramienta. Comparadas
+  fila a fila con el informe original: están todas, literales. Entran el SHA completo
+  `dc10b8b9cf160ed7f1f0e1f7ebf8ec9b8ed421d7`, las medias (1384,8 y 1749,0 s), el mapa (3665,5 s) y workers 1.
+- **Cambio 2 `[x]`**: «Evidencias» de `impl_F-175.md` dice workers 1 y 42 + 66 + 25 = 133 tests nuevos.
+- Desde `3b2c3a6` no cambia código, SQL, tests ni configuración: la puerta sobre ese commit sigue valiendo.
 
 ## Pasada 3 · lo comprobado
 
@@ -34,9 +30,9 @@ bien y comprobados. Falta que `progress/` conserve los datos que exigen RM1, RM2
   tabla: 35 muertos, cada uno por el test que se declara y con el mismo número de fallos (base: 155
   passed). Con el `test_f175_sql.py` de `4de55db`, los 7 citados SOBREVIVEN: eran huecos reales.
 - **Columna «Postgres»**: no reproducida; es informativa y no sostiene ningún veredicto.
-- **RM1** `[ ]` por el cambio 1. En sustancia cumple: `dc10b8b`..HEAD solo toca `progress/` y `specs/`, y
+- **RM1** `[x]` (pasada 4): SHA completo en el informe; `dc10b8b`..HEAD solo toca `progress/` y `specs/`, y
   el alcance es idéntico en los dos commits.
-- **RM2** `[ ]` por el cambio 1. Con el original es coherente: 1749,0 s frente a 2503,6 s de base (`-x`), y
+- **RM2** `[x]` (pasada 4): tiempos coherentes, 1749,0 s frente a 2503,6 s de base (`-x`), y
   base + mapa + 2 × 1749,0 = 9667 s; quedan 27 s para los 5 subconjuntos de ~19 tests.
 - **RM3** `[x]` con matiz: los 7 de dominio cambian el resultado. En el SQL, M05 es equivalente en la
   práctica (si hay mecanismo `DESCUENTO`, el contrato ya trae su porcentaje) y M08, M09 y M11 tocan una guarda
@@ -59,7 +55,7 @@ bien y comprobados. Falta que `progress/` conserve los datos que exigen RM1, RM2
 - **C3 quater** `[x]` `289325b` y `e7e8ff9` en `azure-apps`, solo `datamart_seg_anual.md`, sin push.
 - **C4** `[x]` R1-R17 con test (tabla); T13/T14 MANUAL en `current.md` con su SQL exacto.
 - **C4 bis** `[x]` rigor `critico` (dinero y contrato público), fase RED (T2 36, T4 60 y T8 24 failed),
-  mutación con 0 supervivientes; `[ ]` RM1, RM2 y workers (cambios 1 y 2). Capa e2e N/A: ningún requisito.
+  mutación con 0 supervivientes, RM1, RM2 y workers (pasada 4). Capa e2e N/A: ningún requisito.
 - **C4 ter** N/A: sin `harness/rutas_sensibles.json`. **C5** `[x]` T1-T12 y T16 con commit; T13-T14 MANUAL.
 
 ## Los puntos pedidos por el líder (pasada 1)
