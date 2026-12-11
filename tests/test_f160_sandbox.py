@@ -34,7 +34,7 @@ from decimal import Decimal
 import pytest
 
 from etl_sigrid.domain import ventas_contraste as vc
-from tests.test_f040_sandbox import DATOS, RAW_DDL
+from tests.test_f040_sandbox import DATOS, PARA_EL_AGRUPADO, RAW_DDL, fn_serie_de_tesoreria
 
 DSN = os.environ.get("F160_SANDBOX_DSN")
 D = Decimal
@@ -98,10 +98,11 @@ UPDATE raw.dvfrec SET cuo = -cuo WHERE reccla = 1;
 
 FICHEROS = (
     "00_setup.sql", "01_clientes.sql", "02_facturas.sql", "03_certificaciones.sql",
-    "04_enlace.sql", "05_vistas.sql", "06_restringida.sql", "06c_contraste.sql",
-    "07_guardas.sql",
+    "04_enlace.sql", "04b_cobro_agrupado.sql", "05_vistas.sql", "06_restringida.sql",
+    "06c_contraste.sql", "07_guardas.sql",
 )
-FUERA_DE_ESTA_SANDBOX = ("06b_retencion_cliente.sql",)
+#: `06b` y `06d` (F-169) leen `retenciones`: sus sandboxes son las de F-104 y F-169.
+FUERA_DE_ESTA_SANDBOX = ("06b_retencion_cliente.sql", "06d_conciliacion_retencion.sql")
 
 
 def _dir_sql():
@@ -148,6 +149,8 @@ def conexion():
             c.execute(DDL_F160)
             c.execute(DATOS_F160)
             c.execute(_fn_coeficientes_de_tesoreria())
+            c.execute(PARA_EL_AGRUPADO)  # F-169: lo que lee `04b`
+            c.execute(fn_serie_de_tesoreria())
             pasos = [s for s in SUB_PASOS if s.sql_file not in FUERA_DE_ESTA_SANDBOX]
             assert tuple(s.sql_file for s in pasos) == FICHEROS
             for sub in pasos:

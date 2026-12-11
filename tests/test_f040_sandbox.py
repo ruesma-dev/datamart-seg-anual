@@ -30,8 +30,10 @@ from __future__ import annotations
 
 import os
 import random
+import re
 import uuid
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
@@ -88,6 +90,8 @@ CREATE TABLE raw.cerprodes (ide integer, docproide integer, can double precision
                             docdestip integer, docdescod varchar(24), docdeside integer,
                             lindeside integer);
 CREATE TABLE raw.cob (ide integer, conide integer, tot double precision);
+-- F-169: las agrupaciones y divisiones de efectos (`04b`); vacia en este caso
+CREATE TABLE raw.cypcyp (ide integer, oriide integer, deside integer, tip smallint, fec integer);
 CREATE TABLE maestro.centros_coste (centro_coste_id integer, obra_id integer,
                                     codigo_obra varchar(24));
 CREATE TABLE tesoreria.efectos (efecto_id integer, sentido varchar(5), documento_id integer,
@@ -194,13 +198,33 @@ INSERT INTO tesoreria.efectos VALUES
 
 FICHEROS = (
     "00_setup.sql", "01_clientes.sql", "02_facturas.sql", "03_certificaciones.sql",
-    "04_enlace.sql", "05_vistas.sql", "06_restringida.sql", "07_guardas.sql",
+    "04_enlace.sql", "04b_cobro_agrupado.sql", "05_vistas.sql", "06_restringida.sql",
+    "07_guardas.sql",
 )
 #: F-104: `06b` lee `retenciones`, que esta sandbox no monta; la suya es
 #: `tests/test_f104_sandbox.py`. F-160: `06c` lee `stg` y `mart`, que tampoco
 #: monta; la suya es `tests/test_f160_sandbox.py` (y su guarda de `07` solo se
 #: evalúa con `ventas.contraste_obra` construida).
-FUERA_DE_ESTA_SANDBOX = ("06b_retencion_cliente.sql", "06c_contraste.sql")
+#: F-169: `06d` lee `retenciones`, como `06b`; la suya es `tests/test_f169_sandbox.py`.
+FUERA_DE_ESTA_SANDBOX = ("06b_retencion_cliente.sql", "06c_contraste.sql",
+                         "06d_conciliacion_retencion.sql")
+
+#: F-169: lo que `04b_cobro_agrupado.sql` lee fuera de `raw` y de `ventas`: la
+#: guarda R31 pide `retenciones.apuntes_contables_cliente` (aqui, vacia) y la
+#: serie del efecto es `tesoreria.fn_serie` (`fn_serie_de_tesoreria`).
+PARA_EL_AGRUPADO = """
+CREATE SCHEMA IF NOT EXISTS retenciones;
+CREATE TABLE IF NOT EXISTS retenciones.apuntes_contables_cliente (apunte_id integer);
+"""
+
+
+def fn_serie_de_tesoreria() -> str:
+    """`tesoreria.fn_serie` tal cual está en su `00_setup.sql` (no se copia a mano)."""
+    texto = (Path(__file__).resolve().parents[1] / "etl_sigrid" / "infrastructure" / "postgres"
+             / "sql" / "tesoreria" / "00_setup.sql").read_text(encoding="utf-8")
+    m = re.search(r"CREATE OR REPLACE FUNCTION tesoreria\.fn_serie\(.*?\$\$;", texto, re.S)
+    assert m, "no está tesoreria.fn_serie"
+    return m.group(0)
 
 
 def _dir_sql():
@@ -225,6 +249,8 @@ def conexion():
         with psycopg.connect(make_conninfo(DSN, dbname=base), autocommit=True) as c:
             c.execute(RAW_DDL)
             c.execute(DATOS)
+            c.execute(PARA_EL_AGRUPADO)
+            c.execute(fn_serie_de_tesoreria())
             pasos = [s for s in SUB_PASOS if s.sql_file not in FUERA_DE_ESTA_SANDBOX]
             assert tuple(s.sql_file for s in pasos) == FICHEROS
             for sub in pasos:

@@ -10,6 +10,9 @@ Encadena los archivos SQL en orden:
     02_facturas.sql        - `facturas`, `factura_lineas` y `factura_recargos`
     03_certificaciones.sql - `certificaciones` y `certificacion_recargos`
     04_enlace.sql          - `certificacion_factura` y `cobertura_enlace`
+    04b_cobro_agrupado.sql - F-169: lo cobrado por AGR y DIV, atribuido a las
+                             facturas de sus originales por `raw.cypcyp`
+                             (`cobro_agrupado_factura`)
     05_vistas.sql          - las vistas del cobro, el seguimiento y el contraste
     06_restringida.sql     - `ventas_restringida`: lo personal del cliente
     06b_retencion_cliente.sql - F-104: la retencion de cliente factura a
@@ -93,6 +96,9 @@ SUB_PASOS: tuple[_SubStep, ...] = (
              target_schema="ventas", target_table="certificaciones"),
     _SubStep(name="enlace", sql_file="04_enlace.sql",
              target_schema="ventas", target_table="certificacion_factura"),
+    # F-169: antes de las vistas, que leen lo atribuido (v_factura_cobro)
+    _SubStep(name="cobro_agrupado", sql_file="04b_cobro_agrupado.sql",
+             target_schema="ventas", target_table="cobro_agrupado_factura"),
     _SubStep(name="vistas", sql_file="05_vistas.sql"),
     _SubStep(name="restringida", sql_file="06_restringida.sql",
              target_schema="ventas_restringida", target_table="clientes_contacto"),

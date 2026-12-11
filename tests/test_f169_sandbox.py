@@ -29,7 +29,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_f040_sandbox import RAW_DDL
+from tests.test_f040_sandbox import RAW_DDL, fn_serie_de_tesoreria
 
 DSN = os.environ.get("F169_SANDBOX_DSN")
 RAIZ = Path(__file__).resolve().parents[1]
@@ -56,7 +56,6 @@ CREATE TABLE raw.apu (ide integer, asiide integer, fec integer, cueide integer,
                       res varchar(255), deb double precision, hab double precision,
                       cenide integer);
 CREATE TABLE raw.rac (ide integer, conide integer, asiide integer);
-CREATE TABLE raw.cypcyp (ide integer, oriide integer, deside integer, tip smallint, fec integer);
 """
 
 #: Los efectos de la cartera, con la precedencia de estados de F-037.
@@ -191,14 +190,6 @@ def _dir_ventas() -> Path:
     return DIR_SQL_VENTAS
 
 
-def _fn_serie() -> str:
-    """`tesoreria.fn_serie` tal cual está en su `00_setup.sql` (no se copia a mano)."""
-    texto = (SQL / "tesoreria" / "00_setup.sql").read_text(encoding="utf-8")
-    m = re.search(r"CREATE OR REPLACE FUNCTION tesoreria\.fn_serie\(.*?\$\$;", texto, re.S)
-    assert m, "no está tesoreria.fn_serie"
-    return m.group(0)
-
-
 def _ejecutar(c, ruta: Path) -> None:
     c.execute(ruta.read_text(encoding="utf-8"))
 
@@ -229,7 +220,7 @@ def conexion():
         with psycopg.connect(make_conninfo(DSN, dbname=base), autocommit=True) as c:
             c.execute(RAW_DDL)
             c.execute(DDL_F169)
-            c.execute(_fn_serie())
+            c.execute(fn_serie_de_tesoreria())
             c.execute(DATOS)
             _construir(c)
             yield c

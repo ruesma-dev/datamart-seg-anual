@@ -67,6 +67,13 @@ def _sql(nombre: str) -> str:
     return re.sub(r"\s+", " ", sin).strip()
 
 
+def _primer_drop(sql: str) -> int:
+    """Donde se tira el primer objeto (no el `ON COMMIT DROP` de una tabla temporal)."""
+    m = re.search(r"\bDROP (?:TABLE|VIEW) ", sql)
+    assert m, "no se tira nada"
+    return m.start()
+
+
 def _create(nombre: str, objeto: str, clase: str = "TABLE") -> str:
     sql = _sql(nombre)
     cabecera = f"CREATE {clase} {objeto} AS"
@@ -126,7 +133,7 @@ def test_f169_r11_guarda_de_dos_facturas_en_un_asiento_antes_de_tirar() -> None:
     sql = _sql(SALDO)
     guarda = sql[sql.index("DO $$"): sql.index("END $$;")]
     assert "num_facturas > 1" in guarda and "F-169 R11" in guarda
-    assert sql.index("END $$;") < sql.index("DROP ")
+    assert sql.index("END $$;") < _primer_drop(sql)
 
 
 def test_f169_r12_el_saldo_se_agrega_de_los_apuntes() -> None:
@@ -157,7 +164,7 @@ def test_f169_r3_cobro_agrupado_factura_columnas_y_clave() -> None:
 
 
 def test_f169_r7_solo_raices_sin_documento_propio() -> None:
-    assert "COALESCE(c.conide, 0) = 0" in _sql(AGRUPADO)
+    assert "COALESCE(b.conide, 0) = 0" in _sql(AGRUPADO)
 
 
 def test_f169_r6_los_motivos_son_los_del_dominio() -> None:
@@ -168,7 +175,7 @@ def test_f169_r6_los_motivos_son_los_del_dominio() -> None:
 
 def test_f169_r8_r31_las_guardas_van_antes_de_ningun_drop() -> None:
     sql = _sql(AGRUPADO)
-    primer_drop = sql.index("DROP ")
+    primer_drop = _primer_drop(sql)
     mensajes = re.findall(r"RAISE EXCEPTION '([^']*)'", sql[:primer_drop])
     assert sum("F-169 R31" in m for m in mensajes) == 1
     assert sum("F-169 R8" in m for m in mensajes) == 4, mensajes
@@ -184,7 +191,7 @@ def test_f169_r31_las_dos_guardas_nombran_los_dos_objetos() -> None:
         assert mensaje, fichero
         for objeto in ("raw.cypcyp", "retenciones.apuntes_contables_cliente"):
             assert objeto in mensaje.group(1), (fichero, objeto)
-        assert sql.index(mensaje.group(1)) < sql.index("DROP "), fichero
+        assert sql.index(mensaje.group(1)) < _primer_drop(sql), fichero
 
 
 def test_f169_r3_r14_sub_pasos_en_su_sitio() -> None:

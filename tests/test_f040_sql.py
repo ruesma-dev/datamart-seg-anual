@@ -34,15 +34,18 @@ DIR_SQL = RAIZ / "etl_sigrid" / "infrastructure" / "postgres" / "sql"
 DIR_V = DIR_SQL / "ventas"
 FICHEROS = (
     "00_setup.sql", "01_clientes.sql", "02_facturas.sql", "03_certificaciones.sql",
-    "04_enlace.sql", "05_vistas.sql", "06_restringida.sql",
-    # F-104: la retención de cliente por factura (va en el índice 7: los cortes
-    # [1:6] y [1:7] de abajo siguen siendo los de F-040).
+    "04_enlace.sql",
+    # F-169: lo cobrado por AGR y DIV, atribuido a sus facturas (índice 5: los
+    # cortes de abajo pasan de [1:6] y [1:7] a [1:7] y [1:8]).
+    "04b_cobro_agrupado.sql",
+    "05_vistas.sql", "06_restringida.sql",
+    # F-104: la retención de cliente por factura (índice 8).
     "06b_retencion_cliente.sql",
     # F-160: el contraste (índice 8; los cortes de abajo no cambian).
     "06c_contraste.sql", "07_guardas.sql",
 )
 #: Los ficheros del esquema GENERAL: ninguno toca lo personal de la cabecera.
-GENERALES = FICHEROS[1:6]
+GENERALES = FICHEROS[1:7]
 
 # ---------------------------------------------------------------------------
 # Columnas de cada objeto (design_detalle.md § B)
@@ -287,7 +290,7 @@ def test_f040_r17_r19_columnas_de_cada_vista(objeto: str, columnas: tuple[str, .
     assert tuple(_alias_publicados(_create("05_vistas.sql", objeto, "VIEW"))) == columnas
 
 
-@pytest.mark.parametrize("fichero", FICHEROS[1:7])
+@pytest.mark.parametrize("fichero", FICHEROS[1:8])
 def test_f040_setup_tablas_con_drop_y_create(fichero: str) -> None:
     sql = _sql(fichero)
     for objeto in re.findall(r"CREATE TABLE ([\w.]+) AS", sql):
