@@ -1,32 +1,39 @@
-<!-- progress/review_F-175.md -->
-Revisión completa (pasada 1, principal) · rama `feature/F-175-caja-coeficiente-doble`, HEAD `fceef37`, contra `main`
+Revisión incremental desde bf37a2a (pasada 2) · HEAD `69581ed`; `azure-apps` `e7e8ff9`
 
 # F-175 · Review · la caja sin coeficiente doble y la retención por mecanismo
 
-**Veredicto: CHANGES_REQUESTED** (un solo cambio, de texto publicado; el código, el SQL y los tests
-están bien). **C1 (puerta) queda condicionado** a `bash harness/init.sh` del líder en el checkout con `.env`.
+**Veredicto: APPROVED, condicionado a C1**: la puerta completa (`bash harness/init.sh`, con la
+`PUERTA COBERTURA`) la pasa el líder en el checkout con `.env`. Si sale en rojo, este APPROVED no vale.
 
-**Nivel de rigor:** `critico` (declarado en `harness/features.json`; disparadores 1 dinero y 4
-contrato público, `design.md`). Exige fase RED, cobertura de lo cambiado, campaña de mutación exigida
-con cero supervivientes sin justificar y MANUAL con comando exacto. Sin cambios en
-`harness/rigor.local.json`. Capa e2e: N/A (ningún requisito `(capa: e2e)`).
+**Pasada 1** (completa, contra `main`, HEAD `fceef37`): CHANGES_REQUESTED por un único motivo, la
+cifra «de 2,61 a ~15 M EUR» del hueco en el `motivo` de `R-VENTA-COEFICIENTES` y en `azure-apps`. Todo
+lo demás quedó aprobado y no se ha vuelto a leer (detalle abajo, «Pasada 1»).
 
-## Cambios requeridos
+## Pasada 2 · solo el delta
 
-1. **Cifra falsa publicada en la regla `R-VENTA-COEFICIENTES`** (`config/diccionario/00_global.yaml:1090-1092`,
-   `motivo`): «la caja cobraba la venta real reescalada por el coeficiente [...] e inflaba el hueco de
-   facturacion de 2,61 a ~15 M EUR en las 21 obras». Según `design.md` §1 (lote del 10-12): el hueco
-   publicado era **20,76**; sin coeficiente (D1) **7,40**; el paso de 7,40 a **2,61** es D2 (el `RETESP`
-   facturado), no el coeficiente; y «~15» es la cifra vieja del 27-10 (`fuente_defecto` anterior de H26).
-   Lo que lee la IA por el MCP es un `motivo` de regla dura: tiene que ser exacto. Propuesta: «inflaba
-   el hueco de facturacion de 7,40 a 20,76 M EUR en las 21 obras (y el `RETESP` facturado lo dejaba en
-   7,40 en vez de 2,61)», o equivalente con las cifras de §1.
-2. **Misma cifra en `azure-apps/datamart_seg_anual.md:1126`** (commit `289325b`, sin push): «2,61 M EUR
-   [...] frente a los ~15 M que daba con la venta reescalada». Corregir igual, en un commit NUEVO en
-   `azure-apps` (no reescribir `289325b`), solo ese documento, y anotar su SHA en `progress/impl_F-175.md`.
+- **Cambio 1 `[x]`** (`69581ed`, `config/diccionario/00_global.yaml:1090-1094`): el `motivo` dice ahora
+  que con el coeficiente el hueco publicado subía de 7,40 a 20,76 M EUR (2026-12-10) y que el paso de 7,40
+  a 2,61 es el RETESP facturado (D2). Coincide con `design.md` §1. Aserto nuevo en
+  `test_f175_r15_r_venta_coeficientes_sin_tesoreria`: exige 7,40, 20,76 y D2 y prohíbe «~15».
+- **Cambio 2 `[x]`** (`azure-apps` `e7e8ff9`, commit nuevo, solo `datamart_seg_anual.md`, 2+/1-, sin
+  push): las mismas cifras; `289325b` no se reescribió. En el `ahead 4` de `azure-apps` hay también
+  `b493725` (F-134) y `1f91ae1` (F-077): son de otros trabajos y no los ha tocado F-175.
+- **«~15»**: no queda como cifra del hueco en `config/`, `docs/`, `CLAUDE.md`, `etl_sigrid/`, la spec,
+  `azure-apps/datamart_seg_anual.md` (en `impl_F-175.md`, solo citada como lo que se quitó). Sale en el aserto, en una
+  nota histórica de F-150 en `current.md` (cierta el 28-10) y en cifras ajenas (`~15.665 filas`, `~15 s`).
+- **Tests dirigidos del diccionario** (venv, sin `.env`): `test_f175_diccionario`, `test_f150_`,
+  `test_f160_`, `test_f040_diccionario`, `test_f006_fichas`, `test_f006_punteros`, `test_f147_*`:
+  **1904 passed, 362 skipped, 0 failed** (94 s).
+- C3 ter y C3 quater pasan a `[x]`. C4 bis: mutación, RM1-RM7 y supervivientes siguen pendientes de la
+  pasada de evidencias (T16).
 
-Sin tests nuevos obligatorios: si se quiere fijar, un aserto en `test_f175_diccionario.py` que el
-`motivo` no diga «~15».
+# Pasada 1 (completa, HEAD `fceef37`): detalle
+
+## Cambios requeridos en la pasada 1 (resueltos en la 2)
+
+1. La cifra «de 2,61 a ~15 M EUR» del hueco en el `motivo` de `R-VENTA-COEFICIENTES`
+   (`00_global.yaml`) era falsa: según `design.md` §1, 20,76 publicado, 7,40 sin coeficiente y 2,61 con D2.
+2. La misma cifra en `azure-apps/datamart_seg_anual.md:1126` (`289325b`): había que corregirla en un commit nuevo.
 
 ## Checkpoints
 
@@ -42,11 +49,11 @@ Sin tests nuevos obligatorios: si se quiere fijar, un aserto en `test_f175_dicci
   `raw.dvfrec.cuo`/`reccla` con los mismos casts que `ventas/02_facturas.sql`, `fn_mecanismo_retencion`
   coherente con `ventas.fn_clase_recargo` (1 = RETESP, 4/5 = garantía).
 - **C3 bis** N/A: no entra ningún documento de fuera.
-- **C3 ter** `[ ]` por el cambio 1 (cifra publicada que no corresponde a su origen, `design.md` §1). Las
-  atribuciones a Control de Costes llevan fecha y origen (referencia 06 §3, 2026-12-10).
+- **C3 ter** `[x]` desde la pasada 2 (en la 1, `[ ]` por el cambio 1). Las atribuciones a Control de
+  Costes llevan fecha y origen (referencia 06 §3, 2026-12-10).
 - **C3 quater** `[x]` commit aparte `289325b` en `azure-apps`, solo `datamart_seg_anual.md` (37 líneas),
   sin secretos ni datos personales, sin push (`main...origin/main [ahead 2]`: el otro es `b493725`, de
-  F-134, ajeno); coincide con la «Frontera» de `design.md` §9. La cifra de la línea 1126, en el cambio 2.
+  F-134, ajeno); coincide con la «Frontera» de `design.md` §9. Cifra corregida en `e7e8ff9` (pasada 2).
 - **C4** `[x]` trazabilidad R1-R17 (tabla abajo); tests sin red ni BBDD (los sandbox, `skip` sin DSN);
   MANUAL T13/T14 (R18, R19) en `current.md` con su SQL exacto y la tabla «antes». Dobles: sin cambios.
 - **C4 bis** `[x]` rigor declarado; `[x]` fase RED con salida real en T2 (36 failed), T4 (60 failed) y
@@ -122,9 +129,7 @@ indirectos (F-006 fichas y punteros, F-028, F-040, F-079, F-140, F-147, F-150, F
 ## Observaciones (no bloquean)
 
 - O1. `test_f040_frontera.py`: que el resumen al humano diga que se editó un test de F-040 (punto 1).
-- O2. El hueco de `azure-apps` en la sección histórica de F-150 sigue diciendo «lee también
-  `stg.presupuesto`»; la viñeta anterior ya avisa de que F-175 lo retira. Aceptable como histórico.
-- O3. R18 manual: además del total, conviene mirar en T13 si alguna obra mezcla mecanismos con venta
+- O2. R18 manual: además del total, conviene mirar en T13 si alguna obra mezcla mecanismos con venta
   negativa en partidas sin plan (lo que el MCP no deja ver).
 
 ## Automejora (propuesta, no aplicada)
