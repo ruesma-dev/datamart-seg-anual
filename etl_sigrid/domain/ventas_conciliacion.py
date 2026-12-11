@@ -74,7 +74,7 @@ class ErrorCadena(ValueError):  # noqa: N818 (el nombre lo fija design §5)
 # ===========================================================================
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Reparto:
     """La parte (`fraccion`) de un efecto que llega a una factura (o a un motivo)."""
 
@@ -216,7 +216,7 @@ def prorrateo(total: Decimal, pesos: Sequence[Decimal]) -> list[Decimal]:
 # ===========================================================================
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Apunte:
     """Un apunte ALTA, BAJA o SALDO_INICIAL de la cuenta (`apuntes_contables_cliente`)."""
 
@@ -227,7 +227,7 @@ class Apunte:
     factura_id: int | None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Efecto:
     """Un efecto CLIENTE de la cuenta (`retenciones.movimientos`) y su sitio en `cypcyp`."""
 
@@ -241,7 +241,7 @@ class Efecto:
     asientos: frozenset[int] = frozenset()  # los de sus cobros (`raw.rac`)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Partida:
     tipo_partida: str
     factura_id: int | None

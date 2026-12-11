@@ -1351,9 +1351,9 @@ objetos:
       `tesoreria/01_efectos_completo.sql` daba por inexistente: `cob.padide`
       esta a 0 en todas las filas y no sirve.
 
-      **Se ingiere sin `usu` ni `hor`**: el usuario que hizo la agrupacion es
-      un dato personal que no hace falta, y la hora no aporta nada a la
-      cadena. Entrada de `ventas/04b_cobro_agrupado.sql`.
+      **No se traen 2 columnas**, `usu` y `hor`: el usuario que hizo la
+      agrupacion es un dato personal que no hace falta, y la hora no aporta
+      nada a la cadena. Entrada de `ventas/04b_cobro_agrupado.sql`.
 
       **Que significa cada columna**: esta ficha no las documenta (DA-2); el
       diccionario completo esta en `azure-apps/sigrid_tablas.md`, en el bloque

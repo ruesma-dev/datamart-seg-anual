@@ -222,6 +222,12 @@ GRUPO_I_F168 = {
     "descompuestos.textos": "se lee desde descompuestos.lineas",
 }
 
+#: F-169 (2026-12-11): el detalle apunte a apunte de las cuentas de retencion de
+#: cliente, con cierres y aperturas dentro (como `apuntes_contables` de F-095).
+GRUPO_J_F169 = {
+    "retenciones.apuntes_contables_cliente": "sumar sin filtrar la clase multiplica el saldo",
+}
+
 
 def _dicc():
     return cargar_diccionario(DIR_DICCIONARIO)[0]
@@ -502,6 +508,7 @@ def test_f079_r3_el_inventario_de_lo_que_no_se_toca_esta_completo() -> None:
     inventario = (
         set(GRUPO_B_FUNCIONES) | set(GRUPO_C) | set(GRUPO_D_F095) | set(GRUPO_E_F097)
         | set(GRUPO_F_F140) | set(GRUPO_G_F156) | set(GRUPO_H_F040) | set(GRUPO_I_F168)
+        | set(GRUPO_J_F169)
     )
     assert fuera == inventario, (
         f"sin inventariar: {sorted(fuera - inventario)}; "
