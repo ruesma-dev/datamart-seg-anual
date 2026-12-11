@@ -3,13 +3,11 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **162 features**, 73 abiertas y 89 terminadas. Por columna: 1 en Review, 0 en Blocked, 0 en In progress, 2 en Spec aprobada, 8 en To do, 62 en Backlog y 89 en Done.
+Resumen: **162 features**, 72 abiertas y 90 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 2 en Spec aprobada, 8 en To do, 62 en Backlog y 90 en Done.
 
 ## Review
 
-| # | Feature | La tiene | Prioridad | Rigor | Rama |
-|---|---|---|---|---|---|
-| F-175 | La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación | humano | 1 | critico | `feature/F-175-caja-coeficiente-doble` |
+_Nada esperando revisión._
 
 ## Blocked
 
@@ -110,6 +108,7 @@ _Ninguna feature en implementación._
 
 | # | Feature | Cierre | OK humano | Prioridad | Rigor |
 |---|---|---|---|---|---|
+| F-175 | La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación | 2026-12-11 | 2026-12-11 | 1 | critico |
 | F-160 | Ventas fase 2: contraste producido / certificado de todas las obras y los conceptos certificados fuera de coeficiente | 2026-12-11 | 2026-12-11 | 4 | estandar |
 | F-174 | Observaciones O7 y O8 de la review de F-173: las cifras publicadas en `sigrid_conocimiento` se comparan como números enteros, y dos frases de `dbo.log` dicen solo lo medido | 2026-12-09 | 2026-12-09 | 1 | documental |
 | F-173 | Las reglas de SIGRID medidas por el datamart, en la fuente única compartida `azure-apps/sigrid_conocimiento/` (ficheros `datamart_*.yaml` GENERADOS desde este repositorio), sin copias | 2026-12-03 | 2026-12-03 | 1 | estandar |
@@ -201,12 +200,6 @@ _Ninguna feature en implementación._
 | F-142 | Que cualquier IA pueda leer los adjuntos: `abrir_adjunto` devuelve el contenido CONVERTIDO (texto por página, o imagen si es un escaneo) de PDF y ofimática, también Word 97 y Excel antiguos, y el original a petición | sin fecha | sin anotar | 74 | estandar |
 
 ## Detalle
-
-### F-175 · La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación
-
-estado **en revisión humana** · spec aprobada el 2026-12-10 · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-175-caja-coeficiente-doble`
-
-Hallazgo medido por el spec-author de F-160 el 2026-12-10 (`progress/spec_F-160.md` §3 y §6, rama `feature/F-160-ventas-contraste-fase2`), solo lectura. En las obras que certifican en PEM (GG y BI como recargos aparte), el precio de la venta (ámbito 7) ya es el de certificación con coeficientes: precio 7 = precio 13 (CERTIFICACIÓN PEC) en 39 de 41 obras, y precio 7 / precio 5 (CERTIFICACION) = el coeficiente de la obra (1,19 en la mayoría; 0702 1,26; 0676-B 1,238; en 0678, 0680 y 0721 = 1,000). Producido 217,12 M€ frente a certificado con coeficientes 216,94 M€ en las 55 obras PEM. F-150 (`tesoreria.devengo_pendiente_partida`, venta de fuente CONTRATO) multiplica además por el coeficiente del contrato: pendiente 42,02 → 50,34 M€ (+8,32, 9 obras) y corte producido 141,32 → 155,56 M€ (+14,24); contradice `R-VENTA-COEFICIENTES`. El coeficiente NO es siempre 1,19 y puede variar por partida (el humano, 2026-12-10; medido: en la 0696, 63 cocientes distintos, el 87,8 % de las partidas a 1,19): la revisión debe trabajar partida a partida, no con un coeficiente por obra. CONFIRMADO por Control de Costes (Juan Romero, correo del 2026-12-10, `docs/referencia/06_correos_coeficientes_iva_caja.md` §3): «la venta ya se carga en PEC en el ámbito venta, por lo que no podemos añadir coeficientes aparte»; la venta es siempre la columna «Importe Origen», nunca «Imp + coe». La corrección es quitar el coeficiente a la venta de la caja (no hace falta coeficiente por partida para la venta); el IVA y la retención del contrato se mantienen.
 
 ### F-169 · Los cobros con efectos agrupados (AGR) asignados a sus facturas de venta, y la retención de cliente cuadrada efecto a efecto contra la contabilidad
 
@@ -639,6 +632,12 @@ Hallada por el spec-author de F-127 el 2026-11-20 (`progress/spec_F-127.md` §4,
 estado **pendiente** · prioridad 87 · rigor `estandar` · SDD sí · rama `feature/F-121-recurso-principal-auxiliar`
 
 Pedida por el humano el 2026-10-01 con prioridad 5, a partir del correo de Juan Romero de ese dia, «Sigrid – Nuevo campo extendido "Recurso asociado" en recursos auxiliares». Control de Costes ha creado en Sigrid un campo extendido en la ficha de recurso que asocia a cada RECURSO AUXILIAR su RECURSO PRINCIPAL (un padre con varios hijos: por ejemplo, a cada vehiculo el trabajador que lo usa; el 5409NPZ lleva asociado a MO/0192 LOPEZ GOMEZ, JOSE FRANCISCO). Como se guarda, segun Juan: tabla `conext` enlazada con el recurso por `conide = con.ide`; codigo del campo `cod = '5'` (TEXTO, no numero) con `camtab = 'res'`; el valor es el ide del recurso principal en `valn`, que se resuelve con `con.ide = conext.valn`. MEDIDO POR EL LIDER EL 2026-10-01 (solo lectura): `raw.conext` se ingiere entera cada noche (sin filtro, `incremental_column` null), pero hoy tiene 0 filas con `cod = '5'` y `camtab = 'res'`: el campo se creo despues de la ingesta del 01-10 y llegara con la nocturna siguiente sin tocar la ingesta. QUE HACER: (1) medir, con el dato ya ingerido, cuantos recursos auxiliares tienen recurso principal, de que tipos son padre e hijos, si hay valores que no resuelven a un recurso, ciclos o cadenas de mas de un nivel, y si un auxiliar puede tener mas de un principal en el tiempo (el campo extendido no guarda historia: decidir si basta con el valor actual); (2) publicar en el esquema `personal` (F-057), junto a los recursos, el recurso principal de cada auxiliar con su codigo y nombre; (3) acordar con Juan para que lo quiere (por ejemplo, imputar el coste de los partes del vehiculo al trabajador asociado, o controlar que el vehiculo se imputa a la misma obra que su trabajador) y publicarlo en la forma que sirva a esa pregunta; (4) ficha del diccionario. OJO: `personal` es el esquema con datos personales (nombre, NIF, DNI), autorizado por el responsable del dato; el principal es un trabajador con nombre, asi que va ahi y no en un esquema sin esa autorizacion. ================ AMPLIACIÓN 2026-11-25 (correo de Juan Romero del 2026-11-24, «Datamart: pendientes de la lista de deseos, por prioridad»). Punto 6 del correo: Juan lo reitera y recuerda que los campos extendidos ya se cargan, así que solo falta publicarlo. La medición del 2026-10-01 daba 0 filas porque el campo se creó después de esa ingesta: rehacerla con el dato de hoy.
+
+### F-175 · La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación
+
+estado **terminada** · cerrada el 2026-12-11 · spec aprobada el 2026-12-10 · OK del humano el 2026-12-11 · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-175-caja-coeficiente-doble`
+
+Hallazgo medido por el spec-author de F-160 el 2026-12-10 (`progress/spec_F-160.md` §3 y §6, rama `feature/F-160-ventas-contraste-fase2`), solo lectura. En las obras que certifican en PEM (GG y BI como recargos aparte), el precio de la venta (ámbito 7) ya es el de certificación con coeficientes: precio 7 = precio 13 (CERTIFICACIÓN PEC) en 39 de 41 obras, y precio 7 / precio 5 (CERTIFICACION) = el coeficiente de la obra (1,19 en la mayoría; 0702 1,26; 0676-B 1,238; en 0678, 0680 y 0721 = 1,000). Producido 217,12 M€ frente a certificado con coeficientes 216,94 M€ en las 55 obras PEM. F-150 (`tesoreria.devengo_pendiente_partida`, venta de fuente CONTRATO) multiplica además por el coeficiente del contrato: pendiente 42,02 → 50,34 M€ (+8,32, 9 obras) y corte producido 141,32 → 155,56 M€ (+14,24); contradice `R-VENTA-COEFICIENTES`. El coeficiente NO es siempre 1,19 y puede variar por partida (el humano, 2026-12-10; medido: en la 0696, 63 cocientes distintos, el 87,8 % de las partidas a 1,19): la revisión debe trabajar partida a partida, no con un coeficiente por obra. CONFIRMADO por Control de Costes (Juan Romero, correo del 2026-12-10, `docs/referencia/06_correos_coeficientes_iva_caja.md` §3): «la venta ya se carga en PEC en el ámbito venta, por lo que no podemos añadir coeficientes aparte»; la venta es siempre la columna «Importe Origen», nunca «Imp + coe». La corrección es quitar el coeficiente a la venta de la caja (no hace falta coeficiente por partida para la venta); el IVA y la retención del contrato se mantienen.
 
 ### F-160 · Ventas fase 2: contraste producido / certificado de todas las obras y los conceptos certificados fuera de coeficiente
 
