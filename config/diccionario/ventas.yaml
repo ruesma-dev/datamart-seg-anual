@@ -1349,7 +1349,7 @@ objetos:
       sumas de sus contratos (`ventas.contraste_contrato`), comparables entre
       si con el criterio de Control de Costes: producido = «Importe Origen»
       (PEC, sin coeficientes) y certificado = «ImpOri + coe». Sustituye, para
-      todas las obras, a `ventas.v_contraste_certificado_obra`, que F-175
+      todas las obras, a la vista `v_contraste_certificado_obra`, que F-175
       retiro (solo cubria las obras de la caja y reaplicaba el coeficiente a
       la venta).
       `cobertura` dice si la obra tiene producido, certificado o los dos (por

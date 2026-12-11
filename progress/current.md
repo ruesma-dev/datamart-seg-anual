@@ -14,6 +14,7 @@
 - Rama `feature/F-175-caja-coeficiente-doble`, commits `F-175 T1`..`T12`; informe en
   `progress/impl_F-175.md`. La puerta completa (`init.sh`, T15) la pasa el líder en una copia con
   `.env`. azure-apps: commit local aparte (SHA en el informe), **sin push**.
+- **Diccionario v88 (en la rama, SIN PUBLICAR): 348 objetos, 3044 columnas y 174 de consumo.**
 - **Desviaciones** (justificadas en el informe): `test_f160_dominio.py` adaptado (usaba
   `factor_coeficientes`); la ficha de `ventas.v_contraste_certificado_obra` sale en T7 y no en T9 (el
   test de F-040 exige ficha = objeto del SQL); `test_f079` inventaria `fn_mecanismo_retencion`.

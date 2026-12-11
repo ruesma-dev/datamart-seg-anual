@@ -264,7 +264,8 @@ def test_f175_r17_mapa_de_claude_md() -> None:
     texto = RUTA_CLAUDE.read_text(encoding="utf-8")
     _sin_retiradas(texto, "CLAUDE.md")
     assert "la venta con el coeficiente, el IVA y la retención del" not in texto
-    assert "la venta tal cual" in texto and "por mecanismo" in texto
+    # «tal cual» no: `test_f028` toma el primer parrafo con esas palabras.
+    assert "la venta sin coeficiente" in texto and "por mecanismo" in texto
 
 
 def _azure_apps() -> Path | None:
