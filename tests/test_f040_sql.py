@@ -115,10 +115,7 @@ VISTAS = {
         "certificacion_id", "num_facturas", "facturado", "emitido", "cobrado", "pendiente",
         "factura_compartida", "estado_seguimiento",
     ),
-    "ventas.v_contraste_certificado_obra": (
-        "obra_id", "codigo_obra", "venta_real_origen_con_coeficientes", "certificado_origen",
-        "facturado_origen", "pendiente_certificar", "certificado_sin_facturar",
-    ),
+    # F-175 (D6, R16): `ventas.v_contraste_certificado_obra` (R19) ya no se crea.
 }
 
 #: Importes y cantidades de `raw` (double precision en la ingesta).
@@ -529,12 +526,12 @@ def test_f040_r18_seguimiento_replica_el_dominio() -> None:
     assert "ventas.v_factura_cobro" in crea
 
 
-def test_f040_r19_contraste_obras_venta_de_la_receta() -> None:
-    crea = _create("05_vistas.sql", "ventas.v_contraste_certificado_obra", "VIEW")
-    assert "FROM tesoreria.devengo_corte_obra d" in crea
-    assert "d.concepto = 'VENTA'" in crea
-    assert "WHERE k.cuenta" in crea
-    assert "GREATEST" not in crea, "sin suelo: las diferencias llevan signo"
+def test_f040_r19_el_contraste_de_la_receta_se_retira_en_f175() -> None:
+    """F-175 (D6, R16): leía la venta «con coeficientes» de la caja, que se retira;
+    el contraste de todas las obras es `ventas.contraste_obra` (F-160)."""
+    texto = _texto(DIR_V / "05_vistas.sql")
+    assert "CREATE VIEW ventas.v_contraste_certificado_obra" not in texto
+    assert "DROP VIEW IF EXISTS ventas.v_contraste_certificado_obra CASCADE;" in texto
 
 
 # ===========================================================================

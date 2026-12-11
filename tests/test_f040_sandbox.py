@@ -19,8 +19,9 @@ Lo que prueba:
 2. Las cifras de un caso construido a mano: persona física sin CIF y con
    nombre (R7), obra por centro y por cabecera (R10), las cuatro columnas
    (R11), a cuenta / a origen / `base_origen_contrato` (R15), el enlace N:M
-   (R16), el cobro sin BAJA (R17), el seguimiento = dominio (R18), el
-   contraste (R19), la cobertura (R20) y `ventas_restringida` (R21-R23).
+   (R16), el cobro sin BAJA (R17), el seguimiento = dominio (R18), que el
+   contraste de la receta ya no existe (R19, retirado por F-175), la cobertura
+   (R20) y `ventas_restringida` (R21-R23).
 3. La guarda (R24, R25) pasa con lo construido y revienta, con su cifra, si se
    cuela un CIF de persona, una descripción, una columna personal o una fila.
 """
@@ -456,12 +457,10 @@ def test_f040_sandbox_r18_frontera_de_lo_cobrado(conexion, cobrado, esperado) ->
     assert estado == v.estado_seguimiento(est, nfac, int(nefe), emitido, cobrado_vista)
 
 
-def test_f040_sandbox_r19_contraste_solo_venta(conexion) -> None:
-    filas = _filas(conexion, "SELECT * FROM ventas.v_contraste_certificado_obra")
-    # Certificado de 500: 4001 100,10 + 4002 50 + 4004 20 (4003, borrador, no);
-    # facturado de 500: 1001 (1003 no tiene obra).
-    assert filas == [(500, "0500", _d("300.00"), _d("170.10"), _d("100.10"), _d("129.90"),
-                      _d("70.00"))]
+def test_f040_sandbox_r19_el_contraste_de_la_receta_ya_no_existe(conexion) -> None:
+    """F-175 (D6, R16): `05_vistas.sql` ya no crea la vista que leía la venta con
+    coeficientes de la caja; el contraste de todas las obras es de F-160."""
+    assert _uno(conexion, "SELECT to_regclass('ventas.v_contraste_certificado_obra')")[0] is None
 
 
 def test_f040_sandbox_r20_cobertura(conexion) -> None:

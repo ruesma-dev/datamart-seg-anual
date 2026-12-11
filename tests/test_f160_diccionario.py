@@ -96,10 +96,12 @@ def test_f160_r25_las_cuatro_funciones_de_operacion() -> None:
     assert "D4" in _texto(f["fn_clase_coeficiente"])
 
 
-def test_f160_r25_v_contraste_certificado_obra_avisa_y_remite() -> None:
-    texto = _texto(_fichas("ventas")["v_contraste_certificado_obra"])
-    for cosa in ("F-175", "ventas.contraste_obra", "reaplica"):
-        assert cosa in texto, cosa
+def test_f160_r25_v_contraste_certificado_obra_retirada_por_f175() -> None:
+    """El aviso que pedía R25 ya no hace falta: F-175 (D6, R16) retira la vista y
+    su ficha; `contraste_obra` dice que la sustituye."""
+    fichas = _fichas("ventas")
+    assert "v_contraste_certificado_obra" not in fichas
+    assert "F-175" in _texto(fichas["contraste_obra"])
 
 
 def test_f160_r25_ejemplos_preguntas_que_enrutan() -> None:
