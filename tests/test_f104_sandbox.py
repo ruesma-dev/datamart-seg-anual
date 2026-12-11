@@ -56,6 +56,10 @@ CREATE TABLE raw.apu (ide integer, asiide integer, fec integer, cueide integer,
                       cenide integer);
 CREATE TABLE raw.dvfrec (ide integer, docide integer, recide integer, cueide integer,
                          cuo double precision, reccla smallint);
+-- F-169: el documento de cada asiento (`08_saldo_cliente.sql`) y las agrupaciones
+-- de efectos; vacias, el caso de F-104 no las necesita
+CREATE TABLE raw.rac (ide integer, conide integer, asiide integer);
+CREATE TABLE raw.cypcyp (ide integer, oriide integer, deside integer, tip smallint, fec integer);
 CREATE TABLE maestro.centros_coste (centro_coste_id integer, obra_id integer,
                                     codigo_obra varchar(24), nombre_obra varchar(128));
 CREATE TABLE ventas.facturas (factura_id integer, codigo_factura varchar(24),
