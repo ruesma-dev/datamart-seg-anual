@@ -6379,3 +6379,8 @@ Rama `feature/F-108-claves-alternativas` (desde `main` 323910f). Ficha a
 - T12: `bash harness/init.sh` ENTORNO LISTO (5.486 passed, cobertura 95,1 %).
 - **Queda T11 MANUAL (humano)**: `check-unicidad` y `--todos` con su `.env`,
   y `publicar-diccionario` (version 33). Informe: `progress/impl_F-108.md`.
+
+**F-175 · T16, PENDIENTE del líder**: la campaña oficial de mutación no arranca en el worktree (código 3,
+0 mutantes evaluados: la base está en rojo sin `.env`). Los 12 mutantes de dominio del harness y los 35
+manuales de SQL mueren todos, medidos aparte (`progress/mutacion_F-175.md`). Falta lanzar, donde haya
+`.env`: `python -m harness.mutacion --feature F-175 --workers 1 --timeout 2400 --salida <otra ruta>`.

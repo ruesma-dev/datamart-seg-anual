@@ -171,7 +171,7 @@ La caja proyectada (F-151), el `RETESP` del pago, la revisión de precios (F-040
 | Tests nuevos de F-175 | 42 dominio + 64 SQL + 25 diccionario |
 | Sandboxes con Postgres local | F-040 2072 passed; F-104 + F-160 92 passed |
 | Cobertura de las líneas cambiadas | PENDIENTE de la puerta del líder (`PUERTA COBERTURA` de `init.sh`) |
-| Mutantes generados / supervivientes | PENDIENTE: la campaña es de la pasada de campaña (T16), tras el APPROVED |
+| Mutantes generados / supervivientes | 12 de dominio y 35 de SQL (manual) / **0 supervivientes** (`progress/mutacion_F-175.md`). La campaña OFICIAL (`--workers 1 --timeout 2400`) salió con código 3 sin evaluar nada: la base está en rojo sin `.env`. **PENDIENTE de que la lance el líder; T16 sin marcar** |
 | Tiempo de la suite | 4279 s en el worktree (secuencial); el de la puerta, del líder |
 | Capa e2e | N/A: ningún requisito `(capa: e2e)` |
 
