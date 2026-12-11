@@ -9,11 +9,13 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-11 · F-169 `in_progress` (implementer) · los cobros AGR en sus facturas y la retención de cliente conciliada
+## 2026-12-11 · F-169 `in_review` (implementer terminado) · los cobros AGR en sus facturas y la retención de cliente conciliada
 
 - Rama `feature/F-169-cobros-agr-retencion-cliente` (worktree del implementer). Spec aprobada el 2026-12-10.
-- **Tarea en curso**: T1-T11 hechas, un commit por tarea. T12 (mutación) tras el APPROVED; T13, T14
-  MANUAL (abajo, sin ejecutar); T15 la puerta del líder.
+- **Estado**: T1-T11 hechas, un commit por tarea; informe en `progress/impl_F-169.md` (cobertura
+  100 % de 177 líneas; suite sin `.env`: solo los fallos de no tener `.env`). Siguiente: reviewer. T12
+  (mutación) tras el APPROVED; T13, T14 MANUAL (abajo, sin ejecutar); T15 la puerta del líder.
+  `azure-apps` `f866d7b` (aparte, sin push: `datamart_seg_anual.md` y `sigrid_conocimiento/datamart_modelo.yaml`).
 - **Diccionario v89 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo.**
 - **Desviaciones (justificadas en `progress/impl_F-169.md`)**: (a) `cobro_agrupado_factura` agrega por
   (efecto, factura | motivo) con la hoja menor y la profundidad mayor: PK (`efecto_id`, `hoja_id`) y
