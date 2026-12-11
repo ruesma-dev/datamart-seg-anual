@@ -482,6 +482,54 @@ def test_f169_sandbox_r16_r22_cuenta_9001(conexion) -> None:
     }  # 590 - (40 + 50 + 15) = 485 = 1 + 8 - 15 + 500 - 12 + 3: sin residuo
 
 
+#: Review 1, cambio 4: un AGR LIQUIDADO (73, 100,00 sin cobro: COBRO_DESCUADRADO) que agrupa
+#: tres originales de 1 EUR (fraccion 1/3 cada uno): de la 1001, de la 1002 y uno sin
+#: documento. 100 no se divide entre tres: el centimo de mas va a la SEGUNDA fila del
+#: orden del oraculo (factura ascendente y la fila sin factura al final).
+AGR_A_TERCIOS = """
+INSERT INTO raw.con (ide, tip, cod, res, emp, est, fecbaj, fec) VALUES
+  (70, 24, 'FV1001_09', 'e', 1, 1, 20250701, 0), (71, 24, 'FV1002_09', 'e', 1, 1, 20250701, 0),
+  (72, 24, 'MAN9', 'e', 1, 1, 20250701, 0), (73, 24, 'AGR25/0073', 'agr', 1, 10, 0, 0);
+INSERT INTO raw.cob (ide, retide, conide, entide, cenide, cueide, tot, fecven, fecrea) VALUES
+  (70, 0, 1001, 100, 900, 9001, 1, 20260101, 0), (71, 0, 1002, 100, 900, 9001, 1, 20260101, 0),
+  (72, 0, 0, 100, 900, 9001, 1, 20260101, 0), (73, 0, 0, 100, 900, 9001, 100, 20260101, 0);
+INSERT INTO raw.cypcyp (ide, oriide, deside, tip, fec) VALUES
+  (70, 70, 73, 0, 20250701), (71, 71, 73, 0, 20250701), (72, 72, 73, 0, 20250701);
+"""
+
+
+def test_f169_sandbox_r22_el_centimo_va_a_la_fila_del_oraculo(conexion) -> None:
+    """R22 al centimo: cada fila del AGR 73 aporta lo que dice el oraculo, en su orden.
+
+    Con `NULLS FIRST` en el reparto de `06d` (la mutacion S2 del reviewer) el centimo
+    se iria a la 1001 y las sumas por efecto seguirian cuadrando: solo esto lo ve.
+    """
+    from etl_sigrid.domain.ventas_conciliacion import prorrateo, reparto_agrupado
+
+    with conexion.transaction(force_rollback=True):
+        conexion.execute(AGR_A_TERCIOS)
+        _construir(conexion)
+        filas = _filas(conexion, """
+            SELECT factura_id, categoria, importe_contable, importe_efectos, aporta
+            FROM ventas.retencion_conciliacion
+            WHERE tipo_partida = 'EFECTO' AND efecto_id = 73""")
+        assert sorted(filas, key=lambda f: (f[0] is None, f[0] or 0)) == [
+            (1001, "COBRO_DESCUADRADO", CERO, D("-33.33"), D("33.33")),
+            (1002, "COBRO_DESCUADRADO", CERO, D("-33.34"), D("33.34")),
+            (None, "COBRO_DESCUADRADO", CERO, D("-33.33"), D("33.33")),
+        ]
+        # Lo mismo que el oraculo, con su orden de filas y su prorrateo
+        enlaces = {73: [(70, 0), (71, 0), (72, 0)]}
+        importes = {70: D(1), 71: D(1), 72: D(1), 73: D(100)}
+        documento = {70: (1001, 11), 71: (1002, 11), 72: (None, None)}
+        reparto = reparto_agrupado(73, enlaces, importes, documento)
+        assert [r.factura_id for r in reparto] == [1001, 1002, None]
+        partes = prorrateo(D("-100.00"), [r.fraccion for r in reparto])
+        aportes = {f[0]: f[4] for f in filas}
+        assert [aportes[r.factura_id] for r in reparto] == [-p for p in partes]
+        assert _descuadres(conexion) == [], "la suma de aporta sigue siendo la diferencia"
+
+
 def test_f169_sandbox_r16_r21_cuentas_9002_y_9003(conexion) -> None:
     assert _partidas(conexion, 9002) == {
         ("FACTURA", 1008, None, None, "RETESP_SIN_EFECTO"): (D(300), CERO, D(300), 501, 101),
