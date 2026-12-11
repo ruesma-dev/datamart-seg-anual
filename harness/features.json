@@ -2756,7 +2756,7 @@
         "Ficha del diccionario para cada objeto o columna nueva y `azure-apps/datamart_seg_anual.md` al día",
         "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
       ],
-      "status": "spec_ready",
+      "status": "in_progress",
       "sdd": true,
       "priority": 2,
       "rigor": "critico",
