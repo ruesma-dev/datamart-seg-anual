@@ -1,71 +1,68 @@
-Revisión incremental desde bf37a2a (pasada 2) · HEAD `69581ed`; `azure-apps` `e7e8ff9`
+Revisión de evidencias desde 4de55db (pasada 3) · HEAD `3b2c3a6`
 
 # F-175 · Review · la caja sin coeficiente doble y la retención por mecanismo
 
-**Veredicto: APPROVED (C1 cumplido: puerta del líder en verde el 2026-12-11 sobre `a2fbad1`).**
-Mutación (T16) y su reviewer de evidencias, pendientes: el nivel `critico` la exige.
+**Veredicto: CHANGES_REQUESTED**, solo por el papeleo de la campaña: los tests, los 7/7 y los 35/35 están
+bien y comprobados. Falta que `progress/` conserve los datos que exigen RM1, RM2 y «Evidencias».
+**Pasada 1** (`fceef37`): CHANGES_REQUESTED por la cifra «~15 M EUR» del hueco en `R-VENTA-COEFICIENTES` y
+`azure-apps`. **Pasada 2** (`69581ed`, `azure-apps` `e7e8ff9`): corregida; APPROVED condicionado a C1.
 
-**Pasada 1** (completa, contra `main`, HEAD `fceef37`): CHANGES_REQUESTED por un único motivo, la
-cifra «de 2,61 a ~15 M EUR» del hueco en el `motivo` de `R-VENTA-COEFICIENTES` y en `azure-apps`. Todo
-lo demás quedó aprobado y no se ha vuelto a leer (detalle abajo, «Pasada 1»).
+## Cambios requeridos (pasada 3)
 
-## Pasada 2 · solo el delta
+1. **`progress/mutacion_F-175.md`, tabla «Oficial»** (RM1, RM2): es una transcripción a mano del informe de
+   la herramienta y se dejó filas obligatorias. El original solo vive en un directorio temporal: cuando se
+   borre, nadie podrá aplicar RM1 ni RM2. Añadir, tal cual salen del original:
+   - SHA de HEAD medido COMPLETO: `dc10b8b9cf160ed7f1f0e1f7ebf8ec9b8ed421d7` (hoy solo `dc10b8b`);
+   - Media por mutante evaluado 1384,8 s y **media por mutante juzgado con la suite entera 1749,0 s (2
+     mutantes)**, la que RM2 compara con la línea base cuando la selección está activa;
+   - Medición del mapa 3665,5 s, timeout efectivo 2400 s (a mano), workers 1, selección activa e
+     indeterminados 0. Sin el mapa, los 9693,9 s no se explican.
+2. **`progress/impl_F-175.md`, «Evidencias»**: falta el nº de workers de la campaña (C4 bis lo pide ahí: 1)
+   y «Tests nuevos» sigue en 64 SQL; desde `57276da` son **66** (42 + 66 + 25 = 133, recontados).
 
-- **Cambio 1 `[x]`** (`69581ed`, `config/diccionario/00_global.yaml:1090-1094`): el `motivo` dice ahora
-  que con el coeficiente el hueco publicado subía de 7,40 a 20,76 M EUR (2026-12-10) y que el paso de 7,40
-  a 2,61 es el RETESP facturado (D2). Coincide con `design.md` §1. Aserto nuevo en
-  `test_f175_r15_r_venta_coeficientes_sin_tesoreria`: exige 7,40, 20,76 y D2 y prohíbe «~15».
-- **Cambio 2 `[x]`** (`azure-apps` `e7e8ff9`, commit nuevo, solo `datamart_seg_anual.md`, 2+/1-, sin
-  push): las mismas cifras; `289325b` no se reescribió. En el `ahead 4` de `azure-apps` hay también
-  `b493725` (F-134) y `1f91ae1` (F-077): son de otros trabajos y no los ha tocado F-175.
-- **«~15»**: no queda como cifra del hueco en `config/`, `docs/`, `CLAUDE.md`, `etl_sigrid/`, la spec,
-  `azure-apps/datamart_seg_anual.md` (en `impl_F-175.md`, solo citada como lo que se quitó). Sale en el aserto, en una
-  nota histórica de F-150 en `current.md` (cierta el 28-10) y en cifras ajenas (`~15.665 filas`, `~15 s`).
-- **Tests dirigidos del diccionario** (venv, sin `.env`): `test_f175_diccionario`, `test_f150_`,
-  `test_f160_`, `test_f040_diccionario`, `test_f006_fichas`, `test_f006_punteros`, `test_f147_*`:
-  **1904 passed, 362 skipped, 0 failed** (94 s).
-- C3 ter y C3 quater pasan a `[x]`. C4 bis: mutación, RM1-RM7 y supervivientes siguen pendientes de la
-  pasada de evidencias (T16).
+## Pasada 3 · lo comprobado
 
-# Pasada 1 (completa, HEAD `fceef37`): detalle
-
-## Cambios requeridos en la pasada 1 (resueltos en la 2)
-
-1. La cifra «de 2,61 a ~15 M EUR» del hueco en el `motivo` de `R-VENTA-COEFICIENTES`
-   (`00_global.yaml`) era falsa: según `design.md` §1, 20,76 publicado, 7,40 sin coeficiente y 2,61 con D2.
-2. La misma cifra en `azure-apps/datamart_seg_anual.md:1126` (`289325b`): había que corregirla en un commit nuevo.
+- **Tests de `57276da` `[x]`**: aseveran lo que dicen y no debilitan nada. Las dos aserciones cambiadas son
+  más estrictas: `LIMIT 1; IF FOUND THEN RAISE EXCEPTION` incluye el `RAISE EXCEPTION` de antes, y el
+  `ORDER BY obra_id` cierra el límite superior. «Perdería 8 de las 21 obras» cuadra (13 con `RETESP`).
+- **Cifras del líder frente al original `[x]`**: 58 líneas, 12 generados, 7 evaluados y muertos, 0
+  supervivientes, timeouts, podados y sin veredicto, 5 + 2 juzgados, 2503,6 y 9693,9 s: todas coinciden.
+- **Recálculo independiente `[x]`** (`harness.alcance`, `generar_mutantes`, `reducir_por_linea`): 58 líneas,
+  12 mutantes con los textos de D01-D12, 7 candidatos (tope 100: sin muestreo).
+- **Campaña no reejecutada**: 9693,9 s (2 h 42 min) según el informe, más de 60 s.
+- **Mutantes de SQL `[x]`**: en una copia (`git archive`) apliqué los **35** con el texto literal de la
+  tabla: 35 muertos, cada uno por el test que se declara y con el mismo número de fallos (base: 155
+  passed). Con el `test_f175_sql.py` de `4de55db`, los 7 citados SOBREVIVEN: eran huecos reales.
+- **Columna «Postgres»**: no reproducida; es informativa y no sostiene ningún veredicto.
+- **RM1** `[ ]` por el cambio 1. En sustancia cumple: `dc10b8b`..HEAD solo toca `progress/` y `specs/`, y
+  el alcance es idéntico en los dos commits.
+- **RM2** `[ ]` por el cambio 1. Con el original es coherente: 1749,0 s frente a 2503,6 s de base (`-x`), y
+  base + mapa + 2 × 1749,0 = 9667 s; quedan 27 s para los 5 subconjuntos de ~19 tests.
+- **RM3** `[x]` con matiz: los 7 de dominio cambian el resultado. En el SQL, M05 es equivalente en la
+  práctica (si hay mecanismo `DESCUENTO`, el contrato ya trae su porcentaje) y M08, M09 y M11 tocan una guarda
+  que no puede saltar (cada mes está en `[0, pendiente]`). Mueren porque el juez compara TEXTO, no porque la
+  suite estuviera rota: base en verde y cada uno cae en su aserción. Los 35/35 miden que el SQL es el
+  escrito, no su conducta; `mutacion_F-175.md` ya lo avisa y la conducta la cierra T13.
+- **RM4**: es la vía usada con el SQL. **RM5** N/A: ningún superviviente declarado equivalente. **RM6**
+  `[x]`: `57276da` no toca producción ni quita defensas.
+- **RM7** `[x]` (el orden no es el requisito central, pero hay dos): bajé la guarda del hueco tras el
+  `TRUNCATE` y el `DROP VIEW` tras los `DROP COLUMN`; los dos mueren con tests de F-175. Otros cuatro
+  míos (sin guarda de obra-mes, clase 5 fuera, mecanismo NULL en `06` y en `_dev_contrato`) también mueren.
 
 ## Checkpoints
 
-- **C1** `[x]` puerta del líder (checkout con `.env`, `a2fbad1`): exit 0, 14696 passed, 2683 skipped en
-  1 h 12 min; PUERTA COBERTURA 13/13 (100 %, umbral 90 %); TAMAÑO y CARRIL en verde.
-  `[x]` existen `CLAUDE.md`, `features.json`, `specs/SPECS.md` y demás.
-- **C2** `[x]` una sola activa (F-175 `in_review`); prioridad 1; rama `feature/F-175-...`; `current.md`
-  abre con la sesión de F-175 (el resto es histórico previo, no de esta feature); `history.md` sin cambios
-  (F-175 no está `done`).
-- **C3** `[x]` dominio puro (`proyeccion_caja.py` sin imports nuevos); SQL en su capa (`tesoreria/00`,
-  `06`, `07`, `ventas/05`), sin ficheros nuevos; primera línea con ruta en los tres tests nuevos; sin
-  prints, TODOs ni secretos; semántica Sigrid: `importe_mes` sumado hasta el cierre (no `importe_origen`),
-  `raw.dvfrec.cuo`/`reccla` con los mismos casts que `ventas/02_facturas.sql`, `fn_mecanismo_retencion`
-  coherente con `ventas.fn_clase_recargo` (1 = RETESP, 4/5 = garantía).
-- **C3 bis** N/A: no entra ningún documento de fuera.
-- **C3 ter** `[x]` desde la pasada 2 (en la 1, `[ ]` por el cambio 1). Las atribuciones a Control de
-  Costes llevan fecha y origen (referencia 06 §3, 2026-12-10).
-- **C3 quater** `[x]` commit aparte `289325b` en `azure-apps`, solo `datamart_seg_anual.md` (37 líneas),
-  sin secretos ni datos personales, sin push (`main...origin/main [ahead 2]`: el otro es `b493725`, de
-  F-134, ajeno); coincide con la «Frontera» de `design.md` §9. Cifra corregida en `e7e8ff9` (pasada 2).
-- **C4** `[x]` trazabilidad R1-R17 (tabla abajo); tests sin red ni BBDD (los sandbox, `skip` sin DSN);
-  MANUAL T13/T14 (R18, R19) en `current.md` con su SQL exacto y la tabla «antes». Dobles: sin cambios.
-- **C4 bis** `[x]` rigor declarado; `[x]` fase RED con salida real en T2 (36 failed), T4 (60 failed) y
-  T8 (24 failed); cobertura: pendiente de la `PUERTA COBERTURA` del líder (va con C1); `[x]` sección
-  «Evidencias» con las filas de tests, tiempo y capa e2e. **Mutación, RM1-RM7 y supervivientes:
-  pendiente: pasada de evidencias** (T16, tras la campaña).
-- **C4 ter** N/A: el repositorio no tiene `harness/rutas_sensibles.json`.
-- **C5** `[x]` T1-T12 `[x]` con commit `F-175 Tn` cada una (T9-T10 en un commit, justificado); T13-T14
-  MANUAL, T15 puerta del líder y T16 campaña, abiertas por diseño; árbol del worktree limpio;
-  `features.json` en `in_review`.
+- **C1** pendiente del líder: puerta completa sobre `3b2c3a6`, en curso (T15 abierta). La anterior, sobre
+  `a2fbad1`: exit 0, 14696 passed, cobertura 13/13 (dato anotado por él en `4de55db`, no visto por mí).
+- **C2** `[x]` una sola activa, prioridad 1, rama correcta; `current.md` abre con F-175.
+- **C3** `[x]` dominio puro, SQL en su capa, rutas en primera línea, sin secretos; `cuo`/`reccla` con los
+  casts de `ventas/02_facturas.sql`. **C3 bis** N/A: ningún documento de fuera. **C3 ter** `[x]`.
+- **C3 quater** `[x]` `289325b` y `e7e8ff9` en `azure-apps`, solo `datamart_seg_anual.md`, sin push.
+- **C4** `[x]` R1-R17 con test (tabla); T13/T14 MANUAL en `current.md` con su SQL exacto.
+- **C4 bis** `[x]` rigor `critico` (dinero y contrato público), fase RED (T2 36, T4 60 y T8 24 failed),
+  mutación con 0 supervivientes; `[ ]` RM1, RM2 y workers (cambios 1 y 2). Capa e2e N/A: ningún requisito.
+- **C4 ter** N/A: sin `harness/rutas_sensibles.json`. **C5** `[x]` T1-T12 y T16 con commit; T13-T14 MANUAL.
 
-## Los puntos pedidos por el líder
+## Los puntos pedidos por el líder (pasada 1)
 
 **1 · Tests adaptados.** Revisados uno a uno (`git diff main...HEAD -- tests/`). Cada retirada fija SOLO
 lo que F-175 retira por spec (D1, D5, D6): el coeficiente del master, el orden del `COALESCE`, la guarda
@@ -80,14 +77,9 @@ debilitamiento, `test_f150_setup_sin_drop_ni_grant` (admite cualquier `DROP COLU
 anunciado como primera tarea de F-175 en `current.md` al cerrar F-160 con el OK del humano, pero el OK
 explícito a editar ESE test no consta: **observación** para que el líder lo diga en el resumen.
 
-**2 · Migración de `00_setup.sql`.** `DROP VIEW IF EXISTS ventas.v_contraste_certificado_obra` va antes
-del primer `DROP COLUMN` (test); sin esquema `ventas`, `IF EXISTS` da NOTICE y sigue. Nada más depende
-de las columnas retiradas: barrido de `etl_sigrid/` y `config/` sin lecturas (la única vista de
-`tesoreria`, `plazos_forma_pago`, no las toca; `06c_contraste.sql` usa un alias propio
-`coeficiente_contrato` de `fn_coeficiente_certificacion`). `DROP/ADD ... IF EXISTS / IF NOT EXISTS`:
-idempotente (el implementer lo corrió dos veces y desde el esquema de `main` contra un Postgres 16
-local). Columnas nuevas al final de cada tabla y de cada `INSERT` (tests). `ventas/05_vistas.sql`
-conserva su `DROP VIEW ... CASCADE`.
+**2 · Migración de `00_setup.sql`.** `DROP VIEW` antes del primer `DROP COLUMN`, idempotente, columnas
+nuevas al final de cada tabla e `INSERT` (tests). Barrido de `etl_sigrid/` y `config/`: nadie más lee las
+columnas retiradas (`06c_contraste.sql` usa un alias propio). `ventas/05_vistas.sql` conserva su `DROP VIEW`.
 
 **3 · Guarda R12 del hueco.** Implementada como manda la spec (antes del `TRUNCATE` del corte; todo `07`
 es una transacción, `build_tesoreria`). La obra-mes no puede saltar: cada mes queda en `[0, pendiente]`
@@ -100,8 +92,6 @@ tiene un único mecanismo** («sin iva» = RETESP / «sobre base imponible» = R
 Límite de la medida: `raw` no está en el MCP, así que las partidas con real y sin plan (p. ej. 734 en la
 0693) no se pudieron asignar a contrato. Si salta, tumba la noche con la obra en el mensaje: es el
 comportamiento pedido por R12. Propuesta abajo.
-
-**4 · `azure-apps` `289325b`.** Ver C3 quater y el cambio 2. Ni push ni pull hechos por mí.
 
 ## Cobertura requisito → test
 
