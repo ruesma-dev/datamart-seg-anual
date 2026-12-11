@@ -10,6 +10,11 @@ cambiar una línea. La conciliación cliente es de F-104.
 El diff se mide contra la base común con `main` (`git merge-base`): lo que
 `main` haya cambiado después no es de esta rama. Sin git, o sin `main`, el test
 salta con aviso en vez de dar un verde que no ha mirado nada.
+
+La comprobación del diff SOLO vigila mientras se trabaja en la rama de F-040
+(`feature/F-040-*`), como R23 de F-160 y R14 de F-104: integrada F-040, las
+features siguientes pueden tocar `retenciones` y `tesoreria` (F-175 cambia justo
+`tesoreria`), así que en cualquier otra rama salta con el motivo.
 """
 
 from __future__ import annotations
@@ -46,9 +51,18 @@ def _git(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+#: La frontera del diff es de F-040 mientras se construye; no de quien venga detrás.
+PREFIJO_RAMA = "feature/F-040-"
+
+
 def _base_comun() -> str:
     if shutil.which("git") is None:
         pytest.skip("R30: sin git en el entorno, no se puede medir el diff")
+    rama = _git("branch", "--show-current").stdout.strip()
+    if not rama.startswith(PREFIJO_RAMA):
+        pytest.skip(f"R30: solo vigila en la rama de F-040 (`{PREFIJO_RAMA}*`), no en "
+                    f"`{rama or 'HEAD desacoplado'}`: integrada F-040, otras features "
+                    f"pueden tocar lo que aquí es intocable")
     base = _git("merge-base", "main", "HEAD")
     if base.returncode != 0 or not base.stdout.strip():
         pytest.skip(f"R30: sin rama `main` con la que comparar ({base.stderr.strip()})")

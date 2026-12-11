@@ -9,6 +9,74 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-11 · F-175 `done` (OK del humano) · la caja sin coeficiente doble y la retención por mecanismo
+
+- Resumen en `progress/history.md`; informes `impl_F-175.md`, `review_F-175.md` (APPROVED pasada 4) y
+  `mutacion_F-175.md`. Puerta del líder en verde: 14698 passed, cobertura 13/13.
+- **Diccionario v88 (SIN PUBLICAR): 348 objetos, 3044 columnas y 174 de consumo.**
+- **Pendiente**: push del humano (datamart y azure-apps `289325b` + `e7e8ff9`), despliegue de la imagen y,
+  tras la nocturna, T13 y T14 (MANUAL, abajo). La guarda R12 del hueco puede parar `build_tesoreria` en una
+  obra que mezcle `DESCUENTO` y `EFECTO` con venta real negativa: mirarlo en T13.
+
+### T13 · MANUAL (humano o líder, solo lectura), tras la nocturna con la imagen de F-175
+
+```sql
+-- 1) obra-mes = partida, al céntimo (debe dar 0)
+SELECT (SELECT SUM(pendiente) FROM tesoreria.devengo_pendiente_partida WHERE concepto='VENTA')
+     - (SELECT SUM(importe_pendiente) FROM tesoreria.devengo_pendiente_obra_mes WHERE concepto='VENTA');
+-- 2) el hueco por obra (dif = 0 en todas; Σ hueco ≈ 2,61 M EUR con los datos del 10-12)
+SELECT c.clave_obra, c.real_origen_corte, c.facturado_origen, c.retencion_descuento_facturada,
+       c.venta_pendiente_facturar, c.facturado_por_delante,
+       GREATEST(0, c.real_origen_corte - c.facturado_origen - c.retencion_descuento_facturada)
+         - c.venta_pendiente_facturar AS dif
+FROM tesoreria.devengo_corte_obra c WHERE c.concepto='VENTA' ORDER BY 1;
+-- 3) RETESP facturado (≈ 6,45 M EUR en 13 obras; diferencias por obra, explicadas)
+SELECT f.obra_id, SUM(f.retencion_retesp) FROM ventas.facturas f GROUP BY 1;
+-- 4) reparto de mecanismos
+SELECT retencion_mecanismo, count(*) FROM tesoreria.condiciones_contrato_cliente GROUP BY 1;
+```
+
+Después, la tabla obra a obra antes / después en `progress/impl_F-175.md` (R18).
+
+### T14 · MANUAL (humano), misma nocturna
+
+```sql
+SELECT started_at, status, round(extract(epoch FROM finished_at - started_at)) AS s
+FROM _meta.etl_runs WHERE step = 'build_tesoreria' ORDER BY started_at DESC LIMIT 8;
+-- SUCCESS y duración ≤ mediana de las 7 anteriores (03-12..10-12: 535-674 s, mediana 663)
+SELECT to_regclass('ventas.v_contraste_certificado_obra');  -- NULL
+```
+
+Y `python main.py check-diccionario`, `python main.py publicar-diccionario` (con la imagen ya en el
+job) y reinicio de `mcp-bbdd` (caché del diccionario).
+
+### «Antes» (M EUR, lote del 2026-12-10; de `progress/spec_F-175.md`)
+
+| Obra | Pend. publicado | Pend. nuevo | Hueco publicado | Hueco D1 | RETESP fact. | Hueco D2 | Por delante D2 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1-0608 | 3,394 | 3,394 | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 |
+| 1-0676-B | 0,427 | 0,345 | 5,604 | 1,513 | 0,920 | 0,592 | 0,000 |
+| 1-0678 | 3,328 | 3,328 | 0,342 | 0,342 | 0,450 | 0,000 | 0,108 |
+| 1-0686 | 2,009 | 2,009 | 1,318 | 1,318 | 1,735 | 0,000 | 0,417 |
+| 1-0690 | 0,050 | 0,050 | 0,000 | 0,000 | 0,000 | 0,000 | 0,001 |
+| 1-0693 | 0,013 | 0,013 | 0,461 | 0,461 | 0,457 | 0,004 | 0,000 |
+| 1-0694 | 5,226 | 4,392 | 0,312 | 0,000 | 0,126 | 0,000 | 0,246 |
+| 1-0696 | 14,899 | 12,555 | 7,139 | 1,344 | 1,562 | 0,000 | 0,217 |
+| 1-0697 | 1,297 | 1,091 | 0,342 | 0,153 | 0,000 | 0,153 | 0,000 |
+| 1-0702 | 5,846 | 4,641 | 1,923 | 0,621 | 0,236 | 0,386 | 0,000 |
+| 1-0704 | 2,848 | 2,848 | 0,000 | 0,000 | 0,382 | 0,000 | 0,442 |
+| 1-0707 | 10,541 | 10,541 | 0,000 | 0,000 | 0,000 | 0,000 | 0,344 |
+| 1-0710 | 5,239 | 4,403 | 0,194 | 0,000 | 0,294 | 0,000 | 1,022 |
+| 1-0711 | 12,576 | 12,576 | 0,243 | 0,243 | 0,000 | 0,243 | 0,000 |
+| 1-0713 | 12,537 | 10,535 | 1,880 | 0,867 | 0,138 | 0,729 | 0,000 |
+| 1-0715 | 19,905 | 19,905 | 0,000 | 0,000 | 0,000 | 0,000 | 0,007 |
+| 1-0719 | 1,973 | 1,658 | 0,230 | 0,000 | 0,000 | 0,000 | 0,032 |
+| 1-0720 | 16,842 | 16,842 | 0,000 | 0,000 | 0,077 | 0,000 | 0,586 |
+| 1-0723 | 1,196 | 1,196 | 0,185 | 0,185 | 0,030 | 0,154 | 0,000 |
+| 1-0724 | 3,138 | 2,637 | 0,586 | 0,350 | 0,000 | 0,350 | 0,000 |
+| 1-0726 | 23,099 | 23,099 | 0,000 | 0,000 | 0,046 | 0,000 | 0,089 |
+| **Total** | **146,38** | **138,06** | **20,76** | **7,40** | **6,45** | **2,61** | **3,51** |
+
 ## 2026-12-11 · F-160 `done` (OK del humano) · contraste producido / certificado de todas las obras
 
 - Resumen en `progress/history.md`; informes `impl_F-160.md` y `review_F-160.md` (APPROVED pasada 2,
@@ -16,21 +84,6 @@
 - **Pendiente**: push del humano (datamart; azure-apps `c44c9be` ya está en origin) y despliegue de la
   imagen. MANUAL tras desplegar: T11 (EXPLAIN ANALYZE y cifras en Azure) y T13.
 - Siguiente: F-175 (prioridad 1), cuya primera tarea es acotar `tests/test_f040_frontera.py` a su rama.
-
-## 2026-12-10 · F-175 spec escrita (spec-author) · la caja sin coeficiente doble y la retención por mecanismo
-
-- Spec en `specs/F-175-caja-coeficiente-doble/` (rama `feature/F-175-caja-coeficiente-doble`, desde
-  269f714); mediciones y obra a obra en `progress/spec_F-175.md`. Estado de la feature SIN cambiar:
-  la presenta el líder.
-- Medido (solo lectura, lote del 10-12): cobro pendiente de venta 146,38 → 138,06 M EUR; hueco de
-  H26 20,76 → 7,40 sin coeficiente → **2,61** si además se suma a lo facturado el `RETESP` retenido
-  (6,45 M EUR en 13 obras, sin efecto, que hoy la receta cobra el primer mes pendiente).
-- **Decisiones para el humano** (`design.md` §10): D1 retirar las columnas con coeficientes; D2 el
-  `RETESP` facturado fuera del hueco; D3 `RET5` a los 365 días del documento y `RETESP` con la factura
-  final (H11); D4 sin mecanismo, H11; D5 retirar `coeficiente_contrato` (D14 de F-160); D6 retirar
-  `ventas.v_contraste_certificado_obra`; D7 F-160 primero. Recomendado (a) en todas.
-- **Aviso al líder**: `tests/test_f160_frontera.py` (rama de F-160) pondría en rojo F-175 y cualquier
-  feature que toque `sql/tesoreria`, `stg` o `mart` una vez integrada F-160 (`progress/spec_F-175.md` §5).
 
 ## 2026-12-10 · F-169 · spec escrita (spec-author), estado sin cambiar (`todo`)
 

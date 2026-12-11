@@ -2558,3 +2558,55 @@ Rama `feature/F-160-ventas-contraste-fase2`, `estandar`, `sdd=true` (spec aproba
   (qué es lo certificado) confirmada por Control de Costes el 2026-12-10; D15 (facturado sin retenciones), OK del humano.
 
 </details>
+
+---
+
+## F-175 — La caja sin coeficiente doble y la retención por mecanismo · 2026-12-11
+
+Rama `feature/F-175-caja-coeficiente-doble`, `critico`, `sdd=true` (spec aprobada el 2026-12-10). OK a la PARADA 2 el 2026-12-11.
+
+**Qué cambió:** la venta de la caja ya no se multiplica por el coeficiente del contrato (el ámbito 7 ya viene en PEC): fuera ocho columnas de `tesoreria` y `ventas.v_contraste_certificado_obra`. La retención va por su mecanismo (`tesoreria.fn_mecanismo_retencion`: `DESCUENTO` / `EFECTO`), con cinco columnas nuevas, y el hueco de facturación suma a lo facturado el `RETESP` ya descontado. Esperado con el lote del 2026-12-10: hueco de 20,76 a 2,61 M EUR en 21 obras. Diccionario v88.
+
+**Verificado:** review en 4 pasadas (1: cifra errónea en `R-VENTA-COEFICIENTES`; 3: evidencias incompletas; 4: APPROVED); puerta del líder sobre `3b2c3a6`: 14698 passed, 2683 skipped, 0 failed, cobertura 13/13; mutación oficial 7/7 y manual de SQL 35/35 muertos (7 exigieron tests nuevos, `57276da`).
+
+**Ecosistema:** azure-apps `289325b` y `e7e8ff9`, sin push al cerrar.
+
+**Fuera:** T13 (cifras por obra antes / después) y T14, MANUAL tras el despliegue, en `current.md`; caja proyectada (F-151). De paso, `test_f040_frontera.py` se acotó a su rama.
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-11 · F-175 en `human_review` (líder) · rama `feature/F-175-caja-coeficiente-doble`
+
+- Review pasada 4 APPROVED (`progress/review_F-175.md`); puerta del líder en verde (14698 passed, 0
+  failed, cobertura 13/13); campaña oficial 7/7 muertos y 35/35 de SQL (`progress/mutacion_F-175.md`).
+- Espera el OK del humano para integrar. Pendientes MANUAL tras el despliegue: T13 y T14 (abajo).
+
+## 2026-12-11 · F-175 implementada (implementer) · `in_review` · la caja sin coeficiente doble
+
+- Rama `feature/F-175-caja-coeficiente-doble`, commits `F-175 T1`..`T12`; informe en
+  `progress/impl_F-175.md`. La puerta completa (`init.sh`, T15) la pasa el líder en una copia con
+  `.env`. azure-apps: commit local aparte (SHA en el informe), **sin push**.
+- **Diccionario v88 (en la rama, SIN PUBLICAR): 348 objetos, 3044 columnas y 174 de consumo.**
+- **Desviaciones** (justificadas en el informe): `test_f160_dominio.py` adaptado (usaba
+  `factor_coeficientes`); la ficha de `ventas.v_contraste_certificado_obra` sale en T7 y no en T9 (el
+  test de F-040 exige ficha = objeto del SQL); `test_f079` inventaria `fn_mecanismo_retencion`.
+- **Riesgo para el reviewer**: la guarda R12 del hueco (retención `DESCUENTO` ponderada ≤ total) puede
+  saltar en una obra que mezcle contratos `DESCUENTO` y `EFECTO` con venta real negativa en alguna
+  partida. Implementada tal como dice la spec.
+
+## 2026-12-10 · F-175 spec escrita (spec-author) · la caja sin coeficiente doble y la retención por mecanismo
+
+- Spec en `specs/F-175-caja-coeficiente-doble/` (rama `feature/F-175-caja-coeficiente-doble`, desde
+  269f714); mediciones y obra a obra en `progress/spec_F-175.md`. Estado de la feature SIN cambiar:
+  la presenta el líder.
+- Medido (solo lectura, lote del 10-12): cobro pendiente de venta 146,38 → 138,06 M EUR; hueco de
+  H26 20,76 → 7,40 sin coeficiente → **2,61** si además se suma a lo facturado el `RETESP` retenido
+  (6,45 M EUR en 13 obras, sin efecto, que hoy la receta cobra el primer mes pendiente).
+- **Decisiones para el humano** (`design.md` §10): D1 retirar las columnas con coeficientes; D2 el
+  `RETESP` facturado fuera del hueco; D3 `RET5` a los 365 días del documento y `RETESP` con la factura
+  final (H11); D4 sin mecanismo, H11; D5 retirar `coeficiente_contrato` (D14 de F-160); D6 retirar
+  `ventas.v_contraste_certificado_obra`; D7 F-160 primero. Recomendado (a) en todas.
+- **Aviso al líder**: `tests/test_f160_frontera.py` (rama de F-160) pondría en rojo F-175 y cualquier
+  feature que toque `sql/tesoreria`, `stg` o `mart` una vez integrada F-160 (`progress/spec_F-175.md` §5).
+
+</details>

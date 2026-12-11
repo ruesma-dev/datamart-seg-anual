@@ -698,61 +698,6 @@ objetos:
       - Que certificaciones emitidas estan sin cobrar
       - Cuanto tarda en cobrarse una certificacion de la obra X
 
-  v_contraste_certificado_obra:
-    tipo: vista
-    capa: consumo
-    consumo_recomendado: true
-    descripcion: >-
-      **VENTA REAL, CERTIFICADO Y FACTURADO A ORIGEN POR OBRA**, solo para las
-      obras de la receta de la caja (`tesoreria.devengo_corte_obra`, concepto
-      VENTA), no para todas. Las dos diferencias van CON SIGNO:
-      `pendiente_certificar` = venta real con coeficientes - certificado;
-      `certificado_sin_facturar` = certificado - facturado. Un negativo es real
-      (se certifico o facturo de mas), no un error. Lee `tesoreria` al
-      consultar. **AVISO (F-160):** su venta reaplica el coeficiente a la
-      venta real, que ya va en PEC («Importe Origen», Control de Costes,
-      2026-12-10), asi que su pendiente sale inflado; lo arregla F-175 y
-      entonces se retira. Para producido frente a certificado de TODAS las
-      obras, con el criterio de Control de Costes, usa
-      `ventas.contraste_obra` (y `ventas.contraste_contrato` y
-      `ventas.contraste_partida` para el detalle).
-    grano: >-
-      Una fila por obra de la receta de la caja, identificada por `obra_id`.
-    clave_negocio: [obra_id]
-    paso_etl: build_ventas
-    refresco: nocturno
-    columnas:
-      obra_id:
-        significado: Obra de la receta de la caja.
-        agregacion: no_sumable
-      codigo_obra:
-        significado: Codigo de la obra, tal y como se ve en Sigrid.
-      venta_real_origen_con_coeficientes:
-        significado: Venta real a origen con coeficientes de la receta de la caja, en EUR.
-        agregacion: suma
-      certificado_origen:
-        significado: Base certificada a origen, solo las certificaciones que cuentan, en EUR.
-        agregacion: suma
-      facturado_origen:
-        significado: >-
-          Base facturada a origen de la obra, en EUR, como la suma Sigrid:
-          incluye las facturas anuladas (`anulada`) y las rectificativas, con su
-          signo.
-        agregacion: suma
-      pendiente_certificar:
-        significado: Venta real menos lo certificado, con signo, en EUR.
-        agregacion: suma
-      certificado_sin_facturar:
-        significado: Lo certificado menos lo facturado, con signo, en EUR.
-        agregacion: suma
-    relaciones:
-      - de: obra_id
-        a: maestro.obras.obra_id
-        cardinalidad: "N:1"
-        porque: Para el nombre, el cliente y el estado de la obra.
-    ejemplos_preguntas:
-      - Cuanto queda por certificar de la venta real de la obra X
-
   fn_fecha:
     tipo: funcion
     capa: operacion
@@ -1404,8 +1349,9 @@ objetos:
       sumas de sus contratos (`ventas.contraste_contrato`), comparables entre
       si con el criterio de Control de Costes: producido = «Importe Origen»
       (PEC, sin coeficientes) y certificado = «ImpOri + coe». Sustituye, para
-      todas las obras, a `ventas.v_contraste_certificado_obra` (que solo cubre
-      las obras de la caja y reaplica el coeficiente a la venta, F-175).
+      todas las obras, a la vista `v_contraste_certificado_obra`, que F-175
+      retiro (solo cubria las obras de la caja y reaplicaba el coeficiente a
+      la venta).
       `cobertura` dice si la obra tiene producido, certificado o los dos (por
       presencia); `cuadre_documentos`, si el ambito 5 cuadra con los
       documentos; `certificado_fuera_coeficiente`, lo certificado en contratos

@@ -4,8 +4,12 @@ F-150 · El SQL de la receta en `sql/tesoreria/` (R8, R10-R14, R18-R21, R23, R27
 
 Se lee el SQL como texto: ni red ni BBDD. El SQL no llama al dominio, pero
 lleva sus mismos literales (patrón de F-135 y F-140) y aquí se comparan: la
-gramática de `coestr`, las fuentes del coeficiente, los ámbitos 9 y 11, el
-redondeo a 6, el orden del `COALESCE`, el suelo 0 del hueco y el motivo de H12.
+gramática de `coestr`, el suelo 0 del hueco y el motivo de H12.
+
+F-175 (D1, D5) retira el coeficiente de la venta: fuera los tests de las
+fuentes del coeficiente, los ámbitos 9 y 11, el orden del `COALESCE`, la guarda
+D6, el reparto con coeficientes y la media de la obra (cada uno, con su motivo,
+donde estaba). Lo nuevo de F-175, en `tests/test_f175_sql.py`.
 """
 
 from __future__ import annotations
@@ -26,29 +30,39 @@ RUTA_DEVENGO = DIR_TESORERIA / "07_devengo_pendiente.sql"
 RUTA_HIPOTESIS_OBRA = DIR_TESORERIA / "08_hipotesis_caja_obra.sql"
 
 #: Las columnas que F-150 añade a cada tabla, en su orden (design.md §5, R8-R23).
+#: F-175 (D1, D5) retira las de la venta con coeficientes (`coeficiente_contrato`,
+#: `coeficiente_venta`, `fuente_coeficiente`, `coeficiente_master`,
+#: `pendiente_con_coeficientes`, `importe_pendiente_con_coeficientes`,
+#: `venta_real_origen_con_coeficientes`, `venta_real_media_obra`) y añade las de
+#: la retención por mecanismo al final: van aquí porque el orden se mide entero.
 COLUMNAS_NUEVAS: dict[str, tuple[str, ...]] = {
     "tesoreria.condiciones_contrato_cliente": (
         "coeficientes_texto", "coeficientes_reconocidos", "coeficiente_gg", "coeficiente_bi",
-        "coeficiente_otros", "coeficiente_baja", "retencion_coestr", "coeficiente_contrato",
+        "coeficiente_otros", "coeficiente_baja", "retencion_coestr",
         "iva_id", "iva_porcentaje",
+        # F-175 (R10)
+        "retencion_mecanismo",
     ),
     "tesoreria.devengo_pendiente_partida": (
-        "contrato_cliente_id", "coeficiente_venta", "fuente_coeficiente", "coeficiente_master",
-        "pendiente_con_coeficientes", "iva_porcentaje", "fuente_iva", "retencion_porcentaje",
+        "contrato_cliente_id", "iva_porcentaje", "fuente_iva", "retencion_porcentaje",
         "fuente_retencion",
         # N16 (31-10): el personal de la partida, solo en COSTE.
         "cuota_personal", "pendiente_personal", "fuente_personal",
+        # F-175 (R11)
+        "retencion_mecanismo",
     ),
     "tesoreria.devengo_pendiente_obra_mes": (
-        "importe_pendiente_con_coeficientes", "coeficiente_venta", "importe_iva_contrato",
+        "importe_iva_contrato",
         "base_sin_iva_contrato", "importe_retencion_contrato", "base_sin_retencion_contrato",
         # N16 (31-10): el personal del mes, solo en COSTE.
         "importe_pendiente_personal",
         # N18 (31-10): sus dos tramos, solo en COSTE.
         "importe_personal_neto", "importe_personal_irpf_ss",
+        # F-175 (R11)
+        "importe_retencion_descuento",
     ),
     "tesoreria.devengo_corte_obra": (
-        "venta_real_origen_con_coeficientes", "venta_real_media_obra", "facturado_origen",
+        "facturado_origen",
         "venta_pendiente_facturar", "facturado_por_delante", "iva_pendiente_facturar_contrato",
         "base_pendiente_facturar_sin_iva_contrato", "retencion_pendiente_facturar_contrato",
         "base_pendiente_facturar_sin_retencion_contrato",
@@ -58,6 +72,8 @@ COLUMNAS_NUEVAS: dict[str, tuple[str, ...]] = {
         "pendiente_personal", "pendiente_enlazado_contrato",
         # N18 (31-10): la parte IRPF + SS del personal pendiente.
         "pendiente_personal_irpf_ss",
+        # F-175 (R7, R8)
+        "retencion_descuento_facturada", "retencion_pendiente_facturar_descuento",
     ),
     "tesoreria.hipotesis_caja": ("paso_receta",),
 }
@@ -162,9 +178,12 @@ def test_f150_setup_las_columnas_nuevas_van_con_alter_y_en_orden(tabla: str) -> 
 
 
 def test_f150_setup_sin_drop_ni_grant() -> None:
-    texto = _ejecutable(RUTA_SETUP).upper()
-    assert "DROP " not in texto
-    assert "GRANT " not in texto and "REVOKE " not in texto
+    """Ningún DROP salvo los de F-175 (R16): la vista de F-040 y las columnas retiradas."""
+    texto = _ejecutable(RUTA_SETUP)
+    sin_f175 = re.sub(r"ALTER TABLE [\w.]+ DROP COLUMN IF EXISTS \w+;", "", texto)
+    sin_f175 = sin_f175.replace("DROP VIEW IF EXISTS ventas.v_contraste_certificado_obra;", "")
+    assert "DROP " not in sin_f175.upper()
+    assert "GRANT " not in texto.upper() and "REVOKE " not in texto.upper()
 
 
 def test_f150_setup_los_alter_no_llevan_not_null() -> None:
@@ -209,7 +228,8 @@ def _insert(ruta: Path, tabla: str) -> tuple[list[str], str]:
 
 def test_f150_r8_06_publica_coestr_tal_cual_y_lo_lee_una_vez() -> None:
     columnas, select = _insert(RUTA_CLIENTE, "tesoreria.condiciones_contrato_cliente")
-    assert columnas[-10:] == list(COLUMNAS_NUEVAS["tesoreria.condiciones_contrato_cliente"])
+    nuevas = COLUMNAS_NUEVAS["tesoreria.condiciones_contrato_cliente"]
+    assert columnas[-len(nuevas):] == list(nuevas)
     # vacío en Sigrid = NULL publicado: es lo que dice su `nulo_significa` (guardián de F-006)
     assert "NULLIF(o.coestr, '') AS coeficientes_texto" in select
     assert "tesoreria.fn_coeficientes_reconocidos(o.coestr) AS coeficientes_reconocidos" in select
@@ -224,18 +244,11 @@ def test_f150_r8_06_cada_clase_en_su_posicion_del_array() -> None:
         assert f"k.c[{n}] AS {columna}" in select, columna
 
 
-def test_f150_r8_06_el_factor_es_el_del_dominio_en_cascada() -> None:
-    """Mismo cálculo que `factor_coeficientes`: GG+BI+otros sumados, la baja en cascada, a 6."""
+def test_f150_r8_06_sin_factor_desde_f175() -> None:
+    """F-175 (D5) retira `coeficiente_contrato` y su `factor_coeficientes` (R7/R8 de F-150)."""
     _cols, select = _insert(RUTA_CLIENTE, "tesoreria.condiciones_contrato_cliente")
-    assert (
-        "CASE WHEN k.c[1] IS NOT NULL OR k.c[2] IS NOT NULL OR k.c[3] IS NOT NULL "
-        "OR k.c[4] IS NOT NULL THEN ROUND((1 + (COALESCE(k.c[1], 0) + COALESCE(k.c[2], 0) "
-        "+ COALESCE(k.c[3], 0)) / 100) * (1 + COALESCE(k.c[4], 0) / 100), 6) "
-        "END AS coeficiente_contrato"
-    ) in select
-    assert "k.c[5]) / 100" not in select and "COALESCE(k.c[5]" not in select, (
-        "la retención no entra en el factor"
-    )
+    assert "coeficiente_contrato" not in select
+    assert "COALESCE(k.c[" not in select
 
 
 def test_f150_r18_06_el_iva_del_catalogo_en_tanto_por_cien() -> None:
@@ -249,7 +262,8 @@ def test_f150_r8_06_el_comment_dice_coeficientes_e_iva() -> None:
     m = re.search(r"COMMENT ON TABLE tesoreria\.condiciones_contrato_cliente IS '(.*?)';",
                   _ejecutable(RUTA_CLIENTE))
     assert m
-    for trozo in ("F-150", "coestr", "coeficiente_contrato", "cascada", "IVA", "raw.iva"):
+    # F-175 (D5): sin factor; ni `coeficiente_contrato` ni la cascada.
+    for trozo in ("F-150", "coestr", "IVA", "raw.iva"):
         assert trozo in m.group(1), trozo
 
 
@@ -272,15 +286,10 @@ def _sin_to_regclass(texto: str) -> str:
     return re.sub(r"to_regclass\('[^']*'\)", "", texto)
 
 
-def test_f150_r10_stg_presupuesto_solo_con_obra_ambitos_9_y_11_y_version() -> None:
+def test_f150_r10_07_solo_lee_el_plan_de_stg() -> None:
+    """F-175 (R3): sin el coeficiente del master, `stg.presupuesto` ya no se lee."""
     texto = _sin_to_regclass(_devengo())
-    assert re.findall(r"\bstg\.\w+", texto) == ["stg.plan_mensual", "stg.presupuesto"]
-    ambitos = ", ".join(str(a) for a in dom.AMBITO_COEFICIENTE.values())
-    assert (
-        "JOIN stg.presupuesto pp ON pp.obra_id = v.obra_id "
-        f"AND pp.ambito_id IN ({ambitos}) AND pp.fase_num = v.version_master "
-        "WHERE v.concepto = 'VENTA'"
-    ) in texto
+    assert re.findall(r"\bstg\.\w+", texto) == ["stg.plan_mensual"]
 
 
 @pytest.mark.parametrize("ruta", sorted(DIR_TESORERIA.glob("*.sql")), ids=lambda r: r.name)
@@ -294,37 +303,10 @@ def test_f150_r10_ninguna_lectura_de_presupuesto_sin_sus_tres_filtros(ruta: Path
         assert f"{alias}.fase_num = " in condicion
 
 
-def test_f150_r9_el_coeficiente_del_master_como_el_dominio() -> None:
-    """`_coeficiente_master`: ROUND(oficial / importe, 6), oficial ausente = importe, sin 0."""
-    texto = _devengo()
-    for fuente, ambito in dom.AMBITO_COEFICIENTE.items():
-        sufijo = "cert" if fuente == "MASTER_CERT" else "venta"
-        assert (f"SUM(pp.importe) FILTER (WHERE pp.ambito_id = {ambito}) AS importe_{sufijo}"
-                in texto)
-        assert (f"SUM(pp.importe_oficial) FILTER (WHERE pp.ambito_id = {ambito}) "
-                f"AS oficial_{sufijo}") in texto
-    assert (
-        "CASE WHEN m.importe_cert <> 0 THEN ROUND(COALESCE(m.oficial_cert, m.importe_cert) "
-        "/ m.importe_cert, 6) WHEN m.importe_venta <> 0 THEN ROUND(COALESCE(m.oficial_venta, "
-        "m.importe_venta) / m.importe_venta, 6) END AS coeficiente_master"
-    ) in texto
-    assert (
-        "CASE WHEN m.importe_cert <> 0 THEN 'MASTER_CERT' WHEN m.importe_venta <> 0 "
-        "THEN 'MASTER_VENTA' END AS fuente_master"
-    ) in texto
+# F-175 retira `test_f150_r9_el_coeficiente_del_master_como_el_dominio`: el coeficiente del master (R9 de F-150) ya no existe (D1).
 
 
-def test_f150_r9_manda_el_contrato_y_el_orden_del_coalesce_es_el_del_dominio() -> None:
-    texto = _devengo()
-    assert ("COALESCE(k.coeficiente_contrato, m.coeficiente_master) AS coeficiente_venta"
-            in texto)
-    assert (
-        "CASE WHEN k.coeficiente_contrato IS NOT NULL THEN 'CONTRATO' "
-        "WHEN m.coeficiente_master IS NOT NULL THEN m.fuente_master ELSE 'SIN' END "
-        "AS fuente_coeficiente"
-    ) in texto
-    literales = set(re.findall(r"'(CONTRATO|MASTER_CERT|MASTER_VENTA|SIN)'", texto))
-    assert literales == set(dom.FUENTES_COEFICIENTE)
+# F-175 retira `test_f150_r9_manda_el_contrato_y_el_orden_del_coalesce_es_el_del_dominio`: sin coeficiente de venta no hay orden de fuentes (R9 de F-150, D1).
 
 
 def test_f150_r11_el_contrato_solo_si_es_de_la_misma_obra() -> None:
@@ -342,8 +324,8 @@ def test_f150_r11_r19_las_columnas_de_la_partida_solo_en_venta() -> None:
         "LEFT JOIN _dev_contrato c ON c.obra_id = d.obra_id AND c.partida_id = d.partida_id "
         "AND d.concepto = 'VENTA'"
     ) in texto
-    assert ("ROUND(GREATEST(0, d.plan_desde_version - d.ejecutado_intervalo) "
-            "* c.coeficiente_venta, 2) AS pendiente_con_coeficientes") in texto
+    # F-175 (R1): sin `pendiente_con_coeficientes`.
+    assert "pendiente_con_coeficientes" not in texto
     columnas, _select = _insert(RUTA_DEVENGO, "tesoreria.devengo_pendiente_partida")
     nuevas = COLUMNAS_NUEVAS["tesoreria.devengo_pendiente_partida"]
     assert columnas[-len(nuevas):] == list(nuevas)
@@ -358,60 +340,34 @@ def test_f150_r19_fuente_del_iva_y_de_la_retencion() -> None:
     assert dom.FUENTES_DATO_CONTRATO == ("CONTRATO", "SIN")
 
 
-def test_f150_r12_la_guarda_de_d6_antes_de_vaciar() -> None:
-    texto = _devengo()
-    i_guarda = texto.index("partidas de venta con pendiente y sin coeficiente")
-    assert i_guarda < texto.index("TRUNCATE"), "falla antes de vaciar nada"
-    guarda = texto[texto.rindex("DO $$", 0, i_guarda):texto.index("END $$;", i_guarda)]
-    assert ("WHERE d.concepto = 'VENTA' AND d.pendiente > 0 AND d.coeficiente_venta IS NULL"
-            in guarda)
-    assert "RAISE EXCEPTION" in guarda and "%" in guarda, "con su recuento"
+# F-175 retira `test_f150_r12_la_guarda_de_d6_antes_de_vaciar`: la guarda de la partida de venta sin coeficiente (D6 de F-150) se va (R3).
 
 
 def test_f150_r12_la_guarda_de_entrada_exige_las_fuentes_nuevas() -> None:
     texto = _devengo()
     entrada = texto[texto.index("DO $$"):texto.index("END $$;")]
-    for objeto in ("stg.presupuesto", "raw.obrparpar", "raw.obr", "raw.dvf",
+    # F-175 (R3): sin `stg.presupuesto`.
+    for objeto in ("raw.obrparpar", "raw.obr", "raw.dvf",
                    "tesoreria.condiciones_contrato_cliente"):
         assert f"to_regclass('{objeto}') IS NULL" in entrada, objeto
 
 
-def test_f150_r14_el_reparto_con_coeficientes_es_el_mismo_reparto() -> None:
-    texto = _devengo()
-    # F-159: el mismo reparto por acumulado sobre la envolvente que el pendiente.
-    assert (
-        "CASE WHEN en.desde_el_final = 1 THEN d.pendiente_con_coeficientes "
-        "ELSE ROUND(d.pendiente_con_coeficientes * en.peso_acumulado / d.total_perfil, 2) "
-        "END AS hasta_con_coef"
-    ) in texto
-    assert ("r.hasta_con_coef - COALESCE(LAG(r.hasta_con_coef) OVER w, 0) "
-            "AS importe_con_coef") in texto
-    assert "d.pendiente_con_coeficientes AS importe_con_coef" in texto, "sin perfil, entero"
+# F-175 retira `test_f150_r14_el_reparto_con_coeficientes_es_el_mismo_reparto`: no hay pendiente con coeficientes que repartir (R14 de F-150, D1).
 
 
-def test_f150_r14_el_cociente_del_mes_a_seis_decimales() -> None:
-    assert (
-        "CASE WHEN x.concepto = 'VENTA' AND x.importe_pendiente <> 0 "
-        "THEN ROUND(x.importe_con_coef / x.importe_pendiente, 6) END AS coeficiente_venta"
-    ) in _devengo()
+# F-175 retira `test_f150_r14_el_cociente_del_mes_a_seis_decimales`: sin el cociente `coeficiente_venta` del mes (R14 de F-150, R2).
 
 
-def test_f150_r14_la_guarda_de_la_suma_mira_tambien_la_suma_con_coeficientes() -> None:
-    texto = _devengo()
-    guarda = texto[texto.index("INSERT INTO tesoreria.devengo_pendiente_obra_mes"):]
-    guarda = guarda[guarda.index("DO $$"):guarda.index("END $$;")]
-    assert "SUM(pendiente_con_coeficientes) AS total_coef" in guarda
-    assert "SUM(importe_pendiente_con_coeficientes) AS total_coef" in guarda
-    assert ("OR COALESCE(p.total_coef, 0) IS DISTINCT FROM COALESCE(m.total_coef, 0)"
-            in guarda)
+# F-175 retira `test_f150_r14_la_guarda_de_la_suma_mira_tambien_la_suma_con_coeficientes`: la guarda mira el pendiente y el personal (R3; `test_f175_sql.py`).
 
 
 def test_f150_r20_iva_y_retencion_de_la_obra_mes_redondeados_al_final() -> None:
     texto = _devengo()
     for dato, fuente in (("iva", "fuente_iva"), ("retencion", "fuente_retencion")):
-        assert (f"SUM(r.importe_con_coef * r.{dato}_porcentaje) FILTER "
+        # F-175 (R2): sobre el pendiente tal cual, sin coeficiente.
+        assert (f"SUM(r.pendiente * r.{dato}_porcentaje) FILTER "
                 f"(WHERE r.{fuente} = 'CONTRATO') AS {dato}_bruto") in texto
-        assert (f"SUM(r.importe_con_coef) FILTER (WHERE r.{fuente} = 'SIN') "
+        assert (f"SUM(r.pendiente) FILTER (WHERE r.{fuente} = 'SIN') "
                 f"AS base_sin_{dato}") in texto
         assert (f"CASE WHEN x.concepto = 'VENTA' THEN ROUND(COALESCE(x.{dato}_bruto, 0) / 100, 2) "
                 f"END AS importe_{dato}_contrato") in texto
@@ -439,17 +395,11 @@ def test_f150_r23_lo_real_a_origen_hasta_el_cierre_por_partida() -> None:
     ) in texto
     # N16: `_dev_real` cubre los dos conceptos; el hueco y el contrato leen solo la venta.
     assert "SELECT obra_id, partida_id FROM _dev_real WHERE concepto = 'VENTA'" in texto
-    assert texto.count("WHERE r.concepto = 'VENTA'") == 2
+    # F-175: sin la media de la obra, solo `valorado` lee la venta real.
+    assert texto.count("WHERE r.concepto = 'VENTA'") == 1
 
 
-def test_f150_r23_la_media_de_la_obra_como_el_dominio() -> None:
-    """`coeficiente_medio`: real x coef / real, solo con coeficiente, a 6; sin nada, 1."""
-    texto = _devengo()
-    assert (
-        "COALESCE(ROUND(SUM(r.real_origen * c.coeficiente_venta) FILTER (WHERE "
-        "c.coeficiente_venta IS NOT NULL) / NULLIF(SUM(r.real_origen) FILTER (WHERE "
-        "c.coeficiente_venta IS NOT NULL), 0), 6), 1) AS coeficiente_medio"
-    ) in texto
+# F-175 retira `test_f150_r23_la_media_de_la_obra_como_el_dominio`: sin coeficiente no hay media de obra (R22 de F-150, MEDIA_OBRA; D1).
 
 
 def test_f150_r23_lo_facturado_por_el_centro_de_coste_de_la_obra() -> None:
@@ -478,10 +428,11 @@ def test_f150_r23_los_importes_de_raw_dvf_se_castean_a_numeric() -> None:
 
 def test_f150_r23_el_hueco_neto_por_obra_con_suelo_cero() -> None:
     texto = _devengo()
-    assert ("GREATEST(0, h.venta_real_origen_con_coeficientes - h.facturado_origen) "
-            "AS venta_pendiente_facturar") in texto
-    assert ("GREATEST(0, h.facturado_origen - h.venta_real_origen_con_coeficientes) "
-            "AS facturado_por_delante") in texto
+    # F-175 (R7): la venta tal cual frente a lo facturado comparable.
+    assert ("GREATEST(0, h.venta_real_origen - (h.facturado_origen + "
+            "h.retencion_descuento_facturada)) AS venta_pendiente_facturar") in texto
+    assert ("GREATEST(0, (h.facturado_origen + h.retencion_descuento_facturada) - "
+            "h.venta_real_origen) AS facturado_por_delante") in texto
     tramo_dvf = texto.split("FROM raw.dvf", 1)[1].split(";", 1)[0]
     assert "ctride" not in tramo_dvf, "nunca por contrato: solo 4.665 de 15.665 facturas lo llevan"
 
@@ -489,10 +440,11 @@ def test_f150_r23_el_hueco_neto_por_obra_con_suelo_cero() -> None:
 def test_f150_r23_iva_y_retencion_del_hueco_por_peso_de_contrato() -> None:
     texto = _devengo()
     for dato in ("iva", "retencion"):
+        # F-175 (R8): por el peso en la venta real SIN coeficiente.
         assert (f"ROUND(h.venta_pendiente_facturar * h.{dato}_ponderado / 100 / "
-                f"NULLIF(h.real_con_coef_bruto, 0), 2)") in texto
+                f"NULLIF(h.real_bruto, 0), 2)") in texto
         assert (f"ROUND(h.venta_pendiente_facturar * h.real_sin_{dato} / "
-                f"NULLIF(h.real_con_coef_bruto, 0), 2)") in texto
+                f"NULLIF(h.real_bruto, 0), 2)") in texto
 
 
 def test_f150_r23_las_columnas_del_corte_en_orden_y_null_en_coste() -> None:
@@ -504,9 +456,7 @@ def test_f150_r23_las_columnas_del_corte_en_orden_y_null_en_coste() -> None:
             in select)
 
 
-def test_f150_r23_la_fuente_media_obra_no_se_escribe_como_fuente_de_partida() -> None:
-    """MEDIA_OBRA solo vive en el hueco: ninguna partida la tiene como fuente."""
-    assert f"'{dom.FUENTE_MEDIA_OBRA}'" not in _devengo()
+# F-175 retira `test_f150_r23_la_fuente_media_obra_no_se_escribe_como_fuente_de_partida`: `FUENTE_MEDIA_OBRA` ya no existe en el dominio (R4).
 
 
 def test_f150_r13_07_sigue_sin_leer_hipotesis() -> None:
