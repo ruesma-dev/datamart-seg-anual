@@ -2,7 +2,7 @@
 #
 # Fichas del esquema `raw`: la copia de Sigrid, tabla a tabla.
 #
-# **A NIVEL DE OBJETO, NO DE COLUMNA** (DA-2 de la spec). Son 100 tablas con
+# **A NIVEL DE OBJETO, NO DE COLUMNA** (DA-2 de la spec). Son 101 tablas con
 # cientos de campos de cuatro letras cuyo diccionario completo —tipos, indices y
 # referencias— vive en `azure-apps/sigrid_tablas.md`. Cada ficha remite alli con
 # el `grep` de su bloque. Lo que SI se documenta aqui es lo que ese documento no
@@ -1326,6 +1326,43 @@ objetos:
       modificada en Sigrid no vuelve a leerse. Los dos modos existen; el que
       corre de noche es el primero.
     grano: Una fila por cobro, identificada por `ide`.
+    clave_negocio: [ide]
+    paso_etl: ingest_raw
+    refresco: nocturno
+    columnas: {}
+
+  cypcyp:
+    tipo: tabla
+    capa: origen
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Son enlaces sueltos entre efectos, sin cadena ni reparto. Lo que se
+      pregunta (que factura cobra un AGR o un DIV, y en que fraccion) ya esta
+      resuelto en `ventas.cobro_agrupado_factura`.
+    descripcion: >-
+      **Agrupaciones y divisiones de efectos** (F-169): cada fila une un efecto
+      de origen (`oriide`) con el efecto en que se agrupa o se divide
+      (`deside`); los dos son `con.ide` de efectos. `tip` 0 es una agrupacion
+      (el destino es de la serie AGR) y cualquier otro valor una division (el
+      destino es de la serie DIV). Mezcla cobros y pagos: los cobros son los
+      enlaces cuyo destino es un `con` de tipo 24 (los de tipo 25 son pagos).
+      91.430 filas el 2026-12-10, desde 2009; un original esta en un solo AGR
+      y la cadena mas larga tiene 10 saltos. Es el vinculo que
+      `tesoreria/01_efectos_completo.sql` daba por inexistente: `cob.padide`
+      esta a 0 en todas las filas y no sirve.
+
+      **Se ingiere sin `usu` ni `hor`**: el usuario que hizo la agrupacion es
+      un dato personal que no hace falta, y la hora no aporta nada a la
+      cadena. Entrada de `ventas/04b_cobro_agrupado.sql`.
+
+      **Que significa cada columna**: esta ficha no las documenta (DA-2); el
+      diccionario completo esta en `azure-apps/sigrid_tablas.md`, en el bloque
+      `cypcyp` (`grep -n "^| cypcyp " azure-apps/sigrid_tablas.md`).
+
+      **Como se carga.** El job nocturno (`run-all --full`, fijado en el `CMD`
+      del `Dockerfile`) la **recarga entera** cada noche: `TRUNCATE` y todo de
+      nuevo desde Sigrid. Sin `--full`, append por `MAX(ide)`.
+    grano: Una fila por enlace origen -> destino, identificada por `ide`.
     clave_negocio: [ide]
     paso_etl: ingest_raw
     refresco: nocturno

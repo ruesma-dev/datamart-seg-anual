@@ -12,9 +12,47 @@
 ## 2026-12-11 · F-169 `in_progress` (implementer) · los cobros AGR en sus facturas y la retención de cliente conciliada
 
 - Rama `feature/F-169-cobros-agr-retencion-cliente` (worktree del implementer). Spec aprobada el 2026-12-10.
-- **Tarea en curso**: T1 hecha (tests en rojo); siguen T2-T11. T12 (mutación) tras el APPROVED; T13, T14
-  MANUAL; T15 la puerta del líder.
-- Decisiones y desviaciones: se apuntan aquí según aparecen (resumen final en `progress/impl_F-169.md`).
+- **Tarea en curso**: T1-T11 hechas, un commit por tarea. T12 (mutación) tras el APPROVED; T13, T14
+  MANUAL (abajo, sin ejecutar); T15 la puerta del líder.
+- **Diccionario v89 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo.**
+- **Desviaciones (justificadas en `progress/impl_F-169.md`)**: (a) `cobro_agrupado_factura` agrega por
+  (efecto, factura | motivo) con la hoja menor y la profundidad mayor: PK (`efecto_id`, `hoja_id`) y
+  único (`efecto_id`, `factura_id`) (design se contradice: PK por hoja y fila por factura); (b) la guarda
+  R31 va en cabeza de `04b` y de `06d`, no del paso entero (los sub-pasos 01-04 ya corrieron);
+  (c) en `v_seguimiento_certificacion` `emitido` y `num_efectos` suman también lo agrupado (si no, una
+  factura cobrada solo por AGR saldría FACTURADA_SIN_EFECTO); (d) R11 se limita a los asientos que tocan
+  cuentas de cliente; (e) `asiento_id` = `NULLIF(asiide, 0)`; (f) los repartos redondean con el cast a
+  `NUMERIC(18, 2)` y no con `ROUND(`, que la regla de F-040 veta en `sql/ventas/` (mismo resultado: la
+  mitad hacia fuera); (g) `diferencia_sin_explicar` es 0 (no NULL) cuando no hay residuo.
+
+### T13 · MANUAL (humano o líder, solo lectura), tras la nocturna con la imagen de F-169
+
+Antes: la nocturna (`run-all --full`) ingiere `cypcyp` sola; a mano, `python main.py ingest --table cypcyp
+--full`, `build-retenciones` y `build-ventas`. Después, en Azure y en solo lectura:
+
+```sql
+-- 1) la suma de aporta es la diferencia de cada cuenta (debe dar 0)
+SELECT count(*) FILTER (WHERE abs(s - d) >= 0.01) FROM (SELECT v.cuenta_id, v.diferencia d, sum(c.aporta) s
+  FROM retenciones.v_cuadre_cliente v JOIN ventas.retencion_conciliacion c USING (cuenta_id) GROUP BY 1, 2) x;
+-- 2) por categoría, contra progress/spec_F-169.md §4 (SIN_EXPLICAR <= 0,6 M en valor absoluto)
+SELECT categoria, count(*), sum(aporta) FROM ventas.retencion_conciliacion GROUP BY 1;
+-- 3) cobertura de lo agrupado (>= 0,95)
+SELECT sum(e.importe * a.fraccion) FILTER (WHERE a.factura_id IS NOT NULL) / sum(e.importe * a.fraccion)
+FROM ventas.cobro_agrupado_factura a JOIN tesoreria.efectos e USING (efecto_id)
+WHERE e.estado_tesoreria <> 'BAJA';
+-- 4) permisos: t y f
+SELECT has_table_privilege('mcp_sigrid_dm_ro', 'ventas.retencion_conciliacion', 'SELECT'),
+       has_table_privilege('mcp_sigrid_dm_ro', 'retenciones.apuntes_contables_cliente', 'SELECT'),
+       has_table_privilege('mcp_sigrid_dm_restringido', 'ventas.retencion_conciliacion', 'SELECT'),
+       has_table_privilege('mcp_sigrid_dm_restringido', 'retenciones.apuntes_contables_cliente', 'SELECT');
+```
+
+`publicar-diccionario` (v89) solo con la imagen ya en el job (R33) y reinicio de `mcp-bbdd`.
+
+### T14 · MANUAL (humano): aviso a Control de Costes
+
+Con `progress/spec_F-169.md` §7 actualizado con las cifras de T13 y la lista de cuentas a revisar (R34).
+Sin enviar todavía: cuando se envíe, anotar aquí la fecha del correo.
 
 ## 2026-12-11 · F-175 `done` (OK del humano) · la caja sin coeficiente doble y la retención por mecanismo
 
