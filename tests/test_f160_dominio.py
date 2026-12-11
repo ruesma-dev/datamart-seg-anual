@@ -107,11 +107,13 @@ def test_f160_r5_gg_y_bi_se_suman_no_se_multiplican() -> None:
 
 
 def test_f160_r5_d14_otros_en_cascada_la_0316() -> None:
-    """D14: 1,23 x 1,05 = 1,2915 (los documentos); F-150 los suma y da 1,28."""
-    from etl_sigrid.domain.proyeccion_caja import factor_coeficientes, leer_coeficientes_contrato
+    """D14: 1,23 x 1,05 = 1,2915 (los documentos); F-150 los sumaba y daba 1,28.
 
+    F-175 (D5) retira `factor_coeficientes` de F-150: esta es ya la única
+    composición del coeficiente del contrato, y la aserción que fijaba la
+    discrepancia con F-150 se va con él.
+    """
     assert vc.coeficiente_certificacion(COESTR_0316) == D("1.291500")
-    assert factor_coeficientes(leer_coeficientes_contrato(COESTR_0316)) == D("1.280000")
 
 
 @pytest.mark.parametrize(("coestr", "esperado"), [

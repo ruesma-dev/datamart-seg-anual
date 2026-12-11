@@ -31,12 +31,21 @@ cierre (un mes negativo se absorbe en los anteriores); el último mes del perfil
 cierra el pendiente exacto. Sin perfil, todo al primer mes pendiente, marcado
 como retraso.
 
-**F-150, la receta** (R1, R7, R9, R22, R25): cada hipótesis dice en qué paso de
+**F-150, la receta** (R1, R7, R22, R25): cada hipótesis dice en qué paso de
 `PASOS_RECETA` se aplica; el perfil `PERFIL_MESES` reparte un importe entero
-en meses; los coeficientes, el IVA y la retención salen del CONTRATO con el
-cliente de cada partida (`leer_coeficientes_contrato`, `coeficiente_venta`),
-y el hueco de facturación de H26 es NETO POR OBRA (`hueco_facturacion`). Sigue
-sin aplicar nada a un importe de caja: publica ingredientes.
+en meses; el IVA y la retención salen del CONTRATO con el cliente de cada
+partida, y el hueco de facturación de H26 es NETO POR OBRA
+(`hueco_facturacion`). Sigue sin aplicar nada a un importe de caja: publica
+ingredientes.
+
+**F-175** (R4, R6, R9): la venta es «Importe Origen» y ya va en PEC (Control de
+Costes, 2026-12-10, referencia 06 §3): la caja NO le aplica ningún coeficiente,
+y el coeficiente de venta de F-150 se retira. `leer_coeficientes_contrato` se
+queda porque lo usa F-160 (`ventas_contraste`). El hueco compara la venta con
+lo facturado COMPARABLE (base + retención `DESCUENTO`), y la retención tiene
+dos mecanismos (`mecanismo_retencion`, referencia 06 §3.1): `EFECTO` (`RET5`,
+un efecto propio por cobro) y `DESCUENTO` (`RETESP`, se resta de la base y se
+cobra con una factura final).
 """
 
 from __future__ import annotations
@@ -229,7 +238,7 @@ def repartir_personal(
 
 
 # ---------------------------------------------------------------------------
-# El contrato con el cliente de una partida: coeficientes e IVA (F-150, R7, R18)
+# El contrato con el cliente: su `coestr` (F-150, R7; lo usa F-160) y su IVA (R18)
 # ---------------------------------------------------------------------------
 
 #: `raw.obrctr.coestr` es una LÍNEA por concepto (`\r\n`, medido el 2026-10-27).
@@ -252,7 +261,6 @@ CLASE_POR_CODIGO: dict[str, str] = {
     "RETESP": "retencion",
     "RETNT": "retencion",
 }
-_CLASES_COEFICIENTE = ("gg", "bi", "otros", "baja")
 _SEIS_DECIMALES = Decimal("0.000001")
 _CUATRO_DECIMALES = Decimal("0.0001")
 
@@ -302,21 +310,6 @@ def leer_coeficientes_contrato(texto: str | None) -> CoeficientesContrato:
     )
 
 
-def factor_coeficientes(c: CoeficientesContrato) -> Decimal | None:
-    """El coeficiente de venta del contrato, a 6 decimales (R7), o `None`.
-
-    GG, BI y otros se SUMAN y la baja va en CASCADA sobre ese subtotal de
-    contrata: `(1 + (gg + bi + otros) / 100) x (1 + baja / 100)`
-    (1,19 x 0,8723 = 1,038037). Sin reconocer, o sin ningún coeficiente
-    (solo retención), `None`: la partida cae al master.
-    """
-    if not c.reconocido or all(getattr(c, k) is None for k in _CLASES_COEFICIENTE):
-        return None
-    contrata = Decimal(1) + ((c.gg or _CERO) + (c.bi or _CERO) + (c.otros or _CERO)) / _CIEN
-    factor = contrata * (Decimal(1) + (c.baja or _CERO) / _CIEN)
-    return factor.quantize(_SEIS_DECIMALES, rounding=ROUND_HALF_UP)
-
-
 def porcentaje_iva(fraccion: Decimal | float | None) -> Decimal | None:
     """`raw.iva.iva` (tanto por uno) en porcentaje con 4 decimales (R18).
 
@@ -340,13 +333,9 @@ def iva_efectivo_compra(base: Decimal | None, cuota: Decimal | None) -> Decimal 
 
 
 # ---------------------------------------------------------------------------
-# El coeficiente de venta de una partida (F-150, R9) y sus importes (R11, R20)
+# El IVA y la retención del contrato de una partida (F-150, R19, R20) y H12/H13
 # ---------------------------------------------------------------------------
 
-#: De dónde sale el coeficiente de venta de una partida, en orden de mando.
-FUENTES_COEFICIENTE: tuple[str, ...] = ("CONTRATO", "MASTER_CERT", "MASTER_VENTA", "SIN")
-#: El ámbito de `stg.presupuesto` de cada fuente del master (D3).
-AMBITO_COEFICIENTE: dict[str, int] = {"MASTER_CERT": 9, "MASTER_VENTA": 11}
 #: De dónde sale el IVA y la retención de una partida: su contrato o nada.
 FUENTES_DATO_CONTRATO: tuple[str, ...] = ("CONTRATO", "SIN")
 #: El motivo con que `08` publica la H12 leída de la ficha de la obra (R21).
@@ -358,47 +347,6 @@ UMBRAL_BASE_H13 = 500_000
 
 #: El motivo de H13 SIGRID en `tesoreria.hipotesis_caja_obra` (lo copia `08`).
 MOTIVO_H13_COMPRAS = "Compras de la obra en 12 meses (cuota de IVA entre base)"
-#: La fuente de la venta real SIN coeficiente propio en el hueco (N9).
-FUENTE_MEDIA_OBRA = "MEDIA_OBRA"
-
-
-def _coeficiente_master(importe: Decimal | None, oficial: Decimal | None) -> Decimal | None:
-    """`ROUND(oficial / importe, 6)`; sin importe (o a 0), `None`; sin oficial, el importe."""
-    if importe is None or importe == 0:
-        return None
-    oficial = importe if oficial is None else oficial
-    return (Decimal(oficial) / Decimal(importe)).quantize(_SEIS_DECIMALES, rounding=ROUND_HALF_UP)
-
-
-def coeficiente_venta(
-    contrato: Decimal | None,
-    importe_cert: Decimal | None,
-    oficial_cert: Decimal | None,
-    importe_venta: Decimal | None,
-    oficial_venta: Decimal | None,
-) -> tuple[Decimal | None, str]:
-    """`(coeficiente, fuente)` de una partida de VENTA (R9).
-
-    Manda el del CONTRATO; si no, el de certificación del master (ámbito 9)
-    si su importe no es `None` ni 0; si no, el de venta (ámbito 11); si no,
-    `(None, "SIN")`. Es el `COALESCE` de `07` en el mismo orden.
-    """
-    if contrato is not None:
-        return contrato, "CONTRATO"
-    cert = _coeficiente_master(importe_cert, oficial_cert)
-    if cert is not None:
-        return cert, "MASTER_CERT"
-    venta = _coeficiente_master(importe_venta, oficial_venta)
-    if venta is not None:
-        return venta, "MASTER_VENTA"
-    return None, "SIN"
-
-
-def importe_con_coeficiente(importe: Decimal, coeficiente: Decimal | None) -> Decimal | None:
-    """`ROUND(importe x coeficiente, 2)` (R11); sin coeficiente, `None`."""
-    if coeficiente is None:
-        return None
-    return _redondear(importe * coeficiente)
 
 
 def importe_por_porcentaje(base: Decimal, porcentaje: Decimal | None) -> Decimal | None:
@@ -409,37 +357,57 @@ def importe_por_porcentaje(base: Decimal, porcentaje: Decimal | None) -> Decimal
 
 
 # ---------------------------------------------------------------------------
-# El hueco de facturación de H26 (F-150, R22, N6, N9)
+# El mecanismo de la retención (F-175, R9; referencia 06 §3.1)
+# ---------------------------------------------------------------------------
+
+#: Los dos mecanismos con que el cliente nos retiene. `EFECTO`: la retención
+#: genera su propio efecto de cobro por cada factura (Sigrid lo pone a los
+#: `dias_retencion` de la forma de cobro: 365 días en 45 de 45). `DESCUENTO`:
+#: se resta de la base facturada, no genera efecto y se cobra con UNA factura
+#: final por el total retenido.
+MECANISMOS_RETENCION: tuple[str, ...] = ("EFECTO", "DESCUENTO")
+#: Las clases del recargo de Sigrid (`raw.rec.cla`, `raw.dvfrec.reccla`) que
+#: retienen con efecto: 4 y 5 (`RET5`, «sobre base imponible»).
+CLASES_EFECTO: tuple[int, ...] = (4, 5)
+#: La clase que retiene descontando de la base: 1 (`RETESP`, «sin IVA»).
+CLASE_DESCUENTO = 1
+
+
+def mecanismo_retencion(clase: int | None) -> str | None:
+    """`EFECTO` para las clases 4 y 5, `DESCUENTO` para la 1 y `None` para otra (R9).
+
+    Es el oráculo de `tesoreria.fn_mecanismo_retencion` (mismo `CASE`). Una
+    clase que no es de las tres no se adivina: la retención va con H11 (D4).
+    """
+    if clase in CLASES_EFECTO:
+        return "EFECTO"
+    if clase == CLASE_DESCUENTO:
+        return "DESCUENTO"
+    return None
+
+
+# ---------------------------------------------------------------------------
+# El hueco de facturación de H26 (F-150, R22, N6; F-175, R6)
 # ---------------------------------------------------------------------------
 
 
 def hueco_facturacion(
-    real_con_coeficientes: Decimal | None, facturado: Decimal | None
+    real: Decimal | None,
+    facturado: Decimal | None,
+    retencion_descuento: Decimal | None = None,
 ) -> tuple[Decimal, Decimal]:
-    """`(pendiente_facturar, facturado_por_delante)` de una OBRA, al céntimo (R22).
+    """`(pendiente_facturar, facturado_por_delante)` de una OBRA, al céntimo (R6).
 
-    `(máx(0, real - facturado), máx(0, facturado - real))`: nunca los dos
-    positivos. Lo facturado por delante no se cobra: no resta a nada. `None`
-    cuenta 0.
+    `real` es la venta real a origen, ya en PEC (sin coeficiente, F-175).
+    Se compara con lo facturado COMPARABLE, `c = facturado +
+    retencion_descuento`: la base facturada de `RETESP` ya viene descontada y
+    lo retenido no es hueco (se cobra con la factura final). `(máx(0, real -
+    c), máx(0, c - real))`: nunca los dos positivos. Lo facturado por delante
+    no se cobra: no resta a nada. `None` cuenta 0.
     """
-    diferencia = (real_con_coeficientes or _CERO) - (facturado or _CERO)
+    comparable = (facturado or _CERO) + (retencion_descuento or _CERO)
+    diferencia = (real or _CERO) - comparable
     return _redondear(max(_CERO, diferencia)), _redondear(max(_CERO, -diferencia))
-
-
-def coeficiente_medio(
-    pares: Sequence[tuple[Decimal | None, Decimal | None]]
-) -> Decimal | None:
-    """Σ (real x coef) / Σ real de una obra, a 6 decimales (R22, `MEDIA_OBRA`).
-
-    Solo cuentan los pares con real y coeficiente: los que no tienen
-    coeficiente son los que RECIBEN la media. Σ real 0 (o nada): `None`.
-    """
-    validos = [(r, c) for r, c in pares if r is not None and c is not None]
-    total = sum((r for r, _c in validos), _CERO)
-    if total == 0:
-        return None
-    ponderado = sum((r * c for r, c in validos), _CERO)
-    return (ponderado / total).quantize(_SEIS_DECIMALES, rounding=ROUND_HALF_UP)
 
 
 # ---------------------------------------------------------------------------
