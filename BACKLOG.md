@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **162 features**, 73 abiertas y 89 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 3 en Spec aprobada, 8 en To do, 62 en Backlog y 89 en Done.
+Resumen: **162 features**, 73 abiertas y 89 terminadas. Por columna: 0 en Review, 0 en Blocked, 1 en In progress, 2 en Spec aprobada, 8 en To do, 62 en Backlog y 89 en Done.
 
 ## Review
 
@@ -15,13 +15,14 @@ _Ninguna feature bloqueada._
 
 ## In progress
 
-_Ninguna feature en implementación._
+| # | Feature | La tiene | Prioridad | Rigor | Rama |
+|---|---|---|---|---|---|
+| F-175 | La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación | implementer | 1 | critico | `feature/F-175-caja-coeficiente-doble` |
 
 ## Spec aprobada
 
 | # | Feature | Spec aprobada | Prioridad | Rigor | Rama |
 |---|---|---|---|---|---|
-| F-175 | La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación | 2026-12-10 | 1 | critico | `feature/F-175-caja-coeficiente-doble` |
 | F-169 | Los cobros con efectos agrupados (AGR) asignados a sus facturas de venta, y la retención de cliente cuadrada efecto a efecto contra la contabilidad | 2026-12-10 | 2 | critico | `feature/F-169-cobros-agr-retencion-cliente` |
 | F-111 | Los nombres de partida se resuelven por codigo en los niveles del arbol y en la dimension de costes indirectos: 10.593 filas con un escalon con el nombre de otra partida | pendiente de tu aprobación | 25 | estandar | `feature/F-111-nombres-partida-por-ancestro` |
 
@@ -203,7 +204,7 @@ _Ninguna feature en implementación._
 
 ### F-175 · La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación
 
-estado **spec lista** · spec aprobada el 2026-12-10 · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-175-caja-coeficiente-doble`
+estado **en curso** · spec aprobada el 2026-12-10 · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-175-caja-coeficiente-doble`
 
 Hallazgo medido por el spec-author de F-160 el 2026-12-10 (`progress/spec_F-160.md` §3 y §6, rama `feature/F-160-ventas-contraste-fase2`), solo lectura. En las obras que certifican en PEM (GG y BI como recargos aparte), el precio de la venta (ámbito 7) ya es el de certificación con coeficientes: precio 7 = precio 13 (CERTIFICACIÓN PEC) en 39 de 41 obras, y precio 7 / precio 5 (CERTIFICACION) = el coeficiente de la obra (1,19 en la mayoría; 0702 1,26; 0676-B 1,238; en 0678, 0680 y 0721 = 1,000). Producido 217,12 M€ frente a certificado con coeficientes 216,94 M€ en las 55 obras PEM. F-150 (`tesoreria.devengo_pendiente_partida`, venta de fuente CONTRATO) multiplica además por el coeficiente del contrato: pendiente 42,02 → 50,34 M€ (+8,32, 9 obras) y corte producido 141,32 → 155,56 M€ (+14,24); contradice `R-VENTA-COEFICIENTES`. El coeficiente NO es siempre 1,19 y puede variar por partida (el humano, 2026-12-10; medido: en la 0696, 63 cocientes distintos, el 87,8 % de las partidas a 1,19): la revisión debe trabajar partida a partida, no con un coeficiente por obra. CONFIRMADO por Control de Costes (Juan Romero, correo del 2026-12-10, `docs/referencia/06_correos_coeficientes_iva_caja.md` §3): «la venta ya se carga en PEC en el ámbito venta, por lo que no podemos añadir coeficientes aparte»; la venta es siempre la columna «Importe Origen», nunca «Imp + coe». La corrección es quitar el coeficiente a la venta de la caja (no hace falta coeficiente por partida para la venta); el IVA y la retención del contrato se mantienen.
 
