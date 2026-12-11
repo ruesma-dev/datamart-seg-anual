@@ -916,7 +916,18 @@
 # «ImpOri + coe» y cubre el contraste; R-VENTAS-TRES-CIFRAS, que en el
 # contraste el certificado por documentos y lo facturado van SIN retenciones
 # (base + RETESP; D2 y D15, confirmadas por Control de Costes el 2026-12-10).
-version: 87
+#
+# version 88 (F-175, 2026-12-11): LA CAJA SIN COEFICIENTE DOBLE Y LA RETENCION
+# POR MECANISMO. La venta de la receta ya va en PEC («Importe Origen»): fuera
+# las columnas con coeficientes de `tesoreria.devengo_*` y
+# `condiciones_contrato_cliente.coeficiente_contrato`, y fuera la vista
+# `ventas.v_contraste_certificado_obra` (D6; el contraste es de F-160). Nacen
+# `retencion_mecanismo` (EFECTO / DESCUENTO), `importe_retencion_descuento`,
+# `retencion_descuento_facturada`, `retencion_pendiente_facturar_descuento` y
+# la ficha de `tesoreria.fn_mecanismo_retencion`. `R-VENTA-COEFICIENTES` deja
+# de cubrir `tesoreria` y la regla de `R-CAJA-HIPOTESIS` gana una frase (su
+# resumen no cambia).
+version: 88
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
@@ -1038,9 +1049,6 @@ reglas:
       - cierre.fact_cierre_mensual
       - cierre.v_pbi_cierre_resumen
       - cierre.v_pbi_cierre_cabecera
-      - tesoreria.devengo_pendiente_partida
-      - tesoreria.devengo_pendiente_obra_mes
-      - tesoreria.devengo_corte_obra
       - ventas.contraste_partida
       - ventas.contraste_contrato
       - ventas.contraste_obra
@@ -1079,6 +1087,9 @@ reglas:
       certificacion con el criterio de Control de Costes (Juan Romero,
       `06_correos_coeficientes_iva_caja` §3): la 0676-B, ambito 5 por su
       coeficiente, da 19.885.094,80 EUR frente a los 19.885.094,79 de Sigrid.
+      F-175 (2026-12-11) saca a `tesoreria` de esta regla: la caja cobraba la
+      venta real reescalada por el coeficiente, que ya va en PEC, e inflaba
+      el hueco de facturacion de 2,61 a ~15 M EUR en las 21 obras.
 
   - codigo: R-UNIVERSO-OBRA
     titulo: Hay dos universos de obra y no cuentan lo mismo
@@ -1472,7 +1483,10 @@ reglas:
       siguiente, por la cuota de su empresa (`tesoreria.reparto_pago_personal`:
       declara su `fuente`). El resto del coste va por contrato de compra
       (`tesoreria.devengo_pendiente_contrato_mes`: con contrato, sus
-      condiciones; sin el, H02). Y el saldo de partida (paso 0) va CON IVA
+      condiciones; sin el, H02). La venta se cobra tal cual, ya en PEC, sin
+      coeficiente, y la retencion, segun su mecanismo (`EFECTO`, con su
+      efecto, o `DESCUENTO`, con la factura final; paso 5): declaralo. Y el
+      saldo de partida (paso 0) va CON IVA
       (`tesoreria.saldo_partida_obra`) y es opcional (H28); los pagares
       agrupados cuentan por sus originales o por el AGR (H29) y el IVA neto ya
       recuperado, segun H30: declaralas.
@@ -1486,8 +1500,9 @@ reglas:
       obras hay 36,4 M EUR de pagos ya en cartera viva: sin la frontera se
       contarian dos veces. F-150 (2026-10-28): sin un orden, la IA combinaba
       los ingredientes distinto en cada conversacion; la receta fija el orden,
-      las hipotesis pasan a 27 y la venta se cobra con el coeficiente, el IVA
-      y la retencion del contrato de cada partida.
+      las hipotesis pasan a 27 y la venta se cobra con el IVA y la retencion
+      del contrato de cada partida (sin coeficiente desde F-175: ya va en
+      PEC).
 
   - codigo: R-DESCOMPUESTO-ORIGEN
     titulo: Los descompuestos no se mezclan entre origenes ni entre versiones

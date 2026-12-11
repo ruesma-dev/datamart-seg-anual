@@ -93,8 +93,6 @@ CREATE TABLE maestro.centros_coste (centro_coste_id integer, obra_id integer,
 CREATE TABLE tesoreria.efectos (efecto_id integer, sentido varchar(5), documento_id integer,
                                 importe numeric(18,2), estado_tesoreria varchar(10),
                                 fecha_real date);
-CREATE TABLE tesoreria.devengo_corte_obra (obra_id integer, concepto varchar(5),
-                                           venta_real_origen_con_coeficientes numeric(18,2));
 """
 
 DATOS = """
@@ -192,8 +190,6 @@ INSERT INTO tesoreria.efectos VALUES
   (5004, 'COBRO', 1004, 48.40, 'REALIZADO', '2026-04-10'),
   (5005, 'COBRO', 1002, 36.70, 'PREVISTO', NULL),
   (5010, 'PAGO', 1001, 5, 'REALIZADO', '2026-02-01');
-INSERT INTO tesoreria.devengo_corte_obra VALUES (500, 'VENTA', 300), (500, 'COSTE', 999),
-                                                (501, 'COSTE', 10);
 """
 
 FICHEROS = (

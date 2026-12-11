@@ -201,7 +201,10 @@ def test_f140_r16_setup_ninguna_columna_de_caja(tabla: str) -> None:
 
 def test_f140_setup_no_dropea_ni_concede() -> None:
     ejecutable = _ejecutable(RUTA_SETUP).upper()
-    assert "DROP TABLE" not in ejecutable and "DROP VIEW" not in ejecutable
+    assert "DROP TABLE" not in ejecutable
+    # F-175 (R16): la unica vista que tira es la que retira, antes de sus DROP COLUMN.
+    vistas = re.findall(r"DROP VIEW[^;]*;", ejecutable)
+    assert vistas == ["DROP VIEW IF EXISTS VENTAS.V_CONTRASTE_CERTIFICADO_OBRA;"]
     assert not re.search(r"\b(GRANT|REVOKE)\b", ejecutable)
 
 
@@ -601,9 +604,9 @@ def test_f140_r12_r14_r15_el_orden_de_los_tres_insert() -> None:
 
 def test_f140_r13_el_unico_acceso_a_stg_filtra_obra_ambito_y_version() -> None:
     texto = _sin_to_regclass(_devengo())
-    # F-150 (R10) suma la lectura de `stg.presupuesto` (el coeficiente del master),
-    # con sus tres filtros: la vigila `tests/test_f150_sql.py`.
-    assert re.findall(r"\bstg\.\w+", texto) == ["stg.plan_mensual", "stg.presupuesto"]
+    # F-150 (R10) sumo la lectura de `stg.presupuesto` (el coeficiente del master);
+    # F-175 (R3) la retira: la venta ya va en PEC.
+    assert re.findall(r"\bstg\.\w+", texto) == ["stg.plan_mensual"]
     assert (
         "JOIN stg.plan_mensual pm ON pm.obra_id = v.obra_id "
         "AND pm.ambito_id = v.ambito_id AND pm.version = v.version_master"

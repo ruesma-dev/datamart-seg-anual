@@ -116,10 +116,13 @@ GRUPO_B_FUNCIONES = (
     "tesoreria.fn_plazo_dias_retencion",
     "tesoreria.fn_plazo_reconocido",
     # F-150 (2026-10-28): las dos que leen `coestr`; su resultado ya esta en
-    # `coeficiente_gg`..`retencion_coestr`, `coeficiente_contrato` y
-    # `coeficientes_reconocidos` de `condiciones_contrato_cliente`.
+    # `coeficiente_gg`..`retencion_coestr` y `coeficientes_reconocidos` de
+    # `condiciones_contrato_cliente` (F-175 retira `coeficiente_contrato`).
     "tesoreria.fn_coeficientes",
     "tesoreria.fn_coeficientes_reconocidos",
+    # F-175 (2026-12-11): el mecanismo de la retencion por la clase del
+    # recargo; su resultado ya esta en `retencion_mecanismo`.
+    "tesoreria.fn_mecanismo_retencion",
     # F-097 (2026-09-28): las tres funciones locales del build de
     # `descompuestos`: el troceado del texto y las dos conversiones.
     "descompuestos.fn_fecha",

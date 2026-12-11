@@ -152,9 +152,11 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   mantiene Control de Costes; si el YAML no valida, el paso falla). Quien pase
   devengo a caja las declara todas (`R-CAJA-HIPOTESIS`) y sigue **la receta**
   (F-150): ocho pasos en la ficha de `tesoreria.hipotesis_caja`, cada hipótesis
-  con su `paso_receta`, y la venta con el coeficiente, el IVA y la retención del
-  CONTRATO de cada partida (`coestr` y `raw.iva`; si no, el master 9 u 11), más
-  el hueco de facturación por obra (`raw.dvf`). Los albaranes, NETOS por
+  con su `paso_receta`, y la venta tal cual (ya en PEC: sin coeficiente, F-175)
+  con el IVA y la retención del CONTRATO de cada partida (`raw.iva`), la
+  retención por mecanismo (`EFECTO`, con su efecto, o `DESCUENTO`, con la
+  factura final), más el hueco de facturación por obra (`raw.dvf`, con la
+  retención `DESCUENTO` facturada). Los albaranes, NETOS por
   proveedor (`tesoreria.albaranes_pendientes_neto`, FIFO, leído de `raw`: la
   vista de compras solo suma líneas > 0); el coste proporcional (`CP`) NO es caja
   de la obra (sale por `categoria`; su caja es F-154) y el personal va por el
