@@ -9,7 +9,7 @@ Resumen: **162 features**, 73 abiertas y 89 terminadas. Por columna: 1 en Review
 
 | # | Feature | La tiene | Prioridad | Rigor | Rama |
 |---|---|---|---|---|---|
-| F-175 | La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación | reviewer | 1 | critico | `feature/F-175-caja-coeficiente-doble` |
+| F-175 | La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación | humano | 1 | critico | `feature/F-175-caja-coeficiente-doble` |
 
 ## Blocked
 
@@ -204,7 +204,7 @@ _Ninguna feature en implementación._
 
 ### F-175 · La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación
 
-estado **en QA / revisión** · spec aprobada el 2026-12-10 · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-175-caja-coeficiente-doble`
+estado **en revisión humana** · spec aprobada el 2026-12-10 · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-175-caja-coeficiente-doble`
 
 Hallazgo medido por el spec-author de F-160 el 2026-12-10 (`progress/spec_F-160.md` §3 y §6, rama `feature/F-160-ventas-contraste-fase2`), solo lectura. En las obras que certifican en PEM (GG y BI como recargos aparte), el precio de la venta (ámbito 7) ya es el de certificación con coeficientes: precio 7 = precio 13 (CERTIFICACIÓN PEC) en 39 de 41 obras, y precio 7 / precio 5 (CERTIFICACION) = el coeficiente de la obra (1,19 en la mayoría; 0702 1,26; 0676-B 1,238; en 0678, 0680 y 0721 = 1,000). Producido 217,12 M€ frente a certificado con coeficientes 216,94 M€ en las 55 obras PEM. F-150 (`tesoreria.devengo_pendiente_partida`, venta de fuente CONTRATO) multiplica además por el coeficiente del contrato: pendiente 42,02 → 50,34 M€ (+8,32, 9 obras) y corte producido 141,32 → 155,56 M€ (+14,24); contradice `R-VENTA-COEFICIENTES`. El coeficiente NO es siempre 1,19 y puede variar por partida (el humano, 2026-12-10; medido: en la 0696, 63 cocientes distintos, el 87,8 % de las partidas a 1,19): la revisión debe trabajar partida a partida, no con un coeficiente por obra. CONFIRMADO por Control de Costes (Juan Romero, correo del 2026-12-10, `docs/referencia/06_correos_coeficientes_iva_caja.md` §3): «la venta ya se carga en PEC en el ámbito venta, por lo que no podemos añadir coeficientes aparte»; la venta es siempre la columna «Importe Origen», nunca «Imp + coe». La corrección es quitar el coeficiente a la venta de la caja (no hace falta coeficiente por partida para la venta); el IVA y la retención del contrato se mantienen.
 

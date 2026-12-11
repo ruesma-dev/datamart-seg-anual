@@ -9,6 +9,12 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-11 · F-175 en `human_review` (líder) · rama `feature/F-175-caja-coeficiente-doble`
+
+- Review pasada 4 APPROVED (`progress/review_F-175.md`); puerta del líder en verde (14698 passed, 0
+  failed, cobertura 13/13); campaña oficial 7/7 muertos y 35/35 de SQL (`progress/mutacion_F-175.md`).
+- Espera el OK del humano para integrar. Pendientes MANUAL tras el despliegue: T13 y T14 (abajo).
+
 ## 2026-12-11 · F-175 implementada (implementer) · `in_review` · la caja sin coeficiente doble
 
 - Rama `feature/F-175-caja-coeficiente-doble`, commits `F-175 T1`..`T12`; informe en

@@ -2875,7 +2875,7 @@
         "Medido obra a obra y partida a partida cuánto cambia la caja publicada (cobro pendiente y hueco) al no reaplicar el coeficiente a la venta",
         "Si es un error: corregido en `tesoreria` con su test, ficha del diccionario y hipótesis de caja al día"
       ],
-      "status": "in_review",
+      "status": "human_review",
       "sdd": true,
       "rigor": "critico",
       "priority": 1,

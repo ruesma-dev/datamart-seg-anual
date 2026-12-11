@@ -2,8 +2,8 @@ Revisión de evidencias desde 71708db (pasada 4) · HEAD `7111c8d`
 
 # F-175 · Review · la caja sin coeficiente doble y la retención por mecanismo
 
-**Veredicto: APPROVED, condicionado a C1**: la puerta completa la está pasando el líder sobre `3b2c3a6`. Si
-sale en rojo, este APPROVED no vale.
+**Veredicto: APPROVED (C1 cumplido: puerta del líder en verde sobre `3b2c3a6`).** Después solo hay papeleo
+en `progress/`, `specs/` y el estado de la feature.
 **Pasada 1** (`fceef37`): CHANGES_REQUESTED por la cifra «~15 M EUR» del hueco en `R-VENTA-COEFICIENTES` y
 `azure-apps`. **Pasada 2** (`69581ed`, `azure-apps` `e7e8ff9`): corregida; APPROVED condicionado a C1.
 **Pasada 3** (evidencias, desde `4de55db`, HEAD `3b2c3a6`): CHANGES_REQUESTED solo por papeleo de la campaña.
@@ -47,8 +47,8 @@ sale en rojo, este APPROVED no vale.
 
 ## Checkpoints
 
-- **C1** pendiente del líder: puerta completa sobre `3b2c3a6`, en curso (T15 abierta). La anterior, sobre
-  `a2fbad1`: exit 0, 14696 passed, cobertura 13/13 (dato anotado por él en `4de55db`, no visto por mí).
+- **C1** `[x]` puerta del líder (checkout con `.env`, `3b2c3a6`): exit 0, 14698 passed, 2683 skipped, 0 failed en
+  46 min; PUERTA COBERTURA 13/13 (100 %); TAMAÑO en verde. Anotado por el líder (T15).
 - **C2** `[x]` una sola activa, prioridad 1, rama correcta; `current.md` abre con F-175.
 - **C3** `[x]` dominio puro, SQL en su capa, rutas en primera línea, sin secretos; `cuo`/`reccla` con los
   casts de `ventas/02_facturas.sql`. **C3 bis** N/A: ningún documento de fuera. **C3 ter** `[x]`.
