@@ -70,8 +70,8 @@ mayoritario de la obra. Lee `stg` y `mart` de la misma noche por POSICIÓN en
 `run-all`, sin declararlos en `depends_on`; si faltan, su guarda tumba el
 sub-paso `contraste` antes de borrar nada. `07_guardas.sql` comprueba cuatro
 igualdades (producido = venta REAL de mart, documentos = certificaciones, obra
-= suma de contratos, «ImpOri + coe» partida a partida). La vista antigua
-`ventas.v_contraste_certificado_obra` no se toca (la arregla F-175).
+= suma de contratos, «ImpOri + coe» partida a partida). La vista antigua de
+contraste, solo de las obras de la caja, la retiró F-175 (D6).
 
 **`postventa` (F-156, 2026-11-04) es la postventa de las viviendas
 entregadas**, construida por `build_postventa` desde trece tablas nuevas de `raw`
@@ -244,18 +244,23 @@ ingredientes SIEMPRE en el mismo orden y con el dato del contrato:
   y la antigüedad de los albaranes que dejan de ser caja (H27).
 - **El contrato de cada partida** (`raw.obrparpar.ctride`): `06` lee su
   `coestr` (líneas `CODIGO|etiqueta|valor||base`, por código, con
-  `tesoreria.fn_coeficientes`; `COEF_DESADJ` en cascada, `RET*` aparte) y su IVA
-  (`raw.iva`). `07` da a cada partida de venta su `coeficiente_venta`: el del
-  contrato, si no `importe_oficial / importe` del master 9 y si no del 11 en la
-  versión V (`stg.presupuesto`); una partida de venta con pendiente y sin
-  ninguno tumba el paso (D6). La obra-mes suma el pendiente con coeficientes, el
-  IVA y la retención del contrato, y las bases sin ese dato (para H12 y H10).
+  `tesoreria.fn_coeficientes`; `RET*` aparte), su IVA (`raw.iva`) y el
+  mecanismo de su retención. **La venta va tal cual (F-175)**: el «Importe
+  Origen» ya está en PEC, así que la caja no le aplica ningún coeficiente (los
+  de `coestr` quedan como dato del contrato; el certificado con coeficientes
+  es el contraste de F-160). La obra-mes suma sobre el pendiente el IVA y la
+  retención del contrato, y las bases sin ese dato (para H12 y H10).
+- **La retención por su mecanismo (F-175)**: `tesoreria.fn_mecanismo_retencion`
+  lee la clase del recargo (`raw.rec.cla`, `raw.dvfrec.reccla`): `EFECTO` (4 y
+  5, RET5) genera un efecto de cobro propio a los `dias_retencion` del contrato;
+  `DESCUENTO` (1, RETESP) se resta de la base y se cobra en una factura final a
+  H11 (`importe_retencion_descuento`, `retencion_pendiente_facturar_descuento`).
 - **El hueco de facturación** (`devengo_corte_obra`, N9): por obra, la venta
-  real a origen con coeficientes (la partida sin coeficiente, con la media
-  ponderada de su obra, `MEDIA_OBRA`) menos lo facturado (`raw.dvf.totbas` por
-  el centro de coste de la obra), con suelo 0; lo facturado por delante se
-  publica aparte y no se cobra. IVA y retención del hueco, por el peso de cada
-  contrato.
+  real a origen tal cual menos lo facturado comparable: `raw.dvf.totbas` por el
+  centro de coste de la obra más la retención `DESCUENTO` de esas facturas
+  (`retencion_descuento_facturada`, de `raw.dvfrec`), con suelo 0; lo
+  facturado por delante se publica aparte y no se cobra. IVA y retención del
+  hueco, por el peso de cada contrato en la venta real.
 - Ingesta: `iva` entera y `dvf` con la lista blanca `include_columns` (9 de sus
   151 columnas): 80 tablas (93 desde F-156, postventa; 100 desde F-040, con
   `dvf` a 35 columnas).

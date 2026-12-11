@@ -75,8 +75,9 @@ def test_f040_r31_una_ficha_por_objeto_del_sql() -> None:
     fichados |= {f"ventas_restringida.{n}" for n in _fichas("ventas_restringida")}
     objetos = _objetos_del_sql()
     # 8 tablas, 3 vistas, 5 funciones y 3 restringidas; F-104 añade 2 tablas y 1 vista;
-    # F-160, 3 tablas, 2 vistas y 4 funciones (el contraste de todas las obras)
-    assert len(objetos) == 31, sorted(objetos)
+    # F-160, 3 tablas, 2 vistas y 4 funciones (el contraste de todas las obras);
+    # F-175 retira `v_contraste_certificado_obra` (D6).
+    assert len(objetos) == 30, sorted(objetos)
     assert fichados == objetos
 
 
@@ -146,8 +147,8 @@ def test_f040_r31_las_trampas_estan_en_las_fichas() -> None:
     assert "factura_compartida" in seguimiento and "0,01" in seguimiento
     cobro = _texto(f["v_factura_cobro"])
     assert "AGR" in cobro and "BAJA" in cobro and "F-104" in cobro
-    contraste = _texto(f["v_contraste_certificado_obra"])
-    assert "F-160" in contraste and "receta" in contraste
+    # F-175 (D6, R16): `v_contraste_certificado_obra` se retira con su ficha.
+    assert "v_contraste_certificado_obra" not in f
     assert "lineas" in _texto(f["factura_lineas"]) and "NULL" in _texto(f["factura_lineas"])
 
 
