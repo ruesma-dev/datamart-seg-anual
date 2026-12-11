@@ -23,11 +23,16 @@
 -- F-150 (R8, R18, N1, N2, N10): los COEFICIENTES del contrato (`coestr`, una
 -- linea por concepto, leida por codigo con `tesoreria.fn_coeficientes`: GG,
 -- BI, otros, la baja y la retencion declarada en `coestr`, que NO es
--- coeficiente) y su factor, `coeficiente_contrato` = (1 + (gg + bi + otros) /
--- 100) x (1 + baja / 100), la baja en CASCADA, a 6 decimales (el mismo calculo
--- que `factor_coeficientes` del dominio). Y el IVA del contrato: `ivaide` y su
+-- coeficiente), tal cual y sin componer. Y el IVA del contrato: `ivaide` y su
 -- porcentaje del catalogo `raw.iva` (en tanto por uno, x 100; 0 es inversion
 -- del sujeto pasivo). De aqui lee `07` el contrato de cada partida de venta.
+--
+-- F-175 (D5, R5): sin factor de coeficientes. La venta ya va en PEC y la caja no
+-- aplica ninguno; la unica composicion del coeficiente del contrato es
+-- `ventas.fn_coeficiente_certificacion` (F-160). F-175 (R10): el MECANISMO de
+-- la retencion, `retencion_mecanismo` = `tesoreria.fn_mecanismo_retencion` de
+-- la clase del recargo `retide` (EFECTO para 4 y 5, `RET5`; DESCUENTO para 1,
+-- `RETESP`); sin `retide`, o con otra clase, NULL.
 --
 -- `TRUNCATE` + `INSERT` en una transaccion: si falla, queda la de ayer.
 --
@@ -45,8 +50,8 @@ INSERT INTO tesoreria.condiciones_contrato_cliente (
     retencion_porcentaje, retencion_fuente, retencion_concepto,
     plazo_retencion_meses, plazo_garantia_meses, fecha_inicio_garantia,
     coeficientes_texto, coeficientes_reconocidos, coeficiente_gg, coeficiente_bi,
-    coeficiente_otros, coeficiente_baja, retencion_coestr, coeficiente_contrato,
-    iva_id, iva_porcentaje
+    coeficiente_otros, coeficiente_baja, retencion_coestr, iva_id, iva_porcentaje,
+    retencion_mecanismo
 )
 SELECT
     o.ide                                                    AS contrato_cliente_id,
@@ -83,14 +88,9 @@ SELECT
     k.c[3]                                                   AS coeficiente_otros,
     k.c[4]                                                   AS coeficiente_baja,
     k.c[5]                                                   AS retencion_coestr,
-    CASE WHEN k.c[1] IS NOT NULL OR k.c[2] IS NOT NULL OR k.c[3] IS NOT NULL
-              OR k.c[4] IS NOT NULL
-         THEN ROUND((1 + (COALESCE(k.c[1], 0) + COALESCE(k.c[2], 0)
-                          + COALESCE(k.c[3], 0)) / 100)
-                    * (1 + COALESCE(k.c[4], 0) / 100), 6)
-    END                                                      AS coeficiente_contrato,
     NULLIF(o.ivaide, 0)                                      AS iva_id,
-    ROUND((i.iva * 100)::NUMERIC, 4)                         AS iva_porcentaje
+    ROUND((i.iva * 100)::NUMERIC, 4)                         AS iva_porcentaje,
+    tesoreria.fn_mecanismo_retencion(r.cla::INT)             AS retencion_mecanismo
 FROM raw.obrctr o
 CROSS JOIN LATERAL (SELECT tesoreria.fn_coeficientes(o.coestr) AS c) AS k
 LEFT JOIN raw.con obr ON obr.ide = NULLIF(o.obride, 0)
@@ -102,4 +102,4 @@ LEFT JOIN raw.con x ON x.ide = NULLIF(o.retide, 0)
 LEFT JOIN raw.iva i ON i.ide = NULLIF(o.ivaide, 0);
 
 COMMENT ON TABLE tesoreria.condiciones_contrato_cliente IS
-'F-140. Lo pactado en cada contrato con el cliente (raw.obrctr): obra, cliente, forma de cobro con su formula leida, retencion que nos hace el cliente (coegar o, si no, el recargo retide; en tanto por cien, con su fuente), plazos de retencion y de garantia (0 es NULL) e inicio de garantia. F-150: los coeficientes de coestr (GG, BI, otros, baja y la retencion declarada en coestr, que no es coeficiente) y su factor coeficiente_contrato, con la baja en cascada; y el IVA del contrato (ivaide y su porcentaje de raw.iva; 0 es inversion del sujeto pasivo). Es un ingrediente: ningun plazo se aplica a ninguna fecha. Clave: contrato_cliente_id (obrctr.ide).';
+'F-140. Lo pactado en cada contrato con el cliente (raw.obrctr): obra, cliente, forma de cobro con su formula leida, retencion que nos hace el cliente (coegar o, si no, el recargo retide; en tanto por cien, con su fuente), plazos de retencion y de garantia (0 es NULL) e inicio de garantia. F-150: los coeficientes de coestr tal cual (GG, BI, otros, baja y la retencion declarada en coestr, que no es coeficiente), sin componer: la caja no aplica coeficiente a la venta, que ya va en PEC (F-175); y el IVA del contrato (ivaide y su porcentaje de raw.iva; 0 es inversion del sujeto pasivo). F-175: retencion_mecanismo, el mecanismo de la retencion por la clase del recargo retide (EFECTO para 4 y 5, RET5: un efecto propio por cobro; DESCUENTO para 1, RETESP: se resta de la base y se cobra con una factura final; sin retide u otra clase, NULL). Es un ingrediente: ningun plazo se aplica a ninguna fecha. Clave: contrato_cliente_id (obrctr.ide).';

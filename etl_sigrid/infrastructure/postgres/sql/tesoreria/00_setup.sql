@@ -31,6 +31,10 @@
 -- `compras.vencimientos` y todo lo que cuelga de ella, y los GRANT. Una columna
 -- nueva va con `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` (precedente F-101).
 --
+-- F-175: lo unico que se tira son las columnas que F-175 retira (la venta con
+-- coeficientes, `DROP COLUMN IF EXISTS`, idempotente) y, antes, la vista de
+-- F-040 que leia una de ellas (`ventas.v_contraste_certificado_obra`).
+--
 -- Sin `GRANT` ni `ALTER DEFAULT PRIVILEGES`: los permisos son de `apply_grants`,
 -- que cada noche concede `tesoreria`, veta `tesoreria_restringida` al rol
 -- estandar y la concede al autorizado (F-135, F-136).
@@ -477,8 +481,16 @@ CREATE TABLE IF NOT EXISTS tesoreria.condiciones_contrato_cliente (
 
 CREATE INDEX IF NOT EXISTS idx_tes_ccl_obra ON tesoreria.condiciones_contrato_cliente (obra_id);
 
+-- F-175 (R16, D6): la vista de F-040 que lee la venta «con coeficientes» del
+-- corte se tira ANTES de retirar esa columna (si no, el `DROP COLUMN` falla por
+-- la dependencia). `tesoreria` corre antes que `ventas` y `ventas/05_vistas.sql`
+-- ya no la crea: no reaparece. Sin el esquema `ventas`, el `IF EXISTS` lo salta.
+DROP VIEW IF EXISTS ventas.v_contraste_certificado_obra;
+
 -- F-150 (R8, R18): los coeficientes de `coestr` y el IVA del contrato, al final
--- y con ALTER (la tabla ya existe con filas; precedente F-101).
+-- y con ALTER (la tabla ya existe con filas; precedente F-101). F-175 (D5, R5)
+-- retira su factor, `coeficiente_contrato`: la unica composicion del
+-- coeficiente del contrato es `ventas.fn_coeficiente_certificacion` (F-160).
 ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS coeficientes_texto TEXT;
 ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS coeficientes_reconocidos BOOLEAN;
 ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS coeficiente_gg NUMERIC(9,4);
@@ -486,7 +498,7 @@ ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS coef
 ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS coeficiente_otros NUMERIC(9,4);
 ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS coeficiente_baja NUMERIC(9,4);
 ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS retencion_coestr NUMERIC(9,4);
-ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS coeficiente_contrato NUMERIC(12,6);
+ALTER TABLE tesoreria.condiciones_contrato_cliente DROP COLUMN IF EXISTS coeficiente_contrato;
 ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS iva_id INTEGER;
 ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS iva_porcentaje NUMERIC(9,4);
 
@@ -515,13 +527,14 @@ CREATE TABLE IF NOT EXISTS tesoreria.devengo_pendiente_partida (
     PRIMARY KEY (obra_id, partida_id, concepto)
 );
 
--- F-150 (R11, R19): el contrato de la partida, su coeficiente de venta y su IVA y
--- retencion. Solo en VENTA; en COSTE, NULL.
+-- F-150 (R11, R19): el contrato de la partida y su IVA y retencion. Solo en
+-- VENTA; en COSTE, NULL. F-175 (D1, R1) retira el coeficiente de venta: la venta
+-- ya va en PEC («Importe Origen») y la caja no le aplica ninguno.
 ALTER TABLE tesoreria.devengo_pendiente_partida ADD COLUMN IF NOT EXISTS contrato_cliente_id INTEGER;
-ALTER TABLE tesoreria.devengo_pendiente_partida ADD COLUMN IF NOT EXISTS coeficiente_venta NUMERIC(12,6);
-ALTER TABLE tesoreria.devengo_pendiente_partida ADD COLUMN IF NOT EXISTS fuente_coeficiente VARCHAR(12);
-ALTER TABLE tesoreria.devengo_pendiente_partida ADD COLUMN IF NOT EXISTS coeficiente_master NUMERIC(12,6);
-ALTER TABLE tesoreria.devengo_pendiente_partida ADD COLUMN IF NOT EXISTS pendiente_con_coeficientes NUMERIC(18,2);
+ALTER TABLE tesoreria.devengo_pendiente_partida DROP COLUMN IF EXISTS coeficiente_venta;
+ALTER TABLE tesoreria.devengo_pendiente_partida DROP COLUMN IF EXISTS fuente_coeficiente;
+ALTER TABLE tesoreria.devengo_pendiente_partida DROP COLUMN IF EXISTS coeficiente_master;
+ALTER TABLE tesoreria.devengo_pendiente_partida DROP COLUMN IF EXISTS pendiente_con_coeficientes;
 ALTER TABLE tesoreria.devengo_pendiente_partida ADD COLUMN IF NOT EXISTS iva_porcentaje NUMERIC(9,4);
 ALTER TABLE tesoreria.devengo_pendiente_partida ADD COLUMN IF NOT EXISTS fuente_iva VARCHAR(8);
 ALTER TABLE tesoreria.devengo_pendiente_partida ADD COLUMN IF NOT EXISTS retencion_porcentaje NUMERIC(10,4);
@@ -550,10 +563,11 @@ CREATE TABLE IF NOT EXISTS tesoreria.devengo_pendiente_obra_mes (
     PRIMARY KEY (obra_id, anio_mes, concepto, categoria)
 );
 
--- F-150 (R14, R20): el pendiente con coeficientes de cada mes, su cociente, y el
--- IVA y la retencion del contrato con las bases que no lo tienen. Solo VENTA.
-ALTER TABLE tesoreria.devengo_pendiente_obra_mes ADD COLUMN IF NOT EXISTS importe_pendiente_con_coeficientes NUMERIC(18,2);
-ALTER TABLE tesoreria.devengo_pendiente_obra_mes ADD COLUMN IF NOT EXISTS coeficiente_venta NUMERIC(12,6);
+-- F-150 (R20): el IVA y la retencion del contrato con las bases que no lo
+-- tienen. Solo VENTA. F-175 (D1, R2) retira el pendiente con coeficientes y su
+-- cociente.
+ALTER TABLE tesoreria.devengo_pendiente_obra_mes DROP COLUMN IF EXISTS importe_pendiente_con_coeficientes;
+ALTER TABLE tesoreria.devengo_pendiente_obra_mes DROP COLUMN IF EXISTS coeficiente_venta;
 ALTER TABLE tesoreria.devengo_pendiente_obra_mes ADD COLUMN IF NOT EXISTS importe_iva_contrato NUMERIC(18,2);
 ALTER TABLE tesoreria.devengo_pendiente_obra_mes ADD COLUMN IF NOT EXISTS base_sin_iva_contrato NUMERIC(18,2);
 ALTER TABLE tesoreria.devengo_pendiente_obra_mes ADD COLUMN IF NOT EXISTS importe_retencion_contrato NUMERIC(18,2);
@@ -591,8 +605,10 @@ CREATE TABLE IF NOT EXISTS tesoreria.devengo_corte_obra (
 );
 
 -- F-150 (R23, N9): el hueco de facturacion de H26, NETO POR OBRA. Solo VENTA.
-ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS venta_real_origen_con_coeficientes NUMERIC(18,2);
-ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS venta_real_media_obra NUMERIC(18,2);
+-- F-175 (D1, R7) retira la venta real con coeficientes y la de la media de obra:
+-- la venta real es `real_origen_corte`, tal cual.
+ALTER TABLE tesoreria.devengo_corte_obra DROP COLUMN IF EXISTS venta_real_origen_con_coeficientes;
+ALTER TABLE tesoreria.devengo_corte_obra DROP COLUMN IF EXISTS venta_real_media_obra;
 ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS facturado_origen NUMERIC(18,2);
 ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS venta_pendiente_facturar NUMERIC(18,2);
 ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS facturado_por_delante NUMERIC(18,2);
@@ -725,3 +741,33 @@ ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS pendiente_pers
 -- F-150 (N18, R59): la parte IRPF + SS de los partes del ultimo mes cerrado, que
 -- se paga a fin del mes siguiente al cierre (aun no pagada a fecha_corte).
 ALTER TABLE tesoreria.saldo_partida_obra ADD COLUMN IF NOT EXISTS personal_irpf_ss_pendiente NUMERIC(18,2);
+
+
+-- ---------------------------------------------------------------------------
+-- F-175 · la retencion por su MECANISMO (R9-R12, D3, D4; referencia 06 §3.1)
+--
+-- La clase del recargo de Sigrid (`raw.rec.cla`, `raw.dvfrec.reccla`) dice si
+-- la retencion genera EFECTO propio (4 y 5, `RET5`: Sigrid lo pone a los
+-- `dias_retencion` de la forma de cobro) o se DESCUENTA de la base (1,
+-- `RETESP`: sin efecto, se cobra con una factura final por el total retenido).
+-- Otra clase, o ninguna: NULL (va con H11, D4). Mismo `CASE` que
+-- `mecanismo_retencion` del dominio (un test los compara).
+-- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION tesoreria.fn_mecanismo_retencion(c INT)
+RETURNS TEXT
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE WHEN c IN (4, 5) THEN 'EFECTO' WHEN c = 1 THEN 'DESCUENTO' END;
+$$;
+
+COMMENT ON FUNCTION tesoreria.fn_mecanismo_retencion(INT) IS
+'F-175. El mecanismo de una retencion del cliente por la clase de su recargo de Sigrid: EFECTO para 4 y 5 (RET5, sobre base imponible: un efecto de cobro propio por factura) y DESCUENTO para 1 (RETESP, sin IVA: se resta de la base y se cobra con una factura final). Otra clase o NULL: NULL.';
+
+-- El mecanismo del contrato con el cliente (06) y de la partida de venta (07).
+ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS retencion_mecanismo VARCHAR(10);
+ALTER TABLE tesoreria.devengo_pendiente_partida ADD COLUMN IF NOT EXISTS retencion_mecanismo VARCHAR(10);
+-- La parte DESCUENTO de la retencion del pendiente del mes. Solo VENTA.
+ALTER TABLE tesoreria.devengo_pendiente_obra_mes ADD COLUMN IF NOT EXISTS importe_retencion_descuento NUMERIC(18,2);
+-- La retencion DESCUENTO ya facturada (sin efecto) y la parte DESCUENTO de la
+-- retencion del hueco. Solo VENTA.
+ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS retencion_descuento_facturada NUMERIC(18,2);
+ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS retencion_pendiente_facturar_descuento NUMERIC(18,2);
