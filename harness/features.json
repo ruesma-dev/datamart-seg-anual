@@ -2874,12 +2874,13 @@
         "Medido obra a obra y partida a partida cuánto cambia la caja publicada (cobro pendiente y hueco) al no reaplicar el coeficiente a la venta",
         "Si es un error: corregido en `tesoreria` con su test, ficha del diccionario y hipótesis de caja al día"
       ],
-      "status": "todo",
+      "status": "spec_ready",
       "sdd": true,
       "rigor": "critico",
       "priority": 1,
       "branch": "feature/F-175-caja-coeficiente-doble",
-      "notes": "2026-12-10: alta del líder a petición del humano («si hay un error en caja apúntalo para revisarlo»). Prioridad 3 provisional (la fija el humano): afecta a cifras ya publicadas. 2026-12-10 (tarde): Juan confirma el error (referencia 06 §3); pasa a todo por OK del humano, ya sin dependencia. 2026-12-10 (noche): PRIORIDAD MÁXIMA (1) por decisión del humano. Juan Romero confirma además que la retención solo afecta a la caja: `RET5` genera efecto en cada cobro y `RETESP` se resta de la base y se cobra con una factura final aparte (referencia 06 §3.1)."
+      "notes": "2026-12-10: alta del líder a petición del humano («si hay un error en caja apúntalo para revisarlo»). Prioridad 3 provisional (la fija el humano): afecta a cifras ya publicadas. 2026-12-10 (tarde): Juan confirma el error (referencia 06 §3); pasa a todo por OK del humano, ya sin dependencia. 2026-12-10 (noche): PRIORIDAD MÁXIMA (1) por decisión del humano. Juan Romero confirma además que la retención solo afecta a la caja: `RET5` genera efecto en cada cobro y `RETESP` se resta de la base y se cobra con una factura final aparte (referencia 06 §3.1). 2026-12-10 (noche): spec APROBADA por el humano, todas las decisiones en (a); espera a que F-160 esté integrada (una sola feature activa).",
+      "spec_aprobada": "2026-12-10"
     }
   ]
 }
