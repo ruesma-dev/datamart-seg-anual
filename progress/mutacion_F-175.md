@@ -1,18 +1,26 @@
 <!-- progress/mutacion_F-175.md -->
 # F-175 · Campaña de mutación (T16, rigor `critico`)
 
-## Estado: 47/47 muertos, pero la campaña OFICIAL del harness está PENDIENTE
+## Estado: campaña OFICIAL 7/7 muertos, 0 supervivientes; medida aparte, 47/47
 
-`python -m harness.mutacion --feature F-175 --workers 1 --timeout 2400`, lanzada sobre `57276da`, salió
-con código 3 **sin evaluar ningún mutante**: exige que la suite entera esté en verde antes de mutar, y
-en este worktree no lo está porque no hay `.env` (fallan `test_f118_check`, `test_f132_retirada` y los
-demás de CLI, los mismos que en `main` sin `.env`). El `.env` no se copió ni se volcó al entorno.
-`--con-seleccion` no lo evita: también parte de la suite entera en verde.
+**Oficial** (la lanzó el líder el 2026-12-11 en el checkout con `.env`, sobre `dc10b8b`, exit 0):
+`.venv/Scripts/python.exe -m harness.mutacion --feature F-175 --base main --rama feature/F-175-mutacion-lider
+--workers 1 --con-seleccion --timeout 2400 --salida <scratchpad>` (la rama era temporal, en el mismo commit).
 
-**Falta**: que el líder lance ese comando donde tiene el `.env`. Escribe en este mismo fichero, así que
-conviene `--salida` a otra ruta para no pisar estas tablas. Hasta entonces T16 queda sin marcar.
+| Métrica | Valor |
+|---|---|
+| Alcance | `etl_sigrid/domain/proyeccion_caja.py`, 58 líneas (`3a1ff65`..`dc10b8b`) |
+| Mutantes generados / evaluados | 12 / 7 (uno por línea, nivel `critico`; sin muestreo: 7 ≤ tope 100) |
+| Muertos / supervivientes / timeouts / sin veredicto | 7 / 0 / 0 / 0 |
+| Podados / revalidados con la suite entera | 0 / 0 (5 juzgados con su subconjunto, 2 con la suite entera) |
+| Línea base / tiempo total | 2503,6 s / 9693,9 s |
 
-## Lo que sí se midió
+Dos intentos previos salieron con código 3 sin evaluar nada, por el entorno: en el worktree no hay `.env`
+y en el checkout principal se usó primero el Python del sistema, sin `coverage`. No cuentan.
+
+Los otros 5 mutantes de dominio comparten línea con uno evaluado; los 12 están en la medida aparte.
+
+## Medida aparte del implementer (12 de dominio y 35 de SQL)
 
 | Parte | Mutantes | Muertos | Supervivientes |
 |---|---:|---:|---:|
