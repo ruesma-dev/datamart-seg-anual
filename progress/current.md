@@ -9,6 +9,77 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-11 · F-175 implementada (implementer) · `in_review` · la caja sin coeficiente doble
+
+- Rama `feature/F-175-caja-coeficiente-doble`, commits `F-175 T1`..`T12`; informe en
+  `progress/impl_F-175.md`. La puerta completa (`init.sh`, T15) la pasa el líder en una copia con
+  `.env`. azure-apps: commit local aparte (SHA en el informe), **sin push**.
+- **Desviaciones** (justificadas en el informe): `test_f160_dominio.py` adaptado (usaba
+  `factor_coeficientes`); la ficha de `ventas.v_contraste_certificado_obra` sale en T7 y no en T9 (el
+  test de F-040 exige ficha = objeto del SQL); `test_f079` inventaria `fn_mecanismo_retencion`.
+- **Riesgo para el reviewer**: la guarda R12 del hueco (retención `DESCUENTO` ponderada ≤ total) puede
+  saltar en una obra que mezcle contratos `DESCUENTO` y `EFECTO` con venta real negativa en alguna
+  partida. Implementada tal como dice la spec.
+
+### T13 · MANUAL (humano o líder, solo lectura), tras la nocturna con la imagen de F-175
+
+```sql
+-- 1) obra-mes = partida, al céntimo (debe dar 0)
+SELECT (SELECT SUM(pendiente) FROM tesoreria.devengo_pendiente_partida WHERE concepto='VENTA')
+     - (SELECT SUM(importe_pendiente) FROM tesoreria.devengo_pendiente_obra_mes WHERE concepto='VENTA');
+-- 2) el hueco por obra (dif = 0 en todas; Σ hueco ≈ 2,61 M EUR con los datos del 10-12)
+SELECT c.clave_obra, c.real_origen_corte, c.facturado_origen, c.retencion_descuento_facturada,
+       c.venta_pendiente_facturar, c.facturado_por_delante,
+       GREATEST(0, c.real_origen_corte - c.facturado_origen - c.retencion_descuento_facturada)
+         - c.venta_pendiente_facturar AS dif
+FROM tesoreria.devengo_corte_obra c WHERE c.concepto='VENTA' ORDER BY 1;
+-- 3) RETESP facturado (≈ 6,45 M EUR en 13 obras; diferencias por obra, explicadas)
+SELECT f.obra_id, SUM(f.retencion_retesp) FROM ventas.facturas f GROUP BY 1;
+-- 4) reparto de mecanismos
+SELECT retencion_mecanismo, count(*) FROM tesoreria.condiciones_contrato_cliente GROUP BY 1;
+```
+
+Después, la tabla obra a obra antes / después en `progress/impl_F-175.md` (R18).
+
+### T14 · MANUAL (humano), misma nocturna
+
+```sql
+SELECT started_at, status, round(extract(epoch FROM finished_at - started_at)) AS s
+FROM _meta.etl_runs WHERE step = 'build_tesoreria' ORDER BY started_at DESC LIMIT 8;
+-- SUCCESS y duración ≤ mediana de las 7 anteriores (03-12..10-12: 535-674 s, mediana 663)
+SELECT to_regclass('ventas.v_contraste_certificado_obra');  -- NULL
+```
+
+Y `python main.py check-diccionario`, `python main.py publicar-diccionario` (con la imagen ya en el
+job) y reinicio de `mcp-bbdd` (caché del diccionario).
+
+### «Antes» (M EUR, lote del 2026-12-10; de `progress/spec_F-175.md`)
+
+| Obra | Pend. publicado | Pend. nuevo | Hueco publicado | Hueco D1 | RETESP fact. | Hueco D2 | Por delante D2 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1-0608 | 3,394 | 3,394 | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 |
+| 1-0676-B | 0,427 | 0,345 | 5,604 | 1,513 | 0,920 | 0,592 | 0,000 |
+| 1-0678 | 3,328 | 3,328 | 0,342 | 0,342 | 0,450 | 0,000 | 0,108 |
+| 1-0686 | 2,009 | 2,009 | 1,318 | 1,318 | 1,735 | 0,000 | 0,417 |
+| 1-0690 | 0,050 | 0,050 | 0,000 | 0,000 | 0,000 | 0,000 | 0,001 |
+| 1-0693 | 0,013 | 0,013 | 0,461 | 0,461 | 0,457 | 0,004 | 0,000 |
+| 1-0694 | 5,226 | 4,392 | 0,312 | 0,000 | 0,126 | 0,000 | 0,246 |
+| 1-0696 | 14,899 | 12,555 | 7,139 | 1,344 | 1,562 | 0,000 | 0,217 |
+| 1-0697 | 1,297 | 1,091 | 0,342 | 0,153 | 0,000 | 0,153 | 0,000 |
+| 1-0702 | 5,846 | 4,641 | 1,923 | 0,621 | 0,236 | 0,386 | 0,000 |
+| 1-0704 | 2,848 | 2,848 | 0,000 | 0,000 | 0,382 | 0,000 | 0,442 |
+| 1-0707 | 10,541 | 10,541 | 0,000 | 0,000 | 0,000 | 0,000 | 0,344 |
+| 1-0710 | 5,239 | 4,403 | 0,194 | 0,000 | 0,294 | 0,000 | 1,022 |
+| 1-0711 | 12,576 | 12,576 | 0,243 | 0,243 | 0,000 | 0,243 | 0,000 |
+| 1-0713 | 12,537 | 10,535 | 1,880 | 0,867 | 0,138 | 0,729 | 0,000 |
+| 1-0715 | 19,905 | 19,905 | 0,000 | 0,000 | 0,000 | 0,000 | 0,007 |
+| 1-0719 | 1,973 | 1,658 | 0,230 | 0,000 | 0,000 | 0,000 | 0,032 |
+| 1-0720 | 16,842 | 16,842 | 0,000 | 0,000 | 0,077 | 0,000 | 0,586 |
+| 1-0723 | 1,196 | 1,196 | 0,185 | 0,185 | 0,030 | 0,154 | 0,000 |
+| 1-0724 | 3,138 | 2,637 | 0,586 | 0,350 | 0,000 | 0,350 | 0,000 |
+| 1-0726 | 23,099 | 23,099 | 0,000 | 0,000 | 0,046 | 0,000 | 0,089 |
+| **Total** | **146,38** | **138,06** | **20,76** | **7,40** | **6,45** | **2,61** | **3,51** |
+
 ## 2026-12-11 · F-160 `done` (OK del humano) · contraste producido / certificado de todas las obras
 
 - Resumen en `progress/history.md`; informes `impl_F-160.md` y `review_F-160.md` (APPROVED pasada 2,
