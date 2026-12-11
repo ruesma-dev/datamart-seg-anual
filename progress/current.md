@@ -42,11 +42,12 @@ SELECT categoria, count(*), sum(aporta) FROM ventas.retencion_conciliacion GROUP
 SELECT sum(e.importe * a.fraccion) FILTER (WHERE a.factura_id IS NOT NULL) / sum(e.importe * a.fraccion)
 FROM ventas.cobro_agrupado_factura a JOIN tesoreria.efectos e USING (efecto_id)
 WHERE e.estado_tesoreria <> 'BAJA';
--- 4) permisos: t y f
-SELECT has_table_privilege('mcp_sigrid_dm_ro', 'ventas.retencion_conciliacion', 'SELECT'),
-       has_table_privilege('mcp_sigrid_dm_ro', 'retenciones.apuntes_contables_cliente', 'SELECT'),
-       has_table_privilege('mcp_sigrid_dm_restringido', 'ventas.retencion_conciliacion', 'SELECT'),
-       has_table_privilege('mcp_sigrid_dm_restringido', 'retenciones.apuntes_contables_cliente', 'SELECT');
+-- 4) permisos, en este orden: t, t, f, t (el restringido lee todo `retenciones`:
+--    `config/settings.py`, sin exclusiones; `grants.py`, SELECT ON ALL TABLES IN SCHEMA)
+SELECT has_table_privilege('mcp_sigrid_dm_ro', 'ventas.retencion_conciliacion', 'SELECT'),          -- t
+       has_table_privilege('mcp_sigrid_dm_ro', 'retenciones.apuntes_contables_cliente', 'SELECT'),  -- t
+       has_table_privilege('mcp_sigrid_dm_restringido', 'ventas.retencion_conciliacion', 'SELECT'), -- f
+       has_table_privilege('mcp_sigrid_dm_restringido', 'retenciones.apuntes_contables_cliente', 'SELECT'); -- t
 ```
 
 `publicar-diccionario` (v89) solo con la imagen ya en el job (R33) y reinicio de `mcp-bbdd`.
