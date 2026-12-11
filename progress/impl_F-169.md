@@ -155,12 +155,46 @@ de `specs/F-006-mcp-azure/design_detalle.md` (enmienda F-169: **353 objetos**); 
 huellas, `check-*`, `f006_comandos`, `f006_reglas` r9, `f078`, `f108`, `f118`, `f132`...), en los mismos
 ficheros que en `main` limpio (el líder citó 113). La puerta con `.env` (T15) es del líder.
 
+## CHANGES_REQUESTED, ciclo 1 (`progress/review_F-169.md`, `ca0e2c2`)
+
+Un commit por cambio; los cuatro aplicados (el 3, con la opción (b) que eligió el humano el 2026-12-11).
+
+- **C1** (`f19a67e`): la ficha `cobro_agrupado_factura.fraccion` dice que las fracciones suman 1
+  SIEMPRE (con la fila sin factura) y que lo que una división parcial no pasó a ningún DIV no está
+  allí (acaba en el RESIDUO de `retencion_conciliacion`). Aserción nueva en
+  `test_f169_diccionario.py` (15 passed).
+- **C2** (`b4fc03a`): T13 paso 4 en `progress/current.md` y en `tasks.md`, los cuatro esperados en
+  orden: **t, t, f, t**.
+- **C4** (`c34137e`): `AGR_A_TERCIOS` en la sandbox: AGR 73 LIQUIDADO de 100,00 sin cobro
+  (`COBRO_DESCUADRADO`) sobre tres originales de 1 € (1001, 1002 y uno sin documento). Asevera
+  `aporta` 33,33 / **33,34** / 33,33 y lo cruza con `reparto_agrupado` + `prorrateo` del oráculo,
+  fila a fila y en su orden (factura ascendente, sin factura al final); la guarda R15 sigue sin
+  descuadres. **Mutación S2 comprobada en una copia** (`git archive` al scratchpad, `06d:232`
+  `NULLS LAST` -> `NULLS FIRST`): `1 failed, 67 passed`; cae solo el test nuevo, con el céntimo en
+  la 1001. Sin mutar, `1 passed`.
+- **C3** (`35f78bf`, decisión (b)): `sql/ventas/00_guarda_entrada.sql`, PRIMER sub-paso
+  (`guarda_entrada`, delante de `00_setup`), solo `to_regclass` + `RAISE` con el mensaje de R31; no
+  construye nada. Las guardas de cabeza de `04b` y `06d` se quedan. Tests: de texto
+  (`test_f169_r31_la_guarda_va_en_el_primer_sub_paso`: primer sub-paso, los dos objetos, ni DROP ni
+  CREATE); sandbox, el paso entero en autocommit con el objeto apartado (RENAME) cae en
+  `guarda_entrada` y `v_factura_cobro` y `v_seguimiento_certificacion` siguen ahí y con filas (los dos
+  objetos); y el contraste: sin la guarda de entrada, `01`-`04` ya habrían tirado esas vistas. Listas de ficheros con la guarda en cabeza en `test_f040_pipeline`, `test_f040_sql`
+  (`FICHEROS_SIN_GUARDA` para los cortes por posición), `test_f040_sandbox` y `test_f160_sandbox`;
+  docstring del paso, design §2 (la decisión con fecha; R31 no cambia) y `docs/ARCHITECTURE.md`.
+
+**Sandboxes otra vez** (Postgres 16 desechable, puerto 55169): F-169, F-040, F-104 y F-160 más los
+tests de texto y de paso de ventas (`f040_*`, `f104_*`, `f160_*`, `f169_*`, `f175_sql`): **2691
+passed, 2 skipped** (R14 de F-104, solo en su rama) en 108 s. Suite ampliada sobre todo lo que
+recorre SQL o `SUB_PASOS` (58 ficheros más `f147`, `f173`, `f079`): **4092 passed, 386 skipped, 28
+failed**, los 28 por falta de `.env` (`SigridApiSettings` sin `base_url`: `f006_reglas` r9, `f047` CLI,
+`f078`, `f108`, `f132`, ya en la lista de abajo), en 951 s. La puerta con `.env` sigue siendo del líder.
+
 ## MANUAL pendientes
 
 - **T13** (humano o líder, solo lectura, tras la nocturna con la imagen): las cuatro consultas con el
   SQL exacto en `progress/current.md` (suma de `aporta` = diferencia en 0 cuentas con error;
   categorías contra `spec_F-169.md` §4 con SIN_EXPLICAR ≤ 0,6 M; cobertura de lo agrupado ≥ 0,95;
-  `has_table_privilege` t/f). `publicar-diccionario` v89 solo con la imagen del job y reinicio de
+  `has_table_privilege` t, t, f, t: el restringido lee todo `retenciones`). `publicar-diccionario` v89 solo con la imagen del job y reinicio de
   `mcp-bbdd`.
 - **T14** (humano): aviso a Control de Costes con `spec_F-169.md` §7 y las cifras de T13. No enviado.
 - **Push** (humano): la rama y `azure-apps` (`f866d7b`).
@@ -176,7 +210,7 @@ partidas).
 | Evidencia | Valor |
 |---|---|
 | Tests ejecutados | 17.603 (16.927 passed, 557 skipped, 119 failed → 111 tras `6d0547d`, todos por falta de `.env`) |
-| Tests nuevos de F-169 | 5 ficheros: dominio 52, sandbox 67, sql, ingesta, diccionario (verdes) |
+| Tests nuevos de F-169 | 5 ficheros: dominio 52, sandbox 71 (+4 del ciclo 1), sql, ingesta, diccionario (verdes) |
 | Cobertura de las líneas cambiadas | **100,0 %** (177/177; umbral 90 % del nivel `critico`) |
 | Mutantes generados / supervivientes | **PENDIENTE de la pasada de campaña** (T12, tras el APPROVED): `python -m harness.mutacion --feature F-169` sobre `etl_sigrid/domain/ventas_conciliacion.py` |
 | Tiempo de la suite | 7.223 s (2 h 00 min) bajo `coverage` y con las sandboxes; las cuatro sandboxes solas, 78,8 s |
