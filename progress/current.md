@@ -9,6 +9,14 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-11 · F-160 `done` (OK del humano) · contraste producido / certificado de todas las obras
+
+- Resumen en `progress/history.md`; informes `impl_F-160.md` y `review_F-160.md` (APPROVED pasada 2,
+  puerta del líder en verde: 14607 passed, cobertura 118/118).
+- **Pendiente**: push del humano (datamart; azure-apps `c44c9be` ya está en origin) y despliegue de la
+  imagen. MANUAL tras desplegar: T11 (EXPLAIN ANALYZE y cifras en Azure) y T13.
+- Siguiente: F-175 (prioridad 1), cuya primera tarea es acotar `tests/test_f040_frontera.py` a su rama.
+
 ## 2026-12-09 · F-174 `done` (OK del humano) · O7 y O8 de la review de F-173
 
 - Resumen en `progress/history.md`; informes `impl_F-174.md` y `review_F-174.md` (APPROVED, `e562313`).

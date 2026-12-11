@@ -225,7 +225,9 @@ def test_f104_r34_sub_paso_entre_restringida_y_guardas() -> None:
 
     nombres = [s.name for s in paso.SUB_PASOS]
     i = nombres.index("retencion_cliente")
-    assert nombres[i - 1: i + 2] == ["restringida", "retencion_cliente", "guardas"]
+    # F-160 mete `contraste` entre este y la guarda; los dos van antes de ella.
+    assert nombres[i - 1: i + 1] == ["restringida", "retencion_cliente"]
+    assert nombres.index("guardas") > i
     sub = paso.SUB_PASOS[i]
     assert (sub.sql_file, sub.target_schema, sub.target_table) == (FICHERO, "ventas",
                                                                    "retencion_factura")

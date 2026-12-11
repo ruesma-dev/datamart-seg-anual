@@ -321,6 +321,13 @@ infraestructura.
 > `compras.linea_texto` y `compras.textos` y la vista `compras.v_linea_texto`;
 > en `descompuestos`, el catalogo `descompuestos.textos` (y la columna
 > `lineas.texto_id`). Sin regla nueva. El inventario pasa a **339 objetos**.
+>
+> **Enmienda del 2026-12-10 (F-160, el contraste producido / certificado).**
+> Entran en `ventas` `contraste_partida`, `contraste_contrato` y
+> `contraste_obra` (tablas), `v_cobertura_contraste` y
+> `v_cobertura_coeficientes` (vistas) y cuatro funciones locales. Sin regla
+> nueva (cambian `R-VENTA-COEFICIENTES` y `R-VENTAS-TRES-CIFRAS`). El
+> inventario pasa a **348 objetos**.
 
 Punto de partida: `config/diccionario_datos.yaml` del prototipo `mcp-bbdd`
 (1.083 líneas, 34 fichas). Se conserva su espíritu —ficha con `descripcion`,

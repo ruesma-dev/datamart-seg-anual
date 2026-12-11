@@ -2573,12 +2573,15 @@
         "Contraste producido con coeficientes / certificado a origen / facturado para todas las obras con certificaciones, no solo las de la receta, con la cobertura medida",
         "Los conceptos certificados fuera de coeficiente identificados según ese criterio, con su importe por obra y contrato y la parte que no se sabe clasificar declarada"
       ],
-      "status": "todo",
+      "status": "done",
       "sdd": true,
       "rigor": "estandar",
       "priority": 4,
       "branch": "feature/F-160-ventas-contraste-fase2",
-      "notes": "2026-11-07: creada por el spec-author de F-040 al recoger la D1 = A del humano. Id F-160 porque F-159 ya está reservado por la rama `feature/F-159-hotfix-devengo-negativo-2`. Prioridad 4 provisional (detrás de F-040 y F-104): la fija el humano. 2026-11-16: COMPROMETIDA por el humano («vamos con las 5 que quedan de ventas, ponlas en las primeras prioridades»): prioridad 4 -> 2; el resto del backlog baja 5 puestos."
+      "notes": "2026-11-07: creada por el spec-author de F-040 al recoger la D1 = A del humano. Id F-160 porque F-159 ya está reservado por la rama `feature/F-159-hotfix-devengo-negativo-2`. Prioridad 4 provisional (detrás de F-040 y F-104): la fija el humano. 2026-11-16: COMPROMETIDA por el humano («vamos con las 5 que quedan de ventas, ponlas en las primeras prioridades»): prioridad 4 -> 2; el resto del backlog baja 5 puestos. 2026-12-10 (noche): review pasada 1 CHANGES_REQUESTED (H1 facturas perdidas, H2 RETESP en lo facturado). OK del humano: H1 se corrige con la enmienda de R8; H2 opción (a), facturado = base + RETESP.",
+      "spec_aprobada": "2026-12-10",
+      "ok_humano": "2026-12-11",
+      "fecha_cierre": "2026-12-11"
     },
     {
       "id": "F-161",

@@ -907,7 +907,16 @@
 # `azure-apps/sigrid_conocimiento/datamart_modelo.yaml` (lo genera
 # `python main.py generar-conocimiento-sigrid`), asi que deja de decir `raw`,
 # `stg` y «el ETL». Es `fuera_mcp`: `_meta.diccionario_reglas` no cambia.
-version: 86
+#
+# version 87 (F-160, 2026-12-10): EL CONTRASTE PRODUCIDO / CERTIFICADO DE TODAS
+# LAS OBRAS. Fichas de `ventas.contraste_partida`, `contraste_contrato`,
+# `contraste_obra`, `v_cobertura_contraste`, `v_cobertura_coeficientes` y sus
+# cuatro funciones; aviso en `ventas.v_contraste_certificado_obra` (F-175).
+# R-VENTA-COEFICIENTES dice que lo comparable con el «Importe Origen» es
+# «ImpOri + coe» y cubre el contraste; R-VENTAS-TRES-CIFRAS, que en el
+# contraste el certificado por documentos y lo facturado van SIN retenciones
+# (base + RETESP; D2 y D15, confirmadas por Control de Costes el 2026-12-10).
+version: 87
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
@@ -1032,6 +1041,9 @@ reglas:
       - tesoreria.devengo_pendiente_partida
       - tesoreria.devengo_pendiente_obra_mes
       - tesoreria.devengo_corte_obra
+      - ventas.contraste_partida
+      - ventas.contraste_contrato
+      - ventas.contraste_obra
     resumen: >-
       Cierres, beneficio y análisis usan la venta SIN coeficientes (`importe`,
       `final_importe`). La CON coeficientes (`importe_oficial`,
@@ -1048,7 +1060,13 @@ reglas:
       compara una venta con coeficientes con el ejecutado, con el coste o con
       una venta sin ellos: ni un beneficio, ni un pendiente, ni un %, ni unos
       modificados. Y NO HAY EJECUTADO CON COEFICIENTES: la venta real no los
-      guarda, asi que un «ejecutado con coeficientes» seria inventado.
+      guarda, asi que un «ejecutado con coeficientes» seria inventado. Para
+      comparar lo producido con lo certificado es al reves: la venta real a
+      origen (el «Importe Origen» del ambito 7) YA va en PEC y no se toca, y
+      el ambito 5 (CERTIFICACION) va en PEM en los contratos con coeficientes,
+      asi que lo comparable es «ImpOri + coe», el ambito 5 por el coeficiente
+      del contrato de cada partida: `ventas.contraste_*.certificado_origen`.
+      El ambito 5 a secas no se compara con la venta.
     motivo: >-
       Hasta F-118 el cierre sumaba la venta final con coeficientes
       (`importe_oficial`, el `impcoe` de Sigrid) y le restaba un ejecutado y un
@@ -1057,7 +1075,10 @@ reglas:
       tenian la venta final inflada (511 filas-mes, 2021-2026). Decision del
       humano del 2026-09-29: sin coeficientes para cierres y analisis, y la otra
       aparte. El coeficiente por contrato (F-099), en la ficha de
-      `stg.presupuesto.importe_oficial`.
+      `stg.presupuesto.importe_oficial`. F-160 (2026-12-10) añade el lado de la
+      certificacion con el criterio de Control de Costes (Juan Romero,
+      `06_correos_coeficientes_iva_caja` §3): la 0676-B, ambito 5 por su
+      coeficiente, da 19.885.094,80 EUR frente a los 19.885.094,79 de Sigrid.
 
   - codigo: R-UNIVERSO-OBRA
     titulo: Hay dos universos de obra y no cuentan lo mismo
@@ -1361,14 +1382,21 @@ reglas:
       o lo cobrado por certificacion cuenta dos veces la misma factura. Lo
       cobrado por un agrupado `AGR` no se atribuye a ninguna factura (D11 de
       F-104; la retencion se concilia en `ventas.retencion_factura`): dilo si
-      pesa en la respuesta (`ventas.cobertura_enlace`).
+      pesa en la respuesta (`ventas.cobertura_enlace`). En el contraste
+      (`ventas.contraste_*`, F-160) lo certificado por documentos es a cuenta
+      mas los recargos de coeficientes, SIN retenciones ni IVA: la `base`
+      neta del RETESP mas el RETESP (con el 5 %, base / 0,95), y el RETESP va
+      aparte (`retencion_retesp_origen`); lo facturado, igual (base + RETESP
+      de las facturas); `pendiente_certificar` y
+      `certificado_sin_facturar` son medidas con nombre y con signo.
     motivo: >-
       Medido el 2026-11-06/07 en solo lectura: 268 facturas son de dos
       certificaciones y 71 certificaciones tienen dos facturas; la base de la
       certificacion lleva los coeficientes en el 85 % y el a cuenta no; y
       `cer.idefac` esta a 0 en las 6.308, asi que el unico enlace es
       `cerprodes`. Sin la regla, «cuanto falta por cobrar de lo certificado»
-      sale restando cifras de granos distintos.
+      sale restando cifras de granos distintos. F-160 (2026-12-10) separa el
+      RETESP de lo certificado en el contraste de todas las obras.
 
   - codigo: R-VENTAS-RESTRINGIDA
     titulo: Lo personal del cliente solo en ventas_restringida; el nombre es publico

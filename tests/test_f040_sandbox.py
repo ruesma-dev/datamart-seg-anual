@@ -200,8 +200,10 @@ FICHEROS = (
     "04_enlace.sql", "05_vistas.sql", "06_restringida.sql", "07_guardas.sql",
 )
 #: F-104: `06b` lee `retenciones`, que esta sandbox no monta; la suya es
-#: `tests/test_f104_sandbox.py`.
-FUERA_DE_ESTA_SANDBOX = ("06b_retencion_cliente.sql",)
+#: `tests/test_f104_sandbox.py`. F-160: `06c` lee `stg` y `mart`, que tampoco
+#: monta; la suya es `tests/test_f160_sandbox.py` (y su guarda de `07` solo se
+#: evalúa con `ventas.contraste_obra` construida).
+FUERA_DE_ESTA_SANDBOX = ("06b_retencion_cliente.sql", "06c_contraste.sql")
 
 
 def _dir_sql():

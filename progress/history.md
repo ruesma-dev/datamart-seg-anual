@@ -2503,3 +2503,58 @@ Rama `feature/F-174-observaciones-f173`, `documental` (el humano lo pidió así;
 - O7: el test de cifras de `sigrid_conocimiento` compara números enteros, no subcadenas. O8: «44 s según `hor`» y el rastro de `sercon` en `log`, no demostrado (§7 de `explore_F-173_log.md`). `azure-apps` `588ad2d` (solo `datamart_modelo.yaml`), sin push. Informe: `progress/impl_F-174.md`.
 
 </details>
+
+---
+
+## F-160 — Ventas fase 2: contraste producido / certificado de todas las obras · 2026-12-11
+
+Rama `feature/F-160-ventas-contraste-fase2`, `estandar`, `sdd=true` (spec aprobada el 2026-12-10). OK a la PARADA 2 el 2026-12-11.
+
+**Qué cambió:** el contraste producido / certificado / facturado pasa de las 22 obras de la receta a todas: `ventas.contraste_partida`, `contraste_contrato`, `contraste_obra`, `v_cobertura_contraste`, `fn_coeficiente_certificacion` y `fn_cuadre_documentos` (`sql/ventas/06c_contraste.sql`), con cinco igualdades en `07_guardas.sql`. Producido = «Importe Origen» del ámbito 7 sin coeficiente; certificado = ámbito 5 × coeficiente del contrato de cada partida (D2, confirmada por Control de Costes); GG+BI sumados y baja y otros en cascada (D14); facturado = base + RETESP (D15). Diccionario v87.
+
+**Verificado:** review pasada 1 CHANGES_REQUESTED (H1: 19,47 M€ de facturas perdidas; H2: RETESP como «sin facturar»), pasada 2 APPROVED (`ab10662`); puerta del líder en el checkout principal sobre `6e33f8d`: 14607 passed, 2683 skipped, 0 failed, cobertura 118/118.
+
+**Ecosistema:** azure-apps `c44c9be` (en origin).
+
+**Fuera:** T11 (EXPLAIN ANALYZE y cifras en Azure) y T13 (despliegue), MANUAL; `test_f040_frontera.py` se acota en F-175.
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-10 · F-160 en `human_review` (líder) · rama `feature/F-160-ventas-contraste-fase2`
+
+- Review pasada 2 APPROVED (`progress/review_F-160.md`); puerta del líder en verde (14607 passed, 0
+  failed, cobertura 100 % de 118 líneas). Espera el OK del humano para integrar y el push.
+- Pendientes MANUAL tras el despliegue: T11 (EXPLAIN ANALYZE y cifras en Azure) y T13 (despliegue).
+- Siguiente: F-175 (prioridad 1), cuya primera tarea es acotar `tests/test_f040_frontera.py` a su rama.
+
+## 2026-12-10 · F-160 implementada (implementer) · rama `feature/F-160-ventas-contraste-fase2`
+
+- T1-T10 hechas, un commit por tarea (`59e8697`..`5778bb4`); azure-apps `c44c9be` (local, sin push).
+  Informe: `progress/impl_F-160.md`. Pendientes MANUAL: T11 (medir en Azure), T13 (despliegue) y
+  T14 (`init.sh` fuera del worktree: aquí sale rojo por `.env`). T12 (sandbox) ya corrida en un
+  Postgres 16 local de usar y tirar: verde.
+- Desviaciones justificadas en el informe: guarda R21 de `07` con salida temprana si no existe
+  `ventas.contraste_obra` (la sandbox de F-040 no monta `stg`/`mart`); `LECTURAS_PARA_REANUDAR` sin
+  tocar (precedente F-104, a decidir por el líder); tope de `contexto_bbdd` subido a 39.360.
+- Estado del diccionario (v87 en la rama): **348 objetos, 3055 columnas y 175 de consumo**.
+- **Pasada 2** (review CHANGES_REQUESTED): H1 (facturas del universo sin fila, quinta igualdad en `07`),
+  H2 = D15 (facturado = base + RETESP), textos de D2, O1 (RETESP positivo en la sandbox) y O2 (`skip`
+  de `test_f104_r14` fuera de su rama). Detalle en «Pasada 2» de `progress/impl_F-160.md`.
+
+## 2026-12-10 · F-160 spec escrita (spec-author) · rama `feature/F-160-ventas-contraste-fase2`
+
+- Spec en `specs/F-160-ventas-contraste-fase2/`; mediciones en `progress/spec_F-160.md` (§8 es la
+  vigente). Estado en `harness/features.json`: lo lleva el líder (no tocado).
+- **Tercera versión (tarde), con las respuestas de Juan Romero** (`docs/referencia/06_*` §3, copiado a la
+  rama): el coeficiente va en la CERTIFICACIÓN, no en la producción. Producido = «Importe Origen» del
+  ámbito 7 tal cual; certificado = ámbito 5 × coeficiente del contrato de cada partida («ImpOri + coe»).
+  Fuentes, ya en `raw` (sin ingesta nueva): `obrctr.coestr` (pestaña «Coeficientes») y
+  `obrparpar.ctride` (columna «Cto.»). Reproducida la captura de la 0676-B: 19.885.094,80 frente a ,79.
+- Composición contrastada con los documentos: GG + BI sumados; otros (CC, SyS) y baja en cascada (D14;
+  difiere de F-150 solo en la 0316). Ámbito 5 × coef. frente a documentos: 797,27 / 797,60 M€, 273 de
+  320 obras a ±2 %, con el corte en la última fase de total ≠ 0 (D3).
+- Retirados: clasificación de la producción y NO_DECIDIBLE*, master, ámbito 13, `es_principal` (D5: el
+  principal no hace falta). Decisiones: D1-D15 (`design.md` §9; N = nueva o cambiada). D2
+  (qué es lo certificado) confirmada por Control de Costes el 2026-12-10; D15 (facturado sin retenciones), OK del humano.
+
+</details>

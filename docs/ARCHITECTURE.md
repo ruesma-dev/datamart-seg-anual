@@ -26,7 +26,7 @@ Módulos adicionales: `compras`, `maestro`, `retenciones`, `personal`,
 ejecutado en orden dentro de cada capa.
 
 **`ventas` (F-040, fase 1, 2026-11-09) es el lado de ingresos**, construido
-por `build_ventas` (`sql/ventas/`, ocho ficheros) desde siete tablas nuevas de
+por `build_ventas` (`sql/ventas/`, ocho ficheros; diez con F-104 y F-160) desde siete tablas nuevas de
 `raw` y `dvf` ampliada: los clientes (`cli`, `con` 4) con su nombre, las
 facturas de venta (`dvf`, `con` 11) con sus líneas y recargos, las
 certificaciones de obra (`cer`, `con` 54; `obrcer` está vacía) con los suyos, el
@@ -53,6 +53,25 @@ posición); lo cobrado por un agrupado `AGR` se explica por cuenta y no se
 atribuye a ninguna factura (D11). `sql/tesoreria/` no cambia, y de
 `sql/retenciones/` solo cambian los dos ficheros de F-104 (un test sobre el
 diff lo vigila).
+
+**Contraste producido / certificado de todas las obras (F-160, fase 2,
+2026-12-10)**: `06c_contraste.sql` publica `ventas.contraste_partida`,
+`ventas.contraste_contrato`, `ventas.contraste_obra` y las vistas
+`ventas.v_cobertura_contraste` y `ventas.v_cobertura_coeficientes`, con el
+criterio de Control de Costes: el producido es la venta REAL a origen del
+último cierre («Importe Origen», ya en PEC, de `mart.fact_seguimiento_mensual`)
+y el certificado comparable es «ImpOri + coe», el ámbito 5 de `stg.presupuesto`
+en la fase de corte por el coeficiente del contrato PROPIO de cada partida
+(`obrparpar.ctride`, su `coestr` leído con `tesoreria.fn_coeficientes`; GG + BI
+sumados, otros y baja en cascada). Al lado, los documentos (a cuenta +
+coeficientes de las certificaciones que cuentan, RETESP aparte), lo facturado,
+el cuadre con los documentos y lo «fuera de coeficiente» frente al coeficiente
+mayoritario de la obra. Lee `stg` y `mart` de la misma noche por POSICIÓN en
+`run-all`, sin declararlos en `depends_on`; si faltan, su guarda tumba el
+sub-paso `contraste` antes de borrar nada. `07_guardas.sql` comprueba cuatro
+igualdades (producido = venta REAL de mart, documentos = certificaciones, obra
+= suma de contratos, «ImpOri + coe» partida a partida). La vista antigua
+`ventas.v_contraste_certificado_obra` no se toca (la arregla F-175).
 
 **`postventa` (F-156, 2026-11-04) es la postventa de las viviendas
 entregadas**, construida por `build_postventa` desde trece tablas nuevas de `raw`
