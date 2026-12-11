@@ -113,6 +113,9 @@ COLUMNAS = {
 VISTAS = {
     "ventas.v_factura_cobro": (
         "factura_id", "emitido", "cobrado", "pendiente", "num_efectos", "ultima_fecha_cobro",
+        # F-169 (R9): lo cobrado por AGR y DIV atribuido a la factura, al final
+        "cobrado_agrupado", "pendiente_agrupado", "num_efectos_agrupados", "cobrado_total",
+        "pendiente_total",
     ),
     "ventas.v_seguimiento_certificacion": (
         "certificacion_id", "num_facturas", "facturado", "emitido", "cobrado", "pendiente",
