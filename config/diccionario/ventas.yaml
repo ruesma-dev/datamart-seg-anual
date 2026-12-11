@@ -1280,8 +1280,10 @@ objetos:
       fraccion:
         significado: >-
           La parte del importe del efecto que corresponde a esa factura (0 a 1).
-          Lo atribuido es importe del efecto x fraccion; las de un efecto suman
-          1 salvo en las divisiones parciales.
+          Lo atribuido es importe del efecto x fraccion. Las de un efecto suman
+          1 siempre, contando la fila sin factura; en una division parcial, lo
+          que no paso a ningun DIV no esta aqui (en la retencion de cliente
+          acaba en el RESIDUO de `ventas.retencion_conciliacion`).
         agregacion: no_sumable
       profundidad:
         significado: Cuantos saltos de `raw.cypcyp` hay hasta el original (0 sin origen; 10 como mucho medido).

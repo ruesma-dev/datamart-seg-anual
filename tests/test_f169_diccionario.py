@@ -74,6 +74,16 @@ def test_f169_r29_valores_contra_el_dominio() -> None:
     assert apuntes["clase"]["valores"] == ["CIERRE", "APERTURA", "SALDO_INICIAL", "ALTA", "BAJA"]
 
 
+def test_f169_r5_la_fraccion_suma_uno_siempre() -> None:
+    """Review 1, cambio 1: «suman 1 salvo en las divisiones parciales» era falso
+    (lo asevera la sandbox, `r5`): suman 1 siempre, y lo que una division parcial
+    no paso a ningun DIV no esta en la tabla."""
+    texto = _plano(_ficha("ventas", "cobro_agrupado_factura")["columnas"]["fraccion"])
+    assert "suman 1 siempre" in texto
+    assert "salvo en las divisiones parciales" not in texto
+    assert "division parcial" in texto and "no esta aqui" in texto and "RESIDUO" in texto
+
+
 def test_f169_r29_ficha_de_raw_cypcyp() -> None:
     texto = _plano(_ficha("raw", "cypcyp"))
     for cosa in ("F-169", "oriide", "deside", "AGR", "DIV", "cobros y pagos", "`usu`", "personal"):
