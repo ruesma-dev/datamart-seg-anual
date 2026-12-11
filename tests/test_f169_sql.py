@@ -194,6 +194,22 @@ def test_f169_r31_las_dos_guardas_nombran_los_dos_objetos() -> None:
         assert sql.index(mensaje.group(1)) < _primer_drop(sql), fichero
 
 
+def test_f169_r31_la_guarda_va_en_el_primer_sub_paso() -> None:
+    """Decision (b) del humano (2026-12-11): R31 se comprueba ANTES de que ningun
+    sub-paso tire nada, en un SQL propio que no construye nada."""
+    from etl_sigrid.application.steps import build_ventas_step as paso
+
+    primero = paso.SUB_PASOS[0]
+    assert (primero.name, primero.sql_file, primero.target_table) == (
+        "guarda_entrada", "00_guarda_entrada.sql", None)
+    sql = _sql("ventas/00_guarda_entrada.sql")
+    mensaje = re.search(r"RAISE EXCEPTION '(F-169 R31[^']*)'", sql)
+    assert mensaje
+    for objeto in ("raw.cypcyp", "retenciones.apuntes_contables_cliente"):
+        assert f"to_regclass('{objeto}')" in sql and objeto in mensaje.group(1), objeto
+    assert not re.search(r"\b(DROP|CREATE|TRUNCATE|INSERT|ALTER)\b", sql, re.IGNORECASE)
+
+
 def test_f169_r3_r14_sub_pasos_en_su_sitio() -> None:
     from etl_sigrid.application.steps import build_ventas_step as paso
 

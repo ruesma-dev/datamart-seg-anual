@@ -38,6 +38,11 @@ pertenece a otro servicio.
 ## 2. Ficheros
 
 **Crear**
+- `etl_sigrid/infrastructure/postgres/sql/ventas/00_guarda_entrada.sql` (review 1, cambio 3: **decisión
+  (b) del humano, 2026-12-11**): la guarda R31 en un SQL propio, PRIMER sub-paso (`guarda_entrada`,
+  delante de `00_setup.sql`), para que el paso falle antes de que `01`-`04` tiren nada y las vistas de
+  `05` de la noche anterior sobrevivan. Las guardas de cabeza de `04b` y `06d` se quedan (defensa en
+  profundidad). R31 no cambia.
 - `etl_sigrid/infrastructure/postgres/sql/ventas/04b_cobro_agrupado.sql`: guarda R31 de
   `raw.cypcyp`, `ventas.cobro_agrupado_factura` y su guarda R8.
 - `etl_sigrid/infrastructure/postgres/sql/ventas/06d_conciliacion_retencion.sql`: guarda R31 de

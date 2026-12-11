@@ -3,6 +3,9 @@
 Step que materializa los esquemas `ventas` y `ventas_restringida` (F-040).
 
 Encadena los archivos SQL en orden:
+    00_guarda_entrada.sql  - F-169: la guarda R31 (`raw.cypcyp` y
+                             `retenciones.apuntes_contables_cliente`), antes
+                             de que ningun sub-paso tire nada
     00_setup.sql           - los dos esquemas y las funciones locales (fecha,
                              CIF normalizado, persona física, CIF válido y
                              clase de recargo, con los literales del dominio)
@@ -49,8 +52,11 @@ F-169: `04b_cobro_agrupado.sql` lee `raw.cypcyp` (las agrupaciones y divisiones
 de efectos, que ingiere `ingest_raw`) y `tesoreria.fn_serie`, y
 `06d_conciliacion_retencion.sql` lee de `retenciones` lo mismo que `06b` mas
 `apuntes_contables_cliente`, tambien por POSICION. Si falta `raw.cypcyp` o
-`retenciones.apuntes_contables_cliente`, la guarda R31 de cada uno tumba su
-sub-paso con los dos nombres antes de borrar nada.
+`retenciones.apuntes_contables_cliente`, la guarda R31 de `00_guarda_entrada.sql`
+(el PRIMER sub-paso, decision (b) del humano, 2026-12-11) tumba el paso con los
+dos nombres antes de que `01`-`04` tiren nada: las vistas de `05` de la noche
+anterior sobreviven. `04b` y `06d` repiten la guarda en cabeza (defensa en
+profundidad).
 
 F-160: `06c_contraste.sql` LEE `stg` (`presupuesto`, `fases`) y `mart`
 (`fact_seguimiento_mensual`) de la MISMA noche, tambien por POSICION en
@@ -80,7 +86,7 @@ from etl_sigrid.infrastructure.postgres.client_factory import build_postgres_cli
 
 logger = get_logger(__name__)
 
-#: Donde viven los doce SQL del módulo.
+#: Donde viven los trece SQL del módulo.
 DIR_SQL_VENTAS: Path = (
     Path(__file__).resolve().parents[2] / "infrastructure" / "postgres" / "sql" / "ventas"
 )
@@ -94,10 +100,13 @@ class _SubStep:
     target_table: str | None = None
 
 
-#: Los doce ficheros SQL, EN ORDEN, y de qué tabla se cuentan filas. Es DATO,
+#: Los trece ficheros SQL, EN ORDEN, y de qué tabla se cuentan filas. Es DATO,
 #: como en `build_postventa_step`: sustituirlo en un test es lo que permite
-#: ejercitar el recuento. `setup`, `vistas` y `guardas` no cuentan filas.
+#: ejercitar el recuento. `guarda_entrada`, `setup`, `vistas` y `guardas` no
+#: cuentan filas.
 SUB_PASOS: tuple[_SubStep, ...] = (
+    # F-169 (R31, decision (b) del humano): antes de que nada se tire
+    _SubStep(name="guarda_entrada", sql_file="00_guarda_entrada.sql"),
     _SubStep(name="setup", sql_file="00_setup.sql"),
     _SubStep(name="clientes", sql_file="01_clientes.sql",
              target_schema="ventas", target_table="clientes"),

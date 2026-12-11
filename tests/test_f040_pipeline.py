@@ -17,6 +17,8 @@ import pytest
 RAIZ = Path(__file__).resolve().parents[1]
 DIR_SQL = RAIZ / "etl_sigrid" / "infrastructure" / "postgres" / "sql" / "ventas"
 FICHEROS = [
+    # F-169 (R31, decision (b) del humano): la guarda de entrada, la primera.
+    "00_guarda_entrada.sql",
     "00_setup.sql", "01_clientes.sql", "02_facturas.sql", "03_certificaciones.sql",
     "04_enlace.sql",
     # F-169: lo cobrado por AGR y DIV, atribuido a sus facturas, antes de las vistas.

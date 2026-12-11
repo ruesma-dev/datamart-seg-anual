@@ -197,6 +197,7 @@ INSERT INTO tesoreria.efectos VALUES
 """
 
 FICHEROS = (
+    "00_guarda_entrada.sql",  # F-169: la guarda R31, la primera
     "00_setup.sql", "01_clientes.sql", "02_facturas.sql", "03_certificaciones.sql",
     "04_enlace.sql", "04b_cobro_agrupado.sql", "05_vistas.sql", "06_restringida.sql",
     "07_guardas.sql",

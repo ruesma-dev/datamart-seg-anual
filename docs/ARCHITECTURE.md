@@ -53,7 +53,9 @@ cambia, y de `sql/retenciones/` solo cambian los dos ficheros de F-104 (un test
 sobre el diff lo vigila). **F-169 (2026-12-11) revierte la D11 de F-104**: lo
 cobrado por un agrupado `AGR` o una división `DIV` sin documento SÍ llega a sus
 facturas, porque Sigrid guarda el vínculo en `cypcyp` (`oriide` -> `deside`;
-`tip` 0 agrupa, el resto divide; mezcla cobros y pagos). `04b_cobro_agrupado.sql`
+`tip` 0 agrupa, el resto divide; mezcla cobros y pagos). Si falta `raw.cypcyp` o
+`retenciones.apuntes_contables_cliente`, `build_ventas` cae en su PRIMER sub-paso
+(`00_guarda_entrada.sql`, R31) sin tirar nada. `04b_cobro_agrupado.sql`
 recorre la cadena hasta los originales y publica `ventas.cobro_agrupado_factura`
 (efecto, factura de origen y `fraccion`; guardas de cadena antes de tirar nada),
 que suman `ventas.v_factura_cobro` (`cobrado_total`), el seguimiento de la

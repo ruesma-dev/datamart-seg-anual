@@ -358,6 +358,56 @@ def test_f169_sandbox_r31_sin_un_objeto_falla_antes_de_tirar(conexion, objeto) -
     assert _uno(conexion, "SELECT count(*) > 0 FROM ventas.retencion_conciliacion") == (True,)
 
 
+VISTAS_DE_05 = ("ventas.v_factura_cobro", "ventas.v_seguimiento_certificacion")
+
+
+@pytest.mark.parametrize(("objeto", "aparte"), [("raw.cypcyp", "cypcyp_aparte"),
+                                               ("retenciones.apuntes_contables_cliente", "acc_aparte")])
+def test_f169_sandbox_r31_el_paso_falla_en_su_primer_sub_paso_y_las_vistas_sobreviven(
+    conexion, objeto: str, aparte: str,
+) -> None:
+    """R31, decision (b) del humano (2026-12-11): sin el objeto, `build_ventas` cae en
+    `guarda_entrada` y las vistas de `05` de la noche anterior siguen ahi.
+
+    Como el paso real: cada sub-paso es su propia sentencia en autocommit y el paso
+    se para en el primero que falla. El objeto se aparta con un RENAME y se devuelve.
+    """
+    import psycopg
+
+    from etl_sigrid.application.steps.build_ventas_step import SUB_PASOS
+
+    esquema = objeto.split(".")[0]
+    conexion.execute(f"ALTER TABLE {objeto} RENAME TO {aparte}")
+    ejecutados: list[str] = []
+    try:
+        with pytest.raises(psycopg.errors.RaiseException) as error:
+            for sub in SUB_PASOS:
+                ejecutados.append(sub.name)
+                _ejecutar(conexion, _dir_ventas() / sub.sql_file)
+        assert ejecutados == ["guarda_entrada"]
+        assert "F-169 R31" in str(error.value) and f"falta {objeto}" in str(error.value)
+        for vista in VISTAS_DE_05:
+            assert _uno(conexion, f"SELECT to_regclass('{vista}') IS NOT NULL") == (True,), vista
+            assert _uno(conexion, f"SELECT count(*) > 0 FROM {vista}") == (True,), vista
+    finally:
+        conexion.execute(f"ALTER TABLE {esquema}.{aparte} RENAME TO {objeto.split('.')[1]}")
+
+
+def test_f169_sandbox_r31_sin_la_guarda_de_entrada_las_vistas_caerian(conexion) -> None:
+    """El porque de la decision (b): sin `00_guarda_entrada`, `01`-`04` ya han tirado
+    sus tablas con CASCADE (y con ellas las vistas de `05`) antes de que `04b` avise."""
+    from etl_sigrid.application.steps.build_ventas_step import SUB_PASOS
+
+    with conexion.transaction(force_rollback=True):
+        conexion.execute("DROP TABLE raw.cypcyp")
+        for sub in SUB_PASOS[1:]:
+            if sub.sql_file == "04b_cobro_agrupado.sql":
+                break
+            _ejecutar(conexion, _dir_ventas() / sub.sql_file)
+        for vista in VISTAS_DE_05:
+            assert _uno(conexion, f"SELECT to_regclass('{vista}')") == (None,), vista
+
+
 # ===========================================================================
 # R9, R10 · el cobro y el seguimiento
 # ===========================================================================
