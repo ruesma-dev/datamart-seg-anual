@@ -74,8 +74,9 @@ def test_f040_r31_una_ficha_por_objeto_del_sql() -> None:
     fichados = {f"ventas.{n}" for n in _fichas("ventas")}
     fichados |= {f"ventas_restringida.{n}" for n in _fichas("ventas_restringida")}
     objetos = _objetos_del_sql()
-    # 8 tablas, 3 vistas, 5 funciones y 3 restringidas; F-104 añade 2 tablas y 1 vista
-    assert len(objetos) == 22, sorted(objetos)
+    # 8 tablas, 3 vistas, 5 funciones y 3 restringidas; F-104 añade 2 tablas y 1 vista;
+    # F-160, 3 tablas, 2 vistas y 4 funciones (el contraste de todas las obras)
+    assert len(objetos) == 31, sorted(objetos)
     assert fichados == objetos
 
 
@@ -102,7 +103,10 @@ def test_f040_r31_las_columnas_de_la_ficha_son_las_del_sql(objeto: str) -> None:
 def test_f040_r31_las_funciones_son_de_operacion_y_no_de_consumo() -> None:
     funciones = {n: f for n, f in _fichas("ventas").items() if f["tipo"] == "funcion"}
     assert set(funciones) == {"fn_fecha", "fn_cif_normalizado", "fn_es_persona_fisica",
-                              "fn_cif_valido", "fn_clase_recargo"}
+                              "fn_cif_valido", "fn_clase_recargo",
+                              # F-160: las cuatro del contraste
+                              "fn_coeficiente_certificacion", "fn_cuadre_documentos",
+                              "fn_clase_coeficiente", "fn_pista_contrato"}
     for nombre, ficha in funciones.items():
         assert ficha["capa"] == "operacion" and ficha["consumo_recomendado"] is False, nombre
         assert ficha["columnas"] == {}, nombre

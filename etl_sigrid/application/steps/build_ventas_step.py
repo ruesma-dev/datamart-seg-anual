@@ -15,8 +15,13 @@ Encadena los archivos SQL en orden:
     06b_retencion_cliente.sql - F-104: la retencion de cliente factura a
                              factura (`retencion_factura`, `retencion_cuenta` y
                              `v_retencion_cliente`)
+    06c_contraste.sql      - F-160: el contraste producido / certificado /
+                             facturado de todas las obras (`contraste_partida`,
+                             `contraste_contrato`, `contraste_obra` y las dos
+                             vistas de cobertura)
     07_guardas.sql         - la guarda R24/R25 (recuentos, base, recargos y
-                             nada personal en `ventas`)
+                             nada personal en `ventas`) y las igualdades del
+                             contraste (F-160, R21)
 
 Las tablas solo leen `raw` (y `maestro.centros_coste`, una vista de SQL puro
 sobre `raw`, y lo que este mismo paso acaba de construir). Las VISTAS de
@@ -32,6 +37,13 @@ de `retenciones` no debe dejar sin construir `ventas`. Si esa noche falla, se
 leen sus tablas de la anterior; si ni existen, la guarda de `06b` tumba el
 sub-paso con su nombre antes de borrar nada. Son TABLAS, no vistas, porque
 `retenciones/01_movimientos.sql` tira la suya con CASCADE cada noche.
+
+F-160: `06c_contraste.sql` LEE `stg` (`presupuesto`, `fases`) y `mart`
+(`fact_seguimiento_mensual`) de la MISMA noche, tambien por POSICION en
+`run-all` (`build_stg` y `build_mart` corren antes) y sin declararlos en
+`depends_on`, por el mismo motivo: si esas capas fallan, se leen sus tablas de
+la noche anterior; si no existen, su guarda de entrada tumba el sub-paso
+`contraste` con el nombre de lo que falta antes de borrar nada.
 
 POR QUÉ ES UN ESQUEMA MÓDULO (patrón de `postventa` y `contabilidad`): **ningún
 paso declara `build_ventas` en su `depends_on`**, así que si falla la nocturna
@@ -54,7 +66,7 @@ from etl_sigrid.infrastructure.postgres.client_factory import build_postgres_cli
 
 logger = get_logger(__name__)
 
-#: Donde viven los nueve SQL del módulo.
+#: Donde viven los diez SQL del módulo.
 DIR_SQL_VENTAS: Path = (
     Path(__file__).resolve().parents[2] / "infrastructure" / "postgres" / "sql" / "ventas"
 )
@@ -68,7 +80,7 @@ class _SubStep:
     target_table: str | None = None
 
 
-#: Los nueve ficheros SQL, EN ORDEN, y de qué tabla se cuentan filas. Es DATO,
+#: Los diez ficheros SQL, EN ORDEN, y de qué tabla se cuentan filas. Es DATO,
 #: como en `build_postventa_step`: sustituirlo en un test es lo que permite
 #: ejercitar el recuento. `setup`, `vistas` y `guardas` no cuentan filas.
 SUB_PASOS: tuple[_SubStep, ...] = (
@@ -87,6 +99,9 @@ SUB_PASOS: tuple[_SubStep, ...] = (
     # F-104: antes de la guarda, que asi ve tambien sus columnas
     _SubStep(name="retencion_cliente", sql_file="06b_retencion_cliente.sql",
              target_schema="ventas", target_table="retencion_factura"),
+    # F-160: el contraste, tambien antes de la guarda (sus igualdades, R21)
+    _SubStep(name="contraste", sql_file="06c_contraste.sql",
+             target_schema="ventas", target_table="contraste_obra"),
     _SubStep(name="guardas", sql_file="07_guardas.sql"),
 )
 
@@ -110,6 +125,7 @@ class BuildVentasStep(PipelineStep):
         # Las tablas solo leen `raw`; las vistas leen `tesoreria` al consultar.
         # F-104: `06b` lee `retenciones` de la misma noche por POSICION en
         # `run-all`; no se declara `build_retenciones` (ver el docstring).
+        # F-160: `06c` lee `stg` y `mart` igual; tampoco se declaran.
         return ["ingest_raw"]
 
     def run(self) -> StepResult:

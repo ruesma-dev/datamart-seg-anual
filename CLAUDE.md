@@ -135,7 +135,12 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   cobro (vistas sobre `tesoreria.efectos`); lo personal del cliente, en
   `ventas_restringida` (solo perfil total, `R-VENTAS-RESTRINGIDA`), y certificado,
   facturado y cobrado no se suman (`R-VENTAS-TRES-CIFRAS`). La garantía (clases 4 y
-  5) es provisional (D4): un solo punto, `ventas.fn_clase_recargo`. **`tesoreria/` (F-037)** es la cartera de
+  5) es provisional (D4): un solo punto, `ventas.fn_clase_recargo`. Desde F-160,
+  el contraste producido / certificado de todas las obras: `contraste_partida`,
+  `contraste_contrato`, `contraste_obra`, `v_cobertura_contraste` y
+  `v_cobertura_coeficientes` (el producido, «Importe Origen», ya en PEC; lo
+  comparable, «ImpOri + coe»: el ámbito 5 por el coeficiente del contrato de
+  cada partida); lee `stg` y `mart` de la misma noche por posición. **`tesoreria/` (F-037)** es la cartera de
   cobros y pagos (un efecto de `raw.pag`/`raw.cob` por fila) en dos esquemas,
   como la contabilidad: `tesoreria` (la general) y `tesoreria_restringida` (con
   los pagos de nómina, embargo y cuota; solo el perfil total). BAJA no se suma
