@@ -9,7 +9,7 @@ Resumen: **162 features**, 72 abiertas y 90 terminadas. Por columna: 1 en Review
 
 | # | Feature | La tiene | Prioridad | Rigor | Rama |
 |---|---|---|---|---|---|
-| F-169 | Los cobros con efectos agrupados (AGR) asignados a sus facturas de venta, y la retención de cliente cuadrada efecto a efecto contra la contabilidad | reviewer | 2 | critico | `feature/F-169-cobros-agr-retencion-cliente` |
+| F-169 | Los cobros con efectos agrupados (AGR) asignados a sus facturas de venta, y la retención de cliente cuadrada efecto a efecto contra la contabilidad | humano | 2 | critico | `feature/F-169-cobros-agr-retencion-cliente` |
 
 ## Blocked
 
@@ -204,7 +204,7 @@ _Ninguna feature en implementación._
 
 ### F-169 · Los cobros con efectos agrupados (AGR) asignados a sus facturas de venta, y la retención de cliente cuadrada efecto a efecto contra la contabilidad
 
-estado **en QA / revisión** · spec aprobada el 2026-12-10 · prioridad 2 · rigor `critico` · SDD sí · rama `feature/F-169-cobros-agr-retencion-cliente`
+estado **en revisión humana** · spec aprobada el 2026-12-10 · prioridad 2 · rigor `critico` · SDD sí · rama `feature/F-169-cobros-agr-retencion-cliente`
 
 Pedida por Juan Romero, correo de Juan Romero del 2026-11-24, «Datamart: pendientes de la lista de deseos, por prioridad», punto 2 (ventas). Es la continuación de F-104, que decidió a propósito NO atribuir a ninguna factura lo cobrado por un AGR (D11 de su spec: «se explica allí y no se atribuye a ninguna factura»). LO QUE PIDE: (1) los cobros con efectos agrupados (AGR) asignados a las facturas de venta que liquidan; (2) las retenciones de clientes cuadradas EFECTO A EFECTO con la contabilidad. OJO CON SU CIFRA: Juan cita «unos 21,9 M€ frente a los 14,5 M€ de la cuenta 4308», que es la de ANTES de F-104. MEDIDO HOY (2026-11-25, Azure, solo lectura, `retenciones.v_cuadre_cliente`): la viva de cliente en efectos es 10,53 M€ (347 efectos); por cuenta, la 4308 da 14,67 M€ contables frente a 9,99 M€ en efectos vivos (64 cuentas), la 4338 1,48 frente a 0,45 y la 4328 0,08 frente a 0,08. Por categoría del cuadre: CUADRA 20 cuentas (2,39 M€), CONTABILIDAD_MAYOR 20 (11,43 contable frente a 5,61), SIN_EFECTOS_VIVOS 19 (1,91), EFECTOS_MAYOR 2 y SIN_SALDO_CONTABLE 6 (1,69 en efectos). Lo que queda por explicar son unos 4,7 M€ en la 4308. HAY QUE AVISAR A JUAN de que el 21,9 ya no es la cifra publicada. Relacionadas: F-104 (retención de cliente saneada), F-150 (AGR de pagarés por sus originales, lado pagos), F-040 (`ventas.v_factura_cobro`).
 

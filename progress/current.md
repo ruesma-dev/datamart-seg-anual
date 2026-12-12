@@ -9,7 +9,22 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-11 · F-169 `in_review` (implementer terminado) · los cobros AGR en sus facturas y la retención de cliente conciliada
+## 2026-12-12 · F-169 `human_review` (PARADA 2) · los cobros AGR en sus facturas y la retención de cliente conciliada
+
+- **Review**: APPROVED en la pasada 2 (un ciclo de CHANGES_REQUESTED: ficha de `fraccion`, esperados de
+  T13 paso 4, R31 opción (b) del humano el 2026-12-11 con `00_guarda_entrada.sql` delante de `01`, y R22
+  al céntimo) y APPROVED de evidencias (`ac6bfc7`). `progress/review_F-169.md`.
+- **Puerta del líder** sobre `422ee1e` (2026-12-12): `bash harness/init.sh` exit 0, 14851 passed, 2759
+  skipped, 0 failed (2 h 09 min); cobertura 177/177; TAMAÑO en verde. Después solo tests de dominio
+  (`5bd5073`, suite entera en verde en la base de la campaña) y papeleo.
+- **Mutación** (`progress/mutacion_F-169.md`): completa sobre `4335670` 63/57/6; incremental sobre
+  `5bd5073` 12 evaluados, 10 muertos, 2 supervivientes equivalentes (`ventas_conciliacion.py:114` y
+  `:294`, `strict=True`), más S3 del SQL (O1 de la review): **pendiente la aceptación escrita del humano**.
+- **Riesgo R8 medido en Sigrid** (solo lectura, sigrid-api, 2026-12-11): 0 originales en dos AGR, 0
+  divisiones con dos padres; `cypcyp` 90.584 filas.
+- Desviación (b) de abajo SUPERADA: la guarda R31 va ahora también en su primer sub-paso.
+
+### 2026-12-11 · F-169 `in_review` (implementer terminado) · los cobros AGR en sus facturas y la retención de cliente conciliada
 
 - Rama `feature/F-169-cobros-agr-retencion-cliente` (worktree del implementer). Spec aprobada el 2026-12-10.
 - **Estado**: T1-T11 hechas, un commit por tarea; informe en `progress/impl_F-169.md` (cobertura
