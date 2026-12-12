@@ -168,7 +168,7 @@ recorre SQL o `SUB_PASOS` (58 ficheros más `f147`, `f173`, `f079`): **4092 pass
 failed**, los 28 por falta de `.env` (`SigridApiSettings` sin `base_url`: `f006_reglas` r9, `f047` CLI,
 `f078`, `f108`, `f132`, ya en la lista de abajo), en 951 s. La puerta con `.env` sigue siendo del líder.
 
-## T12 · los supervivientes de la campaña (líder, sobre `4335670`: 63 evaluados, 57 muertos)
+## T12 · supervivientes (completa `4335670`: 57/63; incremental `5bd5073`: 10/12, quedan los 2 equivalentes)
 
 Todos en `ventas_conciliacion.py`. Cada muerte, comprobada en una copia (`git archive` al scratchpad,
 un mutante cada vez, `pytest tests/test_f169_dominio.py`): falla solo el test nombrado; sin mutar, 55 passed.
@@ -211,7 +211,7 @@ partidas).
 | Tests ejecutados | 17.603 (16.927 passed, 557 skipped, 119 failed → 111 tras `6d0547d`, todos por falta de `.env`) |
 | Tests nuevos de F-169 | 5 ficheros: dominio 55 (+3 de T12), sandbox 71 (+4 del ciclo 1), sql, ingesta, diccionario (verdes) |
 | Cobertura de las líneas cambiadas | **100,0 %** (177/177; umbral 90 % del nivel `critico`) |
-| Mutantes generados / supervivientes | **63 / 6** (campaña del líder sobre `4335670`, 57 muertos): 4 muertos con los tests de T12 y 2 equivalentes (tabla de T12); la oficial `--incremental`, del líder |
+| Mutantes generados / supervivientes | OFICIAL (líder, 2026-12-12): 141 generados, 63 candidatos; completa sobre `4335670` 57/63 muertos, 6 supervivientes; incremental sobre `5bd5073` 10/12 muertos, **2 supervivientes equivalentes** (`:114`, `:294`); detalle en `progress/mutacion_F-169.md` |
 | Tiempo de la suite | 7.223 s (2 h 00 min) bajo `coverage` y con las sandboxes; las cuatro sandboxes solas, 78,8 s |
 | Capa e2e | N/A: ETL sin interfaz, sin requisitos `(capa: e2e)` |
 
