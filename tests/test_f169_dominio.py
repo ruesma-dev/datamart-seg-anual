@@ -358,3 +358,47 @@ def test_f169_r23_capa_domain_sin_dependencias() -> None:
                         nodo.module.split(".")[0])
     assert modulos <= {"__future__", "collections", "dataclasses", "decimal", "typing",
                        "etl_sigrid.domain.ventas"}, modulos
+
+
+# ===========================================================================
+# T12 · los supervivientes de la campaña de mutación (sobre `4335670`)
+# ===========================================================================
+
+
+def test_f169_r4_r22_el_orden_es_por_factura_y_el_centimo_va_a_la_primera() -> None:
+    """Las hojas se recorren en pila: la 1002 entra antes que la 1001. El orden de salida
+    es el de la factura (como `ORDER BY factura_id NULLS LAST` en `06d`), y con 100,01 a
+    medias el céntimo de más es de la primera fila, la 1001 (mutante `:155`, `or` -> `and`)."""
+    m = _mod()
+    filas = m.reparto_agrupado(73, {73: [(70, 0), (71, 0)]},
+                               {70: D(1), 71: D(1), 73: D("100.01")},
+                               {70: (1001, FACTURA), 71: (1002, FACTURA)})
+    assert [f.factura_id for f in filas] == [1001, 1002]
+    partes = m.prorrateo(D("100.01"), [f.fraccion for f in filas])
+    assert dict(zip([f.factura_id for f in filas], partes, strict=True)) == {
+        1001: D("50.01"), 1002: D("50.00")}
+
+
+def test_f169_r16_una_factura_0_es_una_factura() -> None:
+    """El oráculo decide como `06d`, por `IS NOT NULL` y no por el valor: un `factura_id` 0
+    cuenta en lo contable y en los originales (mutantes `:264` y `:267`)."""
+    m = _mod()
+    [factura] = m.conciliar_cuenta(
+        [m.Apunte(1, 900, D(10), "FACTURA", 0)],
+        [m.Efecto(1, D(10), "VIVA", 0, True, False, False)], {0: (D(0), D(10))})
+    assert (factura.factura_id, factura.importe_contable, factura.importe_efectos,
+            factura.categoria) == (0, D(10), D(10), "CUADRA")
+
+
+def test_f169_r17_un_asiento_0_es_un_asiento() -> None:
+    """Como `06d` (`asiento_id IS NOT NULL`): el cobro del asiento 0 llega a su efecto
+    (mutante `:282`)."""
+    m = _mod()
+    partidas = m.conciliar_cuenta(
+        [m.Apunte(1, 900, D(10), "FACTURA", 101), m.Apunte(2, 0, D(-10), "COBRO", None)],
+        [m.Efecto(1, D(10), "LIQUIDADA", 101, True, False, False, frozenset({0}))],
+        {101: (D(0), D(10))})
+    assert _por_clave(partidas) == {
+        ("FACTURA", 101, None, None, "CUADRA"): (D(10), D(10), D(0)),
+        ("EFECTO", 101, 1, None, "CUADRA"): (D(-10), D(-10), D(0)),
+    }
