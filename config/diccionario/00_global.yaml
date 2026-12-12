@@ -927,7 +927,22 @@
 # la ficha de `tesoreria.fn_mecanismo_retencion`. `R-VENTA-COEFICIENTES` deja
 # de cubrir `tesoreria` y la regla de `R-CAJA-HIPOTESIS` gana una frase (su
 # resumen no cambia).
-version: 88
+#
+# version 89 (F-169, 2026-12-11): LO COBRADO POR AGR Y DIV, ATRIBUIDO; LA
+# RETENCION DE CLIENTE, CONCILIADA. D3 = a: `raw.cypcyp` (nueva, 101 tablas)
+# lleva lo cobrado por un AGR o un DIV sin documento a sus facturas
+# (`ventas.cobro_agrupado_factura`), y `ventas.v_factura_cobro` gana cinco
+# columnas (`cobrado_total` suma las dos vias); `ventas.v_seguimiento_certificacion`
+# lee esos totales, asi que una certificacion cobrada por AGR deja de salir
+# FACTURADA_SIN_EFECTO. `ventas.retencion_factura` gana `agrupado_viva` y
+# `agrupado_liquidada` (se revierte la D11 de F-104). La retencion de cliente se
+# concilia partida a partida (`ventas.retencion_conciliacion`, con
+# `retenciones.apuntes_contables_cliente` debajo) y por obra
+# (`ventas.v_retencion_obra`). D6 = a: `diferencia_sin_explicar` de
+# `ventas.retencion_cuenta` pasa a ser el residuo SIN_EXPLICAR (la formula de
+# F-104 se retira) y la cuenta y el cliente ganan diez columnas, una por
+# categoria. R-VENTAS-TRES-CIFRAS deja de decir que el AGR no se atribuye.
+version: 89
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
@@ -1393,9 +1408,9 @@ reglas:
       coeficientes en el 85 %): no se mezclan. El enlace certificacion ->
       factura es N:M: si `factura_compartida` es verdadero, sumar lo facturado
       o lo cobrado por certificacion cuenta dos veces la misma factura. Lo
-      cobrado por un agrupado `AGR` no se atribuye a ninguna factura (D11 de
-      F-104; la retencion se concilia en `ventas.retencion_factura`): dilo si
-      pesa en la respuesta (`ventas.cobertura_enlace`). En el contraste
+      cobrado por un `AGR` o un `DIV` sin documento llega a sus facturas
+      (F-169): lo cobrado de una factura es `cobrado_total` de
+      `ventas.v_factura_cobro`. En el contraste
       (`ventas.contraste_*`, F-160) lo certificado por documentos es a cuenta
       mas los recargos de coeficientes, SIN retenciones ni IVA: la `base`
       neta del RETESP mas el RETESP (con el 5 %, base / 0,95), y el RETESP va
@@ -1607,7 +1622,7 @@ reglas:
       contra su copia literal en el datamart, con los mismos nombres), seis
       cosas.
 
-      **1. `ide` es la clave de las tablas** (de las 100 tablas que lee
+      **1. `ide` es la clave de las tablas** (de las 101 tablas que lee
       datamart-seg-anual, de todas). Se llama igual en todas, es el indice
       primario y es unico. Un campo que acaba en `ide` —`conide`,
       `entide`, `obride`— es una referencia a el.
@@ -2013,8 +2028,9 @@ ordenes_de_magnitud:
       con el criterio de F-104: 10.526.697,45 EUR en 347 efectos CLIENTE en
       estado VIVA (247 con tipo de retencion, 2,40 M; 100 AGR, DIV o sin tipo
       de las cuentas de retencion, 8,12 M). La diferencia con la contabilidad
-      se explica cuenta a cuenta en `retenciones.v_cuadre_cliente` y factura a
-      factura en `ventas.retencion_factura`. Hasta F-104 aqui ponia 21,9 M:
+      se explica cuenta a cuenta en `retenciones.v_cuadre_cliente`, factura a
+      factura en `ventas.retencion_factura` y partida a partida en
+      `ventas.retencion_conciliacion` (F-169). Hasta F-104 aqui ponia 21,9 M:
       la cifra sin sanear, con los originales agrupados.
   - concepto: Efectos de retencion practicados a proveedores, vivos y liquidados
     valor_aproximado: 25631

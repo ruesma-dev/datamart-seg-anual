@@ -9,6 +9,44 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-12 · F-169 `done` (OK del humano) · los cobros AGR en sus facturas y la retención de cliente conciliada
+
+- Resumen en `progress/history.md`; informes `impl_F-169.md`, `review_F-169.md` (APPROVED pasada 2 y de
+  evidencias) y `mutacion_F-169.md`. Puerta del líder en verde: 14851 passed, cobertura 177/177.
+- **Diccionario v89 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo.**
+- **Pendiente**: push del humano (datamart y azure-apps `f866d7b`), despliegue de la imagen y, tras la
+  nocturna, T13 y T14 (MANUAL, abajo). La primera nocturna ingiere `raw.cypcyp` (tabla 101).
+
+### T13 · MANUAL (humano o líder, solo lectura), tras la nocturna con la imagen de F-169
+
+Antes: la nocturna (`run-all --full`) ingiere `cypcyp` sola; a mano, `python main.py ingest --table cypcyp
+--full`, `build-retenciones` y `build-ventas`. Después, en Azure y en solo lectura:
+
+```sql
+-- 1) la suma de aporta es la diferencia de cada cuenta (debe dar 0)
+SELECT count(*) FILTER (WHERE abs(s - d) >= 0.01) FROM (SELECT v.cuenta_id, v.diferencia d, sum(c.aporta) s
+  FROM retenciones.v_cuadre_cliente v JOIN ventas.retencion_conciliacion c USING (cuenta_id) GROUP BY 1, 2) x;
+-- 2) por categoría, contra progress/spec_F-169.md §4 (SIN_EXPLICAR <= 0,6 M en valor absoluto)
+SELECT categoria, count(*), sum(aporta) FROM ventas.retencion_conciliacion GROUP BY 1;
+-- 3) cobertura de lo agrupado (>= 0,95)
+SELECT sum(e.importe * a.fraccion) FILTER (WHERE a.factura_id IS NOT NULL) / sum(e.importe * a.fraccion)
+FROM ventas.cobro_agrupado_factura a JOIN tesoreria.efectos e USING (efecto_id)
+WHERE e.estado_tesoreria <> 'BAJA';
+-- 4) permisos, en este orden: t, t, f, t (el restringido lee todo `retenciones`:
+--    `config/settings.py`, sin exclusiones; `grants.py`, SELECT ON ALL TABLES IN SCHEMA)
+SELECT has_table_privilege('mcp_sigrid_dm_ro', 'ventas.retencion_conciliacion', 'SELECT'),          -- t
+       has_table_privilege('mcp_sigrid_dm_ro', 'retenciones.apuntes_contables_cliente', 'SELECT'),  -- t
+       has_table_privilege('mcp_sigrid_dm_restringido', 'ventas.retencion_conciliacion', 'SELECT'), -- f
+       has_table_privilege('mcp_sigrid_dm_restringido', 'retenciones.apuntes_contables_cliente', 'SELECT'); -- t
+```
+
+`publicar-diccionario` (v89) solo con la imagen ya en el job (R33) y reinicio de `mcp-bbdd`.
+
+### T14 · MANUAL (humano): aviso a Control de Costes
+
+Con `progress/spec_F-169.md` §7 actualizado con las cifras de T13 y la lista de cuentas a revisar (R34).
+Sin enviar todavía: cuando se envíe, anotar aquí la fecha del correo.
+
 ## 2026-12-11 · F-175 `done` (OK del humano) · la caja sin coeficiente doble y la retención por mecanismo
 
 - Resumen en `progress/history.md`; informes `impl_F-175.md`, `review_F-175.md` (APPROVED pasada 4) y
@@ -84,12 +122,6 @@ job) y reinicio de `mcp-bbdd` (caché del diccionario).
 - **Pendiente**: push del humano (datamart; azure-apps `c44c9be` ya está en origin) y despliegue de la
   imagen. MANUAL tras desplegar: T11 (EXPLAIN ANALYZE y cifras en Azure) y T13.
 - Siguiente: F-175 (prioridad 1), cuya primera tarea es acotar `tests/test_f040_frontera.py` a su rama.
-
-## 2026-12-10 · F-169 · spec escrita (spec-author), estado sin cambiar (`todo`)
-
-- Spec en `specs/F-169-cobros-agr-retencion-cliente/` (rama `feature/F-169-cobros-agr-retencion-cliente`, desde `269f714`); mediciones en `progress/spec_F-169.md` (solo lectura: Azure y `sigrid-api`).
-- **Hallazgo**: Sigrid sí guarda el vínculo del AGR, en `dbo.cypcyp` (no ingerida): el 97,1 % de lo cobrado por AGR/DIV llega a su factura. La diferencia de la 4308 (4,77 M€) se explica partida a partida: RETESP sin efecto +13,78, facturas finales −5,55, AGR manuales «RETENCIONES <cliente>» −6,03, anulados +2,40, cuatro menores +0,38 y un residuo sin explicar de −0,20 M€ (0,48 en valor absoluto).
-- **Decisiones abiertas para el humano** (design §9): D1 ingerir `cypcyp`; D2 solo cobros y en `ventas`; D3 columnas nuevas en `v_factura_cobro` y el seguimiento con totales (cambia estados publicados); D4 reparto por importe; D5 conciliación partida a partida; D6 `diferencia_sin_explicar` = residuo (cambia la cifra de F-104); D7 tabla de apuntes en `retenciones/08`; D8 AGR manual ya facturado como subcategoría; D9 vista por obra; D10 implementar tras integrar F-160.
 
 ## 2026-12-09 · F-174 `done` (OK del humano) · O7 y O8 de la review de F-173
 

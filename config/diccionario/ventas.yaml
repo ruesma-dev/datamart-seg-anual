@@ -16,8 +16,11 @@
 # TRES CIFRAS QUE NO SON LA MISMA (`R-VENTAS-TRES-CIFRAS`): lo certificado, lo
 # facturado y lo cobrado. La conciliacion de la retencion de cliente por
 # factura la cumple F-104 en `ventas.retencion_factura` (y por cuenta y por
-# cliente, `ventas.retencion_cuenta` y `ventas.v_retencion_cliente`); lo cobrado
-# por un AGR se explica alli y no se atribuye a ninguna factura (D11). El
+# cliente, `ventas.retencion_cuenta` y `ventas.v_retencion_cliente`). Desde
+# F-169 (2026-12-11) lo cobrado por un AGR o un DIV sin documento llega a sus
+# facturas por `raw.cypcyp` (`ventas.cobro_agrupado_factura`) y la retencion de
+# cliente se concilia partida a partida (`ventas.retencion_conciliacion`, y por
+# obra `ventas.v_retencion_obra`). El
 # contraste de todas las obras, de F-160 (2026-12-10): `contraste_partida`,
 # `contraste_contrato`, `contraste_obra` y las vistas `v_cobertura_contraste` y
 # `v_cobertura_coeficientes`, con el criterio de Control de Costes (la venta,
@@ -563,9 +566,11 @@ objetos:
       **CUANTO DEL CAMINO CERTIFICACION -> FACTURA -> COBRO ESTA ENLAZADO** la
       ultima noche, por eslabon: certificaciones que cuentan con factura,
       facturas con efecto de cobro y efectos de cobro que apuntan a una
-      factura (los agrupados `AGR` y las divisiones `DIV` no: F-104 los explica
-      por cuenta en `ventas.retencion_cuenta`, junto a `ventas.retencion_factura`,
-      sin atribuirlos a ninguna factura); y FACTURA_CLIENTE, facturas cuyo cliente esta en `raw.cli` (las
+      factura (los agrupados `AGR` y las divisiones `DIV` sin documento no
+      cuentan aqui: desde F-169 llegan a sus facturas por `raw.cypcyp`, en
+      `ventas.cobro_agrupado_factura`, y la retencion de cliente se concilia en
+      `ventas.retencion_factura` de F-104 y en `ventas.retencion_conciliacion`);
+      y FACTURA_CLIENTE, facturas cuyo cliente esta en `raw.cli` (las
       que no, `total - enlazados`, se publican como de persona fisica: enmienda
       del humano, 2026-11-10). Es la medida de lo que NO se puede seguir hasta el cobro: citala
       cuando una respuesta dependa del enlace.
@@ -609,12 +614,15 @@ objetos:
       **LO EMITIDO, COBRADO Y PENDIENTE DE CADA FACTURA DE VENTA**, de sus
       efectos de cobro de `tesoreria.efectos` que apuntan a la factura:
       cobrado = REALIZADO, pendiente = PREVISTO y BAJA no suma nunca
-      (`R-TESORERIA-ESTADO`). Lo cobrado por un agrupado `AGR` (sin documento)
-      NO se atribuye a la factura y sale como no cobrado (D11 de F-104): para
-      la retencion, la conciliacion por factura esta en
-      `ventas.retencion_factura` y lo vivo de los AGR, por cuenta, en
-      `ventas.retencion_cuenta`. Es VISTA:
-      lee `tesoreria` al consultar y vale su frescura (`build_tesoreria`).
+      (`R-TESORERIA-ESTADO`). Desde F-169, lo de los agrupados `AGR` y las
+      divisiones `DIV` sin documento que llega a la factura por `raw.cypcyp`
+      (`ventas.cobro_agrupado_factura`: importe del efecto por su fraccion) va
+      en las cinco columnas del final, y `cobrado_total` y `pendiente_total`
+      suman las dos vias: es la cifra de lo cobrado de la factura (hasta F-169,
+      lo del AGR salia como no cobrado). Para la retencion, la conciliacion por
+      factura esta en `ventas.retencion_factura` (F-104) y partida a partida en
+      `ventas.retencion_conciliacion`. Es VISTA: lee `tesoreria` al consultar y
+      vale su frescura (`build_tesoreria`).
     grano: >-
       Una fila por factura de venta, identificada por `factura_id`.
     clave_negocio: [factura_id]
@@ -637,9 +645,32 @@ objetos:
         significado: Numero de efectos de cobro vivos de la factura.
         agregacion: suma
       ultima_fecha_cobro:
-        significado: Fecha real del ultimo efecto cobrado.
+        significado: Fecha real del ultimo efecto cobrado que apunta a la factura.
         agregacion: no_sumable
-        nulo_significa: Nada cobrado todavia (o cobrado por un agrupado, no atribuido).
+        nulo_significa: >-
+          Nada cobrado todavia por efectos propios (lo cobrado por un AGR o un
+          DIV sin documento va en `cobrado_agrupado`, sin fecha aqui).
+      cobrado_agrupado:
+        significado: >-
+          Lo REALIZADO de los AGR y DIV sin documento que llega a la factura
+          (importe x fraccion de `ventas.cobro_agrupado_factura`), en EUR (F-169).
+        unidad: EUR
+        agregacion: suma
+      pendiente_agrupado:
+        significado: Lo PREVISTO de esos AGR y DIV que llega a la factura, en EUR (F-169).
+        unidad: EUR
+        agregacion: suma
+      num_efectos_agrupados:
+        significado: Cuantos AGR o DIV sin documento vivos llegan a la factura (F-169).
+        agregacion: suma
+      cobrado_total:
+        significado: cobrado + cobrado_agrupado; lo cobrado de la factura por las dos vias, en EUR.
+        unidad: EUR
+        agregacion: suma
+      pendiente_total:
+        significado: pendiente + pendiente_agrupado, en EUR.
+        unidad: EUR
+        agregacion: suma
     relaciones:
       - de: factura_id
         a: ventas.facturas.factura_id
@@ -659,7 +690,11 @@ objetos:
       FACTURADA_SIN_EFECTO, PENDIENTE_COBRO, COBRADA_PARCIAL o COBRADA, a menos
       de 0,01 de lo emitido). `factura_compartida` dice que alguna de sus
       facturas es tambien de otra certificacion: NO sumes lo cobrado entre
-      certificaciones, cuenta dos veces. Lee `tesoreria` al consultar.
+      certificaciones, cuenta dos veces. Desde F-169 emitido, cobrado y
+      pendiente incluyen lo de los AGR y DIV sin documento que llega a sus
+      facturas (`cobrado_total` y `pendiente_total` de `ventas.v_factura_cobro`),
+      y una factura cobrada solo por AGR deja de salir FACTURADA_SIN_EFECTO.
+      Lee `tesoreria` al consultar.
     grano: >-
       Una fila por certificacion, identificada por `certificacion_id`.
     clave_negocio: [certificacion_id]
@@ -676,13 +711,13 @@ objetos:
         significado: Base de esas facturas, completa aunque sea compartida, en EUR.
         agregacion: no_sumable
       emitido:
-        significado: Efectos de cobro vivos de esas facturas, en EUR.
+        significado: Efectos de cobro vivos de esas facturas, propios y lo de sus AGR y DIV, en EUR.
         agregacion: no_sumable
       cobrado:
-        significado: Lo cobrado (REALIZADO) de esas facturas, en EUR.
+        significado: Lo cobrado (REALIZADO) de esas facturas, por las dos vias (`cobrado_total`), en EUR.
         agregacion: no_sumable
       pendiente:
-        significado: Lo pendiente (PREVISTO) de esas facturas, en EUR.
+        significado: Lo pendiente (PREVISTO) de esas facturas, por las dos vias (`pendiente_total`), en EUR.
         agregacion: no_sumable
       factura_compartida:
         significado: Verdadero si alguna de sus facturas es tambien de otra certificacion.
@@ -818,9 +853,10 @@ objetos:
 
       Los efectos son los de `retenciones.movimientos` CLIENTE con
       `documento_id` = la factura, repartidos por su `estado`. Lo BAJA va a
-      `efectos_agrupada`: su dinero cuenta en un AGR o un DIV, que no tiene
-      factura y **NO se atribuye a ninguna** (D11): se explica por cuenta, en
-      `ventas.retencion_cuenta.viva_sin_factura`. Medido el 2026-11-16: 2.696
+      `efectos_agrupada`: su dinero cuenta en un AGR o un DIV sin documento.
+      F-169 revierte la D11 de F-104: lo de esos AGR y DIV que llega a la
+      factura por `raw.cypcyp` va en `agrupado_viva` y `agrupado_liquidada`
+      (importe x fraccion de `ventas.cobro_agrupado_factura`). Medido el 2026-11-16: 2.696
       CUADRA, 1.114 SIN_EFECTO (17,78 M EUR, 783 de 2024-2026), 56 DIFIERE,
       284 EFECTO_SIN_RETENCION y 27 SIN_CUENTA_RETENCION. Es TABLA, del paso
       `build_ventas`, que lee lo que `build_retenciones` construyo esa misma
@@ -897,7 +933,8 @@ objetos:
       efectos_agrupada:
         significado: >-
           La parte de `efectos` en estado BAJA: agrupada en un AGR o dividida en
-          DIV, cuyo dinero vive en ese efecto sin factura (D11).
+          DIV, cuyo dinero vive en ese efecto (lo que vuelve a la factura, en
+          `agrupado_viva` y `agrupado_liquidada`).
         unidad: EUR
         agregacion: suma
       diferencia:
@@ -912,6 +949,17 @@ objetos:
           SIN_CUENTA_RETENCION (ni retencion ni efectos: solo garantia o RETESP
           que no van a una cuenta de retencion).
         valores: [SIN_EFECTO, EFECTO_SIN_RETENCION, CUADRA, DIFIERE, SIN_CUENTA_RETENCION]
+      agrupado_viva:
+        significado: >-
+          Lo VIVA de los AGR y DIV sin documento de retencion de cliente que
+          llega a la factura por `raw.cypcyp` (importe x fraccion), F-169. No
+          entra en `efectos` ni en `diferencia`.
+        unidad: EUR
+        agregacion: suma
+      agrupado_liquidada:
+        significado: Lo LIQUIDADA de esos AGR y DIV que llega a la factura (importe x fraccion), F-169.
+        unidad: EUR
+        agregacion: suma
     relaciones:
       - de: factura_id
         a: ventas.facturas.factura_id
@@ -933,16 +981,20 @@ objetos:
       D10 = b): el cuadre de `retenciones.v_cuadre_cliente` (saldo contable,
       que manda, frente a efectos vivos) al lado de lo que lo explica: la
       retencion de sus facturas sin efecto (contabilidad de mas) y los efectos
-      vivos sin factura (AGR, DIV o manuales: efectos de mas, D11).
-      `diferencia_sin_explicar` = `diferencia` - (`retencion_sin_efecto` -
-      `viva_sin_factura`); es NULL en CUADRA, donde las facturas antiguas sin
-      efecto, cobradas por asiento, no explican nada. Medido el 2026-11-16: de
-      44 cuentas que descuadran, veintidos quedan explicadas al euro (ESPACIO
-      PROMOCION VIII, 4308001634: 1.735.233,86 - 622.160,33 = 1.113.073,53) y
-      lo sin explicar baja de 9,47 a 4,94 M EUR en valor absoluto. Lo que queda
-      (UNEXUM, ARCHER, SABINA...) es la lista para Administracion (D8). Una
-      cuenta que no esta en el cuadre (sin saldo ni viva de 1 EUR) lleva 0 y
-      `categoria` NULL. Es TABLA (ver `ventas.retencion_factura`).
+      vivos sin factura (AGR, DIV o manuales: efectos de mas).
+
+      **F-169 (D6 = a): la diferencia, por categoria.** Las diez columnas del
+      final suman el `aporta` de las partidas de `ventas.retencion_conciliacion`
+      de la cuenta por categoria, y `diferencia_sin_explicar` es su RESIDUO
+      (SIN_EXPLICAR): la formula de F-104 (`diferencia` - (`retencion_sin_efecto`
+      - `viva_sin_factura`)) se retira, porque sumaba la retencion sin efecto de
+      toda la historia sin restar lo ya cobrado con la factura final. Para una
+      cuenta del cuadre, `diferencia` = la suma de las diez +
+      `diferencia_sin_explicar`, al centimo. Medido el 2026-12-10: lo sin
+      explicar baja de 8,44 M a 0,48 M EUR en valor absoluto (9 cuentas). Es la
+      lista para Administracion (D8). Una cuenta que no esta en el cuadre (sin
+      saldo ni viva de 1 EUR) lleva 0 y `categoria` NULL. Es TABLA (ver
+      `ventas.retencion_factura`).
     grano: Una fila por cuenta (`cuenta_id`, clave primaria).
     clave_negocio: [cuenta_id]
     paso_etl: build_ventas
@@ -997,14 +1049,61 @@ objetos:
       viva_sin_factura:
         significado: >-
           Sus efectos VIVA sin factura (`documento_id` NULL: AGR, DIV, manuales).
-          No se atribuyen a ninguna factura (D11).
+          Los que llegan a una factura por `raw.cypcyp`, en
+          `ventas.cobro_agrupado_factura` (F-169).
         unidad: EUR
         agregacion: suma
       diferencia_sin_explicar:
         significado: >-
-          diferencia - (retencion_sin_efecto - viva_sin_factura): lo que ninguna
-          factura explica. 0 es descuadre explicado al euro.
-        nulo_significa: La cuenta CUADRA, no hay nada que explicar.
+          El RESIDUO de la conciliacion (la partida SIN_EXPLICAR de
+          `ventas.retencion_conciliacion`, F-169): lo que ninguna partida
+          explica. 0 es descuadre explicado al centimo.
+        unidad: EUR
+        agregacion: suma
+      retesp_sin_efecto:
+        significado: Lo que aportan sus facturas con RETESP a la cuenta y sin efecto (RETESP_SIN_EFECTO).
+        unidad: EUR
+        agregacion: suma
+      factura_final_retencion:
+        significado: >-
+          Lo que aportan sus facturas finales sin recargo que bajan la cuenta
+          (FACTURA_FINAL_RETENCION): cobran el RETESP retenido antes.
+        unidad: EUR
+        agregacion: suma
+      factura_sin_recargo:
+        significado: Lo que aportan sus facturas sin recargo a la cuenta que la suben (FACTURA_SIN_RECARGO).
+        unidad: EUR
+        agregacion: suma
+      otra_retencion_sin_efecto:
+        significado: Lo que aporta el resto de facturas que no casan con sus efectos (OTRA_RETENCION_SIN_EFECTO).
+        unidad: EUR
+        agregacion: suma
+      cobro_descuadrado:
+        significado: Lo que aportan los cobros cuyo apunte no es el importe del efecto liquidado (COBRO_DESCUADRADO).
+        unidad: EUR
+        agregacion: suma
+      cobro_otra_cuenta:
+        significado: Lo que aportan los apuntes de cobro de efectos que viven en otra cuenta (COBRO_OTRA_CUENTA).
+        unidad: EUR
+        agregacion: suma
+      efecto_anulado:
+        significado: Lo que aportan los efectos dados de BAJA sin destino en `raw.cypcyp` (EFECTO_ANULADO).
+        unidad: EUR
+        agregacion: suma
+      efecto_sin_origen:
+        significado: >-
+          Lo que aportan los efectos sin documento ni agrupacion de origen, como
+          los AGR manuales «RETENCIONES <cliente>» (EFECTO_SIN_ORIGEN).
+        unidad: EUR
+        agregacion: suma
+      efecto_sin_origen_facturado:
+        significado: >-
+          Lo mismo cuando en la cuenta hay una factura final por el mismo
+          importe al centimo (EFECTO_SIN_ORIGEN_FACTURADO): efectos que sobran.
+        unidad: EUR
+        agregacion: suma
+      asiento_sin_documento:
+        significado: Lo que aportan los apuntes sin documento u otro documento (ASIENTO_SIN_DOCUMENTO).
         unidad: EUR
         agregacion: suma
     relaciones:
@@ -1025,8 +1124,9 @@ objetos:
       `ventas.retencion_cuenta`. De sus facturas: cuantas, su retencion, sus
       efectos, la retencion sin efecto y la diferencia de las que DIFIEREN o no
       tienen retencion. De sus cuentas: la suma del saldo contable (que manda),
-      los efectos vivos, la diferencia, lo vivo sin factura y lo sin explicar.
-      Lee solo esas dos tablas. Una cuenta sin cliente (PREFIJO_43X8) solo esta
+      los efectos vivos, la diferencia, lo vivo sin factura, lo sin explicar y,
+      desde F-169, la diferencia por categoria de la conciliacion (las diez
+      columnas del final). Lee solo esas dos tablas. Una cuenta sin cliente (PREFIJO_43X8) solo esta
       en `ventas.retencion_cuenta`: el caso de UNEXUM, cuyo cliente ve
       -947.835,66 en su cuenta declarada y la otra mitad queda en la 4338001593.
     grano: Una fila por cliente (`cliente_id`).
@@ -1076,8 +1176,47 @@ objetos:
         unidad: EUR
         agregacion: suma
       diferencia_sin_explicar:
-        significado: Suma de lo sin explicar de sus cuentas que no cuadran.
-        nulo_significa: Todas sus cuentas CUADRAN, o no tiene cuenta declarada.
+        significado: Suma del residuo SIN_EXPLICAR de sus cuentas (F-169). 0 si no tiene cuenta declarada.
+        unidad: EUR
+        agregacion: suma
+      retesp_sin_efecto:
+        significado: Suma de `retesp_sin_efecto` de sus cuentas.
+        unidad: EUR
+        agregacion: suma
+      factura_final_retencion:
+        significado: Suma de `factura_final_retencion` de sus cuentas.
+        unidad: EUR
+        agregacion: suma
+      factura_sin_recargo:
+        significado: Suma de `factura_sin_recargo` de sus cuentas.
+        unidad: EUR
+        agregacion: suma
+      otra_retencion_sin_efecto:
+        significado: Suma de `otra_retencion_sin_efecto` de sus cuentas.
+        unidad: EUR
+        agregacion: suma
+      cobro_descuadrado:
+        significado: Suma de `cobro_descuadrado` de sus cuentas.
+        unidad: EUR
+        agregacion: suma
+      cobro_otra_cuenta:
+        significado: Suma de `cobro_otra_cuenta` de sus cuentas.
+        unidad: EUR
+        agregacion: suma
+      efecto_anulado:
+        significado: Suma de `efecto_anulado` de sus cuentas.
+        unidad: EUR
+        agregacion: suma
+      efecto_sin_origen:
+        significado: Suma de `efecto_sin_origen` de sus cuentas.
+        unidad: EUR
+        agregacion: suma
+      efecto_sin_origen_facturado:
+        significado: Suma de `efecto_sin_origen_facturado` de sus cuentas.
+        unidad: EUR
+        agregacion: suma
+      asiento_sin_documento:
+        significado: Suma de `asiento_sin_documento` de sus cuentas.
         unidad: EUR
         agregacion: suma
     relaciones:
@@ -1087,6 +1226,258 @@ objetos:
         porque: Para el nombre y el CIF publico del cliente.
     ejemplos_preguntas:
       - Cuanta retencion nos debe el cliente C y cuadra con la contabilidad
+
+  # -------------------------------------------------------------------------
+  # F-169 · LO COBRADO POR AGR Y DIV, ATRIBUIDO; LA RETENCION, CONCILIADA
+  # -------------------------------------------------------------------------
+
+  cobro_agrupado_factura:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **A QUE FACTURAS COBRA CADA AGR Y CADA DIV SIN DOCUMENTO** (F-169): Sigrid
+      guarda en `raw.cypcyp` que efectos agrupa un AGR y de cual sale un DIV, y
+      aqui se recorre esa cadena hasta los efectos originales y sus facturas
+      de venta. Una fila por efecto de cobro de serie AGR o DIV sin documento
+      propio (de todos los estados) y factura de origen, con la `fraccion` del
+      efecto que le toca: en una agrupacion cada original pesa su importe, en
+      una division el hijo hereda la composicion de su padre, y en cadena se
+      multiplican. Medido el 2026-12-10: de 233,69 M EUR de AGR y DIV de cobro
+      vivos, el 97,1 % llega a una factura; lo nuevo son 141,62 M EUR de 901
+      efectos sobre 4.690 facturas. Los AGR manuales sin agrupacion salen con
+      `motivo_sin_factura` SIN_ORIGEN. Lo cobrado de una factura por esta via
+      esta ya sumado en `ventas.v_factura_cobro` (`cobrado_agrupado`): no lo
+      sumes otra vez. Los DIV con documento propio no estan aqui: ya cuentan
+      por su factura.
+    grano: >-
+      Una fila por efecto y factura de origen (`efecto_id`, `factura_id`, unica)
+      o por efecto y motivo si la cadena no llega a factura (`factura_id`
+      NULL). Clave primaria: (`efecto_id`, `hoja_id`).
+    clave_negocio: [efecto_id, hoja_id]
+    paso_etl: build_ventas
+    refresco: nocturno
+    columnas:
+      efecto_id:
+        significado: El efecto de cobro AGR o DIV sin documento (`tesoreria.efectos.efecto_id`).
+        agregacion: no_sumable
+      serie_efecto:
+        significado: La serie del efecto, de su codigo.
+        valores: [AGR, DIV]
+      hoja_id:
+        significado: >-
+          El efecto original al final de la cadena (el menor, si varios dan la
+          misma factura); el propio efecto si no tiene origen.
+        agregacion: no_sumable
+      factura_id:
+        significado: La factura de venta de origen (`ventas.facturas.factura_id`).
+        nulo_significa: La cadena no llega a una factura de venta (ver `motivo_sin_factura`).
+        agregacion: no_sumable
+      obra_id:
+        significado: La obra de esa factura (la de `ventas.facturas`).
+        nulo_significa: Sin factura, o la factura no tiene obra.
+        agregacion: no_sumable
+      fraccion:
+        significado: >-
+          La parte del importe del efecto que corresponde a esa factura (0 a 1).
+          Lo atribuido es importe del efecto x fraccion. Las de un efecto suman
+          1 siempre, contando la fila sin factura; en una division parcial, lo
+          que no paso a ningun DIV no esta aqui (en la retencion de cliente
+          acaba en el RESIDUO de `ventas.retencion_conciliacion`).
+        agregacion: no_sumable
+      profundidad:
+        significado: Cuantos saltos de `raw.cypcyp` hay hasta el original (0 sin origen; 10 como mucho medido).
+        agregacion: no_sumable
+      motivo_sin_factura:
+        significado: >-
+          Por que la cadena no llega a factura: SIN_ORIGEN (el efecto no agrupa
+          ni divide nada: AGR manual), ORIGINAL_SIN_DOCUMENTO (el original no
+          tiene documento) u OTRO_DOCUMENTO (el original es de otro tipo de
+          documento).
+        nulo_significa: La cadena llega a una factura de venta.
+        valores: [SIN_ORIGEN, ORIGINAL_SIN_DOCUMENTO, OTRO_DOCUMENTO]
+    relaciones:
+      - de: factura_id
+        a: ventas.facturas.factura_id
+        cardinalidad: "N:1"
+        porque: Para el cliente, la obra y la base de la factura de origen.
+    ejemplos_preguntas:
+      - Que facturas cobra el agrupado AGR X y en que proporcion
+
+  retencion_conciliacion:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **LA RETENCION DE CLIENTE CONCILIADA PARTIDA A PARTIDA** (F-169): la
+      `diferencia` de cada cuenta de `retenciones.v_cuadre_cliente` (saldo
+      contable, que manda, menos efectos vivos) repartida en partidas, cada una
+      con lo contable, lo de los efectos y lo que `aporta` (contable - efectos).
+      La suma de `aporta` de una cuenta es su `diferencia` al centimo: si no,
+      el paso falla (guarda R15). Tipos: FACTURA (los apuntes de una factura en
+      la cuenta frente a sus efectos originales), EFECTO (un efecto liquidado
+      frente a su cobro, uno anulado o uno sin origen; un AGR o DIV sin
+      documento, una fila por factura de origen), COBRO (el cobro en la cuenta
+      de un efecto de otra cuenta), ASIENTO (un apunte sin documento) y
+      RESIDUO (lo que queda, SIN_EXPLICAR; 0,48 M EUR en valor absoluto en 9
+      cuentas el 2026-12-10, frente a 8,44 M de la formula de F-104). Las
+      partidas que cuadran se publican (categoria CUADRA, `aporta` 0).
+
+      **Las categorias son una LECTURA para Administracion, no la verdad
+      contable**: dicen donde mirar (RETESP retenido sin efecto, factura final,
+      efecto manual, anulado...), no corrigen nada. Por cuenta, en
+      `ventas.retencion_cuenta`; por cliente, `ventas.v_retencion_cliente`; por
+      obra, `ventas.v_retencion_obra`. SIN EMPRESA: mezcla todas las empresas
+      (`R-EMPRESA-POR-DEFECTO`).
+    grano: >-
+      Una fila por partida (`partida_id`, clave primaria): una por cuenta y
+      factura (FACTURA), por efecto, factura y categoria (EFECTO), por cuenta y
+      apunte (COBRO), por apunte (ASIENTO) y una por cuenta (RESIDUO).
+    clave_negocio: [partida_id]
+    paso_etl: build_ventas
+    refresco: nocturno
+    columnas:
+      partida_id:
+        significado: Numero de la partida en este build; cambia de una noche a otra.
+        agregacion: clave_sustituta
+      cuenta_id:
+        significado: La cuenta de retencion de cliente (la de `retenciones.v_cuadre_cliente`).
+        agregacion: no_sumable
+      tipo_partida:
+        significado: Que es la partida.
+        valores: [FACTURA, EFECTO, COBRO, ASIENTO, RESIDUO]
+      factura_id:
+        significado: >-
+          La factura de la partida: la de FACTURA, la del documento del efecto o
+          la factura de origen de un AGR o DIV.
+        nulo_significa: La partida no es de una factura (COBRO, ASIENTO, RESIDUO o efecto sin ella).
+        agregacion: no_sumable
+      efecto_id:
+        significado: El efecto de una partida EFECTO (`retenciones.movimientos.movimiento_id`).
+        nulo_significa: La partida no es de un efecto.
+        agregacion: no_sumable
+      apunte_id:
+        significado: El apunte de una partida ASIENTO, o el primero del cobro de una partida COBRO.
+        nulo_significa: La partida no es de un apunte.
+        agregacion: no_sumable
+      cliente_id:
+        significado: El cliente que declara la cuenta (`retenciones.cuentas_cliente`).
+        nulo_significa: Nadie declara la cuenta (entra por el prefijo 43x8).
+        agregacion: no_sumable
+      obra_id:
+        significado: >-
+          La obra de la partida: la de la factura, la del efecto (o la de cada
+          factura de origen de un AGR o DIV), la del centro del apunte.
+        nulo_significa: La partida no tiene obra (siempre en RESIDUO).
+        agregacion: no_sumable
+      importe_contable:
+        significado: Lo que la partida suma al saldo contable de la cuenta.
+        unidad: EUR
+        agregacion: suma
+      importe_efectos:
+        significado: Lo que la partida suma a los efectos vivos de la cuenta.
+        unidad: EUR
+        agregacion: suma
+      aporta:
+        significado: importe_contable - importe_efectos; lo que la partida explica de la diferencia.
+        unidad: EUR
+        agregacion: suma
+      categoria:
+        significado: >-
+          La lectura de la partida: CUADRA (aporta menos de 0,01), RETESP_SIN_EFECTO,
+          FACTURA_FINAL_RETENCION, FACTURA_SIN_RECARGO, OTRA_RETENCION_SIN_EFECTO
+          (facturas, en ese orden), COBRO_DESCUADRADO, COBRO_OTRA_CUENTA,
+          EFECTO_ANULADO, EFECTO_SIN_ORIGEN, EFECTO_SIN_ORIGEN_FACTURADO (hay una
+          factura final por el mismo importe), ASIENTO_SIN_DOCUMENTO y
+          SIN_EXPLICAR (el residuo).
+        valores: [CUADRA, RETESP_SIN_EFECTO, FACTURA_FINAL_RETENCION, FACTURA_SIN_RECARGO, OTRA_RETENCION_SIN_EFECTO, COBRO_DESCUADRADO, COBRO_OTRA_CUENTA, EFECTO_ANULADO, EFECTO_SIN_ORIGEN, EFECTO_SIN_ORIGEN_FACTURADO, ASIENTO_SIN_DOCUMENTO, SIN_EXPLICAR]
+    relaciones:
+      - de: cuenta_id
+        a: ventas.retencion_cuenta.cuenta_id
+        cardinalidad: "N:1"
+        porque: Para el cuadre de la cuenta y su explicacion por categoria.
+      - de: factura_id
+        a: ventas.facturas.factura_id
+        cardinalidad: "N:1"
+        porque: Para el codigo, la fecha y el cliente de la factura.
+    ejemplos_preguntas:
+      - Por que no cuadra la retencion de la cuenta del cliente C, partida a partida
+
+  v_retencion_obra:
+    tipo: vista
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **LA CONCILIACION DE LA RETENCION DE CLIENTE, POR OBRA** (F-169, D9): las
+      partidas de `ventas.retencion_conciliacion` sumadas por su obra (NULL =
+      partidas sin obra, siempre el residuo). Atribuye PARTIDAS por su
+      documento, no reparte el saldo contable: el saldo de una cuenta no tiene
+      obra (D5 de F-104). La suma de todas las filas es la de todas las
+      cuentas. Es VISTA sobre esa tabla.
+    grano: Una fila por obra (`obra_id`; una fila con NULL).
+    clave_negocio: [obra_id]
+    paso_etl: build_ventas
+    refresco: nocturno
+    columnas:
+      obra_id:
+        significado: La obra de las partidas.
+        nulo_significa: Las partidas sin obra.
+        agregacion: no_sumable
+      importe_contable:
+        significado: Suma de `importe_contable` de sus partidas.
+        unidad: EUR
+        agregacion: suma
+      importe_efectos:
+        significado: Suma de `importe_efectos` de sus partidas.
+        unidad: EUR
+        agregacion: suma
+      retesp_sin_efecto:
+        significado: Lo que aportan las partidas RETESP_SIN_EFECTO de la obra.
+        unidad: EUR
+        agregacion: suma
+      factura_final_retencion:
+        significado: Lo que aportan las partidas FACTURA_FINAL_RETENCION de la obra.
+        unidad: EUR
+        agregacion: suma
+      factura_sin_recargo:
+        significado: Lo que aportan las partidas FACTURA_SIN_RECARGO de la obra.
+        unidad: EUR
+        agregacion: suma
+      otra_retencion_sin_efecto:
+        significado: Lo que aportan las partidas OTRA_RETENCION_SIN_EFECTO de la obra.
+        unidad: EUR
+        agregacion: suma
+      cobro_descuadrado:
+        significado: Lo que aportan las partidas COBRO_DESCUADRADO de la obra.
+        unidad: EUR
+        agregacion: suma
+      cobro_otra_cuenta:
+        significado: Lo que aportan las partidas COBRO_OTRA_CUENTA de la obra.
+        unidad: EUR
+        agregacion: suma
+      efecto_anulado:
+        significado: Lo que aportan las partidas EFECTO_ANULADO de la obra.
+        unidad: EUR
+        agregacion: suma
+      efecto_sin_origen:
+        significado: Lo que aportan las partidas EFECTO_SIN_ORIGEN de la obra.
+        unidad: EUR
+        agregacion: suma
+      efecto_sin_origen_facturado:
+        significado: Lo que aportan las partidas EFECTO_SIN_ORIGEN_FACTURADO de la obra.
+        unidad: EUR
+        agregacion: suma
+      asiento_sin_documento:
+        significado: Lo que aportan las partidas ASIENTO_SIN_DOCUMENTO de la obra.
+        unidad: EUR
+        agregacion: suma
+      diferencia_sin_explicar:
+        significado: Lo que aportan las partidas SIN_EXPLICAR (el residuo) de la obra.
+        unidad: EUR
+        agregacion: suma
+    relaciones: []
+    ejemplos_preguntas:
+      - Cuanta retencion de cliente de la obra X no cuadra con sus efectos
 
   # -------------------------------------------------------------------------
   # F-160 · EL CONTRASTE PRODUCIDO / CERTIFICADO / FACTURADO DE TODAS LAS OBRAS
