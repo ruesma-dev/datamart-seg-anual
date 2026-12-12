@@ -2610,3 +2610,60 @@ Rama `feature/F-175-caja-coeficiente-doble`, `critico`, `sdd=true` (spec aprobad
   feature que toque `sql/tesoreria`, `stg` o `mart` una vez integrada F-160 (`progress/spec_F-175.md` §5).
 
 </details>
+
+---
+
+## F-169 — Los cobros AGR en sus facturas y la retención de cliente conciliada · 2026-12-12
+
+Rama `feature/F-169-cobros-agr-retencion-cliente`, `critico`, `sdd=true` (spec aprobada el 2026-12-10). OK a la PARADA 2 el 2026-12-12.
+
+**Qué cambió:** `raw.cypcyp` entra en la ingesta (101 tablas). `ventas.cobro_agrupado_factura` reparte lo cobrado por AGR y DIV entre las facturas que liquida (WITH RECURSIVE, guardas R8 y R31) y `v_factura_cobro` y el seguimiento lo suman. `retenciones.apuntes_contables_cliente` publica los apuntes de las cuentas de retención de cliente; `ventas.retencion_conciliacion` explica la diferencia de cada cuenta partida a partida (FACTURA, EFECTO, COBRO, ASIENTO, RESIDUO), con `retencion_cuenta`, `v_retencion_cliente` ampliadas y `v_retencion_obra` nueva. Oráculo puro en `etl_sigrid/domain/ventas_conciliacion.py`. Diccionario v89.
+
+**Verificado:** review en 2 pasadas (1: ficha de `fraccion`, esperados de T13, R31 coherente —el humano eligió una guarda en su propio primer sub-paso, `00_guarda_entrada.sql`— y R22 al céntimo); puerta del líder sobre `422ee1e`: 14851 passed, 2759 skipped, 0 failed, cobertura 177/177; mutación completa 63/57/6 y incremental sobre `5bd5073` 12/10/2, con 4 supervivientes matados por tests de T12 y 3 equivalentes (`:114`, `:294` y S3 del SQL) ACEPTADOS por el humano el 2026-12-12. Guarda R8 medida en Sigrid (solo lectura): 0 casos.
+
+**Ecosistema:** azure-apps `f866d7b` (`datamart_seg_anual.md` y `sigrid_conocimiento/datamart_modelo.yaml`), sin push al cerrar.
+
+**Fuera:** T13 (cuatro consultas en Azure) y T14 (aviso a Juan Romero), MANUAL tras el despliegue, en `current.md`; `sql/tesoreria/`, los pagos de `cypcyp` y repartir el saldo contable por obra.
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-12 · F-169 `human_review` (PARADA 2) · los cobros AGR en sus facturas y la retención de cliente conciliada
+
+- **Review**: APPROVED en la pasada 2 (un ciclo de CHANGES_REQUESTED: ficha de `fraccion`, esperados de
+  T13 paso 4, R31 opción (b) del humano el 2026-12-11 con `00_guarda_entrada.sql` delante de `01`, y R22
+  al céntimo) y APPROVED de evidencias (`ac6bfc7`). `progress/review_F-169.md`.
+- **Puerta del líder** sobre `422ee1e` (2026-12-12): `bash harness/init.sh` exit 0, 14851 passed, 2759
+  skipped, 0 failed (2 h 09 min); cobertura 177/177; TAMAÑO en verde. Después solo tests de dominio
+  (`5bd5073`, suite entera en verde en la base de la campaña) y papeleo.
+- **Mutación** (`progress/mutacion_F-169.md`): completa sobre `4335670` 63/57/6; incremental sobre
+  `5bd5073` 12 evaluados, 10 muertos, 2 supervivientes equivalentes (`ventas_conciliacion.py:114` y
+  `:294`, `strict=True`), más S3 del SQL (O1 de la review): **pendiente la aceptación escrita del humano**.
+- **Riesgo R8 medido en Sigrid** (solo lectura, sigrid-api, 2026-12-11): 0 originales en dos AGR, 0
+  divisiones con dos padres; `cypcyp` 90.584 filas.
+- Desviación (b) de abajo SUPERADA: la guarda R31 va ahora también en su primer sub-paso.
+
+### 2026-12-11 · F-169 `in_review` (implementer terminado) · los cobros AGR en sus facturas y la retención de cliente conciliada
+
+- Rama `feature/F-169-cobros-agr-retencion-cliente` (worktree del implementer). Spec aprobada el 2026-12-10.
+- **Estado**: T1-T11 hechas, un commit por tarea; informe en `progress/impl_F-169.md` (cobertura
+  100 % de 177 líneas; suite sin `.env`: solo los fallos de no tener `.env`). Siguiente: reviewer. T12
+  (mutación) tras el APPROVED; T13, T14 MANUAL (abajo, sin ejecutar); T15 la puerta del líder.
+  `azure-apps` `f866d7b` (aparte, sin push: `datamart_seg_anual.md` y `sigrid_conocimiento/datamart_modelo.yaml`).
+- **Diccionario v89 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo.**
+- **Desviaciones (justificadas en `progress/impl_F-169.md`)**: (a) `cobro_agrupado_factura` agrega por
+  (efecto, factura | motivo) con la hoja menor y la profundidad mayor: PK (`efecto_id`, `hoja_id`) y
+  único (`efecto_id`, `factura_id`) (design se contradice: PK por hoja y fila por factura); (b) la guarda
+  R31 va en cabeza de `04b` y de `06d`, no del paso entero (los sub-pasos 01-04 ya corrieron);
+  (c) en `v_seguimiento_certificacion` `emitido` y `num_efectos` suman también lo agrupado (si no, una
+  factura cobrada solo por AGR saldría FACTURADA_SIN_EFECTO); (d) R11 se limita a los asientos que tocan
+  cuentas de cliente; (e) `asiento_id` = `NULLIF(asiide, 0)`; (f) los repartos redondean con el cast a
+  `NUMERIC(18, 2)` y no con `ROUND(`, que la regla de F-040 veta en `sql/ventas/` (mismo resultado: la
+  mitad hacia fuera); (g) `diferencia_sin_explicar` es 0 (no NULL) cuando no hay residuo.
+
+## 2026-12-10 · F-169 · spec escrita (spec-author), estado sin cambiar (`todo`)
+
+- Spec en `specs/F-169-cobros-agr-retencion-cliente/` (rama `feature/F-169-cobros-agr-retencion-cliente`, desde `269f714`); mediciones en `progress/spec_F-169.md` (solo lectura: Azure y `sigrid-api`).
+- **Hallazgo**: Sigrid sí guarda el vínculo del AGR, en `dbo.cypcyp` (no ingerida): el 97,1 % de lo cobrado por AGR/DIV llega a su factura. La diferencia de la 4308 (4,77 M€) se explica partida a partida: RETESP sin efecto +13,78, facturas finales −5,55, AGR manuales «RETENCIONES <cliente>» −6,03, anulados +2,40, cuatro menores +0,38 y un residuo sin explicar de −0,20 M€ (0,48 en valor absoluto).
+- **Decisiones abiertas para el humano** (design §9): D1 ingerir `cypcyp`; D2 solo cobros y en `ventas`; D3 columnas nuevas en `v_factura_cobro` y el seguimiento con totales (cambia estados publicados); D4 reparto por importe; D5 conciliación partida a partida; D6 `diferencia_sin_explicar` = residuo (cambia la cifra de F-104); D7 tabla de apuntes en `retenciones/08`; D8 AGR manual ya facturado como subcategoría; D9 vista por obra; D10 implementar tras integrar F-160.
+
+</details>

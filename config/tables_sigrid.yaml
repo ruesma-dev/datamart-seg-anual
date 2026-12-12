@@ -591,6 +591,22 @@ tables:
     # (con.tip=11), cenide → obra, fecven = devolución prevista,
     # fecrea = 0 mientras siga retenida.
 
+  # F-169 (R1, R2, D1 = a). LAS AGRUPACIONES Y DIVISIONES DE EFECTOS (`cypcyp`):
+  # el vinculo que Sigrid SI guarda entre un efecto (`oriide`) y el que lo
+  # sustituye (`deside`), los dos `con.ide` de efectos. `tip` 0 = agrupacion
+  # (el destino es un `AGR`), `tip` 1 = division (el destino es un `DIV`;
+  # `tip` 2, rarisimo, se trata como division). MEZCLA cobros y pagos: el tipo
+  # del destino (`con.tip` 24 cobro, 25 pago) los separa, y `ventas` solo lee
+  # los de cobro (D2). Medido el 2026-12-10: 91.430 filas, sin `tiemod`, asi que
+  # entra COMPLETA cada noche. Sin `usu` ni `hor`: el usuario es una persona y
+  # la hora no hace falta (R32).
+  - source_table: cypcyp
+    target_table: cypcyp
+    id_column: ide
+    incremental_column: null   # medido 2026-12-10: `cypcyp` no tiene tiemod
+    where: null                # cobros y pagos (D1 = a)
+    exclude_columns: [usu, hor]
+
   - source_table: pag
     target_table: pag
     id_column: ide

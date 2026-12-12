@@ -76,8 +76,9 @@ def test_f040_r31_una_ficha_por_objeto_del_sql() -> None:
     objetos = _objetos_del_sql()
     # 8 tablas, 3 vistas, 5 funciones y 3 restringidas; F-104 añade 2 tablas y 1 vista;
     # F-160, 3 tablas, 2 vistas y 4 funciones (el contraste de todas las obras);
-    # F-175 retira `v_contraste_certificado_obra` (D6).
-    assert len(objetos) == 30, sorted(objetos)
+    # F-175 retira `v_contraste_certificado_obra` (D6); F-169 añade 2 tablas
+    # (`cobro_agrupado_factura`, `retencion_conciliacion`) y 1 vista (`v_retencion_obra`).
+    assert len(objetos) == 33, sorted(objetos)
     assert fichados == objetos
 
 

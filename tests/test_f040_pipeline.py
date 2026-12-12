@@ -17,20 +17,32 @@ import pytest
 RAIZ = Path(__file__).resolve().parents[1]
 DIR_SQL = RAIZ / "etl_sigrid" / "infrastructure" / "postgres" / "sql" / "ventas"
 FICHEROS = [
+    # F-169 (R31, decision (b) del humano): la guarda de entrada, la primera.
+    "00_guarda_entrada.sql",
     "00_setup.sql", "01_clientes.sql", "02_facturas.sql", "03_certificaciones.sql",
-    "04_enlace.sql", "05_vistas.sql", "06_restringida.sql",
+    "04_enlace.sql",
+    # F-169: lo cobrado por AGR y DIV, atribuido a sus facturas, antes de las vistas.
+    "04b_cobro_agrupado.sql",
+    "05_vistas.sql", "06_restringida.sql",
     # F-104: la retención de cliente por factura, antes de la guarda.
     "06b_retencion_cliente.sql",
     # F-160: el contraste de todas las obras, también antes de la guarda.
-    "06c_contraste.sql", "07_guardas.sql",
+    "06c_contraste.sql",
+    # F-169: la conciliación de la retención de cliente, antes de la guarda.
+    "06d_conciliacion_retencion.sql", "07_guardas.sql",
 ]
 #: Lo que se cuenta tras cada sub-paso (setup, vistas y guardas no cuentan).
 CONTADOS = [
     ("ventas", "clientes"), ("ventas", "facturas"), ("ventas", "certificaciones"),
-    ("ventas", "certificacion_factura"), ("ventas_restringida", "clientes_contacto"),
+    ("ventas", "certificacion_factura"),
+    # F-169: lo atribuido cuenta sus filas.
+    ("ventas", "cobro_agrupado_factura"),
+    ("ventas_restringida", "clientes_contacto"),
     ("ventas", "retencion_factura"),
     # F-160: el contraste cuenta sus obras.
     ("ventas", "contraste_obra"),
+    # F-169: la conciliación cuenta sus partidas.
+    ("ventas", "retencion_conciliacion"),
 ]
 
 

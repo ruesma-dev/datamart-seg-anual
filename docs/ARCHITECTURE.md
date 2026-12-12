@@ -26,7 +26,7 @@ Módulos adicionales: `compras`, `maestro`, `retenciones`, `personal`,
 ejecutado en orden dentro de cada capa.
 
 **`ventas` (F-040, fase 1, 2026-11-09) es el lado de ingresos**, construido
-por `build_ventas` (`sql/ventas/`, ocho ficheros; diez con F-104 y F-160) desde siete tablas nuevas de
+por `build_ventas` (`sql/ventas/`, ocho ficheros; doce con F-104, F-160 y F-169) desde siete tablas nuevas de
 `raw` y `dvf` ampliada: los clientes (`cli`, `con` 4) con su nombre, las
 facturas de venta (`dvf`, `con` 11) con sus líneas y recargos, las
 certificaciones de obra (`cer`, `con` 54; `obrcer` está vacía) con los suyos, el
@@ -47,12 +47,29 @@ cliente es público en `ventas`. Una guarda (`07_guardas.sql`) tumba el paso si
 de recargos no cuadran con `raw`. Reglas `R-VENTAS-TRES-CIFRAS` y
 `R-VENTAS-RESTRINGIDA`. **Frontera con F-104**: la conciliación de la retención
 de cliente por factura la cumple F-104 en `ventas.retencion_factura` (y por
-cuenta y por cliente, `ventas.retencion_cuenta` y `ventas.v_retencion_cliente`,
-de `06b_retencion_cliente.sql`, que lee `retenciones` de la misma noche por
-posición); lo cobrado por un agrupado `AGR` se explica por cuenta y no se
-atribuye a ninguna factura (D11). `sql/tesoreria/` no cambia, y de
-`sql/retenciones/` solo cambian los dos ficheros de F-104 (un test sobre el
-diff lo vigila).
+cuenta y por cliente, `ventas.retencion_cuenta` y `ventas.v_retencion_cliente`),
+que lee `retenciones` de la misma noche por posición. `sql/tesoreria/` no
+cambia, y de `sql/retenciones/` solo cambian los dos ficheros de F-104 (un test
+sobre el diff lo vigila). **F-169 (2026-12-11) revierte la D11 de F-104**: lo
+cobrado por un agrupado `AGR` o una división `DIV` sin documento SÍ llega a sus
+facturas, porque Sigrid guarda el vínculo en `cypcyp` (`oriide` -> `deside`;
+`tip` 0 agrupa, el resto divide; mezcla cobros y pagos). Si falta `raw.cypcyp` o
+`retenciones.apuntes_contables_cliente`, `build_ventas` cae en su PRIMER sub-paso
+(`00_guarda_entrada.sql`, R31) sin tirar nada. `04b_cobro_agrupado.sql`
+recorre la cadena hasta los originales y publica `ventas.cobro_agrupado_factura`
+(efecto, factura de origen y `fraccion`; guardas de cadena antes de tirar nada),
+que suman `ventas.v_factura_cobro` (`cobrado_total`), el seguimiento de la
+certificación y `ventas.retencion_factura` (`agrupado_viva` y
+`agrupado_liquidada`). `06d_conciliacion_retencion.sql` concilia la retención
+de cliente partida a partida en `ventas.retencion_conciliacion` (FACTURA,
+EFECTO, COBRO, ASIENTO y el RESIDUO; la suma de `aporta` de cada cuenta es su
+diferencia al céntimo o el paso falla), con los apuntes atados a su documento en
+`retenciones.apuntes_contables_cliente`; construye ahí `ventas.retencion_cuenta`
+y `ventas.v_retencion_cliente` (que salen de `06b`, con una columna por
+categoría y `diferencia_sin_explicar` = el residuo) y la vista por obra
+`ventas.v_retencion_obra`. La frase de `tesoreria/01_efectos_completo.sql` que
+dice que Sigrid no guarda el vínculo del AGR es vieja: ese fichero no se toca
+(frontera de F-040).
 
 **Contraste producido / certificado de todas las obras (F-160, fase 2,
 2026-12-10)**: `06c_contraste.sql` publica `ventas.contraste_partida`,
@@ -560,7 +577,10 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   `retide = 0`: `movimientos` aplica a CLIENTE la precedencia de F-094 y trae
   también los efectos de esas cuentas (`origen_retencion`). El cuadre por
   cuenta es `retenciones.v_cuadre_cliente`, y su explicación factura a factura,
-  `ventas.retencion_factura`. Sin obra: el saldo contable no se reparte (D5).
+  `ventas.retencion_factura`; partida a partida, `ventas.retencion_conciliacion`
+  (F-169, sobre `retenciones.apuntes_contables_cliente`). Sin obra: el saldo
+  contable no se reparte (D5); por obra se atribuyen partidas
+  (`ventas.v_retencion_obra`).
 - **El plan de cuentas son prefijos, dentro de la empresa (F-056).** Los grupos
   del plan son las filas de `con.tip = 16` (1 a 4 dígitos: grupo, subgrupo,
   cuenta, subcuenta; son la tabla `cug` de Sigrid, que no se ingiere) y las
@@ -804,9 +824,9 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   Azure. Hoy **lee y valida, no carga** a `aux.*`: las tablas destino y el
   esquema de los libros no están definidos todavía.
 
-### Qué se copia de Sigrid: 100 tablas, y qué NO está ahí (F-066, F-074, F-080, F-102, F-107, F-095, F-085, F-090, F-138, F-140, F-150, F-156, F-040, F-168)
+### Qué se copia de Sigrid: 101 tablas, y qué NO está ahí (F-066, F-074, F-080, F-102, F-107, F-095, F-085, F-090, F-138, F-140, F-150, F-156, F-040, F-168, F-169)
 
-`config/tables_sigrid.yaml` declara **100 tablas**: eran 31, F-066 las dejó en 56
+`config/tables_sigrid.yaml` declara **101 tablas**: eran 31, F-066 las dejó en 56
 el 2026-09-06, F-074 sumó nueve más el 2026-09-09, F-080 otras tres el
 2026-09-11 —`auxnap`, `auxban` y `rpa`, el bloque de pago del efecto y las
 remesas—, F-102 una el 2026-09-23 —`auxemp`, las 38 empresas del grupo, que da
@@ -874,6 +894,9 @@ texto limpio) son UNA, las funciones de `stg/11_texto_largo.sql`. Las
 cabeceras (`dco`, `ctr`, `dca`, `dcf`, `com`, `obrctr`) siguen sin su `tex`:
 el memo del documento es `con.tex` (F-080), que desde F-168 incluye también
 ofertas (12) y comparativos (46).
+F-169 suma una el 2026-12-11, `cypcyp` (las agrupaciones y divisiones de
+efectos, 91.430 filas, cobros y pagos), entera y sin `usu` ni `hor`: el usuario
+que agrupó es un dato personal que no hace falta.
 Las 25 que entraron el primer día vienen en tres grupos, y ninguna se supuso: todo lo
 que sigue se midió contra Sigrid ese día por `sigrid-api` en solo lectura.
 

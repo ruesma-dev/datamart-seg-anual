@@ -135,7 +135,11 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   cobro (vistas sobre `tesoreria.efectos`); lo personal del cliente, en
   `ventas_restringida` (solo perfil total, `R-VENTAS-RESTRINGIDA`), y certificado,
   facturado y cobrado no se suman (`R-VENTAS-TRES-CIFRAS`). La garantía (clases 4 y
-  5) es provisional (D4): un solo punto, `ventas.fn_clase_recargo`. Desde F-160,
+  5) es provisional (D4): un solo punto, `ventas.fn_clase_recargo`. Desde F-169,
+  lo cobrado por un AGR o un DIV sin documento llega a sus facturas por
+  `raw.cypcyp` (`cobro_agrupado_factura`, sumado en `v_factura_cobro`) y la
+  retención de cliente se concilia partida a partida (`retencion_conciliacion`;
+  por obra, `v_retencion_obra`). Desde F-160,
   el contraste producido / certificado de todas las obras: `contraste_partida`,
   `contraste_contrato`, `contraste_obra`, `v_cobertura_contraste` y
   `v_cobertura_coeficientes` (el producido, «Importe Origen», ya en PEC; lo

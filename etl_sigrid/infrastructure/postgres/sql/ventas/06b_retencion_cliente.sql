@@ -5,10 +5,12 @@
 -- 07_guardas.sql, que asi ve tambien sus columnas.
 --
 -- `retenciones.v_cuadre_cliente` dice CUANTO descuadra cada cuenta de
--- retencion de cliente (manda la contabilidad); esto dice POR QUE:
+-- retencion de cliente (manda la contabilidad); esto dice POR QUE, factura a
+-- factura:
 --   ventas.retencion_factura   una fila por factura con retencion o efectos
---   ventas.retencion_cuenta    una fila por cuenta: el cuadre y su explicacion
---   ventas.v_retencion_cliente una fila por cliente (vista sobre las dos)
+-- Desde F-169, la explicacion por CUENTA (`retencion_cuenta`) y por cliente
+-- (`v_retencion_cliente`) sale de las partidas de la conciliacion y vive en
+-- 06d_conciliacion_retencion.sql, que corre despues.
 --
 -- LA RETENCION DE LA FACTURA (D12 = a): la suma de sus recargos de
 -- `raw.dvfrec` cuya cuenta (`cueide`) es de retencion de cliente
@@ -24,19 +26,18 @@
 -- LOS EFECTOS DE LA FACTURA: los de `retenciones.movimientos` CLIENTE con
 -- `documento_id` = la factura, de los dos origenes de F-104, repartidos por su
 -- `estado` (que aqui solo se lee). Lo BAJA va a `efectos_agrupada`: su dinero
--- cuenta en un AGR o un DIV sin documento, que NO se atribuye a la factura
--- (D11): se explica por cuenta, en `viva_sin_factura`.
+-- cuenta en un AGR o un DIV sin documento. La D11 de F-104 (eso no se atribuye)
+-- la REVIERTE F-169 (R27): `agrupado_viva` y `agrupado_liquidada`, al final,
+-- son lo de esos AGR y DIV que llega a la factura por `raw.cypcyp`
+-- (`ventas.cobro_agrupado_factura`, de 04b_cobro_agrupado.sql): importe x
+-- fraccion, por estado.
 --
 -- `motivo`, en este orden: SIN_EFECTO, EFECTO_SIN_RETENCION, CUADRA
 -- (|diferencia| < 0,01), DIFIERE y SIN_CUENTA_RETENCION (solo garantia o
 -- RETESP que van a otra cuenta).
 --
--- `diferencia_sin_explicar` de una cuenta = diferencia - (retencion de sus
--- facturas sin efecto - efectos vivos sin factura); NULL en CUADRA, donde las
--- facturas antiguas sin efecto, cobradas por asiento, no explican nada.
---
--- SON TABLAS, NO VISTAS (R34): `retenciones/01_movimientos.sql` tira cada
--- noche su tabla con CASCADE, y una vista de aqui encima desapareceria hasta el
+-- ES TABLA, NO VISTA (R34): `retenciones/01_movimientos.sql` tira cada noche
+-- su tabla con CASCADE, y una vista de aqui encima desapareceria hasta el
 -- siguiente `build_ventas`. `build_ventas` corre DESPUES de
 -- `build_retenciones` en `run-all` (por posicion: el `depends_on` sigue siendo
 -- `ingest_raw`). Si `retenciones` fallo esa noche, se lee la de la anterior.
@@ -44,11 +45,10 @@
 -- Importes de `raw` en `double precision`: se castean a NUMERIC (sin redondear).
 -- Sin columnas personales: ni el CIF ni prefijos de `ventas_restringida`.
 --
--- Lee de: raw.dvfrec, raw.con, ventas.facturas, retenciones.cuentas_cliente,
---         retenciones.movimientos, retenciones.v_cuadre_cliente,
---         information_schema.columns.
--- Escribe en: ventas.retencion_factura, ventas.retencion_cuenta,
---             ventas.v_retencion_cliente.
+-- Lee de: raw.dvfrec, ventas.facturas, ventas.cobro_agrupado_factura,
+--         retenciones.cuentas_cliente, retenciones.movimientos,
+--         retenciones.v_cuadre_cliente (guarda), information_schema.columns.
+-- Escribe en: ventas.retencion_factura.
 -- ============================================================================
 
 -- R33 · la guarda: lo que `build_retenciones` tiene que haber dejado, ANTES de
@@ -63,8 +63,6 @@ BEGIN
     END IF;
 END $$;
 
-DROP VIEW IF EXISTS ventas.v_retencion_cliente CASCADE;
-DROP TABLE IF EXISTS ventas.retencion_cuenta CASCADE;
 DROP TABLE IF EXISTS ventas.retencion_factura CASCADE;
 
 CREATE TABLE ventas.retencion_factura AS
@@ -89,6 +87,16 @@ WITH retencion AS (
     FROM retenciones.movimientos m
     WHERE m.sentido = 'CLIENTE' AND m.documento_id IS NOT NULL
     GROUP BY m.documento_id
+), agrupado AS (
+    -- F-169 (R27): lo de sus AGR y DIV sin documento que llega a la factura
+    SELECT
+        a.factura_id                    AS factura_id,
+        COALESCE(SUM(m.importe * a.fraccion) FILTER (WHERE m.estado = 'VIVA'), 0) AS agrupado_viva,
+        COALESCE(SUM(m.importe * a.fraccion) FILTER (WHERE m.estado = 'LIQUIDADA'), 0) AS agrupado_liquidada
+    FROM ventas.cobro_agrupado_factura a
+    JOIN retenciones.movimientos m ON m.sentido = 'CLIENTE' AND m.movimiento_id = a.efecto_id
+    WHERE a.factura_id IS NOT NULL
+    GROUP BY a.factura_id
 ), x AS (
     SELECT
         f.factura_id                                    AS factura_id,
@@ -106,10 +114,13 @@ WITH retencion AS (
         COALESCE(ef.num_efectos, 0)                     AS num_efectos,
         COALESCE(ef.efectos_viva, 0)::NUMERIC(18, 2)    AS efectos_viva,
         COALESCE(ef.efectos_liquidada, 0)::NUMERIC(18, 2) AS efectos_liquidada,
-        COALESCE(ef.efectos_agrupada, 0)::NUMERIC(18, 2) AS efectos_agrupada
+        COALESCE(ef.efectos_agrupada, 0)::NUMERIC(18, 2) AS efectos_agrupada,
+        COALESCE(ag.agrupado_viva, 0)::NUMERIC(18, 2)   AS agrupado_viva,
+        COALESCE(ag.agrupado_liquidada, 0)::NUMERIC(18, 2) AS agrupado_liquidada
     FROM ventas.facturas f
     LEFT JOIN retencion rt ON rt.factura_id = f.factura_id
     LEFT JOIN efectos ef ON ef.factura_id = f.factura_id
+    LEFT JOIN agrupado ag ON ag.factura_id = f.factura_id
 )
 SELECT
     x.factura_id                AS factura_id,
@@ -133,7 +144,9 @@ SELECT
           WHEN x.num_efectos > 0 AND x.retencion = 0 THEN 'EFECTO_SIN_RETENCION'
           WHEN x.num_efectos > 0 AND abs(x.retencion - x.efectos) < 0.01 THEN 'CUADRA'
           WHEN x.num_efectos > 0 THEN 'DIFIERE'
-          ELSE 'SIN_CUENTA_RETENCION' END)::VARCHAR(24) AS motivo
+          ELSE 'SIN_CUENTA_RETENCION' END)::VARCHAR(24) AS motivo,
+    x.agrupado_viva             AS agrupado_viva,
+    x.agrupado_liquidada        AS agrupado_liquidada
 FROM x
 WHERE x.retencion <> 0 OR x.retencion_garantia <> 0 OR x.retencion_retesp <> 0
    OR x.num_efectos > 0;
@@ -143,111 +156,4 @@ CREATE INDEX IF NOT EXISTS idx_ven_retfac_cuenta  ON ventas.retencion_factura (c
 CREATE INDEX IF NOT EXISTS idx_ven_retfac_cliente ON ventas.retencion_factura (cliente_id);
 
 COMMENT ON TABLE ventas.retencion_factura IS
-'F-104. Una fila por factura de venta con retencion, garantia o RETESP, o con efectos de retencion de cliente. retencion = recargos de raw.dvfrec a una cuenta de retencion de cliente, sea cual sea su clase (D12 = a; NO es la garantia de ventas.facturas, que va aparte con el RETESP, informativas). efectos: los de retenciones.movimientos CLIENTE de la factura, por estado (BAJA = efectos_agrupada: su dinero cuenta en un AGR o DIV que no se atribuye a la factura, D11). motivo: SIN_EFECTO, EFECTO_SIN_RETENCION, CUADRA, DIFIERE, SIN_CUENTA_RETENCION. Clave: factura_id.';
-
-
-CREATE TABLE ventas.retencion_cuenta AS
-WITH por_factura AS (
-    SELECT
-        rf.cuenta_id                                    AS cuenta_id,
-        SUM(rf.retencion)                               AS retencion_facturas,
-        COALESCE(SUM(rf.retencion) FILTER (WHERE rf.motivo = 'SIN_EFECTO'), 0) AS retencion_sin_efecto,
-        COUNT(*) FILTER (WHERE rf.motivo = 'SIN_EFECTO') AS num_facturas_sin_efecto
-    FROM ventas.retencion_factura rf
-    WHERE rf.cuenta_id IS NOT NULL
-    GROUP BY rf.cuenta_id
-), sin_factura AS (
-    -- Lo vivo de la cuenta que no apunta a ninguna factura: AGR, DIV, manuales
-    SELECT m.cuenta_id AS cuenta_id, SUM(m.importe) AS viva_sin_factura
-    FROM retenciones.movimientos m
-    WHERE m.sentido = 'CLIENTE' AND m.estado = 'VIVA' AND m.documento_id IS NULL
-      AND m.cuenta_id IS NOT NULL
-    GROUP BY m.cuenta_id
-), x AS (
-    SELECT
-        COALESCE(q.cuenta_id, pf.cuenta_id)                 AS cuenta_id,
-        COALESCE(q.saldo_contable, 0)::NUMERIC(18, 2)       AS saldo_contable,
-        COALESCE(q.viva_efectos, 0)::NUMERIC(18, 2)         AS viva_efectos,
-        COALESCE(q.diferencia, 0)::NUMERIC(18, 2)           AS diferencia,
-        q.categoria                                         AS categoria,
-        COALESCE(pf.retencion_facturas, 0)::NUMERIC(18, 2)  AS retencion_facturas,
-        COALESCE(pf.retencion_sin_efecto, 0)::NUMERIC(18, 2) AS retencion_sin_efecto,
-        COALESCE(pf.num_facturas_sin_efecto, 0)             AS num_facturas_sin_efecto
-    FROM retenciones.v_cuadre_cliente q
-    FULL JOIN por_factura pf ON pf.cuenta_id = q.cuenta_id
-), y AS (
-    SELECT x.*, COALESCE(sf.viva_sin_factura, 0)::NUMERIC(18, 2) AS viva_sin_factura
-    FROM x
-    LEFT JOIN sin_factura sf ON sf.cuenta_id = x.cuenta_id
-)
-SELECT
-    x.cuenta_id                 AS cuenta_id,
-    cue.cod                     AS codigo_cuenta,
-    cue.res                     AS nombre_cuenta,
-    cc.cliente_id               AS cliente_id,
-    cc.criterio_seleccion       AS criterio_seleccion,
-    x.saldo_contable            AS saldo_contable,
-    x.viva_efectos              AS viva_efectos,
-    x.diferencia                AS diferencia,
-    x.categoria                 AS categoria,
-    x.retencion_facturas        AS retencion_facturas,
-    x.retencion_sin_efecto      AS retencion_sin_efecto,
-    x.num_facturas_sin_efecto   AS num_facturas_sin_efecto,
-    x.viva_sin_factura          AS viva_sin_factura,
-    (CASE WHEN x.categoria = 'CUADRA' THEN NULL
-          ELSE x.diferencia - (x.retencion_sin_efecto - x.viva_sin_factura) END)::NUMERIC(18, 2)
-                                AS diferencia_sin_explicar
-FROM y x
-LEFT JOIN raw.con cue ON cue.ide = x.cuenta_id
-LEFT JOIN retenciones.cuentas_cliente cc ON cc.cuenta_id = x.cuenta_id;
-
-ALTER TABLE ventas.retencion_cuenta ADD PRIMARY KEY (cuenta_id);
-CREATE INDEX IF NOT EXISTS idx_ven_retcue_cliente ON ventas.retencion_cuenta (cliente_id);
-
-COMMENT ON TABLE ventas.retencion_cuenta IS
-'F-104. Una fila por cuenta de retencion de cliente de retenciones.v_cuadre_cliente o de ventas.retencion_factura: el cuadre (saldo contable, que manda, frente a efectos vivos; 0 y categoria NULL si la cuenta no esta en el cuadre) y su explicacion por factura: retencion de sus facturas, la de las que no tienen efecto, los efectos vivos sin factura (AGR, DIV, manuales) y diferencia_sin_explicar = diferencia - (retencion_sin_efecto - viva_sin_factura), NULL en CUADRA. Es la lista para Administracion (D8). Clave: cuenta_id.';
-
-
-CREATE VIEW ventas.v_retencion_cliente AS
-WITH fact AS (
-    SELECT
-        rf.cliente_id                                   AS cliente_id,
-        MAX(rf.nombre_cliente)                          AS nombre_cliente,
-        COUNT(*)                                        AS num_facturas,
-        SUM(rf.retencion)                               AS retencion,
-        SUM(rf.efectos)                                 AS efectos,
-        COALESCE(SUM(rf.retencion) FILTER (WHERE rf.motivo = 'SIN_EFECTO'), 0) AS retencion_sin_efecto,
-        COALESCE(SUM(rf.diferencia) FILTER (WHERE rf.motivo IN ('DIFIERE', 'EFECTO_SIN_RETENCION')), 0) AS diferencia_facturas
-    FROM ventas.retencion_factura rf
-    WHERE rf.cliente_id IS NOT NULL
-    GROUP BY rf.cliente_id
-), cta AS (
-    SELECT
-        rc.cliente_id                                   AS cliente_id,
-        SUM(rc.saldo_contable)                          AS saldo_contable,
-        SUM(rc.viva_efectos)                            AS viva_efectos,
-        SUM(rc.diferencia)                              AS diferencia,
-        SUM(rc.viva_sin_factura)                        AS viva_sin_factura,
-        SUM(rc.diferencia_sin_explicar)                 AS diferencia_sin_explicar
-    FROM ventas.retencion_cuenta rc
-    WHERE rc.cliente_id IS NOT NULL
-    GROUP BY rc.cliente_id
-)
-SELECT
-    COALESCE(f.cliente_id, c.cliente_id)                AS cliente_id,
-    f.nombre_cliente                                    AS nombre_cliente,
-    COALESCE(f.num_facturas, 0)                         AS num_facturas,
-    COALESCE(f.retencion, 0)::NUMERIC(18, 2)            AS retencion,
-    COALESCE(f.efectos, 0)::NUMERIC(18, 2)              AS efectos,
-    COALESCE(f.retencion_sin_efecto, 0)::NUMERIC(18, 2) AS retencion_sin_efecto,
-    COALESCE(f.diferencia_facturas, 0)::NUMERIC(18, 2)  AS diferencia_facturas,
-    COALESCE(c.saldo_contable, 0)::NUMERIC(18, 2)       AS saldo_contable,
-    COALESCE(c.viva_efectos, 0)::NUMERIC(18, 2)         AS viva_efectos,
-    COALESCE(c.diferencia, 0)::NUMERIC(18, 2)           AS diferencia,
-    COALESCE(c.viva_sin_factura, 0)::NUMERIC(18, 2)     AS viva_sin_factura,
-    c.diferencia_sin_explicar::NUMERIC(18, 2)           AS diferencia_sin_explicar
-FROM fact f
-FULL JOIN cta c ON c.cliente_id = f.cliente_id;
-
-COMMENT ON VIEW ventas.v_retencion_cliente IS
-'F-104. Una fila por cliente con facturas en ventas.retencion_factura o cuenta en ventas.retencion_cuenta: lo de sus facturas (retencion, efectos, la retencion sin efecto y la diferencia de las que DIFIEREN o no tienen retencion) y la suma de sus cuentas (saldo contable, efectos vivos, diferencia, vivo sin factura y lo sin explicar). Lee solo esas dos tablas. Una cuenta sin cliente (PREFIJO_43X8) solo esta en ventas.retencion_cuenta.';
+'F-104. Una fila por factura de venta con retencion, garantia o RETESP, o con efectos de retencion de cliente. retencion = recargos de raw.dvfrec a una cuenta de retencion de cliente, sea cual sea su clase (D12 = a; NO es la garantia de ventas.facturas, que va aparte con el RETESP, informativas). efectos: los de retenciones.movimientos CLIENTE de la factura, por estado (BAJA = efectos_agrupada: su dinero cuenta en un AGR o DIV). motivo: SIN_EFECTO, EFECTO_SIN_RETENCION, CUADRA, DIFIERE, SIN_CUENTA_RETENCION. F-169 (revierte la D11 de F-104): agrupado_viva y agrupado_liquidada = lo de esos AGR y DIV que llega a la factura por raw.cypcyp (ventas.cobro_agrupado_factura, importe x fraccion). Clave: factura_id.';

@@ -29,22 +29,32 @@ RAIZ = Path(__file__).resolve().parents[1]
 DIR_V = RAIZ / "etl_sigrid" / "infrastructure" / "postgres" / "sql" / "ventas"
 DIR_DICC = RAIZ / "config" / "diccionario"
 FICHERO = "06b_retencion_cliente.sql"
+#: F-169: `retencion_cuenta` y `v_retencion_cliente` salen de `06b` y viven aquí.
+CONCILIACION = "06d_conciliacion_retencion.sql"
+#: F-169 (R24, R25): una columna por categoría de la conciliación, al final.
+COLUMNAS_CATEGORIA = (
+    "retesp_sin_efecto", "factura_final_retencion", "factura_sin_recargo",
+    "otra_retencion_sin_efecto", "cobro_descuadrado", "cobro_otra_cuenta", "efecto_anulado",
+    "efecto_sin_origen", "efecto_sin_origen_facturado", "asiento_sin_documento",
+)
 
 COLUMNAS_FACTURA = (
     "factura_id", "codigo_factura", "fecha_factura", "cliente_id", "nombre_cliente", "obra_id",
     "codigo_obra", "cuenta_id", "retencion", "retencion_garantia", "retencion_retesp", "efectos",
     "num_efectos", "efectos_viva", "efectos_liquidada", "efectos_agrupada", "diferencia", "motivo",
+    # F-169 (R27): lo de sus AGR y DIV que llega a la factura por `cypcyp`
+    "agrupado_viva", "agrupado_liquidada",
 )
 COLUMNAS_CUENTA = (
     "cuenta_id", "codigo_cuenta", "nombre_cuenta", "cliente_id", "criterio_seleccion",
     "saldo_contable", "viva_efectos", "diferencia", "categoria", "retencion_facturas",
     "retencion_sin_efecto", "num_facturas_sin_efecto", "viva_sin_factura",
-    "diferencia_sin_explicar",
+    "diferencia_sin_explicar", *COLUMNAS_CATEGORIA,
 )
 COLUMNAS_CLIENTE = (
     "cliente_id", "nombre_cliente", "num_facturas", "retencion", "efectos",
     "retencion_sin_efecto", "diferencia_facturas", "saldo_contable", "viva_efectos",
-    "diferencia", "viva_sin_factura", "diferencia_sin_explicar",
+    "diferencia", "viva_sin_factura", "diferencia_sin_explicar", *COLUMNAS_CATEGORIA,
 )
 MOTIVOS = ("SIN_EFECTO", "EFECTO_SIN_RETENCION", "CUADRA", "DIFIERE", "SIN_CUENTA_RETENCION")
 CASE_MOTIVO = (
@@ -57,19 +67,19 @@ CASE_MOTIVO = (
 
 
 @cache
-def _texto() -> str:
-    ruta = DIR_V / FICHERO
+def _texto(fichero: str = FICHERO) -> str:
+    ruta = DIR_V / fichero
     assert ruta.exists(), f"no existe {ruta.relative_to(RAIZ)}"
     return ruta.read_text(encoding="utf-8")
 
 
-def _sql() -> str:
-    sin_comentarios = "\n".join(re.sub(r"--.*$", "", linea) for linea in _texto().splitlines())
+def _sql(fichero: str = FICHERO) -> str:
+    sin_comentarios = "\n".join(re.sub(r"--.*$", "", linea) for linea in _texto(fichero).splitlines())
     return re.sub(r"\s+", " ", sin_comentarios).strip()
 
 
-def _create(objeto: str, clase: str = "TABLE") -> str:
-    sql = _sql()
+def _create(objeto: str, clase: str = "TABLE", fichero: str = FICHERO) -> str:
+    sql = _sql(fichero)
     cabecera = f"CREATE {clase} {objeto} AS"
     assert cabecera in sql, f"falta «{cabecera}»"
     inicio = sql.index(cabecera)
@@ -160,24 +170,24 @@ def test_f104_r30_la_cuenta_es_la_del_recargo_y_si_no_la_del_efecto() -> None:
 
 
 def test_f104_r31_retencion_cuenta_columnas_y_lectura() -> None:
-    create = _create("ventas.retencion_cuenta")
+    create = _create("ventas.retencion_cuenta", fichero=CONCILIACION)
     assert _alias_final(create) == list(COLUMNAS_CUENTA)
     assert "FROM retenciones.v_cuadre_cliente q" in create
     assert "FULL JOIN" in create
     assert "FROM ventas.retencion_factura rf" in create
     assert "JOIN retenciones.cuentas_cliente cc" in create
-    assert "ALTER TABLE ventas.retencion_cuenta ADD PRIMARY KEY (cuenta_id);" in _sql()
+    assert "ALTER TABLE ventas.retencion_cuenta ADD PRIMARY KEY (cuenta_id);" in _sql(CONCILIACION)
 
 
 def test_f104_r31_sin_factura_y_sin_explicar() -> None:
-    create = _create("ventas.retencion_cuenta")
+    create = _create("ventas.retencion_cuenta", fichero=CONCILIACION)
     sin_factura = _cte(create, "sin_factura")
     for cosa in ("m.sentido = 'CLIENTE'", "m.estado = 'VIVA'", "m.documento_id IS NULL"):
         assert cosa in sin_factura, cosa
-    assert (
-        "CASE WHEN x.categoria = 'CUADRA' THEN NULL "
-        "ELSE x.diferencia - (x.retencion_sin_efecto - x.viva_sin_factura) END"
-    ) in create
+    # F-169 (D6 = a): `diferencia_sin_explicar` es el RESIDUO de la conciliación;
+    # la fórmula de F-104 se retira
+    assert "x.diferencia - (x.retencion_sin_efecto - x.viva_sin_factura)" not in create
+    assert "FILTER (WHERE c.categoria = 'SIN_EXPLICAR')" in create
     assert "rf.motivo = 'SIN_EFECTO'" in _cte(create, "por_factura")
 
 
@@ -187,7 +197,7 @@ def test_f104_r31_sin_factura_y_sin_explicar() -> None:
 
 
 def test_f104_r32_la_vista_de_cliente_lee_solo_las_dos_tablas() -> None:
-    vista = _create("ventas.v_retencion_cliente", "VIEW")
+    vista = _create("ventas.v_retencion_cliente", "VIEW", CONCILIACION)
     assert _alias_final(vista) == list(COLUMNAS_CLIENTE)
     leidos = set(re.findall(r"\b(?:FROM|JOIN)\s+(\w+\.\w+)", vista))
     assert leidos == {"ventas.retencion_factura", "ventas.retencion_cuenta"}, leidos
@@ -210,14 +220,16 @@ def test_f104_r33_la_guarda_va_antes_de_ningun_drop() -> None:
 
 
 def test_f104_r34_dos_tablas_y_una_vista() -> None:
-    sql = _sql()
-    assert re.findall(r"CREATE TABLE (\S+) AS", sql) == ["ventas.retencion_factura",
-                                                         "ventas.retencion_cuenta"]
-    assert re.findall(r"CREATE VIEW (\S+) AS", sql) == ["ventas.v_retencion_cliente"]
-    for objeto in ("ventas.retencion_factura", "ventas.retencion_cuenta"):
-        assert f"DROP TABLE IF EXISTS {objeto} CASCADE;" in sql
-        assert f"COMMENT ON TABLE {objeto} IS" in sql
-    assert "COMMENT ON VIEW ventas.v_retencion_cliente IS" in sql
+    """F-169: `06b` deja solo `retencion_factura`; la cuenta y el cliente, en `06d`."""
+    sql, conciliacion = _sql(), _sql(CONCILIACION)
+    assert re.findall(r"CREATE TABLE (\S+) AS", sql) == ["ventas.retencion_factura"]
+    assert re.findall(r"CREATE VIEW (\S+) AS", sql) == []
+    assert "ventas.retencion_cuenta" in re.findall(r"CREATE TABLE (\S+) AS", conciliacion)
+    assert "ventas.v_retencion_cliente" in re.findall(r"CREATE VIEW (\S+) AS", conciliacion)
+    for objeto, texto in (("ventas.retencion_factura", sql), ("ventas.retencion_cuenta", conciliacion)):
+        assert f"DROP TABLE IF EXISTS {objeto} CASCADE;" in texto
+        assert f"COMMENT ON TABLE {objeto} IS" in texto
+    assert "COMMENT ON VIEW ventas.v_retencion_cliente IS" in conciliacion
 
 
 def test_f104_r34_sub_paso_entre_restringida_y_guardas() -> None:
@@ -247,7 +259,8 @@ def test_f104_r35_ninguna_columna_personal() -> None:
     for columna in columnas:
         assert not columna.startswith(dom.PREFIJOS_PROHIBIDOS_EN_VENTAS), columna
         assert "cif" not in columna, columna
-    assert "cif" not in _sql().lower().replace("especific", "")
+    for fichero in (FICHERO, CONCILIACION):
+        assert "cif" not in _sql(fichero).lower().replace("especific", ""), fichero
 
 
 def test_f104_cabecera_con_ruta_y_lectura() -> None:

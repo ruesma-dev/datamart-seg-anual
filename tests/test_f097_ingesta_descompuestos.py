@@ -186,7 +186,7 @@ def test_f097_r2_paso_propio_sin_dependencias() -> None:
 def test_f097_r2_fuera_de_tables_sigrid_y_la_ingesta_sigue_en_71() -> None:
     config = yaml.safe_load((RAIZ / "config" / "tables_sigrid.yaml").read_text(encoding="utf-8"))
     tablas = config["tables"]
-    assert len(tablas) == 100, (
+    assert len(tablas) == 101, (  # +1 de F-169 (`cypcyp`)
         "TOTAL_TABLAS: 71 + `usu` (F-085) + `rcg` y `gra` (F-090) + `conala` y `auxala` (F-138)"
         " + `auxcob` y `auxefc` (F-140) + `iva` y `dvf` (F-150) + 13 de postventa (F-156)"
         " + 7 de ventas (F-040);"

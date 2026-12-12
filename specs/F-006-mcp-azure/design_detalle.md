@@ -328,6 +328,12 @@ infraestructura.
 > `v_cobertura_coeficientes` (vistas) y cuatro funciones locales. Sin regla
 > nueva (cambian `R-VENTA-COEFICIENTES` y `R-VENTAS-TRES-CIFRAS`). El
 > inventario pasa a **348 objetos**.
+>
+> **Enmienda del 2026-12-11 (F-169, lo cobrado por AGR y DIV y la retencion de
+> cliente conciliada).** Entran `raw.cypcyp`, `retenciones.apuntes_contables_cliente`
+> y en `ventas` `cobro_agrupado_factura` y `retencion_conciliacion` (tablas) y
+> `v_retencion_obra` (vista). Sin regla nueva (cambian `R-VENTAS-TRES-CIFRAS` y
+> `R-SIGRID-CON`, 101 tablas). El inventario pasa a **353 objetos**.
 
 Punto de partida: `config/diccionario_datos.yaml` del prototipo `mcp-bbdd`
 (1.083 líneas, 34 fichas). Se conserva su espíritu —ficha con `descripcion`,

@@ -249,7 +249,8 @@ def estado_seguimiento(
     """El estado de una certificación, con esta precedencia (R18).
 
     `num_efectos`, `emitido` y `cobrado` son los de los efectos de COBRO NO BAJA
-    de sus facturas (`R-TESORERIA-ESTADO`).
+    de sus facturas (`R-TESORERIA-ESTADO`); desde F-169, con lo cobrado por AGR y
+    DIV que llega a esas facturas (`ventas.cobro_agrupado_factura`).
     """
     if estado_cert not in ESTADOS_CERT_CUENTAN:
         return "BORRADOR"

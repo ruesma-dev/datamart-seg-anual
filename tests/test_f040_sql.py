@@ -32,17 +32,25 @@ from etl_sigrid.domain import ventas as v
 RAIZ = Path(__file__).resolve().parents[1]
 DIR_SQL = RAIZ / "etl_sigrid" / "infrastructure" / "postgres" / "sql"
 DIR_V = DIR_SQL / "ventas"
-FICHEROS = (
+FICHEROS_SIN_GUARDA = (
     "00_setup.sql", "01_clientes.sql", "02_facturas.sql", "03_certificaciones.sql",
-    "04_enlace.sql", "05_vistas.sql", "06_restringida.sql",
-    # F-104: la retención de cliente por factura (va en el índice 7: los cortes
-    # [1:6] y [1:7] de abajo siguen siendo los de F-040).
+    "04_enlace.sql",
+    # F-169: lo cobrado por AGR y DIV, atribuido a sus facturas (índice 5: los
+    # cortes de abajo pasan de [1:6] y [1:7] a [1:7] y [1:8]).
+    "04b_cobro_agrupado.sql",
+    "05_vistas.sql", "06_restringida.sql",
+    # F-104: la retención de cliente por factura (índice 8).
     "06b_retencion_cliente.sql",
     # F-160: el contraste (índice 8; los cortes de abajo no cambian).
-    "06c_contraste.sql", "07_guardas.sql",
+    "06c_contraste.sql",
+    # F-169: la conciliación de la retención de cliente (índice 10).
+    "06d_conciliacion_retencion.sql", "07_guardas.sql",
 )
+#: F-169 (R31, decision (b) del humano, 2026-12-11): la guarda de entrada va la
+#: primera; los cortes de abajo se hacen sobre la lista sin ella, como antes.
+FICHEROS = ("00_guarda_entrada.sql", *FICHEROS_SIN_GUARDA)
 #: Los ficheros del esquema GENERAL: ninguno toca lo personal de la cabecera.
-GENERALES = FICHEROS[1:6]
+GENERALES = FICHEROS_SIN_GUARDA[1:7]
 
 # ---------------------------------------------------------------------------
 # Columnas de cada objeto (design_detalle.md § B)
@@ -110,6 +118,9 @@ COLUMNAS = {
 VISTAS = {
     "ventas.v_factura_cobro": (
         "factura_id", "emitido", "cobrado", "pendiente", "num_efectos", "ultima_fecha_cobro",
+        # F-169 (R9): lo cobrado por AGR y DIV atribuido a la factura, al final
+        "cobrado_agrupado", "pendiente_agrupado", "num_efectos_agrupados", "cobrado_total",
+        "pendiente_total",
     ),
     "ventas.v_seguimiento_certificacion": (
         "certificacion_id", "num_facturas", "facturado", "emitido", "cobrado", "pendiente",
@@ -264,7 +275,7 @@ def test_f040_r12_clases_garantia_iguales_en_dominio_y_sql() -> None:
 
 def test_f040_r12_ningun_otro_fichero_repite_las_clases() -> None:
     """Las cuatro columnas se reparten SOLO por la función, nunca por `reccla`."""
-    for fichero in FICHEROS[1:]:
+    for fichero in FICHEROS_SIN_GUARDA[1:]:
         assert "reccla IN" not in _sql(fichero), fichero
         assert not re.search(r"reccla\s*=\s*\d", _sql(fichero)), fichero
 
@@ -287,7 +298,7 @@ def test_f040_r17_r19_columnas_de_cada_vista(objeto: str, columnas: tuple[str, .
     assert tuple(_alias_publicados(_create("05_vistas.sql", objeto, "VIEW"))) == columnas
 
 
-@pytest.mark.parametrize("fichero", FICHEROS[1:7])
+@pytest.mark.parametrize("fichero", FICHEROS_SIN_GUARDA[1:8])
 def test_f040_setup_tablas_con_drop_y_create(fichero: str) -> None:
     sql = _sql(fichero)
     for objeto in re.findall(r"CREATE TABLE ([\w.]+) AS", sql):
