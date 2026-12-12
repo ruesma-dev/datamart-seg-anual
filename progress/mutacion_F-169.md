@@ -3,6 +3,8 @@
 
 ## Estado: campaña OFICIAL incremental 10/12 muertos, 2 supervivientes EQUIVALENTES (justificados); 0 huecos abiertos
 
+**Aceptación del humano (2026-12-12, OK a la PARADA 2):** acepta como equivalentes `ventas_conciliacion.py:114` y `:294` (`strict=True` -> `strict=False`) y S3 del SQL (`04b_cobro_agrupado.sql:74`, `tip <> 0` -> `tip > 1`, O1 de la review).
+
 **Oficial** (las lanzó el líder el 2026-12-12 en el checkout con `.env`; la rama
 `feature/F-169-mutacion-lider` era temporal, en el mismo commit que la de la feature):
 `.venv/Scripts/python.exe -m harness.mutacion --feature F-169 --base main --rama feature/F-169-mutacion-lider
