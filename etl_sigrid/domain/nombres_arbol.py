@@ -44,6 +44,12 @@ from dataclasses import dataclass
 
 from etl_sigrid.domain.arbol_partidas import SEPARADOR_DE_RUTA, TOPE_DE_PROFUNDIDAD
 
+#: Respaldo del grupo cuando la partida no baja del primer escalón (la raíz).
+GRUPO_SIN_ESCALON = "CI"
+#: Respaldo de la subcategoría cuando la partida no llega al tercer escalón.
+SIN_DETALLE = "(sin detalle)"
+#: Separador de los nombres fundidos de un grupo o subcategoría (D2).
+SEPARADOR_DE_NOMBRES = " / "
 #: Lo que separa código y nombre en una etiqueta de escalón.
 SEPARADOR_DE_ETIQUETA = " · "
 
@@ -123,3 +129,65 @@ def escalones(
                 fila.append(_etiqueta(codigos[k], nombre))
         resultado[nodo.partida_id] = tuple(fila)
     return resultado
+
+
+def nombre_fundido(nombres: Iterable[str | None]) -> str | None:
+    """R6: los nombres distintos, ordenados por punto de código y unidos por
+    « / ». Los nulos no cuentan; sin ninguno, `None` (como `string_agg`).
+
+    El orden por punto de código es el de `COLLATE "C"`: «É» va tras «Z» y las
+    mayúsculas antes que las minúsculas. No depende del idioma del servidor.
+    """
+    distintos = sorted({n for n in nombres if n is not None})
+    if not distintos:
+        return None
+    return SEPARADOR_DE_NOMBRES.join(distintos)
+
+
+def _segmento(codigos: list[str], k: int, respaldo: str) -> str:
+    """`COALESCE(NULLIF(split_part(ruta, ' > ', k+1), ''), respaldo)`."""
+    return codigos[k] if k < len(codigos) and codigos[k] != "" else respaldo
+
+
+def catalogo_ci(
+    nodos: Iterable[NodoArbol],
+) -> dict[tuple[int, str, str], tuple[str, str]]:
+    """R5-R6: `(obra, grupo_cod, subcategoria_cod) -> (grupo_nombre,
+    subcategoria_nombre)` de las partidas de categoría CI.
+
+    El grupo es el segundo segmento de la ruta (`'CI'` si no lo hay) y su nombre,
+    el de los nodos REALES de nivel 1 de las partidas del grupo (la propia raíz
+    para una partida de nivel 0). La subcategoría, el tercer segmento
+    (`'(sin detalle)'` si no lo hay) con los nodos de nivel 2. Varios nombres
+    distintos se funden (D2); sin nombre, se repite el código.
+    """
+    lista = list(nodos)
+    por_id = {n.partida_id: n for n in lista}
+
+    grupos: dict[tuple[int, str], list[str | None]] = {}
+    subcategorias: dict[tuple[int, str, str], list[str | None]] = {}
+    for nodo in lista:
+        if nodo.categoria != "CI":
+            continue
+        codigos = nodo.ruta.split(SEPARADOR_DE_RUTA)
+        grupo_cod = _segmento(codigos, 1, GRUPO_SIN_ESCALON)
+        sub_cod = _segmento(codigos, 2, SIN_DETALLE)
+        cadena = _cadena(nodo, por_id)
+        grupo_nodo = cadena[1] if len(cadena) > 1 else cadena[0]
+        grupos.setdefault((nodo.obra_id, grupo_cod), []).append(grupo_nodo.descripcion)
+        sub_nombres = subcategorias.setdefault((nodo.obra_id, grupo_cod, sub_cod), [])
+        if len(cadena) > 2:
+            sub_nombres.append(cadena[2].descripcion)
+
+    catalogo: dict[tuple[int, str, str], tuple[str, str]] = {}
+    for (obra, grupo_cod, sub_cod), sub_nombres in subcategorias.items():
+        grupo_nombre = nombre_fundido(grupos[(obra, grupo_cod)])
+        if sub_cod == SIN_DETALLE:
+            sub_nombre: str | None = SIN_DETALLE
+        else:
+            sub_nombre = nombre_fundido(sub_nombres)
+        catalogo[(obra, grupo_cod, sub_cod)] = (
+            grupo_cod if grupo_nombre is None else grupo_nombre,
+            sub_cod if sub_nombre is None else sub_nombre,
+        )
+    return catalogo
