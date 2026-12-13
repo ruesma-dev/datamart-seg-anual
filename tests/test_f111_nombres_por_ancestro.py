@@ -613,9 +613,12 @@ def test_f111_r5_el_nombre_sale_de_los_nodos_reales_por_capitulo_padre_id() -> N
 
 
 def test_f111_r6_string_agg_distinct_collate_c_en_las_dos_vistas() -> None:
+    # `::TEXT` en los dos lados: con DISTINCT, PostgreSQL exige que el ORDER BY
+    # sea la MISMA expresión que el argumento, y `string_agg` convierte el
+    # VARCHAR a TEXT por su cuenta (sin el cast falla al crear la vista).
     patron = re.compile(
-        r"string_agg\(\s*DISTINCT\s+\w+\.descripcion_corta\s+COLLATE\s+\"C\"\s*,\s*' / '\s+"
-        r"ORDER\s+BY\s+\w+\.descripcion_corta\s+COLLATE\s+\"C\"\s*\)"
+        r"string_agg\(\s*DISTINCT\s+\w+\.descripcion_corta::TEXT\s+COLLATE\s+\"C\"\s*,\s*' / '\s+"
+        r"ORDER\s+BY\s+\w+\.descripcion_corta::TEXT\s+COLLATE\s+\"C\"\s*\)"
     )
     for nombre in (VISTA_DIM_CI, VISTA_DETALLE_CI):
         vista = _vista(_cierre(), nombre)
