@@ -23,7 +23,10 @@ Encadena los archivos SQL en orden:
                           contabilidad (saldo por cuenta de retencion de
                           cliente) y su cuadre con los efectos; lee `raw.apu`
                           y lo que `01_movimientos.sql` deja (`cuentas_cliente`,
-                          `movimientos`), y por eso va el ultimo
+                          `movimientos`), y por eso va el ultimo. Desde F-169
+                          deja antes `apuntes_contables_cliente` (cada apunte
+                          con su clase y su documento por `raw.rac`), de la
+                          que se agrega el saldo y que lee `build_ventas`
 
 `01_movimientos.sql` construye antes, desde F-104, `retenciones.cuentas_cliente`
 (la union de `raw.cli.cueretide` y las cuentas 43x8): la rama CLIENTE incluye los

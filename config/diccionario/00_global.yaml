@@ -884,7 +884,65 @@
 # `descompuestos.v_pbi_planif_jo` decia «naturaleza del producto» y el SQL la
 # toma de `dncpro.natide`, como ya decia la de `descompuestos.lineas`. Solo
 # texto: ningun objeto ni columna nuevos.
-version: 83
+#
+# version 84 (F-171, 2026-11-26): EL PERFIL ADMINISTRATIVO. `R-PERFILES` pasa
+# a cinco perfiles (ESTANDAR ⊃ ADMINISTRATIVO ⊃ RESTRINGIDO; ADMINISTRATIVO y
+# POSTVENTA no comparables) y las fichas de `personal.partes`, `partes_lineas`,
+# `recursos` y `v_pbi_horas_obra_mes` dicen que columnas lee (permisos de
+# columna: `SELECT *` falla). `cantidad` en MES es la fraccion del mes dedicada.
+# Sin objetos ni columnas nuevos.
+#
+# version 85 (F-172, 2026-11-28): LA CUENTA CONTABLE Y LA ANALITICA DE CADA
+# LINEA. `compras.contrato_lineas`, `albaran_lineas` y `factura_lineas` ganan al
+# final seis columnas (`cuenta_linea_id`, `codigo_cuenta_linea`,
+# `nombre_cuenta_linea` y las tres de la analitica) y `fact_compras_linea` esas
+# seis mas `albaran_linea_id`. Las fichas dicen que es la cuenta de la LINEA y
+# no la de cabecera, que la factura de un albaran lleva la cuenta PUENTE y como
+# llegar al gasto, y que el nombre de una CR o una CP viene enmascarado y donde
+# lo lee abierto el total. `albaranes.cuenta_contable` dice que es la de
+# CABECERA. Sin regla nueva ni objetos nuevos.
+#
+# version 86 (F-173, 2026-12-02): R-SIGRID-CON HABLA CON LOS NOMBRES DE SIGRID.
+# Es la unica fuente del texto que se publica en
+# `azure-apps/sigrid_conocimiento/datamart_modelo.yaml` (lo genera
+# `python main.py generar-conocimiento-sigrid`), asi que deja de decir `raw`,
+# `stg` y «el ETL». Es `fuera_mcp`: `_meta.diccionario_reglas` no cambia.
+#
+# version 87 (F-160, 2026-12-10): EL CONTRASTE PRODUCIDO / CERTIFICADO DE TODAS
+# LAS OBRAS. Fichas de `ventas.contraste_partida`, `contraste_contrato`,
+# `contraste_obra`, `v_cobertura_contraste`, `v_cobertura_coeficientes` y sus
+# cuatro funciones; aviso en `ventas.v_contraste_certificado_obra` (F-175).
+# R-VENTA-COEFICIENTES dice que lo comparable con el «Importe Origen» es
+# «ImpOri + coe» y cubre el contraste; R-VENTAS-TRES-CIFRAS, que en el
+# contraste el certificado por documentos y lo facturado van SIN retenciones
+# (base + RETESP; D2 y D15, confirmadas por Control de Costes el 2026-12-10).
+#
+# version 88 (F-175, 2026-12-11): LA CAJA SIN COEFICIENTE DOBLE Y LA RETENCION
+# POR MECANISMO. La venta de la receta ya va en PEC («Importe Origen»): fuera
+# las columnas con coeficientes de `tesoreria.devengo_*` y
+# `condiciones_contrato_cliente.coeficiente_contrato`, y fuera la vista
+# `ventas.v_contraste_certificado_obra` (D6; el contraste es de F-160). Nacen
+# `retencion_mecanismo` (EFECTO / DESCUENTO), `importe_retencion_descuento`,
+# `retencion_descuento_facturada`, `retencion_pendiente_facturar_descuento` y
+# la ficha de `tesoreria.fn_mecanismo_retencion`. `R-VENTA-COEFICIENTES` deja
+# de cubrir `tesoreria` y la regla de `R-CAJA-HIPOTESIS` gana una frase (su
+# resumen no cambia).
+#
+# version 89 (F-169, 2026-12-11): LO COBRADO POR AGR Y DIV, ATRIBUIDO; LA
+# RETENCION DE CLIENTE, CONCILIADA. D3 = a: `raw.cypcyp` (nueva, 101 tablas)
+# lleva lo cobrado por un AGR o un DIV sin documento a sus facturas
+# (`ventas.cobro_agrupado_factura`), y `ventas.v_factura_cobro` gana cinco
+# columnas (`cobrado_total` suma las dos vias); `ventas.v_seguimiento_certificacion`
+# lee esos totales, asi que una certificacion cobrada por AGR deja de salir
+# FACTURADA_SIN_EFECTO. `ventas.retencion_factura` gana `agrupado_viva` y
+# `agrupado_liquidada` (se revierte la D11 de F-104). La retencion de cliente se
+# concilia partida a partida (`ventas.retencion_conciliacion`, con
+# `retenciones.apuntes_contables_cliente` debajo) y por obra
+# (`ventas.v_retencion_obra`). D6 = a: `diferencia_sin_explicar` de
+# `ventas.retencion_cuenta` pasa a ser el residuo SIN_EXPLICAR (la formula de
+# F-104 se retira) y la cuenta y el cliente ganan diez columnas, una por
+# categoria. R-VENTAS-TRES-CIFRAS deja de decir que el AGR no se atribuye.
+version: 89
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
@@ -1006,9 +1064,9 @@ reglas:
       - cierre.fact_cierre_mensual
       - cierre.v_pbi_cierre_resumen
       - cierre.v_pbi_cierre_cabecera
-      - tesoreria.devengo_pendiente_partida
-      - tesoreria.devengo_pendiente_obra_mes
-      - tesoreria.devengo_corte_obra
+      - ventas.contraste_partida
+      - ventas.contraste_contrato
+      - ventas.contraste_obra
     resumen: >-
       Cierres, beneficio y análisis usan la venta SIN coeficientes (`importe`,
       `final_importe`). La CON coeficientes (`importe_oficial`,
@@ -1025,7 +1083,13 @@ reglas:
       compara una venta con coeficientes con el ejecutado, con el coste o con
       una venta sin ellos: ni un beneficio, ni un pendiente, ni un %, ni unos
       modificados. Y NO HAY EJECUTADO CON COEFICIENTES: la venta real no los
-      guarda, asi que un «ejecutado con coeficientes» seria inventado.
+      guarda, asi que un «ejecutado con coeficientes» seria inventado. Para
+      comparar lo producido con lo certificado es al reves: la venta real a
+      origen (el «Importe Origen» del ambito 7) YA va en PEC y no se toca, y
+      el ambito 5 (CERTIFICACION) va en PEM en los contratos con coeficientes,
+      asi que lo comparable es «ImpOri + coe», el ambito 5 por el coeficiente
+      del contrato de cada partida: `ventas.contraste_*.certificado_origen`.
+      El ambito 5 a secas no se compara con la venta.
     motivo: >-
       Hasta F-118 el cierre sumaba la venta final con coeficientes
       (`importe_oficial`, el `impcoe` de Sigrid) y le restaba un ejecutado y un
@@ -1034,7 +1098,15 @@ reglas:
       tenian la venta final inflada (511 filas-mes, 2021-2026). Decision del
       humano del 2026-09-29: sin coeficientes para cierres y analisis, y la otra
       aparte. El coeficiente por contrato (F-099), en la ficha de
-      `stg.presupuesto.importe_oficial`.
+      `stg.presupuesto.importe_oficial`. F-160 (2026-12-10) añade el lado de la
+      certificacion con el criterio de Control de Costes (Juan Romero,
+      `06_correos_coeficientes_iva_caja` §3): la 0676-B, ambito 5 por su
+      coeficiente, da 19.885.094,80 EUR frente a los 19.885.094,79 de Sigrid.
+      F-175 (2026-12-11) saca a `tesoreria` de esta regla: la caja cobraba la
+      venta real reescalada por el coeficiente, que ya va en PEC: con el
+      coeficiente el hueco de facturacion publicado subia de 7,40 a 20,76 M
+      EUR en las 21 obras (2026-12-10). El paso de 7,40 a 2,61 no es del
+      coeficiente: es el RETESP ya facturado, que se suma a lo facturado (D2).
 
   - codigo: R-UNIVERSO-OBRA
     titulo: Hay dos universos de obra y no cuentan lo mismo
@@ -1225,27 +1297,26 @@ reglas:
       - retenciones.apuntes_contables
     resumen: >-
       Usa siempre el esquema general; `*_restringida` es solo del perfil total
-      (`postventa_restringida`, también del postventa) y solo si piden
-      personal o personas; nunca se suman con la general. «permission denied» no se
-      rodea: di que tu perfil no lo ve.
+      (`postventa_restringida`, también del postventa) y solo si piden personal;
+      nunca se suman con la general. Administrativo: solo las columnas que
+      nombra la ficha en `personal`.
     regla: >-
-      Cuatro perfiles: TOTAL ⊃ ESTANDAR ⊃ RESTRINGIDO; POSTVENTA = RESTRINGIDO
-      + `postventa_restringida`. El TOTAL (y el grupo
-      `sigrid_dm_autorizado_ro`) lee ademas los `*_restringida`; el ESTANDAR,
-      el consumo salvo `raw` y `*_restringida`; el RESTRINGIDO
-      (administrativos), lo del estandar MENOS el esquema `contabilidad` entero
-      (`contabilidad.mayor`, `contabilidad.saldos_cuenta_mes`, el mayor
-      analitico), `tesoreria` y
-      `personal`, y tampoco `ventas`. SI lee `retenciones` y `compras`.
-      «restringida» = reservada al perfil total: los `*_restringida` son del
-      perfil TOTAL y NO del perfil restringido. CP:
+      Cinco perfiles: TOTAL ⊃ ESTANDAR ⊃ RESTRINGIDO; ESTANDAR ⊃ ADMINISTRATIVO
+      ⊃ RESTRINGIDO; POSTVENTA = RESTRINGIDO + `postventa_restringida` (no
+      comparable con ADMINISTRATIVO). RESTRINGIDO (administrativos): MENOS el
+      esquema `contabilidad` entero (`contabilidad.mayor`,
+      `contabilidad.saldos_cuenta_mes`, mayor analitico), `tesoreria`,
+      `personal` y tampoco `ventas`. SI lee `retenciones` y `compras`.
+      ADMINISTRATIVO: + de `personal` solo las columnas de su ficha (ve tipo de
+      hora y partida: ausencias y coste inferible); `SELECT *` falla.
+      «restringida» = reservada al perfil total (y a `sigrid_dm_autorizado_ro`):
+      los `*_restringida` son del perfil TOTAL y NO del perfil restringido. CP:
       `contabilidad_restringida.mayor_analitico`. «permission denied» no se
-      rodea: ni el mayor desde `retenciones.apuntes_contables`, ni personas
-      desde los logins de `compras`, ni la cartera desde
-      `compras.vencimientos`; responde que el perfil no lo incluye.
+      rodea (ni por `retenciones.apuntes_contables`, los logins de `compras` o
+      `compras.vencimientos`): el perfil no lo incluye.
     motivo: >-
-      Humano: F-135, F-037, F-138, F-141, F-146 (2026-10-21), F-156, F-040
-      (D2/D6), F-127. Se sirve entera: el MCP no filtra el diccionario por perfil.
+      Humano: F-135, F-037, F-138, F-141, F-146 (2026-10-21), F-156, F-040,
+      F-127, F-171. Entera: el MCP no filtra por perfil.
 
   - codigo: R-TESORERIA-ESTADO
     titulo: En la cartera de cobros y pagos BAJA no se suma, y fecha real vacia no es pendiente
@@ -1337,16 +1408,23 @@ reglas:
       coeficientes en el 85 %): no se mezclan. El enlace certificacion ->
       factura es N:M: si `factura_compartida` es verdadero, sumar lo facturado
       o lo cobrado por certificacion cuenta dos veces la misma factura. Lo
-      cobrado por un agrupado `AGR` no se atribuye a ninguna factura (D11 de
-      F-104; la retencion se concilia en `ventas.retencion_factura`): dilo si
-      pesa en la respuesta (`ventas.cobertura_enlace`).
+      cobrado por un `AGR` o un `DIV` sin documento llega a sus facturas
+      (F-169): lo cobrado de una factura es `cobrado_total` de
+      `ventas.v_factura_cobro`. En el contraste
+      (`ventas.contraste_*`, F-160) lo certificado por documentos es a cuenta
+      mas los recargos de coeficientes, SIN retenciones ni IVA: la `base`
+      neta del RETESP mas el RETESP (con el 5 %, base / 0,95), y el RETESP va
+      aparte (`retencion_retesp_origen`); lo facturado, igual (base + RETESP
+      de las facturas); `pendiente_certificar` y
+      `certificado_sin_facturar` son medidas con nombre y con signo.
     motivo: >-
       Medido el 2026-11-06/07 en solo lectura: 268 facturas son de dos
       certificaciones y 71 certificaciones tienen dos facturas; la base de la
       certificacion lleva los coeficientes en el 85 % y el a cuenta no; y
       `cer.idefac` esta a 0 en las 6.308, asi que el unico enlace es
       `cerprodes`. Sin la regla, «cuanto falta por cobrar de lo certificado»
-      sale restando cifras de granos distintos.
+      sale restando cifras de granos distintos. F-160 (2026-12-10) separa el
+      RETESP de lo certificado en el contraste de todas las obras.
 
   - codigo: R-VENTAS-RESTRINGIDA
     titulo: Lo personal del cliente solo en ventas_restringida; el nombre es publico
@@ -1422,7 +1500,10 @@ reglas:
       siguiente, por la cuota de su empresa (`tesoreria.reparto_pago_personal`:
       declara su `fuente`). El resto del coste va por contrato de compra
       (`tesoreria.devengo_pendiente_contrato_mes`: con contrato, sus
-      condiciones; sin el, H02). Y el saldo de partida (paso 0) va CON IVA
+      condiciones; sin el, H02). La venta se cobra tal cual, ya en PEC, sin
+      coeficiente, y la retencion, segun su mecanismo (`EFECTO`, con su
+      efecto, o `DESCUENTO`, con la factura final; paso 5): declaralo. Y el
+      saldo de partida (paso 0) va CON IVA
       (`tesoreria.saldo_partida_obra`) y es opcional (H28); los pagares
       agrupados cuentan por sus originales o por el AGR (H29) y el IVA neto ya
       recuperado, segun H30: declaralas.
@@ -1436,8 +1517,9 @@ reglas:
       obras hay 36,4 M EUR de pagos ya en cartera viva: sin la frontera se
       contarian dos veces. F-150 (2026-10-28): sin un orden, la IA combinaba
       los ingredientes distinto en cada conversacion; la receta fija el orden,
-      las hipotesis pasan a 27 y la venta se cobra con el coeficiente, el IVA
-      y la retencion del contrato de cada partida.
+      las hipotesis pasan a 27 y la venta se cobra con el IVA y la retencion
+      del contrato de cada partida (sin coeficiente desde F-175: ya va en
+      PEC).
 
   - codigo: R-DESCOMPUESTO-ORIGEN
     titulo: Los descompuestos no se mezclan entre origenes ni entre versiones
@@ -1517,24 +1599,32 @@ reglas:
       regla: aqui solo se declara la trampa.
 
   - codigo: R-SIGRID-CON
-    titulo: La regla de oro de Sigrid, sin la cual `raw` es ilegible
+    titulo: La regla de oro de Sigrid, sin la cual sus tablas son ilegibles
     severidad: bloqueante
     # F-147: guia del que escribe el SQL del ETL, no de la IA. `raw` no esta en
     # la lista blanca de `mcp-bbdd` y ningun login del MCP tiene USAGE sobre el
     # (comprobado en Azure el 2026-10-22): no se publica en `_meta`.
+    # F-173: es la UNICA fuente del texto que se publica para quien escribe SQL
+    # contra Sigrid en `azure-apps/sigrid_conocimiento/datamart_modelo.yaml`
+    # (`python main.py generar-conocimiento-sigrid`). Por eso habla con los
+    # nombres de Sigrid y no con los del datamart: su copia literal `raw` tiene
+    # las mismas tablas y campos.
     entrega: fuera_mcp
     ambito:
       - raw
     resumen: >-
-      Antes de escribir SQL contra `raw`: `ide` es la clave, diez tablas son
+      Antes de escribir SQL contra Sigrid: `ide` es la clave, diez tablas son
       propiedades 1:1 de `con`, ciertos campos se leen de su tabla y no de
       `con`, las fechas son enteros YYYYMMDD con 0 = NULL y las referencias
       polimórficas se filtran por tipo.
     regla: >-
-      Antes de escribir cualquier consulta contra `raw`, seis cosas.
+      Antes de escribir cualquier consulta contra las tablas de Sigrid (o
+      contra su copia literal en el datamart, con los mismos nombres), seis
+      cosas.
 
-      **1. `ide` es la clave de las 100 tablas.** Se llama igual en todas, es el
-      indice primario y es unico. Un campo que acaba en `ide` —`conide`,
+      **1. `ide` es la clave de las tablas** (de las 101 tablas que lee
+      datamart-seg-anual, de todas). Se llama igual en todas, es el indice
+      primario y es unico. Un campo que acaba en `ide` —`conide`,
       `entide`, `obride`— es una referencia a el.
 
       **2. Diez tablas son "Propiedades de `con`" en 1:1**: `obr`, `prv`, `cen`,
@@ -1543,40 +1633,40 @@ reglas:
       con una fila de `con`. Unirlas por `ide` nunca multiplica.
 
       **3. `con` trae `cod`, `res` y `fec`** —codigo, nombre legible y fecha de
-      alta— **y es de donde el datamart los toma para esas diez**. Pero **no
-      asumas que un campo esta en `con` solo porque exista alli**: hay tablas
-      cuyos campos propios el ETL lee **sin pasar por `con`**, y estas son, con
+      alta— **y es de donde se toman para esas diez**. Pero **no asumas que un
+      campo esta en `con` solo porque exista alli**: hay tablas cuyos campos
+      propios se leen **sin pasar por `con`**, y estas son, con
       el campo exacto: `apa` (`apa.fec`, `apa.res`); `apu` (`apu.fec`, `apu.res`); `auxala` (`auxala.cod`, `auxala.res`); `auxban` (`auxban.res`); `auxcob` (`auxcob.cod`, `auxcob.res`); `auxefc` (`auxefc.res`); `auxefp` (`auxefp.res`); `auxemp` (`auxemp.res`); `auxgra` (`auxgra.cod`, `auxgra.res`); `auxhor` (`auxhor.cod`, `auxhor.res`); `auxrestip` (`auxrestip.res`); `auxmun` (`auxmun.res`); `auxnap` (`auxnap.res`); `auxobramb` (`auxobramb.cod`, `auxobramb.res`); `auxobrcla` (`auxobrcla.res`); `auxobrtip` (`auxobrtip.res`); `auxofc` (`auxofc.cod`, `auxofc.res`); `auxpag` (`auxpag.cod`, `auxpag.res`); `auxpro` (`auxpro.res`); `auxpronat` (`auxpronat.cod`, `auxpronat.res`); `auxrcp` (`auxrcp.cod`, `auxrcp.res`); `auxtrcp` (`auxtrcp.cod`, `auxtrcp.res`); `cli` (`cli.cif`, `cli.raz`); `conest` (`conest.cod`, `conest.res`); `conext` (`conext.cod`); `confir` (`confir.cod`, `confir.fec`); `ctrpro` (`ctrpro.res`); `dcapro` (`dcapro.res`); `dcfpro` (`dcfpro.res`); `dcopro` (`dcopro.res`); `dncpro` (`dncpro.fec`, `dncpro.res`); `dvfpro` (`dvfpro.res`); `gra` (`gra.cod`, `gra.fec`, `gra.res`); `obrfas` (`obrfas.res`); `obrfasamb` (`obrfasamb.fec`, `obrfasamb.res`); `hmores` (`hmores.fec`); `log` (`log.cod`, `log.fec`); `obrctr` (`obrctr.cod`, `obrctr.res`); `obrparpar` (`obrparpar.cod`, `obrparpar.res`); `prmtpl` (`prmtpl.cod`, `prmtpl.res`); `prv` (`prv.cif`, `prv.raz`); `rac` (`rac.fec`, `rac.res`); `rcp` (`rcp.fec`); `res` (`res.cif`); `usu` (`usu.cod`, `usu.res`). Ahi el valor bueno es el de la tabla, no el de
       `con`.
 
       **4. Y hay tablas que no cuelgan de `con` en absoluto**: `auxhor`, `auxobramb`, `cerprodes`, `hmores`, `obrfas`, `obrfasamb`, `obrparpre`, `reshor`
-      no se unen a `raw.con` en ningun SQL de este repositorio, asi que para
+      no se unen a `con` en ningun SQL de datamart-seg-anual, asi que para
       ellas el JOIN de los puntos 2 y 3 **no existe**; su nombre esta en su
       propio `res` o no esta.
 
       **5. Las fechas son enteros `YYYYMMDD`**, y el valor `0` no es una fecha
       sino el NULL, porque Sigrid no guarda nulos en los enteros. Lo mismo vale
-      para las referencias: un `entide` a 0 significa "sin asignar". Por eso el
-      ETL las envuelve en `NULLIF(..., 0)` y las convierte con
-      `stg.fn_sigrid_date_to_date`.
+      para las referencias: un `entide` a 0 significa "sin asignar". Por eso se
+      leen envueltas en `NULLIF(..., 0)` antes de convertirlas en fecha o de
+      unirlas.
 
       **6. Hay referencias POLIMORFICAS, y no se pueden unir a ciegas.** En las
       lineas de documento de compra, `docoriide` apunta al documento de origen
       **y `docoritip` dice a que tabla**: 44 es contrato y 14 albaran. Unir
       `docoriide` sin filtrar antes por `docoritip` cruza lineas con documentos
-      de otro tipo que casualmente comparten `ide`. Es lo que hace
-      `compras/01_documentos.sql`:
+      de otro tipo que casualmente comparten `ide`. El patron:
       `CASE WHEN l.docoritip = 44 THEN NULLIF(l.docoriide, 0) END`.
 
-      El nombre legible que usa todo el datamart es **`con.res`**: no hay una
-      sola referencia a `con.nom` en el repositorio.
+      El nombre legible es **`con.res`**: `con.nom` no existe, y ningun SQL de
+      datamart-seg-anual lo usa.
     motivo: >-
-      Todo lo que afirma esta regla se **deriva de este repositorio**, que es la
-      unica fuente de primera mano que tenemos sobre el origen: nuestro SQL no
-      correria contra una columna inexistente, asi que cada `alias.campo` que
-      aparece ahi es una columna real. La lista del punto 3 y la del punto 4 las
-      genera un test (`tests/test_f006_fuente_que_gobierna.py`) barriendo
-      `sql/**`, y la regla queda en rojo si dejan de coincidir.
+      Todo lo que afirma esta regla se **deriva del repositorio
+      datamart-seg-anual**, que lee estas tablas a diario: su SQL no correria
+      contra una columna inexistente, asi que cada `alias.campo` que aparece ahi
+      es una columna real. La lista del punto 3 y la del punto 4 se derivan
+      barriendo su SQL (`etl_sigrid/infrastructure/diccionario/derivacion_sql.py`),
+      y un test (`tests/test_f006_fuente_que_gobierna.py`) queda en rojo si la
+      regla deja de coincidir.
 
       **Lo que esta regla NO dice, y es deliberado**: que campos existen en
       Sigrid y el datamart no lee. Esa pregunta solo la responde
@@ -1586,7 +1676,7 @@ reglas:
       atribuido a `cen` que en realidad es de `cenrep`, tabla que ni se
       ingiere, y una lista de excepciones con una sola acertada
       de siete—. Para preguntar por una columna concreta, ese documento; para
-      fiarse de una afirmacion, este repositorio.
+      fiarse de una afirmacion, el SQL de datamart-seg-anual.
 
       Ninguno de los seis puntos falla con un dato raro que invite a mirar:
       `con.nom` falla con "columna inexistente", consultar `obr` sin unir a `con`
@@ -1938,8 +2028,9 @@ ordenes_de_magnitud:
       con el criterio de F-104: 10.526.697,45 EUR en 347 efectos CLIENTE en
       estado VIVA (247 con tipo de retencion, 2,40 M; 100 AGR, DIV o sin tipo
       de las cuentas de retencion, 8,12 M). La diferencia con la contabilidad
-      se explica cuenta a cuenta en `retenciones.v_cuadre_cliente` y factura a
-      factura en `ventas.retencion_factura`. Hasta F-104 aqui ponia 21,9 M:
+      se explica cuenta a cuenta en `retenciones.v_cuadre_cliente`, factura a
+      factura en `ventas.retencion_factura` y partida a partida en
+      `ventas.retencion_conciliacion` (F-169). Hasta F-104 aqui ponia 21,9 M:
       la cifra sin sanear, con los originales agrupados.
   - concepto: Efectos de retencion practicados a proveedores, vivos y liquidados
     valor_aproximado: 25631

@@ -479,19 +479,21 @@ objetos:
       devengo pendiente y cartera viva sin pensarlo cuenta dos veces lo que
       ya se facturo despues del ultimo cierre.
 
-      **LA VENTA EJECUTADA SIN FACTURAR** (F-150, H26): en VENTA,
-      `venta_real_origen_con_coeficientes` es la venta real a origen hasta el
-      cierre con el coeficiente de cada partida (la que no tiene ninguno, con
-      la media ponderada de su obra: `venta_real_media_obra`), y
-      `facturado_origen` lo facturado al cliente (`raw.dvf`, base sin IVA, por
-      el centro de coste de la obra). `venta_pendiente_facturar` es la
-      diferencia POR OBRA con suelo 0 y `facturado_por_delante` lo facturado
-      de mas, que NO se cobra. El IVA y la retencion de ese hueco se reparten
-      por el peso de cada contrato. El 2026-10-28, en las 21 obras: 15,69 M
-      EUR pendientes de facturar y 0,09 facturados por delante. Lo que lleva
-      coeficientes NO se suma ni se compara con el coste, lo ejecutado ni la
-      venta sin ellos (`R-VENTA-COEFICIENTES`). En COSTE, todas estas columnas
-      son NULL.
+      **LA VENTA EJECUTADA SIN FACTURAR** (F-150, H26; F-175): en VENTA,
+      `real_origen_corte` es la venta real a origen hasta el cierre TAL CUAL:
+      el «Importe Origen» ya va en PEC (Control de Costes, 2026-12-10) y no se
+      le aplica ningun coeficiente. `facturado_origen` es lo facturado al
+      cliente (`raw.dvf`, base sin IVA, por el centro de coste de la obra) y
+      `retencion_descuento_facturada` la retencion `DESCUENTO` (RETESP) de esas
+      facturas, que se resta de su base: lo facturado comparable es la suma de
+      las dos. `venta_pendiente_facturar` es la venta real menos lo facturado
+      comparable, POR OBRA y con suelo 0, y `facturado_por_delante` lo
+      facturado de mas, que NO se cobra. El IVA y la retencion de ese hueco se
+      reparten por el peso de cada contrato en la venta real; la retencion,
+      segun su mecanismo (`EFECTO` en `retencion_pendiente_facturar_contrato`,
+      `DESCUENTO` tambien en `retencion_pendiente_facturar_descuento`). El
+      2026-12-10, en las 21 obras: 2,61 M EUR pendientes de facturar. En
+      COSTE, todas estas columnas son NULL.
 
       **Lee `mart.fact_seguimiento_mensual`** (los meses REAL y los
       planificados de cada obra) y se construyo despues de F-042: el duplicado
@@ -612,22 +614,6 @@ objetos:
           ya se facturo y no hay que volver a convertir. CON IVA.
         unidad: EUR
         agregacion: suma
-      venta_real_origen_con_coeficientes:
-        significado: >-
-          Venta real a origen hasta el ultimo cierre, partida a partida por su
-          coeficiente de venta; la de partidas sin ninguno, por el coeficiente
-          medio de la obra (`venta_real_media_obra`). SIN IVA (F-150, H26).
-        unidad: EUR
-        agregacion: suma
-        nulo_significa: COSTE.
-      venta_real_media_obra:
-        significado: >-
-          La parte de `venta_real_origen_con_coeficientes` de partidas sin
-          coeficiente propio, valorada con la media ponderada de la obra
-          (MEDIA_OBRA). Se declara: no es el coeficiente de ninguna partida.
-        unidad: EUR
-        agregacion: suma
-        nulo_significa: COSTE.
       facturado_origen:
         significado: >-
           Lo facturado al cliente a origen: suma de la base de sus facturas de
@@ -637,14 +623,15 @@ objetos:
         nulo_significa: COSTE.
       venta_pendiente_facturar:
         significado: >-
-          El hueco de facturacion de H26, NETO POR OBRA: max(0, venta real con
-          coeficientes - facturado). Ejecutado y sin facturar: tambien se cobra.
+          El hueco de facturacion de H26, NETO POR OBRA: max(0, venta real a
+          origen - (facturado_origen + retencion_descuento_facturada)), con la
+          venta tal cual (F-175). Ejecutado y sin facturar: tambien se cobra.
         unidad: EUR
         agregacion: suma
         nulo_significa: COSTE.
       facturado_por_delante:
         significado: >-
-          max(0, facturado - venta real con coeficientes): lo facturado por
+          max(0, facturado comparable - venta real a origen): lo facturado por
           delante de lo ejecutado. NO se cobra otra vez.
         unidad: EUR
         agregacion: suma
@@ -652,7 +639,7 @@ objetos:
       iva_pendiente_facturar_contrato:
         significado: >-
           IVA del hueco: repartido por el peso de cada contrato en la venta
-          real con coeficientes de la obra, por su IVA.
+          real a origen de la obra (tal cual, F-175), por su IVA.
         unidad: EUR
         agregacion: suma
         nulo_significa: COSTE.
@@ -666,7 +653,8 @@ objetos:
       retencion_pendiente_facturar_contrato:
         significado: >-
           Retencion del hueco: repartida por el peso de cada contrato, por su
-          retencion.
+          retencion, sea cual sea su mecanismo (la `DESCUENTO`, ademas, en
+          `retencion_pendiente_facturar_descuento`).
         unidad: EUR
         agregacion: suma
         nulo_significa: COSTE.
@@ -721,6 +709,24 @@ objetos:
         unidad: EUR
         agregacion: suma
         nulo_significa: VENTA.
+      retencion_descuento_facturada:
+        significado: >-
+          La retencion `DESCUENTO` (RETESP, clase 1 de `raw.dvfrec`) de las
+          facturas de venta de la obra, rectificativas incluidas: se resta de la
+          base de la factura, asi que suma con `facturado_origen` para saber lo
+          facturado comparable. No esta en la cartera: se cobra con la factura
+          final (paso 5 y 7 de la receta, F-175). SIN IVA.
+        unidad: EUR
+        agregacion: suma
+        nulo_significa: COSTE.
+      retencion_pendiente_facturar_descuento:
+        significado: >-
+          La parte `DESCUENTO` de `retencion_pendiente_facturar_contrato`: la
+          retencion del hueco de los contratos con RETESP, que no genera efecto
+          y se cobra en la factura final a H11 meses del fin de obra (F-175).
+        unidad: EUR
+        agregacion: suma
+        nulo_significa: COSTE.
     relaciones:
       - de: obra_id
         a: maestro.obras.obra_id
@@ -751,17 +757,17 @@ objetos:
       temporal sobre el que se aplican los plazos de cobro y pago. **No es
       caja** (`R-CAJA-HIPOTESIS`): mes de DEVENGO y SIN IVA.
 
-      **CON COEFICIENTES, IVA Y RETENCION DEL CONTRATO** (F-150): en VENTA,
-      `importe_pendiente_con_coeficientes` reparte el pendiente con
-      coeficientes de cada partida igual que `importe_pendiente`, y
-      `coeficiente_venta` es el cociente de los dos (no se aplica: cada
-      partida tiene el suyo). `importe_iva_contrato` e
-      `importe_retencion_contrato` suman partida a partida el IVA y la
-      retencion de su contrato; `base_sin_iva_contrato` y
-      `base_sin_retencion_contrato` son lo que no tiene ese dato, y solo sobre
-      ellas se aplican H12 y H10. Lo que lleva coeficientes NO se suma ni se
-      compara con el coste, lo ejecutado ni la venta sin ellos
-      (`R-VENTA-COEFICIENTES`). En COSTE, todas estas columnas son NULL.
+      **IVA Y RETENCION DEL CONTRATO, SOBRE LA VENTA TAL CUAL** (F-150,
+      F-175): en VENTA, `importe_pendiente` ya va en PEC (el «Importe Origen»
+      de Control de Costes) y no se le aplica ningun coeficiente.
+      `importe_iva_contrato` e `importe_retencion_contrato` suman partida a
+      partida el IVA y la retencion de su contrato sobre el pendiente;
+      `base_sin_iva_contrato` y `base_sin_retencion_contrato` son lo que no
+      tiene ese dato, y solo sobre ellas se aplican H12 y H10. La retencion
+      va por su mecanismo (`retencion_mecanismo` de la partida):
+      `importe_retencion_descuento` es la parte `DESCUENTO` (RETESP), que no
+      genera efecto y se cobra en una factura final. En COSTE, todas estas
+      columnas son NULL.
 
       El reparto redondea al centimo y el ultimo mes de cada partida se lleva
       el resto: la suma por obra y concepto es exactamente la de
@@ -833,45 +839,34 @@ objetos:
         agregacion: no_sumable
       mes_pasado_sin_cierre:
         significado: Cierto si el mes es anterior al mes del build y aun no esta cerrado.
-      importe_pendiente_con_coeficientes:
-        significado: >-
-          El pendiente con coeficientes de cada partida repartido en ese mes con
-          el mismo perfil que `importe_pendiente`. SIN IVA. Lleva coeficientes:
-          no se suma ni se compara con el coste ni con la venta sin ellos.
-        unidad: EUR
-        agregacion: suma
-        nulo_significa: COSTE.
-      coeficiente_venta:
-        significado: >-
-          Cociente `importe_pendiente_con_coeficientes / importe_pendiente`, 6
-          decimales: el coeficiente medio de ese mes, solo para leer.
-        agregacion: no_sumable
-        nulo_significa: COSTE, o `importe_pendiente` es 0.
       importe_iva_contrato:
         significado: >-
-          IVA del contrato de cada partida sobre su parte con coeficientes,
-          sumado y redondeado al final. Solo partidas con IVA en su contrato.
+          IVA del contrato de cada partida sobre su parte de
+          `importe_pendiente`, sumado y redondeado al final. Solo partidas con
+          IVA en su contrato.
         unidad: EUR
         agregacion: suma
         nulo_significa: COSTE.
       base_sin_iva_contrato:
         significado: >-
-          Parte con coeficientes de las partidas SIN IVA en su contrato: es la
-          base sobre la que se aplica H12.
+          Parte de `importe_pendiente` de las partidas SIN IVA en su contrato:
+          es la base sobre la que se aplica H12.
         unidad: EUR
         agregacion: suma
         nulo_significa: COSTE.
       importe_retencion_contrato:
         significado: >-
-          Retencion del contrato de cada partida sobre su parte con
-          coeficientes (base sin IVA), sumada y redondeada al final.
+          Retencion del contrato de cada partida sobre su parte de
+          `importe_pendiente` (base sin IVA), sumada y redondeada al final.
+          Incluye los dos mecanismos; la `DESCUENTO`, ademas, en
+          `importe_retencion_descuento`.
         unidad: EUR
         agregacion: suma
         nulo_significa: COSTE.
       base_sin_retencion_contrato:
         significado: >-
-          Parte con coeficientes de las partidas SIN retencion en su contrato:
-          es la base sobre la que se aplica H10.
+          Parte de `importe_pendiente` de las partidas SIN retencion en su
+          contrato: es la base sobre la que se aplica H10.
         unidad: EUR
         agregacion: suma
         nulo_significa: COSTE.
@@ -904,6 +899,15 @@ objetos:
         unidad: EUR
         agregacion: suma
         nulo_significa: VENTA.
+      importe_retencion_descuento:
+        significado: >-
+          La parte `DESCUENTO` (RETESP) de `importe_retencion_contrato`: la de
+          las partidas cuyo contrato retiene descontando de la base de la
+          factura. No genera efecto ni se cobra con cada certificacion: va a la
+          factura final, a H11 meses del fin de obra (F-175, paso 5).
+        unidad: EUR
+        agregacion: suma
+        nulo_significa: COSTE.
     relaciones:
       - de: obra_id
         a: maestro.obras.obra_id
@@ -935,17 +939,14 @@ objetos:
       partidas de coste y 322 de venta van sobre-ejecutadas, y las retrasadas
       arrastran su retraso. **No es caja** (`R-CAJA-HIPOTESIS`): SIN IVA.
 
-      **LA VENTA CON LOS COEFICIENTES DE SU CONTRATO** (F-150): en VENTA, cada
-      partida lleva su contrato con el cliente (`raw.obrparpar.ctride`, de su
-      misma obra), su `coeficiente_venta` con su `fuente_coeficiente`
-      (CONTRATO; si no, el del master de certificacion de V, MASTER_CERT; si
-      no, el del master de venta, MASTER_VENTA), el
-      `pendiente_con_coeficientes` y el IVA y la retencion de su contrato.
-      Manda el contrato: el 2026-10-28 solo 5 partidas con pendiente difieren
-      del master en mas de 0,005. Una partida de venta con pendiente y sin
-      ningun coeficiente tumba el paso. Lo que lleva coeficientes NO se suma
-      ni se compara con el coste, lo ejecutado ni la venta sin ellos
-      (`R-VENTA-COEFICIENTES`). En COSTE, todas estas columnas son NULL.
+      **LA VENTA TAL CUAL, CON EL IVA Y LA RETENCION DE SU CONTRATO** (F-150,
+      F-175): en VENTA, el `pendiente` ya va en PEC (el «Importe Origen» de
+      Control de Costes, 2026-12-10) y no se le aplica ningun coeficiente.
+      Cada partida lleva su contrato con el cliente (`raw.obrparpar.ctride`,
+      de su misma obra), el IVA y la retencion de ese contrato y el
+      mecanismo de la retencion (`retencion_mecanismo`: `EFECTO`, con efecto
+      propio, o `DESCUENTO`, que se resta de la base y se cobra con la
+      factura final). En COSTE, todas estas columnas son NULL.
 
       **Lee `mart.fact_seguimiento_mensual`** (los meses REAL y los
       planificados de cada obra) y se construyo despues de F-042: el duplicado
@@ -1022,31 +1023,6 @@ objetos:
           es de la misma obra (F-150).
         agregacion: no_sumable
         nulo_significa: COSTE, o partida de venta sin contrato.
-      coeficiente_venta:
-        significado: >-
-          El coeficiente de venta de la partida: el de su contrato si lo tiene;
-          si no, el del master de V (certificacion, ambito 9; si no, venta,
-          ambito 11). Nunca un coeficiente medio de obra.
-        agregacion: no_sumable
-        nulo_significa: COSTE.
-      fuente_coeficiente:
-        significado: De donde sale `coeficiente_venta`.
-        valores: [CONTRATO, MASTER_CERT, MASTER_VENTA, SIN]
-        nulo_significa: COSTE.
-      coeficiente_master:
-        significado: >-
-          El coeficiente del master de V (`importe_oficial / importe`, ambito 9
-          y si no 11), aunque mande el contrato: para comparar los dos.
-        agregacion: no_sumable
-        nulo_significa: COSTE, o la partida no tiene importe en el master.
-      pendiente_con_coeficientes:
-        significado: >-
-          ROUND(pendiente x coeficiente_venta, 2): lo pendiente tal como se
-          factura al cliente. SIN IVA. Lleva coeficientes: no se suma ni se
-          compara con el coste, lo ejecutado ni la venta sin ellos.
-        unidad: EUR
-        agregacion: suma
-        nulo_significa: COSTE.
       iva_porcentaje:
         significado: El IVA del contrato de la partida, en tanto por cien.
         unidad: "%"
@@ -1089,6 +1065,15 @@ objetos:
           obra sin partes no tiene cuota: dilo); CP, coste proporcional, fuera.
         valores: [PARTES, SIN_PARTES, CP]
         nulo_significa: VENTA.
+      retencion_mecanismo:
+        significado: >-
+          Como retiene el contrato de la partida (el de
+          `condiciones_contrato_cliente.retencion_mecanismo`): `EFECTO` (RET5,
+          clases 4 y 5: efecto propio, que vuelve a los `dias_retencion` del
+          contrato) o `DESCUENTO` (RETESP, clase 1: se resta de la base y se
+          cobra en la factura final). F-175, paso 5 de la receta.
+        valores: [EFECTO, DESCUENTO]
+        nulo_significa: COSTE, partida sin contrato o contrato sin retencion reconocida (lo cubren H10 y H11).
     relaciones:
       - de: obra_id
         a: maestro.obras.obra_id
@@ -1616,8 +1601,11 @@ objetos:
       `tesoreria.devengo_pendiente_obra_mes` (H18; o `importe_plan_restante`),
       lo retrasado sin perfil segun H19, situado el dia H23. Sin IVA. Si H26
       es INCLUIR, suma al cobro del primer mes pendiente la venta ejecutada sin
-      facturar (`venta_pendiente_facturar` de `tesoreria.devengo_corte_obra`,
-      ya con coeficientes); lo `facturado_por_delante` NO se cobra: declaralo.
+      facturar (`venta_pendiente_facturar` de `tesoreria.devengo_corte_obra`):
+      la venta real a origen, ya en PEC, menos lo facturado comparable
+      (`facturado_origen` + `retencion_descuento_facturada`, la retencion
+      `DESCUENTO` que se resto de la base de las facturas); lo
+      `facturado_por_delante` NO se cobra: declaralo.
       Solo el coste de la OBRA: el coste PROPORCIONAL (`categoria` = `CP`,
       estructura) NO es caja de la obra: exclúyelo y declara su importe. El
       PERSONAL de la obra ya está aquí, como coste del RECURSO con sus cargas
@@ -1637,14 +1625,12 @@ objetos:
       2. DOCUMENTO: el devengo de cada mes se factura (pago, perfil H03) o se
       certifica (cobro, perfil H08). Su mes es el del IVA del paso 6.
 
-      3. COEFICIENTES (solo cobro): se certifica y se cobra CON los
-      coeficientes del contrato de cada partida:
-      `importe_pendiente_con_coeficientes` (por partida,
-      `pendiente_con_coeficientes` y `fuente_coeficiente` de
-      `tesoreria.devengo_pendiente_partida`), nunca un coeficiente medio de
-      obra; jamas lo compares con el coste ni con lo ejecutado
-      (`R-VENTA-COEFICIENTES`). **Aviso**: la revision de precios y lo que se
-      certifica fuera del coeficiente NO estan (F-040).
+      3. COEFICIENTES (solo cobro): la venta ya va en PEC (el «Importe
+      Origen» de Control de Costes, 2026-12-10): no se aplica ningun
+      coeficiente, ni del contrato ni del master (F-175). Lo certificado con
+      coeficientes es el contraste de F-160 (`ventas.contraste_*`): no lo
+      mezcles con la caja (`R-VENTA-COEFICIENTES`). **Aviso**: la revision de
+      precios y lo que se certifica fuera del coeficiente NO estan (F-040).
 
       4. PLAZO: desde el documento, la forma de pago del contrato (H01,
       `tesoreria.condiciones_contrato_compra`; con varios vencimientos, H15) o,
@@ -1662,10 +1648,20 @@ objetos:
 
       5. RETENCION, sobre la base SIN IVA: en el cobro,
       `importe_retencion_contrato` (y `retencion_pendiente_facturar_contrato`)
-      ya es la del contrato; H10 solo se aplica a las bases
-      `sin_retencion_contrato`. En el pago, H06 solo en las filas con contrato
-      (su `retencion_garantia_porcentaje`); sin contrato, el valor de H06; el
-      personal, nunca. Se devuelve segun H11 o H07.
+      ya es la del contrato, sobre la venta tal cual; H10 solo se aplica a las
+      bases `sin_retencion_contrato`. La del contrato va segun su mecanismo
+      (`retencion_mecanismo` de cada partida en
+      `tesoreria.devengo_pendiente_partida`, F-175): `EFECTO` (RET5) se descuenta de cada
+      cobro y vuelve en su propio efecto a los `dias_retencion` de la forma de
+      cobro del contrato, contados desde el documento (sin `dias_retencion`,
+      a H11); `DESCUENTO` (RETESP: `importe_retencion_descuento`,
+      `retencion_pendiente_facturar_descuento` y la ya facturada,
+      `retencion_descuento_facturada`) se resta de la base, no genera efecto
+      y se cobra en UNA factura final a H11 meses del fin de obra. La de
+      mecanismo vacio y la de las bases de H10, a H11: declaralo. En el pago,
+      H06 solo en las filas con contrato (su `retencion_garantia_porcentaje`);
+      sin contrato, el valor de H06; el personal, nunca. Se devuelve segun
+      H07.
 
       6. IVA: en el cobro, `importe_iva_contrato` (y
       `iva_pendiente_facturar_contrato`) es el del contrato (0 % en inversion
@@ -1673,7 +1669,9 @@ objetos:
       En el pago, la base por el H13 DE LA OBRA (SIGRID: el IVA efectivo de
       sus compras), no el de la empresa, sobre la base SIN personal. Se cobra o paga con su documento; la liquidacion con
       Hacienda (repercutido menos soportado) va segun H14, y el IVA a devolver
-      vuelve a caja segun H30 (con `MENSUAL_REDEME`, a los 4 meses). **Aviso**: H13 y
+      vuelve a caja segun H30 (con `MENSUAL_REDEME`, a los 4 meses). En la
+      retencion `DESCUENTO`, el IVA de lo retenido va con su factura final (el
+      del contrato de cada partida; 0 % en inversion del sujeto pasivo). **Aviso**: H13 y
       H14 estan pendientes de validar con Administracion (AdP): dilo al dar
       la caja.
 
@@ -1695,7 +1693,10 @@ objetos:
       originales) y suma los originales pendientes (`agrupados_pendientes` de
       `tesoreria.saldo_partida_obra`) a su vencimiento: en `tesoreria.efectos`,
       `sentido` PAGO, `estado_tesoreria` BAJA, `estado_codigo` 14 y
-      `fecha_vencimiento` desde hoy.
+      `fecha_vencimiento` desde hoy. La retencion `EFECTO` ya facturada esta
+      en `tesoreria.efectos` (PREVISTO): no la sumes otra vez. La `DESCUENTO`
+      ya facturada (`retencion_descuento_facturada`) no esta en la cartera: se
+      cobra con la factura final del paso 5 (F-175).
     grano: Una fila por hipotesis, identificada por `codigo` (30).
     clave_negocio: [codigo]
     paso_etl: build_tesoreria
@@ -1736,7 +1737,8 @@ objetos:
       paso_receta:
         significado: >-
           El paso de la receta en que se aplica (F-150). COEFICIENTES no tiene
-          ninguna: los coeficientes son dato del contrato y del master.
+          ninguna: desde F-175 la venta ya va en PEC y no se le aplica ningun
+          coeficiente.
         valores: [SALDO, DEVENGO, DOCUMENTO, COEFICIENTES, PLAZO, RETENCION, IVA, CARTERA]
     relaciones: []
     ejemplos_preguntas:
@@ -1998,13 +2000,15 @@ objetos:
       `CODIGO|etiqueta|valor||base`), desglosado POR CODIGO en gastos
       generales, beneficio industrial, otros, baja de adjudicacion y la
       retencion que trae (`retencion_coestr`, aparte: no es coeficiente).
-      `coeficiente_contrato` es el factor `(1 + (GG + BI + otros) / 100) x
-      (1 + baja / 100)` a 6 decimales: la baja va en cascada sobre el subtotal
-      de contrata. Vacio o con un codigo desconocido no hay coeficiente
-      (`coeficientes_reconocidos` falso) y sus partidas toman el del master.
-      `iva_porcentaje` es el tipo de IVA del contrato (`raw.iva`; 0 en
-      inversion del sujeto pasivo). De aqui sale el coeficiente, el IVA y la
-      retencion de cada partida de venta de `tesoreria.devengo_pendiente_partida`.
+      Vacio o con un codigo desconocido, `coeficientes_reconocidos` es falso.
+      Los coeficientes son DATO del contrato: la caja no los aplica (F-175),
+      porque la venta ya va en PEC (el «Importe Origen» de Control de
+      Costes); lo certificado con ellos es el contraste de F-160
+      (`ventas.contraste_*`). `iva_porcentaje` es el tipo de IVA del contrato
+      (`raw.iva`; 0 en inversion del sujeto pasivo) y `retencion_mecanismo`
+      como retiene (F-175): `EFECTO` o `DESCUENTO`. De aqui salen el IVA, la
+      retencion y su mecanismo de cada partida de venta de
+      `tesoreria.devengo_pendiente_partida`.
     grano: Una fila por contrato con el cliente (`contrato_cliente_id`).
     clave_negocio: [contrato_cliente_id]
     paso_etl: build_tesoreria
@@ -2092,15 +2096,12 @@ objetos:
         significado: >-
           Los coeficientes del contrato tal cual estan en Sigrid (`coestr`): una
           linea por concepto, `CODIGO|etiqueta|valor||base` (F-150).
-        nulo_significa: >-
-          El contrato no tiene coeficientes en Sigrid (`coestr` vacio); sus
-          partidas toman el coeficiente del master.
+        nulo_significa: El contrato no tiene coeficientes en Sigrid (`coestr` vacio).
       coeficientes_reconocidos:
         significado: >-
           Cierto si `coeficientes_texto` se entiende entero: todos sus codigos
           conocidos y sus valores numeros. Falso si esta vacio, es nulo o trae
-          algo desconocido; entonces sus partidas toman el coeficiente del
-          master (F-150).
+          algo desconocido (F-150).
       coeficiente_gg:
         significado: >-
           Gastos generales del contrato, en puntos (`COEF_RECGG`, tambien la
@@ -2135,16 +2136,6 @@ objetos:
         unidad: "%"
         agregacion: no_sumable
         nulo_significa: No la declara en `coestr`, o `coestr` no se reconoce.
-      coeficiente_contrato:
-        significado: >-
-          El coeficiente de venta del contrato, a 6 decimales: (1 + (gg + bi +
-          otros) / 100) x (1 + baja / 100). GG 13 y BI 6 dan 1,19; con una baja
-          del 12,77 %, 1,038. Manda sobre el del master en
-          `devengo_pendiente_partida`.
-        agregacion: no_sumable
-        nulo_significa: >-
-          Sin coeficientes reconocidos (o solo una retencion): sus partidas
-          toman el del master.
       iva_id:
         significado: El tipo de IVA del contrato (`ivaide`, del catalogo `raw.iva`).
         agregacion: no_sumable
@@ -2156,6 +2147,18 @@ objetos:
         unidad: "%"
         agregacion: no_sumable
         nulo_significa: Sin tipo de IVA, o sin fila en el catalogo.
+      retencion_mecanismo:
+        significado: >-
+          Como retiene el cliente, por la clase del recargo de retencion del
+          contrato (`raw.rec.cla`, con `tesoreria.fn_mecanismo_retencion`):
+          `EFECTO` para 4 y 5 (RET5: un efecto de cobro propio, que Sigrid
+          pone a los `dias_retencion` de la forma de cobro) y `DESCUENTO` para
+          1 (RETESP: se resta de la base, sin efecto, y se cobra con una
+          factura final). F-175.
+        valores: [EFECTO, DESCUENTO]
+        nulo_significa: >-
+          El contrato no tiene recargo de retencion o es de otra clase: la
+          receta lo trata con H11 y lo declara.
     relaciones:
       - de: obra_id
         a: maestro.obras.obra_id
@@ -2315,6 +2318,28 @@ objetos:
     descripcion: >-
       Cierto si el `coestr` de un contrato con el cliente se entiende entero:
       codigos conocidos y valores numericos (F-150).
+    grano: null
+    clave_negocio: []
+    paso_etl: build_tesoreria
+    refresco: nocturno
+    columnas: {}
+    relaciones: []
+    ejemplos_preguntas: []
+
+  fn_mecanismo_retencion:
+    tipo: funcion
+    capa: operacion
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Funcion auxiliar del build de tesoreria: la usan el SQL que construye
+      `condiciones_contrato_cliente` y el hueco de `devengo_corte_obra`. Su
+      resultado se lee en la columna `retencion_mecanismo`.
+    descripcion: >-
+      El mecanismo de una retencion del cliente por la clase de su recargo de
+      Sigrid (F-175): `EFECTO` para las clases 4 y 5 (RET5, un efecto de cobro
+      propio por factura) y `DESCUENTO` para la 1 (RETESP, se resta de la base
+      y se cobra con una factura final). Otra clase o ninguna: NULL. Es el
+      mismo criterio que `mecanismo_retencion` del dominio.
     grano: null
     clave_negocio: []
     paso_etl: build_tesoreria

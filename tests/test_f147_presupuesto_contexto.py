@@ -39,6 +39,25 @@ from tests.test_f006_formato import _dicc, _ficha, _regla
 #: fórmula de R17. Solo baja (trinquete: R19 falla si sobra más de
 #: `HOLGURA_TRINQUETE`). Historia, de la más reciente a la más antigua:
 #:
+#: * 39.547 · 2026-12-11, F-169 (diccionario v89 en el arbol), SUBIDO con
+#:   motivo: lo cobrado por AGR y DIV, atribuido, y la retencion de cliente
+#:   conciliada (D3 y D6 del humano). Enrutado 21.055 (+187: tres fichas
+#:   recomendadas nuevas con una pregunta corta cada una,
+#:   `ventas.cobro_agrupado_factura`, `retencion_conciliacion` y
+#:   `v_retencion_obra`; sin ellas «que facturas cobra el AGR X» y «por que no
+#:   cuadra la retencion, partida a partida» no llegan a la tabla).
+#:   `retenciones.apuntes_contables_cliente` y `raw.cypcyp` no son
+#:   recomendadas y no suman. Reglas 8.393 (los `resumen` no cambian) y
+#:   bloques 10.099 sin cambio.
+#: * 39.360 · 2026-12-10, F-160 (diccionario v87 en el arbol), SUBIDO con
+#:   motivo: el contraste producido / certificado de todas las obras (D1-D14
+#:   del humano). Enrutado 20.868 (+622: cinco fichas recomendadas nuevas,
+#:   `ventas.contraste_obra`, `contraste_contrato` y `contraste_partida` con dos
+#:   preguntas cortas cada una y las dos vistas de cobertura con una; sin ellas
+#:   «cuanto le queda por certificar a la obra X» acaba en
+#:   `ventas.v_contraste_certificado_obra`, que solo cubre las obras de la caja
+#:   y reaplica el coeficiente). Las cuatro funciones no son recomendadas y no
+#:   suman. Reglas 8.393 (los `resumen` no cambian) y bloques 10.099 sin cambio.
 #: * 38.739 · 2026-11-23, F-168 (diccionario v82 en el arbol), SUBIDO con
 #:   motivo: el texto largo de la partida y del flujo de obra (D1-D9 del
 #:   humano). Enrutado 20.246 (+220: dos fichas recomendadas nuevas,
@@ -132,7 +151,7 @@ from tests.test_f006_formato import _dicc, _ficha, _regla
 #:   todas las preguntas): 78.057.
 #: * 29.787 · 2026-10-22, F-147 T5: PROVISIONAL, la medida de T2 sobre la v58
 #:   (sin resúmenes todavía: reglas 2.233, enrutado 13.886, bloques 13.668).
-PRESUPUESTO_MAX = 38_739
+PRESUPUESTO_MAX = 39_547
 
 
 def _medir(dicc) -> PresupuestoContexto:

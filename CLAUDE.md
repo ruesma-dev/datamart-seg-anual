@@ -135,7 +135,16 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   cobro (vistas sobre `tesoreria.efectos`); lo personal del cliente, en
   `ventas_restringida` (solo perfil total, `R-VENTAS-RESTRINGIDA`), y certificado,
   facturado y cobrado no se suman (`R-VENTAS-TRES-CIFRAS`). La garantía (clases 4 y
-  5) es provisional (D4): un solo punto, `ventas.fn_clase_recargo`. **`tesoreria/` (F-037)** es la cartera de
+  5) es provisional (D4): un solo punto, `ventas.fn_clase_recargo`. Desde F-169,
+  lo cobrado por un AGR o un DIV sin documento llega a sus facturas por
+  `raw.cypcyp` (`cobro_agrupado_factura`, sumado en `v_factura_cobro`) y la
+  retención de cliente se concilia partida a partida (`retencion_conciliacion`;
+  por obra, `v_retencion_obra`). Desde F-160,
+  el contraste producido / certificado de todas las obras: `contraste_partida`,
+  `contraste_contrato`, `contraste_obra`, `v_cobertura_contraste` y
+  `v_cobertura_coeficientes` (el producido, «Importe Origen», ya en PEC; lo
+  comparable, «ImpOri + coe»: el ámbito 5 por el coeficiente del contrato de
+  cada partida); lee `stg` y `mart` de la misma noche por posición. **`tesoreria/` (F-037)** es la cartera de
   cobros y pagos (un efecto de `raw.pag`/`raw.cob` por fila) en dos esquemas,
   como la contabilidad: `tesoreria` (la general) y `tesoreria_restringida` (con
   los pagos de nómina, embargo y cuota; solo el perfil total). BAJA no se suma
@@ -147,9 +156,11 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   mantiene Control de Costes; si el YAML no valida, el paso falla). Quien pase
   devengo a caja las declara todas (`R-CAJA-HIPOTESIS`) y sigue **la receta**
   (F-150): ocho pasos en la ficha de `tesoreria.hipotesis_caja`, cada hipótesis
-  con su `paso_receta`, y la venta con el coeficiente, el IVA y la retención del
-  CONTRATO de cada partida (`coestr` y `raw.iva`; si no, el master 9 u 11), más
-  el hueco de facturación por obra (`raw.dvf`). Los albaranes, NETOS por
+  con su `paso_receta`, y la venta sin coeficiente (ya va en PEC, F-175)
+  con el IVA y la retención del CONTRATO de cada partida (`raw.iva`), la
+  retención por mecanismo (`EFECTO`, con su efecto, o `DESCUENTO`, con la
+  factura final), más el hueco de facturación por obra (`raw.dvf`, con la
+  retención `DESCUENTO` facturada). Los albaranes, NETOS por
   proveedor (`tesoreria.albaranes_pendientes_neto`, FIFO, leído de `raw`: la
   vista de compras solo suma líneas > 0); el coste proporcional (`CP`) NO es caja
   de la obra (sale por `categoria`; su caja es F-154) y el personal va por el
@@ -172,7 +183,10 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   (total CON IVA, retenciones de `dcfrec`/`dcarec`: garantía = clases 4 y 5, el
   `RETESP` no) y la cuenta bancaria del proveedor de cada documento va SOLO a
   `compras_restringida.documento_cuenta_bancaria`; el cuadre por factura vive
-  en `retenciones.retencion_factura`. **`descompuestos/` (F-097)** son de qué se compone cada
+  en `retenciones.retencion_factura`. Desde F-172 las tres tablas de líneas y
+  `fact_compras_linea` (con `albaran_linea_id`) llevan al final la cuenta y la analítica de la
+  LÍNEA (`cuenta_linea_id`, `cuenta_analitica_linea_id`, con código y nombre; enmascarado en CR y
+  CP), que no es la de cabecera. **`descompuestos/` (F-097)** son de qué se compone cada
   partida, con su ORIGEN (ESTUDIO, PLANIF_JO y cada versión del master), y es
   el primer esquema INCREMENTAL: su texto lo trae `ingest_descompuestos` a
   tablas propias que `--full` no trunca (nunca `DROP` ni `TRUNCATE` de
@@ -181,7 +195,9 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   duplican). **`personal/` (F-057) es
   el único esquema con datos personales** —nombre, NIF y DNI, autorizados por el
   responsable del dato el 2026-09-18— y es esquema propio para poder darlo o
-  quitarlo con un `GRANT`. Su trampa, que hay que conocer antes de sumar nada:
+  quitarlo con un `GRANT`. Desde F-171 el perfil administrativo del MCP lee de él SOLO
+  unas columnas de los partes (permisos de columna, sin NIF, DNI ni importes:
+  `COLUMNAS_ADMINISTRATIVO` en `grants.py`). Su trampa, que hay que conocer antes de sumar nada:
   `hmores.can` no son horas, mezcla HORA/DIA/MES/UD y la clasifica
   `auxhor.medide`.
 - `etl_sigrid/infrastructure/sigrid/` — cliente HTTP de sigrid-api.

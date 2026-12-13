@@ -50,6 +50,12 @@ objetos:
       **CARA DE CONSULTAR** (F-147, antes en la regla del coste de consulta):
       un `count(*)` tardaba 10 s el 2026-08-25. Una sola consulta, filtrada y
       agregada en SQL, y nunca a ciegas sobre la tabla entera.
+
+      **LA CUENTA DE LA LINEA** (F-172) es la de cada linea, no la de cabecera.
+      En la rama FACTURA, la linea facturada desde un albaran lleva la cuenta
+      PUENTE del proveedor (4009, 4109, 4149: el 99,8 % de esas lineas): su
+      gasto esta en la fila con `tipo_doc = 'ALBARAN'` (o PROFORMA o NOTA) y
+      `linea_id = albaran_linea_id` de la factura.
     grano: >-
       Una fila por linea de documento. La clave real es el par
       `(tipo_doc, linea_id)` y NO `linea_id` a secas: los identificadores vienen
@@ -171,7 +177,70 @@ objetos:
         nulo_significa: La linea no cuelga de ningun contrato.
         agregacion: no_sumable
       codigo_contrato: Codigo del contrato vinculado, para leerlo sin otro JOIN.
-
+      cuenta_linea_id:
+        significado: >-
+          La cuenta contable del plan (auxiliar, `con.tip = 17`) de la LINEA
+          (F-172): la de su tabla de lineas (`l.`). Se agrupa por este id: el codigo
+          se repite en cada empresa (`R-CODIGO-POR-EMPRESA`). Medido el
+          2026-11-27: todas resuelven en el plan y son de la empresa del documento.
+        nulo_significa: La linea no lleva cuenta (0 en Sigrid).
+        agregacion: no_sumable
+      codigo_cuenta_linea:
+        significado: >-
+          Codigo de la cuenta de la LINEA (`con.cod` de `cuenta_linea_id`).
+          **NO es `compras.albaranes.cuenta_contable`**, que es la de CABECERA,
+          la del proveedor (un 4xx): coinciden en el 0,03 % de las lineas de
+          albaran. El grupo es el primer digito (6 = gasto). El codigo solo es
+          unico dentro de su empresa (`R-CODIGO-POR-EMPRESA`): para agrupar se
+          usa `cuenta_linea_id`, y el codigo es para leerlo. **En una factura, sumar el grupo 6 de las facturas no da el gasto**: la linea facturada desde un albaran lleva la cuenta PUENTE del proveedor (4009, 4109, 4149; el 99,8 % de esas lineas) y su cuenta de gasto es la de la linea de albaran de origen (`albaran_linea_id`).
+        nulo_significa: >-
+          La linea no lleva cuenta, o su cuenta no resuelve en el plan (entonces
+          `cuenta_linea_id` si viene informado; hoy no pasa).
+      nombre_cuenta_linea:
+        significado: >-
+          Nombre de la cuenta de la linea (`con.res`), SALVO en las cuentas
+          restringidas de personal (F-135, `R-PERFILES`; prefijos 640-645, 649,
+          460, 461, 465, 466, 476, 544 y 4753), donde
+          viene «(cuenta restringida)»: su nombre es el de una persona. El id y
+          el codigo se publican siempre. El perfil total lo lee abierto en
+          `contabilidad_restringida.plan_cuentas.nombre_cuenta`, uniendo
+          `cuenta_id = cuenta_linea_id`.
+        nulo_significa: La linea no lleva cuenta o no resuelve en el plan.
+      cuenta_analitica_linea_id:
+        significado: >-
+          La cuenta ANALITICA (`con.tip = 19`) de la LINEA (F-172):
+          la de su tabla de lineas (`l.`). Se agrupa por este id: el codigo se repite en cada
+          empresa (`R-CODIGO-POR-EMPRESA`).
+        nulo_significa: La linea no lleva analitica (0 en Sigrid).
+        agregacion: no_sumable
+      codigo_cuenta_analitica_linea:
+        significado: >-
+          Codigo de la analitica de la LINEA (`con.cod` de
+          `cuenta_analitica_linea_id`); lleva delante el del centro de coste. El
+          codigo solo es unico dentro de su empresa (`R-CODIGO-POR-EMPRESA`):
+          para agrupar se usa `cuenta_analitica_linea_id`.
+        nulo_significa: La linea no lleva analitica, o no resuelve en `raw.con`.
+      nombre_cuenta_analitica_linea:
+        significado: >-
+          Nombre de la analitica de la linea (`con.res`), SALVO en las cuentas
+          de contrapartida de un trabajador (CP, criterio de F-127), donde viene
+          «(cuenta restringida)»: su nombre es el del trabajador. El id y el
+          codigo se publican siempre. El perfil total lo lee abierto en
+          `maestro.cuentas_analiticas.descripcion_cuenta`, uniendo
+          `cuenta_analitica_id = cuenta_analitica_linea_id`, mientras F-167 no
+          enmascare esa vista (entonces el nombre abierto pasa a donde F-167
+          diga).
+        nulo_significa: La linea no lleva analitica o no resuelve en `raw.con`.
+      albaran_linea_id:
+        significado: >-
+          La linea de albaran de origen de una FACTURA o ABONO
+          (`compras.factura_lineas.albaran_linea_id`, F-172). Con la fila de la
+          rama de albaran (`tipo_doc` 'ALBARAN', PROFORMA o NOTA) cuyo `linea_id`
+          sea este valor se llega a su cuenta de gasto.
+        nulo_significa: >-
+          Lineas de CONTRATO y de ALBARAN (no tienen albaran de origen), y
+          facturas que no vienen de un albaran (directas o de contrato).
+        agregacion: no_sumable
     relaciones:
       - de: partida_id
         a: mart.fact_seguimiento_mensual.partida_id
@@ -537,6 +606,60 @@ objetos:
           `descompuestos.v_pbi_planif_jo`, la planificacion del jefe de obra.
         agregacion: no_sumable
         nulo_significa: La linea no viene de una linea de necesidad.
+      cuenta_linea_id:
+        significado: >-
+          La cuenta contable del plan (auxiliar, `con.tip = 17`) de la LINEA
+          (F-172): `ctrpro.cueide`. En el contrato es la cuenta PROPUESTA para sus albaranes: el contrato no se contabiliza. Se agrupa por este id: el codigo
+          se repite en cada empresa (`R-CODIGO-POR-EMPRESA`). Medido el
+          2026-11-27: todas resuelven en el plan y son de la empresa del documento.
+        nulo_significa: La linea no lleva cuenta (0 en Sigrid).
+        agregacion: no_sumable
+      codigo_cuenta_linea:
+        significado: >-
+          Codigo de la cuenta de la LINEA (`con.cod` de `cuenta_linea_id`).
+          **NO es `compras.albaranes.cuenta_contable`**, que es la de CABECERA,
+          la del proveedor (un 4xx): coinciden en el 0,03 % de las lineas de
+          albaran. El grupo es el primer digito (6 = gasto). El codigo solo es
+          unico dentro de su empresa (`R-CODIGO-POR-EMPRESA`): para agrupar se
+          usa `cuenta_linea_id`, y el codigo es para leerlo.
+        nulo_significa: >-
+          La linea no lleva cuenta, o su cuenta no resuelve en el plan (entonces
+          `cuenta_linea_id` si viene informado; hoy no pasa).
+      nombre_cuenta_linea:
+        significado: >-
+          Nombre de la cuenta de la linea (`con.res`), SALVO en las cuentas
+          restringidas de personal (F-135, `R-PERFILES`; prefijos 640-645, 649,
+          460, 461, 465, 466, 476, 544 y 4753), donde
+          viene «(cuenta restringida)»: su nombre es el de una persona. El id y
+          el codigo se publican siempre. El perfil total lo lee abierto en
+          `contabilidad_restringida.plan_cuentas.nombre_cuenta`, uniendo
+          `cuenta_id = cuenta_linea_id`.
+        nulo_significa: La linea no lleva cuenta o no resuelve en el plan.
+      cuenta_analitica_linea_id:
+        significado: >-
+          La cuenta ANALITICA (`con.tip = 19`) de la LINEA (F-172):
+          `ctrpro.caaide`. Se agrupa por este id: el codigo se repite en cada
+          empresa (`R-CODIGO-POR-EMPRESA`).
+        nulo_significa: La linea no lleva analitica (0 en Sigrid).
+        agregacion: no_sumable
+      codigo_cuenta_analitica_linea:
+        significado: >-
+          Codigo de la analitica de la LINEA (`con.cod` de
+          `cuenta_analitica_linea_id`); lleva delante el del centro de coste. El
+          codigo solo es unico dentro de su empresa (`R-CODIGO-POR-EMPRESA`):
+          para agrupar se usa `cuenta_analitica_linea_id`.
+        nulo_significa: La linea no lleva analitica, o no resuelve en `raw.con`.
+      nombre_cuenta_analitica_linea:
+        significado: >-
+          Nombre de la analitica de la linea (`con.res`), SALVO en las cuentas
+          de contrapartida de un trabajador (CP, criterio de F-127), donde viene
+          «(cuenta restringida)»: su nombre es el del trabajador. El id y el
+          codigo se publican siempre. El perfil total lo lee abierto en
+          `maestro.cuentas_analiticas.descripcion_cuenta`, uniendo
+          `cuenta_analitica_id = cuenta_analitica_linea_id`, mientras F-167 no
+          enmascare esa vista (entonces el nombre abierto pasa a donde F-167
+          diga).
+        nulo_significa: La linea no lleva analitica o no resuelve en `raw.con`.
     relaciones:
       - de: contrato_id
         a: compras.contratos.contrato_id
@@ -773,8 +896,10 @@ objetos:
         nulo_significa: Sin medio de pago, o fuera del catalogo.
       cuenta_contable:
         significado: >-
-          Codigo de la cuenta contable del documento (`con.cod` de
-          `dca.cueide`), informada en el 99,12 %.
+          Codigo de la cuenta contable de la CABECERA del documento (`con.cod`
+          de `dca.cueide`), informada en el 99,12 %: es la del proveedor (un
+          4xx), no la de gasto. La cuenta de cada linea (la de gasto, el grupo 6)
+          es `compras.albaran_lineas.codigo_cuenta_linea` (F-172).
         nulo_significa: El documento no lleva cuenta contable.
       obra_cabecera_id:
         significado: >-
@@ -1038,6 +1163,60 @@ objetos:
           `descompuestos.v_pbi_planif_jo`, la planificacion del jefe de obra.
         agregacion: no_sumable
         nulo_significa: La linea no viene de una linea de necesidad.
+      cuenta_linea_id:
+        significado: >-
+          La cuenta contable del plan (auxiliar, `con.tip = 17`) de la LINEA
+          (F-172): `dcapro.cueide`. Se agrupa por este id: el codigo
+          se repite en cada empresa (`R-CODIGO-POR-EMPRESA`). Medido el
+          2026-11-27: todas resuelven en el plan y son de la empresa del documento.
+        nulo_significa: La linea no lleva cuenta (0 en Sigrid).
+        agregacion: no_sumable
+      codigo_cuenta_linea:
+        significado: >-
+          Codigo de la cuenta de la LINEA (`con.cod` de `cuenta_linea_id`).
+          **NO es `compras.albaranes.cuenta_contable`**, que es la de CABECERA,
+          la del proveedor (un 4xx): coinciden en el 0,03 % de las lineas de
+          albaran. El grupo es el primer digito (6 = gasto). El codigo solo es
+          unico dentro de su empresa (`R-CODIGO-POR-EMPRESA`): para agrupar se
+          usa `cuenta_linea_id`, y el codigo es para leerlo.
+        nulo_significa: >-
+          La linea no lleva cuenta, o su cuenta no resuelve en el plan (entonces
+          `cuenta_linea_id` si viene informado; hoy no pasa).
+      nombre_cuenta_linea:
+        significado: >-
+          Nombre de la cuenta de la linea (`con.res`), SALVO en las cuentas
+          restringidas de personal (F-135, `R-PERFILES`; prefijos 640-645, 649,
+          460, 461, 465, 466, 476, 544 y 4753), donde
+          viene «(cuenta restringida)»: su nombre es el de una persona. El id y
+          el codigo se publican siempre. El perfil total lo lee abierto en
+          `contabilidad_restringida.plan_cuentas.nombre_cuenta`, uniendo
+          `cuenta_id = cuenta_linea_id`.
+        nulo_significa: La linea no lleva cuenta o no resuelve en el plan.
+      cuenta_analitica_linea_id:
+        significado: >-
+          La cuenta ANALITICA (`con.tip = 19`) de la LINEA (F-172):
+          `dcapro.caaide`. Se agrupa por este id: el codigo se repite en cada
+          empresa (`R-CODIGO-POR-EMPRESA`).
+        nulo_significa: La linea no lleva analitica (0 en Sigrid).
+        agregacion: no_sumable
+      codigo_cuenta_analitica_linea:
+        significado: >-
+          Codigo de la analitica de la LINEA (`con.cod` de
+          `cuenta_analitica_linea_id`); lleva delante el del centro de coste. El
+          codigo solo es unico dentro de su empresa (`R-CODIGO-POR-EMPRESA`):
+          para agrupar se usa `cuenta_analitica_linea_id`.
+        nulo_significa: La linea no lleva analitica, o no resuelve en `raw.con`.
+      nombre_cuenta_analitica_linea:
+        significado: >-
+          Nombre de la analitica de la linea (`con.res`), SALVO en las cuentas
+          de contrapartida de un trabajador (CP, criterio de F-127), donde viene
+          «(cuenta restringida)»: su nombre es el del trabajador. El id y el
+          codigo se publican siempre. El perfil total lo lee abierto en
+          `maestro.cuentas_analiticas.descripcion_cuenta`, uniendo
+          `cuenta_analitica_id = cuenta_analitica_linea_id`, mientras F-167 no
+          enmascare esa vista (entonces el nombre abierto pasa a donde F-167
+          diga).
+        nulo_significa: La linea no lleva analitica o no resuelve en `raw.con`.
     relaciones:
       - de: albaran_id
         a: compras.albaranes.albaran_id
@@ -1072,6 +1251,7 @@ objetos:
     ejemplos_preguntas:
       - Que hemos recibido con codigo 2 MOMOSA en la obra X
       - Que lineas de albaran vienen de la planificacion de compras del jefe de obra
+      - Albaranes contabilizados o facturados de 2026 por cuenta del grupo 6
       - Que tenemos entregado y sin facturar en la obra X
 
   facturas:
@@ -1495,6 +1675,13 @@ objetos:
       El detalle de cada factura recibida, con la trazabilidad de donde viene
       cada linea: del albaran que la origino, o directamente del contrato.
 
+      **LA CUENTA DE LA LINEA DE UNA FACTURA DE ALBARAN ES LA PUENTE** (F-172):
+      la linea facturada desde un albaran va a la cuenta PUENTE del proveedor
+      (4009, 4109, 4149: el 99,8 % de esas lineas), no a la de gasto. La cuenta
+      de gasto es la de su linea de albaran:
+      `compras.factura_lineas.albaran_linea_id = compras.albaran_lineas.linea_id`
+      (casan todas). Las directas y las de contrato si llevan su gasto.
+
       **El texto largo de la linea** (lo que de verdad incluye) esta en
       `compras.v_linea_texto` con `tipo_linea = 'FACTURA'` y
       `linea_id = linea_id` (F-168); `descripcion` es solo el resumen corto.
@@ -1596,6 +1783,60 @@ objetos:
           `descompuestos.v_pbi_planif_jo`, la planificacion del jefe de obra.
         agregacion: no_sumable
         nulo_significa: La linea no viene de una linea de necesidad.
+      cuenta_linea_id:
+        significado: >-
+          La cuenta contable del plan (auxiliar, `con.tip = 17`) de la LINEA
+          (F-172): `dcfpro.cueide`. Se agrupa por este id: el codigo
+          se repite en cada empresa (`R-CODIGO-POR-EMPRESA`). Medido el
+          2026-11-27: todas resuelven en el plan y son de la empresa del documento.
+        nulo_significa: La linea no lleva cuenta (0 en Sigrid).
+        agregacion: no_sumable
+      codigo_cuenta_linea:
+        significado: >-
+          Codigo de la cuenta de la LINEA (`con.cod` de `cuenta_linea_id`).
+          **NO es `compras.albaranes.cuenta_contable`**, que es la de CABECERA,
+          la del proveedor (un 4xx): coinciden en el 0,03 % de las lineas de
+          albaran. El grupo es el primer digito (6 = gasto). El codigo solo es
+          unico dentro de su empresa (`R-CODIGO-POR-EMPRESA`): para agrupar se
+          usa `cuenta_linea_id`, y el codigo es para leerlo. **En una factura, sumar el grupo 6 de las facturas no da el gasto**: la linea facturada desde un albaran lleva la cuenta PUENTE del proveedor (4009, 4109, 4149; el 99,8 % de esas lineas) y su cuenta de gasto es la de la linea de albaran de origen (`albaran_linea_id`).
+        nulo_significa: >-
+          La linea no lleva cuenta, o su cuenta no resuelve en el plan (entonces
+          `cuenta_linea_id` si viene informado; hoy no pasa).
+      nombre_cuenta_linea:
+        significado: >-
+          Nombre de la cuenta de la linea (`con.res`), SALVO en las cuentas
+          restringidas de personal (F-135, `R-PERFILES`; prefijos 640-645, 649,
+          460, 461, 465, 466, 476, 544 y 4753), donde
+          viene «(cuenta restringida)»: su nombre es el de una persona. El id y
+          el codigo se publican siempre. El perfil total lo lee abierto en
+          `contabilidad_restringida.plan_cuentas.nombre_cuenta`, uniendo
+          `cuenta_id = cuenta_linea_id`.
+        nulo_significa: La linea no lleva cuenta o no resuelve en el plan.
+      cuenta_analitica_linea_id:
+        significado: >-
+          La cuenta ANALITICA (`con.tip = 19`) de la LINEA (F-172):
+          `dcfpro.caaide`. Se agrupa por este id: el codigo se repite en cada
+          empresa (`R-CODIGO-POR-EMPRESA`).
+        nulo_significa: La linea no lleva analitica (0 en Sigrid).
+        agregacion: no_sumable
+      codigo_cuenta_analitica_linea:
+        significado: >-
+          Codigo de la analitica de la LINEA (`con.cod` de
+          `cuenta_analitica_linea_id`); lleva delante el del centro de coste. El
+          codigo solo es unico dentro de su empresa (`R-CODIGO-POR-EMPRESA`):
+          para agrupar se usa `cuenta_analitica_linea_id`.
+        nulo_significa: La linea no lleva analitica, o no resuelve en `raw.con`.
+      nombre_cuenta_analitica_linea:
+        significado: >-
+          Nombre de la analitica de la linea (`con.res`), SALVO en las cuentas
+          de contrapartida de un trabajador (CP, criterio de F-127), donde viene
+          «(cuenta restringida)»: su nombre es el del trabajador. El id y el
+          codigo se publican siempre. El perfil total lo lee abierto en
+          `maestro.cuentas_analiticas.descripcion_cuenta`, uniendo
+          `cuenta_analitica_id = cuenta_analitica_linea_id`, mientras F-167 no
+          enmascare esa vista (entonces el nombre abierto pasa a donde F-167
+          diga).
+        nulo_significa: La linea no lleva analitica o no resuelve en `raw.con`.
     relaciones:
       - de: factura_id
         a: compras.facturas.factura_id
