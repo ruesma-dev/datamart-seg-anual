@@ -57,13 +57,14 @@ AMBITO_MINIMO = (
     "cierre.v_pbi_dim_subcategoria_ci",
 )
 
-#: Los ficheros SQL que resuelven algo por `(obra_id, codigo_partida)` el
-#: 2026-09-25 (R15). Los dos resuelven NOMBRES, no importes, y los arregla
-#: F-111. TRINQUETE: la lista solo puede bajar.
-AGRUPAN_POR_OBRA_Y_CODIGO = frozenset({
-    "cierre/04_views_detalle.sql",
-    "mart/05b_view_dim_partida_niveles.sql",
-})
+#: Los ficheros SQL que resuelven algo por `(obra_id, codigo_partida)` (R15).
+#: El 2026-09-25 eran dos, `cierre/04_views_detalle.sql` y
+#: `mart/05b_view_dim_partida_niveles.sql`, y los dos resolvían NOMBRES, no
+#: importes. F-111 los resuelve por el ancestro real (`capitulo_padre_id`) y la
+#: lista queda VACÍA. TRINQUETE: la lista solo puede bajar, y ya no puede.
+#: `tests/test_f111_nombres_por_ancestro.py` (R9, R10) vigila además la forma
+#: `codigo_partida = <alias>.<columna>`.
+AGRUPAN_POR_OBRA_Y_CODIGO: frozenset[str] = frozenset()
 
 #: `GROUP BY obra_id, codigo_partida`, sin distinguir mayúsculas ni espacios.
 PATRON_AGRUPA = re.compile(r"GROUP\s+BY\s+obra_id\s*,\s*codigo_partida", re.I)
@@ -372,9 +373,8 @@ def test_f109_r14_dimension_ci_avisa_de_que_funde_homonimos() -> None:
         assert faltan == [], f"cierre.v_pbi_dim_subcategoria_ci.{columna}: falta {faltan}"
 
 
-def test_f109_r15_solo_dos_ficheros_agrupan_por_obra_y_codigo() -> None:
-    """Trinquete: hoy los dos que resuelven NOMBRES (F-111). Si aparece otro, el
-    test lo nombra; si uno deja de hacerlo, hay que sacarlo de la lista."""
+def test_f109_r15_ningun_fichero_agrupa_por_obra_y_codigo() -> None:
+    """Trinquete: desde F-111, ninguno. Si aparece uno, el test lo nombra."""
     encontrados = _sql_que_agrupa(DIR_SQL)
     errores = _comprobar_trinquete(DIR_SQL)
 
@@ -386,8 +386,9 @@ def test_f109_r15_solo_dos_ficheros_agrupan_por_obra_y_codigo() -> None:
 
 
 def test_f109_r15_el_trinquete_muerde_y_nombra_el_fichero(tmp_path: Path) -> None:
-    """Caso sintético: los dos ficheros permitidos más un tercero que agrupa
-    igual. El trinquete tiene que nombrar al tercero y solo a él."""
+    """Caso sintético: los ficheros permitidos (ninguno desde F-111) más un
+    tercero que agrupa igual. El trinquete tiene que nombrar al tercero y solo a
+    él."""
     for relativo in AGRUPAN_POR_OBRA_Y_CODIGO:
         destino = tmp_path / relativo
         destino.parent.mkdir(parents=True, exist_ok=True)
