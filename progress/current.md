@@ -54,9 +54,13 @@
            FROM cierre.v_pbi_dim_subcategoria_ci) AS dim USING (obra_id, grupo_cod, subcategoria_cod);
      ROLLBACK;
      ```
-   - (c) **Después**, las obras con nombres fundidos (esperado: solo obras de la lista 0444, 0517, 0584,
-     0644, 0676, 0692, 0693 y 0694, y al menos 0444 y 0517, las de las fases CI / CI-FII; las demás de
-     la lista cambian por el respaldo `CI`/(sin detalle), sin « / »; una obra fuera de la lista es un fallo):
+   - (c) **Antes y después** del despliegue, las obras con « / » en el nombre. Esperado: las obras que
+     aparecen **después y no antes** son solo de la lista 0444, 0517, 0584, 0644, 0676, 0692, 0693 y
+     0694, e incluyen al menos 0444 y 0517; una obra nueva fuera de la lista es un fallo. Las que **ya
+     salían antes** siguen igual: son nombres de Sigrid con « / » escrito, no fusiones (medido el
+     2026-12-14 en la dimensión vigente: 0500, 0502, 0548, 0676-B y 0727; con hecho de coste, las cuatro
+     últimas). Las seis del respaldo (0584, 0644, 0676, 0692, 0693, 0694) también funden en su terna
+     `CI`/(sin detalle) y salen con « / »:
      ```sql
      BEGIN READ ONLY; SET LOCAL statement_timeout = '300s';
      SELECT obra_id, codigo_obra, count(*) AS filas

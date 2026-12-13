@@ -188,5 +188,13 @@ Solo los dos cambios requeridos; ni código, ni SQL, ni tests, ni diccionario, n
    comprobadas en `cierre/04_views_detalle.sql`; sintaxis validada con el MCP `bbdd-sigrid` envolviendo
    la vista en `LIMIT 0` (sin leer datos). En (b) la dimensión entra con columnas renombradas: el
    validador del MCP toma `IS DISTINCT FROM dim.col` por un `FROM` de esquema y la rechaza.
-   En (c) se espera un subconjunto de la lista con al menos 0444 y 0517 (las que funden); las otras
-   seis cambian por el respaldo `CI`/(sin detalle), sin « / ».
+   El esperado de (c) quedó corregido en el ciclo 2.
+
+## Ciclo 2 (2026-12-14, CHANGES_REQUESTED de la pasada 2)
+
+Solo el cambio requerido 1; ni código, ni SQL, ni tests, ni diccionario, ni specs, ni `features.json`.
+`current.md`, paso 3 de T11, consulta (c): se lanza **antes y después** del despliegue. Esperado: las
+obras nuevas después son solo de la lista (0444, 0517, 0584, 0644, 0676, 0692, 0693, 0694) e incluyen
+0444 y 0517; una nueva fuera de la lista es un fallo. Las que ya salían antes (0500, 0502, 0548, 0676-B
+y 0727, medido por el reviewer el 2026-12-14) son « / » escritos en Sigrid y siguen igual. Las seis del
+respaldo también funden en `CI`/(sin detalle) y salen con « / ». O1-O6 no aplicadas.
