@@ -134,7 +134,9 @@ que hoy tiene cierre (la spec lo anticipaba). Las 145 de fuera del seguimiento y
 Ejemplos comprobados: 0626 `CD` y 0404 `CD` son «COSTES DIRECTOS» y 0404 `CD > 6` «FASE 6».
 **Pendiente (no cabe en 30 s):** el detalle de indirectos, que agota el tiempo hasta con una obra (ficha);
 sus nombres salen de los mismos CTE que la dimensión y su bandera INFRA del mismo `nombre_grupo`, así que
-0 INFRA distintas en la dimensión implica 0 importes distintos. Consulta preparada en `current.md` (T11).
+0 INFRA distintas en la dimensión implica 0 importes distintos. Las tres consultas exactas, en
+`current.md` (T11, paso 3): (a) filas, INFRA y las siete sumas de importe antes y después; (b) detalle
+frente a la dimensión, 0 nombres distintos; (c) las obras con « / ».
 
 ## Pendiente / fuera del alcance
 
@@ -174,3 +176,17 @@ Segunda pasada con los cuatro tests nuevos: **19 muertos, 1 superviviente (M16, 
 | Mutación manual (informativa) | 20 mutantes: 1.ª pasada 15 muertos / 5 supervivientes; con 4 tests nuevos, **19 muertos / 1 superviviente equivalente** (M16) |
 | SQL = modelo | PostgreSQL 16.4 local: niveles 44/44, dimensión CI 8/8, detalle 8/8, importes 150,00 |
 | Capa e2e | N/A (`CAPA E2E: N/A`, sin `harness/servicios.json`) |
+
+## Ciclo 1 (2026-12-14, CHANGES_REQUESTED de la pasada 1)
+
+Solo los dos cambios requeridos; ni código, ni SQL, ni tests, ni diccionario, ni `features.json`.
+
+1. `tasks.md`: T1-T10 en `[x]` (T10 con su nota: cobertura 81/81 y mutación manual hechas, la campaña
+   oficial la lanza el líder); T11 (humano) y T12 (líder) en `[ ]`, con su nota.
+2. `current.md`, paso 3 de T11: las consultas (a), (b) y (c) del review, cada una en `BEGIN READ ONLY;
+   SET LOCAL statement_timeout = '300s'; ... ROLLBACK;` y con su resultado esperado. Columnas
+   comprobadas en `cierre/04_views_detalle.sql`; sintaxis validada con el MCP `bbdd-sigrid` envolviendo
+   la vista en `LIMIT 0` (sin leer datos). En (b) la dimensión entra con columnas renombradas: el
+   validador del MCP toma `IS DISTINCT FROM dim.col` por un `FROM` de esquema y la rechaza.
+   En (c) se espera un subconjunto de la lista con al menos 0444 y 0517 (las que funden); las otras
+   seis cambian por el respaldo `CI`/(sin detalle), sin « / ».
