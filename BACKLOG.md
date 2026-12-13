@@ -3,11 +3,13 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **162 features**, 71 abiertas y 91 terminadas. Por columna: 0 en Review, 0 en Blocked, 1 en In progress, 0 en Spec aprobada, 8 en To do, 62 en Backlog y 91 en Done.
+Resumen: **162 features**, 71 abiertas y 91 terminadas. Por columna: 1 en Review, 0 en Blocked, 0 en In progress, 0 en Spec aprobada, 8 en To do, 62 en Backlog y 91 en Done.
 
 ## Review
 
-_Nada esperando revisión._
+| # | Feature | La tiene | Prioridad | Rigor | Rama |
+|---|---|---|---|---|---|
+| F-111 | Los nombres de partida se resuelven por codigo en los niveles del arbol y en la dimension de costes indirectos: 10.593 filas con un escalon con el nombre de otra partida | reviewer | 25 | estandar | `feature/F-111-nombres-partida-por-ancestro` |
 
 ## Blocked
 
@@ -15,9 +17,7 @@ _Ninguna feature bloqueada._
 
 ## In progress
 
-| # | Feature | La tiene | Prioridad | Rigor | Rama |
-|---|---|---|---|---|---|
-| F-111 | Los nombres de partida se resuelven por codigo en los niveles del arbol y en la dimension de costes indirectos: 10.593 filas con un escalon con el nombre de otra partida | implementer | 25 | estandar | `feature/F-111-nombres-partida-por-ancestro` |
+_Ninguna feature en implementación._
 
 ## Spec aprobada
 
@@ -305,7 +305,7 @@ Nace el 2026-10-08 de un correo de **Juan Romero** (Dir. Administración y Contr
 
 ### F-111 · Los nombres de partida se resuelven por codigo en los niveles del arbol y en la dimension de costes indirectos: 10.593 filas con un escalon con el nombre de otra partida
 
-estado **en curso** · spec aprobada el 2026-11-26 · prioridad 25 · rigor `estandar` · SDD sí · rama `feature/F-111-nombres-partida-por-ancestro`
+estado **en QA / revisión** · spec aprobada el 2026-11-26 · prioridad 25 · rigor `estandar` · SDD sí · rama `feature/F-111-nombres-partida-por-ancestro`
 
 Decision D3 del humano sobre la spec de F-109 (2026-09-26). Medido por el spec-author de F-109 el 2026-09-25 en solo lectura: `mart.v_pbi_dim_partida_niveles` resuelve el NOMBRE de cada escalon del arbol por `(obra, codigo_partida)` con `MAX`, y como el codigo se repite dentro de la obra (5.202 pares: arboles paralelos, subcapitulos copiados bajo cada bloque o fase, un capitulo por contrato...), 10.593 filas (4.657 del seguimiento) ensenan algun escalon con el nombre de otra partida. `cierre.v_pbi_dim_subcategoria_ci` y el detalle de costes indirectos agrupan por codigo: 22 filas con nombre ajeno, y las dos fases de la 0444 caen en el mismo grupo `CI.1`. NO duplica importes: solo etiquetas. QUE HACER: resolver el nombre de cada escalon por el ANCESTRO real (`capitulo_padre_id`/ruta, por `partida_id`) y no por codigo, en `mart` y en `cierre`; decidir con Negocio si fundir las fases de la 0444 en `CI.1` es lo que quiere. Afecta a las etiquetas del Arbol Presupuesto de Power BI: contrastar antes y despues. ================ SPEC APROBADA por el humano el 2026-09-26 (nunca se anotó aquí) y de nuevo el 2026-11-26, con las recomendadas (D1-D5 a). Actualizada por el líder el 2026-11-26: re-medido el árbol (10.561 filas, 67 obras, 4.650 en seguimiento), la 0517 ya tiene cierre, versión del diccionario de hoy y formato de SPECS.md. Espera en `spec_ready` a que termine F-171 (una sola feature activa).
 

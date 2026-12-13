@@ -9,6 +9,32 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-13 · F-111 `in_review` · los nombres de partida por el ancestro real
+
+- Implementer: informe `progress/impl_F-111.md`. Tareas T1-T10 hechas; T11 MANUAL del humano (abajo);
+  T12 (la puerta con `.env`) la pasa el líder.
+- **Diccionario v90 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo** (F-111 no añade
+  objetos ni columnas: solo textos, el ámbito de `R-PARTIDA-CODIGO-NO-UNICO` y la versión).
+- Decisiones del implementer (justificadas en el informe): `string_agg` con `::TEXT` en argumento y
+  `ORDER BY` (sin el cast PostgreSQL rechaza la vista); `arbol_ci` se ancla en la raíz de CADA partida
+  CI (`capitulo_raiz_id`), no solo en las raíces de categoría CI; r13/r14 de F-109 retirados en el
+  commit de las fichas (R18) y no en T6.
+- T7 (SOLO LECTURA, 2026-12-13, MCP `bbdd-sigrid`, el de `bbdd-ruesma-azure` no conectaba): niveles
+  401.433 filas, 0 sin nombres, **10.561 cambian** (4.720 / 4.165 / 3.186 / 1.496 / 167 / 24, 67
+  obras); dimensión CI 47.629 filas, mismas claves, **17 cambian**, **0 banderas INFRA distintas**.
+  El detalle de indirectos no cabe en los 30 s del MCP: su consulta queda para el humano (T11).
+
+### T11 · MANUAL (humano), tras desplegar la imagen de F-111
+
+1. Despliegue (imagen nueva, o `build-mart` + `build-cierre` con su autorización).
+2. Contrastar el «Árbol Presupuesto» de Power BI en 0626, 0404 y 0444 antes y después, y confirmar
+   qué columnas lee el visual y si hay medidas o filtros sobre literales de etiqueta (R20).
+3. Detalle de indirectos (R19), solo lectura y fuera de la ventana nocturna:
+   `SELECT count(*), count(*) FILTER (WHERE es_infraestructura) FROM cierre.v_pbi_cierre_indirectos_detalle;`
+   antes y después (mismas filas e INFRA; esperado: cambian nombres solo en 0444, 0517, 0584, 0644,
+   0676, 0692, 0693 y 0694).
+4. `python main.py publicar-diccionario` (v90, con la imagen ya en el job) y reinicio de `mcp-bbdd` (R21).
+
 ## 2026-12-12 · F-169 `done` (OK del humano) · los cobros AGR en sus facturas y la retención de cliente conciliada
 
 - Resumen en `progress/history.md`; informes `impl_F-169.md`, `review_F-169.md` (APPROVED pasada 2 y de
