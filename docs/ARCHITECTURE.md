@@ -458,9 +458,15 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   real de la 0437 de 883.460,55 € a 3.474.491,83 €. Agrupar por código es
   válido si se quiere sumar todas las copias del concepto, y se dice; ante el
   usuario, la partida se identifica por su ruta de capítulos. Es la regla
-  `R-PARTIDA-CODIGO-NO-UNICO`. Dos vistas resuelven aún el NOMBRE de un
-  capítulo por código (`mart.v_pbi_dim_partida_niveles` y la dimensión CI de
-  `cierre`): lo arregla F-111.
+  `R-PARTIDA-CODIGO-NO-UNICO`. Ninguna vista resuelve ya el NOMBRE de un
+  capítulo por código: desde F-111, `mart.v_pbi_dim_partida_niveles` y las dos
+  vistas CI de `cierre` lo toman del ancestro real por `capitulo_padre_id` (un
+  `WITH RECURSIVE` con el tope de 40 saltos de F-052; regla equivalente en
+  `etl_sigrid/domain/nombres_arbol.py`). Los indirectos siguen AGRUPANDO por
+  código a propósito (las fases `CI` / `CI-FII` de la 0444 y la 0517 suman
+  juntas) y, si funden capítulos de nombre distinto, los enseñan unidos por
+  « / ». Un trinquete de tests impide volver a unir o agrupar por obra + código
+  en `sql/`.
 - **`hmores.can` NO SON HORAS, Y EL CLASIFICADOR NO ES EL QUE PARECE (F-057).**
   La cantidad de una línea de parte de trabajo trae HORA, DIA, MES o UD en el
   mismo campo, y lo que lo decide es **`auxhor.medide`** (1 HORA, 2 DIA, 3 MES,
