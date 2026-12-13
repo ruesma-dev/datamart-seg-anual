@@ -404,6 +404,7 @@ def test_f109_r15_el_trinquete_muerde_y_nombra_el_fichero(tmp_path: Path) -> Non
         "group   by obra_id ,\n  codigo_partida;\n",
         encoding="utf-8",
     )
+    (tmp_path / "mart").mkdir(exist_ok=True)
     (tmp_path / "mart" / "98_bien.sql").write_text(
         "SELECT partida_id FROM stg.partidas GROUP BY partida_id;\n", encoding="utf-8"
     )
