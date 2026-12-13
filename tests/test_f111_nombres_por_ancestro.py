@@ -831,3 +831,41 @@ def test_f111_r18_los_tests_de_f109_del_estado_anterior_se_retiran() -> None:
         "la retirada de r13/r14 no deja nota que remita a F-111"
     )
     assert re.search(r"AGRUPAN_POR_OBRA_Y_CODIGO\s*(?::[^=]*)?=\s*frozenset\(\)", texto)
+
+
+# ---------------------------------------------------------------------------
+# Huecos que dejó la mutación manual (T10): ver progress/impl_F-111.md
+# ---------------------------------------------------------------------------
+
+
+def test_f111_r2_una_ruta_mas_larga_que_la_cadena_deja_el_codigo_sin_nombre() -> None:
+    """Si la ruta trae más segmentos que ancestros (no pasa hoy: 0 descuadres el
+    2026-12-13), el escalón sin ancestro sale con el código solo, como el
+    `nombres[k]` nulo del SQL; nunca con el nombre de otro escalón."""
+    nodos = [_nodo(1, 5, "CD > 01", None, "RAIZ")]
+
+    assert _dominio().escalones(nodos, niveles=3) == {1: ("CD · RAIZ", "01", None)}
+
+
+def test_f111_r6_el_orden_es_por_punto_de_codigo_y_no_alfabetico() -> None:
+    """`COLLATE "C"`: «B» (66) antes que «a» (97); un orden alfabético sin
+    distinguir mayúsculas daría «a / B»."""
+    assert _dominio().nombre_fundido(["a", "B"]) == "B / a"
+
+
+def test_f111_r5_un_segmento_vacio_de_la_ruta_cae_al_respaldo() -> None:
+    """`NULLIF(split_part(...), '')`: un segmento vacío es el respaldo, no ''."""
+    nodos = [_nodo(1, 5, "CI > ", None, "COSTES INDIRECTOS", "CI")]
+
+    assert _dominio().catalogo_ci(nodos) == {(5, "CI", "(sin detalle)"): ("COSTES INDIRECTOS", "(sin detalle)")}
+
+
+def test_f111_r5_una_subcategoria_de_nombre_vacio_conserva_la_cadena_vacia() -> None:
+    """Cadena vacía no es nulo: `COALESCE('', código)` deja ''."""
+    nodos = [
+        _nodo(1, 5, "CI", None, "COSTES INDIRECTOS", "CI"),
+        _nodo(2, 5, "CI > CI.1", 1, "PERSONAL", "CI"),
+        _nodo(3, 5, "CI > CI.1 > CI.1.1", 2, "", "CI"),
+    ]
+
+    assert _dominio().catalogo_ci(nodos)[(5, "CI.1", "CI.1.1")] == ("PERSONAL", "")
