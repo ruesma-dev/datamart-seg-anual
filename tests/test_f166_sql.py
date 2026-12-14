@@ -489,6 +489,21 @@ def test_f166_r15_las_uniones_no_laterales_van_por_clave_primaria() -> None:
         assert re.fullmatch(r"(?:LEFT )?JOIN [\w.]+ (?P<a>\w+) ON (?P=a)\.(?:ide|obra_id) = .+", union), union
 
 
+@pytest.mark.parametrize(
+    "union",
+    [
+        "LEFT JOIN raw.con po ON po.ide = NULLIF(o.obrpotide, 0)",
+        "LEFT JOIN raw.con al ON al.ide = NULLIF(o.almide, 0)",
+        "LEFT JOIN raw.con aa ON aa.ide = NULLIF(o.almmatide, 0)",
+    ],
+)
+def test_f166_r15_las_uniones_nuevas_a_con_son_left_exactas(union: str) -> None:
+    """Con `JOIN` a secas, la ficha sin potencial o sin almacén desaparece de
+    `maestro.obras` (el de alquiler está en 0 de 928: la vista quedaría vacía).
+    Se fija la unión entera, con su `LEFT` (review F-166, ciclo 1)."""
+    assert union in _uniones(_obras()), union
+
+
 def test_f166_r15_obras_sigue_partiendo_de_raw_obr_sin_filtro() -> None:
     _, desde = _select_y_from(_obras())
     assert desde.startswith("raw.obr o JOIN raw.con c ON c.ide = o.ide ")
@@ -587,6 +602,12 @@ def test_f166_r18_conext_solo_de_obras() -> None:
 def test_f166_r19_las_uniones_a_con_son_exactamente_estas() -> None:
     assert _uniones_a_con(_personas()) == {"co": "c.obra_id", "pe": "c.persona_id"}
     assert _compacto(RUTA_PERSONAS).count("raw.con ") == 2
+
+
+def test_f166_r17_la_persona_se_une_con_left_exacto() -> None:
+    """Con `JOIN` a secas, el cargo cuya persona no está en `con` se pierde en
+    silencio; la fila sale con `nombre_persona` nulo (review F-166, ciclo 1)."""
+    assert "LEFT JOIN raw.con pe ON pe.ide = c.persona_id" in _uniones(_personas())
 
 
 def test_f166_r19_de_la_persona_solo_su_res() -> None:
