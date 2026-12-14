@@ -39,6 +39,13 @@ from tests.test_f006_formato import _dicc, _ficha, _regla
 #: fórmula de R17. Solo baja (trinquete: R19 falla si sobra más de
 #: `HOLGURA_TRINQUETE`). Historia, de la más reciente a la más antigua:
 #:
+#: * 39.653 · 2026-12-14, F-166 (diccionario v91 en el arbol), SUBIDO con
+#:   motivo: la ficha de obra completa (D1-D7 del humano). Enrutado 21.161
+#:   (+106: una ficha recomendada nueva, `personal.obra_personas`, con dos
+#:   preguntas cortas; sin ella «quien es el delegado de la obra X» acaba en
+#:   `maestro.obras`, que solo tiene el identificador). La tercera pregunta de
+#:   `maestro.obras` («Que obras hay en cada delegacion») no se sirve y no
+#:   suma. Reglas 8.393 (los `resumen` no cambian) y bloques 10.099 sin cambio.
 #: * 39.547 · 2026-12-11, F-169 (diccionario v89 en el arbol), SUBIDO con
 #:   motivo: lo cobrado por AGR y DIV, atribuido, y la retencion de cliente
 #:   conciliada (D3 y D6 del humano). Enrutado 21.055 (+187: tres fichas
@@ -151,7 +158,7 @@ from tests.test_f006_formato import _dicc, _ficha, _regla
 #:   todas las preguntas): 78.057.
 #: * 29.787 · 2026-10-22, F-147 T5: PROVISIONAL, la medida de T2 sobre la v58
 #:   (sin resúmenes todavía: reglas 2.233, enrutado 13.886, bloques 13.668).
-PRESUPUESTO_MAX = 39_547
+PRESUPUESTO_MAX = 39_653
 
 
 def _medir(dicc) -> PresupuestoContexto:

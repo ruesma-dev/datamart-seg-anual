@@ -951,7 +951,16 @@
 # fichas lo dicen, `partida_label` de niveles avisa de las homonimas y
 # `R-PARTIDA-CODIGO-NO-UNICO` cubre `cierre.v_pbi_cierre_indirectos_detalle`
 # (su texto `regla` no cambia). Sin objetos ni columnas nuevos.
-version: 90
+# version 91 (F-166, 2026-12-14): LA FICHA DE OBRA COMPLETA. Entra `raw.auxdel`
+# (las delegaciones, sin las nueve columnas de personas, contacto y cotizacion;
+# 102 tablas en `R-SIGRID-CON`). `maestro.obras` gana 23 columnas al final
+# (delegacion, marcas de la ficha, K y tarifas, obra potencial, almacenes y el
+# id de las cinco personas de la obra) y `cierre.v_pbi_cierre_cabecera` la
+# delegacion tras `es_por_defecto`. Nueva vista `personal.obra_personas`: el
+# nombre de las seis personas de la obra con su cargo, solo en `personal`
+# (D2 = a). El codigo de la persona (su numero de afiliacion) no se publica en
+# ningun esquema. Sin regla nueva.
+version: 91
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
@@ -1631,7 +1640,7 @@ reglas:
       contra su copia literal en el datamart, con los mismos nombres), seis
       cosas.
 
-      **1. `ide` es la clave de las tablas** (de las 101 tablas que lee
+      **1. `ide` es la clave de las tablas** (de las 102 tablas que lee
       datamart-seg-anual, de todas). Se llama igual en todas, es el indice
       primario y es unico. Un campo que acaba en `ide` —`conide`,
       `entide`, `obride`— es una referencia a el.

@@ -334,6 +334,13 @@ infraestructura.
 > y en `ventas` `cobro_agrupado_factura` y `retencion_conciliacion` (tablas) y
 > `v_retencion_obra` (vista). Sin regla nueva (cambian `R-VENTAS-TRES-CIFRAS` y
 > `R-SIGRID-CON`, 101 tablas). El inventario pasa a **353 objetos**.
+>
+> **Enmienda del 2026-12-14 (F-166, la ficha de obra completa).** Entran
+> `raw.auxdel` (las delegaciones, sin las nueve columnas de personas, contacto y
+> cotizacion) y la vista `personal.obra_personas` (el nombre de las seis
+> personas de cada obra con su cargo); `maestro.obras` gana 23 columnas y
+> `cierre.v_pbi_cierre_cabecera` 3. Sin regla nueva (`R-SIGRID-CON`, 102
+> tablas). El inventario pasa a **355 objetos**.
 
 Punto de partida: `config/diccionario_datos.yaml` del prototipo `mcp-bbdd`
 (1.083 líneas, 34 fichas). Se conserva su espíritu —ficha con `descripcion`,

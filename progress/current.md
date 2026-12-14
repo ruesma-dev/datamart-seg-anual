@@ -15,6 +15,9 @@
   Medición en `progress/spec_F-166.md`. Rama al día con `main` (F-169 y F-111).
 - Ajustes del líder antes de implementar: la ingesta pasa de 101 a 102 tablas (F-169 ya sumó `cypcyp`)
   y el diccionario a v91.
+- **Diccionario v91 (SIN PUBLICAR): 355 objetos, 3148 columnas y 178 de consumo** (+2 objetos,
+  `raw.auxdel` y `personal.obra_personas`; +32 columnas: 23 de `maestro.obras`, 3 de la cabecera y 6 de
+  la vista nueva; +1 de consumo, la vista).
 
 ## 2026-12-14 · F-111 `done` (OK del humano) · los nombres de partida por el ancestro real
 

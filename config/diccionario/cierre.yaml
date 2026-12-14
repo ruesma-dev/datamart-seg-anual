@@ -1047,6 +1047,27 @@ objetos:
           Cierto en una ficha por codigo: la que se lee si la pregunta no dice
           empresa (la de Ruesma si existe). La de `stg.obras`. F-162.
         agregacion: no_sumable
+      delegacion_id:
+        significado: >-
+          Delegacion de la ficha (`obr.delide`), F-166, con la misma expresion
+          que `maestro.obras.delegacion_id`. Informada en 35 de las 928 fichas
+          de Sigrid el 2026-12-10 (todas de la empresa 1, ninguna anterior a la
+          0672): se completa en Sigrid o no existe.
+        nulo_significa: La ficha no tiene delegacion en Sigrid.
+        agregacion: no_sumable
+      codigo_delegacion:
+        significado: >-
+          Codigo de la delegacion (`AND`, `MAD`, `VALENCIA`), F-166, como en
+          `maestro.obras`: 35 fichas el 2026-12-10. Para segmentar por
+          delegacion en Power BI.
+        nulo_significa: >-
+          Sin delegacion, o con una que no esta en el catalogo (entonces
+          `delegacion_id` si viene).
+      nombre_delegacion:
+        significado: >-
+          Nombre de la delegacion (ANDALUCIA, MADRID, VALENCIA), F-166, como en
+          `maestro.obras`: 35 fichas el 2026-12-10.
+        nulo_significa: Como `codigo_delegacion`.
     relaciones:
       - de: obra_id
         a: cierre.fact_cierre_mensual.obra_id

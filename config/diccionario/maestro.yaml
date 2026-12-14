@@ -82,6 +82,24 @@ objetos:
       direcciones de concepto, **no aporta direcciones de obra**: `condir` tiene
       fila para **0 de 922** fichas de obra, tambien en Sigrid; no hace falta
       volver a buscarlas ahi.
+
+      **LA FICHA COMPLETA (F-166, 2026-12-14)**: al final, 23 columnas mas de
+      la ficha de Sigrid. La **delegacion** esta en **35 de 928** fichas el
+      2026-12-10, todas de la empresa 1 y ninguna anterior a la 0672: no hay de
+      donde inferirla y solo se completa en Sigrid, asi que «obras por
+      delegacion» habla de esas 35 y hay que decirlo. Las marcas `es_ute`,
+      `es_obra_publica` y `debe_presentar_documentacion` son las de la ficha
+      (`es_ute` no dice que la empresa sea una UTE). El K, su marca, las dos
+      marcas de tarifa y el almacen de alquiler estan a 0 en las 928: la
+      respuesta verdadera hoy es «ninguna». **Area y division no existen en
+      Sigrid** (sus catalogos estan vacios): no se publican. De las **personas
+      de la obra** (agente comercial, delegado, jefe de grupo, jefe de
+      administracion y administrativo de obra) aqui va **solo el
+      identificador**; el nombre con su cargo esta en `personal.obra_personas`,
+      que el perfil restringido no lee, y el codigo de la persona no se publica
+      en ningun esquema: es su numero de afiliacion a la Seguridad Social. La
+      version de planificacion del informe (+DATOS) no se repite aqui: es
+      `stg.version_master_vigente`.
     grano: >-
       Una fila por FICHA de obra (`obra_id`), y son TODAS las de Sigrid: 922 el
       2026-09-23, de todas las empresas. `codigo_obra` NO es unico --se repite
@@ -388,6 +406,170 @@ objetos:
           las 925 fichas: solo difieren si un codigo con varias fichas no tiene
           la de Ruesma.
         agregacion: no_sumable
+      delegacion_id:
+        significado: >-
+          Delegacion de la ficha (F-166): `obr.delide`, el `ide` de
+          `raw.auxdel`. Informada en **35 de 928** fichas el 2026-12-10, todas
+          de la empresa 1 y ninguna anterior a la 0672 (30 de las 183 EN
+          CURSO). No hay de donde inferirla para el resto: ni el centro de
+          coste ni el tecnico la tienen; **se completa en Sigrid** o no existe.
+        nulo_significa: >-
+          La ficha no tiene delegacion en Sigrid (`delide` = 0). No es «la
+          delegacion por defecto»: es que nadie la ha rellenado.
+        agregacion: no_sumable
+      codigo_delegacion:
+        significado: >-
+          Codigo de la delegacion (`raw.auxdel.cod`: `AND`, `MAD`, `VALENCIA`),
+          F-166. 35 de 928 fichas el 2026-12-10: MAD 29, AND 5, VALENCIA 1. Es
+          por donde se agrupa para «que obras hay en cada delegacion».
+        nulo_significa: >-
+          La ficha no tiene delegacion, o la tiene y no esta en `raw.auxdel`
+          (entonces `delegacion_id` si viene).
+      nombre_delegacion:
+        significado: >-
+          Nombre de la delegacion (`raw.auxdel.res`: ANDALUCIA, MADRID,
+          VALENCIA), F-166. 35 de 928 fichas el 2026-12-10.
+        nulo_significa: Como `codigo_delegacion`.
+      es_ute:
+        significado: >-
+          La marca «¿Es UTE?» de la ficha (`obr.tipute`), F-166. Cierta en 18
+          de 928 fichas el 2026-12-10: 12 de la empresa 1 y 6 fichas propias de
+          empresas UTE. **Es la marca de la ficha y no dice que la empresa sea
+          una UTE** (conocimiento de Sigrid `S-MOD-UTE-SIN-MARCA`): hay fichas
+          de UTE sin marcar. Para saber de que empresa es una ficha, `empresa_id`
+          y `nombre_empresa`.
+        nulo_significa: Nunca es nulo (`COALESCE` a falso).
+        agregacion: no_sumable
+      es_obra_publica:
+        significado: >-
+          La marca «¿Es obra publica u oficial?» de la ficha (`obr.tippub`),
+          F-166. Cierta en 47 de 928 fichas el 2026-12-10.
+        nulo_significa: Nunca es nulo (`COALESCE` a falso).
+        agregacion: no_sumable
+      debe_presentar_documentacion:
+        significado: >-
+          La marca «Debe presentar documentacion» de la ficha (`obr.tipdop`),
+          F-166. Cierta en 8 de 928 fichas el 2026-12-10.
+        nulo_significa: Nunca es nulo (`COALESCE` a falso).
+        agregacion: no_sumable
+      agente_comercial_id:
+        significado: >-
+          El agente comercial de la obra (`obr.ageide`, un `con` de tipo 7),
+          F-166. **Solo el identificador**: el nombre esta en
+          `personal.obra_personas` (cargo `AGENTE_COMERCIAL`), que el perfil
+          restringido no lee, y el codigo de la persona no se publica en ningun
+          esquema porque es su numero de afiliacion a la Seguridad Social.
+          Informado en 486 de 928 fichas el 2026-12-10 (30 agentes).
+        nulo_significa: La ficha no tiene agente comercial (`ageide` = 0).
+        agregacion: no_sumable
+      incremento_precio_compra:
+        significado: >-
+          El «incremento precio compra» de la ficha, el K de Negocio
+          (`obr.inccom`, en `raw` `double precision`, aqui NUMERIC), F-166.
+          **0 es «sin incremento»**, no un nulo, y si se aplica lo dice
+          `aplica_incremento_compra_venta`. Distinto de 0 en 0 de 928 fichas el
+          2026-12-10: hoy nadie lo usa, y la respuesta verdadera es «ninguna».
+        nulo_significa: >-
+          No deberia pasar: Sigrid guarda 0, no nulo. Si aparece, la ficha no
+          trae el campo.
+      aplica_incremento_compra_venta:
+        significado: >-
+          La marca «¿Aplicar incremento?» del K (`obr.incapl`), F-166. Cierta
+          en 0 de 928 fichas el 2026-12-10.
+        nulo_significa: Nunca es nulo (`COALESCE` a falso).
+        agregacion: no_sumable
+      obra_potencial_id:
+        significado: >-
+          La obra potencial de la que viene esta ficha (`obr.obrpotide`, otra
+          ficha de obra), F-166. Informada en 27 de 928 fichas el 2026-12-10,
+          todas de la misma empresa que la potencial, con otro codigo (de seis
+          cifras) y en obras CERRADAS.
+        nulo_significa: La ficha no viene de una obra potencial (`obrpotide` = 0).
+        agregacion: no_sumable
+      clave_obra_potencial:
+        significado: >-
+          `<empresa>-<codigo>` de la FICHA POTENCIAL, con la empresa de la
+          potencial (su `con.emp`), nunca la de la obra que la cita
+          (`R-CODIGO-POR-EMPRESA`). Se cruza con `clave_obra`. F-166; 27 de 928
+          fichas el 2026-12-10.
+        nulo_significa: Sin obra potencial, o la potencial ya no esta en Sigrid.
+      usa_fecha_tarifa_ventas:
+        significado: >-
+          La marca de la ficha «usar fecha» en la tarifa de VENTA
+          (`obr.tarventip`), F-166. Cierta en 0 de 928 fichas el 2026-12-10.
+        nulo_significa: Nunca es nulo (`COALESCE` a falso).
+        agregacion: no_sumable
+      usa_fecha_tarifa_compras:
+        significado: >-
+          La marca de la ficha «usar fecha» en la tarifa de COMPRA
+          (`obr.tarcomtip`), F-166. Cierta en 0 de 928 fichas el 2026-12-10.
+        nulo_significa: Nunca es nulo (`COALESCE` a falso).
+        agregacion: no_sumable
+      almacen_id:
+        significado: >-
+          El almacen de la obra (`obr.almide`, un `con` de tipo 2), F-166.
+          Informado en 674 de 928 fichas el 2026-12-10, con 671 almacenes
+          distintos: casi cada obra tiene el suyo, con su mismo codigo.
+        nulo_significa: La ficha no tiene almacen (`almide` = 0).
+        agregacion: no_sumable
+      codigo_almacen:
+        significado: Codigo del almacen (`con.cod`), F-166. 674 de 928 fichas el 2026-12-10.
+        nulo_significa: Sin almacen, o el almacen ya no esta en Sigrid.
+      nombre_almacen:
+        significado: Nombre del almacen (`con.res`), F-166. 674 de 928 fichas el 2026-12-10.
+        nulo_significa: Sin almacen, o el almacen ya no esta en Sigrid.
+      almacen_alquiler_id:
+        significado: >-
+          El almacen de materiales de ALQUILER de la obra (`obr.almmatide`),
+          F-166. Informado en 0 de 928 fichas el 2026-12-10: hoy nadie lo
+          rellena, y aparecera solo el dia que se use.
+        nulo_significa: La ficha no tiene almacen de alquiler (`almmatide` = 0).
+        agregacion: no_sumable
+      codigo_almacen_alquiler:
+        significado: Codigo del almacen de alquiler (`con.cod`), F-166. 0 de 928 fichas el 2026-12-10.
+        nulo_significa: Sin almacen de alquiler.
+      nombre_almacen_alquiler:
+        significado: Nombre del almacen de alquiler (`con.res`), F-166. 0 de 928 fichas el 2026-12-10.
+        nulo_significa: Sin almacen de alquiler.
+      delegado_id:
+        significado: >-
+          El DELEGADO de la obra (+DATOS de Sigrid, campo extendido 25 de la
+          obra; el `ide` de su ficha de empleado), F-166. **Solo el
+          identificador**: el nombre esta en `personal.obra_personas` (cargo
+          `DELEGADO`), que el perfil restringido no lee, y el codigo de la
+          persona no se publica en ningun esquema porque es su numero de
+          afiliacion a la Seguridad Social. 42 de 928 fichas el 2026-12-10, 3
+          personas.
+        nulo_significa: La obra no tiene delegado en +DATOS.
+        agregacion: no_sumable
+      jefe_grupo_id:
+        significado: >-
+          El JEFE DE GRUPO de la obra (+DATOS, campo extendido 20), F-166.
+          **Solo el identificador**: el nombre esta en `personal.obra_personas`
+          (cargo `JEFE_GRUPO`), y el codigo de la persona no se publica porque
+          es su numero de afiliacion a la Seguridad Social. 43 de 928 fichas el
+          2026-12-10, 11 personas.
+        nulo_significa: La obra no tiene jefe de grupo en +DATOS.
+        agregacion: no_sumable
+      jefe_administracion_id:
+        significado: >-
+          El JEFE DE ADMINISTRACION de la obra (+DATOS, campo extendido 5 de
+          la obra), F-166. **Solo el identificador**: el nombre esta en
+          `personal.obra_personas` (cargo `JEFE_ADMINISTRACION`), y el codigo de
+          la persona no se publica porque es su numero de afiliacion a la
+          Seguridad Social. 44 de 928 fichas el 2026-12-10, 2 personas.
+        nulo_significa: La obra no tiene jefe de administracion en +DATOS.
+        agregacion: no_sumable
+      administrativo_obra_id:
+        significado: >-
+          El ADMINISTRATIVO DE OBRA (+DATOS, campo extendido 10 de la obra),
+          F-166. **Solo el identificador**: el nombre esta en
+          `personal.obra_personas` (cargo `ADMINISTRATIVO_OBRA`), y el codigo de
+          la persona no se publica porque es su numero de afiliacion a la
+          Seguridad Social. 461 de 928 fichas el 2026-12-10, 36 personas; es el
+          cargo que mas se rellena, tambien en las obras CERRADAS.
+        nulo_significa: La obra no tiene administrativo en +DATOS.
+        agregacion: no_sumable
     relaciones:
       - de: obra_id
         a: stg.obras.obra_id
@@ -409,9 +591,17 @@ objetos:
         porque: >-
           Para el presupuesto, los modificados y las fechas de ejecucion de la
           obra, que aqui no estan.
+      - de: obra_id
+        a: personal.obra_personas.obra_id
+        cardinalidad: "1:N"
+        porque: >-
+          El NOMBRE de las personas de la obra con su cargo (F-166): aqui solo
+          esta su identificador. Es dato personal y el perfil restringido no lo
+          lee.
     ejemplos_preguntas:
       - Quien es el cliente de la obra X
       - En que municipio o provincia esta la obra X
+      - Que obras hay en cada delegacion
       - Cuantas obras hay dadas de alta en Sigrid
       - Que codigo tiene la obra que se llama X
       - Cuantas obras tenemos en cada provincia
