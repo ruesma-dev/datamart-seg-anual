@@ -187,7 +187,9 @@ def test_f118_r42_el_resumen_publica_la_columna() -> None:
 )
 def test_f118_r42_la_cabecera_publica_el_presupuesto_con_coeficientes(columna: str) -> None:
     cabecera = _leer("cierre/05_views_cabecera.sql")
-    assert re.search(rf"\b{columna}\b", cabecera[cabecera.rindex("SELECT") :]), columna
+    # El SELECT exterior es el último que empieza en la columna 0: desde F-166 el
+    # lateral de la delegación lleva otro `SELECT` (sangrado) detrás de él.
+    assert re.search(rf"\b{columna}\b", cabecera[cabecera.rindex("\nSELECT") :]), columna
     meses = _entre(cabecera, "venta_meses AS (", "venta_inicial AS (")
     assert "final_importe_con_coeficientes" in meses
 

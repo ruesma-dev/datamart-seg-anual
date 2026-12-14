@@ -566,7 +566,12 @@ def test_f162_r11_obra_label_lleva_la_clave() -> None:
 
 def test_f162_r11_cabecera_publica_las_tres_al_final() -> None:
     sentencia = _sentencia_vista(RUTA_CABECERA, "CREATE VIEW cierre.v_pbi_cierre_cabecera AS ")
+    from tests.test_f166_sql import COLUMNAS_CABECERA_F166
+
     columnas = _columnas_select(sentencia)
+    # F-166 añade la delegación DETRÁS de las tres de F-162.
+    assert columnas[-3:] == list(COLUMNAS_CABECERA_F166), columnas[-5:]
+    columnas = columnas[:-3]
     assert columnas[-3:] == list(COLUMNAS_NUEVAS), columnas[-5:]
     assert columnas[:3] == ["obra_id", "codigo_obra", "nombre_obra"]
     for columna in COLUMNAS_NUEVAS:
