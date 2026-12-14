@@ -34,7 +34,7 @@
 -- (dos personas), no se recorta. `persona_id` es `con.ide`, único en todo
 -- Sigrid, sea empleado o agente; `cargo` dice cuál es.
 --
--- `clave_obra` como en `maestro.v_obra_fichas`: empresa-código de la ficha.
+-- `clave_obra` como `maestro.obras.clave_obra`: empresa-código de la ficha.
 -- Lee solo `raw` (obr, conext, con), así que su sitio en `build_personal` es
 -- indiferente: va al final para no mover los demás.
 --
