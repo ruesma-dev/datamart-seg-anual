@@ -83,12 +83,21 @@ def test_f166_r5_cada_codigo_da_su_cargo(cod: str, cargo: str) -> None:
         (" 25", "DELEGADO"),
         ("20 ", "JEFE_GRUPO"),
         ("  5  ", "JEFE_ADMINISTRACION"),
-        ("\t10\n", "ADMINISTRATIVO_OBRA"),
+        ("   10   ", "ADMINISTRATIVO_OBRA"),
     ],
 )
 def test_f166_r5_limpia_los_espacios_como_btrim(cod: str, cargo: str) -> None:
     """Sigrid guarda `conext.cod` como texto; el SQL lo compara con `BTRIM`."""
     assert fo.cargo_de_campo_extendido(cod) == cargo
+
+
+@pytest.mark.parametrize("cod", ["\t10", "10\n", "\t25\t"])
+def test_f166_r5_solo_limpia_espacios_como_btrim(cod: str) -> None:
+    """`BTRIM(x)` sin segundo argumento solo quita espacios: el dominio, igual.
+
+    Un `strip()` sin argumento daría un cargo que el SQL no da.
+    """
+    assert fo.cargo_de_campo_extendido(cod) is None
 
 
 @pytest.mark.parametrize(
