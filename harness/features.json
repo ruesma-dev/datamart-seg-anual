@@ -1750,12 +1750,14 @@
         "Decidido con Negocio el tratamiento de las fases de la 0444 en costes indirectos",
         "Contrastadas con el humano las etiquetas del Arbol Presupuesto de Power BI antes y despues"
       ],
-      "status": "human_review",
+      "status": "done",
       "sdd": true,
       "rigor": "estandar",
       "priority": 25,
       "branch": "feature/F-111-nombres-partida-por-ancestro",
-      "spec_aprobada": "2026-11-26"
+      "spec_aprobada": "2026-11-26",
+      "ok_humano": "2026-12-14",
+      "fecha_cierre": "2026-12-14"
     },
     {
       "id": "F-112",

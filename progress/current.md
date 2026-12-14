@@ -9,21 +9,12 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-13 · F-111 `human_review` · los nombres de partida por el ancestro real
+## 2026-12-14 · F-111 `done` (OK del humano) · los nombres de partida por el ancestro real
 
-- Líder (2026-12-14): review APPROVED en la pasada 3 (`progress/review_F-111.md`); puerta con `.env` sobre `9a92885` en verde (14903 passed, 0 failed; cobertura 81/81); mutación oficial informativa sobre `4bd05e3`: 20 evaluados, 19 muertos, 0 supervivientes, 1 timeout equivalente (`progress/mutacion_F-111.md`). Espera el OK del humano.
-- Implementer: informe `progress/impl_F-111.md`. Tareas T1-T10 hechas; T11 MANUAL del humano (abajo);
-  T12 (la puerta con `.env`) la pasa el líder.
+- Cerrada con el OK del humano el 2026-12-14; resumen en `progress/history.md`. Queda la T11 MANUAL
+  tras desplegar (abajo).
 - **Diccionario v90 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo** (F-111 no añade
   objetos ni columnas: solo textos, el ámbito de `R-PARTIDA-CODIGO-NO-UNICO` y la versión).
-- Decisiones del implementer (justificadas en el informe): `string_agg` con `::TEXT` en argumento y
-  `ORDER BY` (sin el cast PostgreSQL rechaza la vista); `arbol_ci` se ancla en la raíz de CADA partida
-  CI (`capitulo_raiz_id`), no solo en las raíces de categoría CI; r13/r14 de F-109 retirados en el
-  commit de las fichas (R18) y no en T6.
-- T7 (SOLO LECTURA, 2026-12-13, MCP `bbdd-sigrid`, el de `bbdd-ruesma-azure` no conectaba): niveles
-  401.433 filas, 0 sin nombres, **10.561 cambian** (4.720 / 4.165 / 3.186 / 1.496 / 167 / 24, 67
-  obras); dimensión CI 47.629 filas, mismas claves, **17 cambian**, **0 banderas INFRA distintas**.
-  El detalle de indirectos no cabe en los 30 s del MCP: su consulta queda para el humano (T11).
 
 ### T11 · MANUAL (humano), tras desplegar la imagen de F-111
 

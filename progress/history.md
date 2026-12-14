@@ -2667,3 +2667,37 @@ Rama `feature/F-169-cobros-agr-retencion-cliente`, `critico`, `sdd=true` (spec a
 - **Decisiones abiertas para el humano** (design §9): D1 ingerir `cypcyp`; D2 solo cobros y en `ventas`; D3 columnas nuevas en `v_factura_cobro` y el seguimiento con totales (cambia estados publicados); D4 reparto por importe; D5 conciliación partida a partida; D6 `diferencia_sin_explicar` = residuo (cambia la cifra de F-104); D7 tabla de apuntes en `retenciones/08`; D8 AGR manual ya facturado como subcategoría; D9 vista por obra; D10 implementar tras integrar F-160.
 
 </details>
+
+## F-111 — Los nombres de partida por el ancestro real · 2026-12-14
+
+Rama `feature/F-111-nombres-partida-por-ancestro`, `estandar`, `sdd=true` (spec aprobada el 2026-09-26 y de nuevo el 2026-11-26, D1-D5 en (a)). OK a la PARADA 2 el 2026-12-14.
+
+**Qué cambió:** el NOMBRE de cada escalón deja de resolverse por `(obra, codigo_partida)` y sale del ancestro real por `capitulo_padre_id`: `mart.v_pbi_dim_partida_niveles` con un recursivo `nombres_ruta` (tope 40); `cierre.v_pbi_dim_subcategoria_ci` y `cierre.v_pbi_cierre_indirectos_detalle` con los mismos CTE, agrupando por código (D1) y uniendo con ` / ` los nombres distintos de un grupo (D2). Importes, filas, claves y `es_infraestructura` intactos. Dominio puro `etl_sigrid/domain/nombres_arbol.py`; trinquete de F-109 con la lista vacía; diccionario v90.
+
+**Verificado:** review en 3 pasadas (1 y 2 solo por cierre: `tasks.md` y las consultas de T11; el reviewer ejecutó el SQL en un PG desechable contra el modelo); puerta del líder sobre `9a92885`: 14903 passed, 2760 skipped, 0 failed, cobertura 81/81; mutación oficial informativa sobre `4bd05e3`: 20 evaluados, 19 muertos, 0 supervivientes y 1 timeout equivalente (`:82`, solo distinto con `padre_id = 0`). T7 en solo lectura: 10.561 filas de niveles y 17 de la dimensión CI cambian de nombre.
+
+**Desviaciones aceptadas:** `::TEXT` en `string_agg` (PG 16 rechaza la vista sin él); `arbol_ci` anclado en `capitulo_raiz_id` de toda partida CI (F-113); r13/r14 de F-109 retirados en T8 (R18).
+
+**Ecosistema:** no cruza la frontera; `azure-apps` sin cambios.
+
+**Fuera:** T11 MANUAL tras el despliegue (Árbol Presupuesto de 0626/0404/0444, consultas (a)-(c) del detalle CI, publicar v90 y reiniciar `mcp-bbdd`), en `current.md`; la confirmación de Negocio de fundir las fases de la 0444 (acceptance 3); O6: el ` / ` no distingue una fusión de un nombre de Sigrid que ya lo lleva (0500, 0502, 0548, 0676-B, 0727), candidata a feature si Negocio lo pide; la propuesta de automejora del reviewer sobre los esperados que dependen de textos de Sigrid, sin aplicar.
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-13 · F-111 `human_review` · los nombres de partida por el ancestro real
+
+- Líder (2026-12-14): review APPROVED en la pasada 3 (`progress/review_F-111.md`); puerta con `.env` sobre `9a92885` en verde (14903 passed, 0 failed; cobertura 81/81); mutación oficial informativa sobre `4bd05e3`: 20 evaluados, 19 muertos, 0 supervivientes, 1 timeout equivalente (`progress/mutacion_F-111.md`). Espera el OK del humano.
+- Implementer: informe `progress/impl_F-111.md`. Tareas T1-T10 hechas; T11 MANUAL del humano (abajo);
+  T12 (la puerta con `.env`) la pasa el líder.
+- **Diccionario v90 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo** (F-111 no añade
+  objetos ni columnas: solo textos, el ámbito de `R-PARTIDA-CODIGO-NO-UNICO` y la versión).
+- Decisiones del implementer (justificadas en el informe): `string_agg` con `::TEXT` en argumento y
+  `ORDER BY` (sin el cast PostgreSQL rechaza la vista); `arbol_ci` se ancla en la raíz de CADA partida
+  CI (`capitulo_raiz_id`), no solo en las raíces de categoría CI; r13/r14 de F-109 retirados en el
+  commit de las fichas (R18) y no en T6.
+- T7 (SOLO LECTURA, 2026-12-13, MCP `bbdd-sigrid`, el de `bbdd-ruesma-azure` no conectaba): niveles
+  401.433 filas, 0 sin nombres, **10.561 cambian** (4.720 / 4.165 / 3.186 / 1.496 / 167 / 24, 67
+  obras); dimensión CI 47.629 filas, mismas claves, **17 cambian**, **0 banderas INFRA distintas**.
+  El detalle de indirectos no cabe en los 30 s del MCP: su consulta queda para el humano (T11).
+
+</details>
