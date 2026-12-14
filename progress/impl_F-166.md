@@ -46,7 +46,7 @@ MANUAL (humano) preparadas en `progress/current.md`; T15 (puerta con `.env`) y T
 | `application/steps/build_personal_step.py` | sub-paso y docstring (T7) |
 | `config/diccionario/{raw,maestro,cierre,personal,00_global}.yaml` | T9 |
 | `docs/ARCHITECTURE.md`, `CLAUDE.md` | T10 |
-| `tests/test_f166_{dominio,sql,diccionario}.py` | nuevos: 32, 50 y 51 tests |
+| `tests/test_f166_{dominio,sql,diccionario}.py` | nuevos: 32, 54 y 51 tests (`sql`: 50 + 4 del ciclo 1) |
 | Tests ajustados (pines que F-166 mueve, cada uno con su comentario) | `f040_ingesta`, `f066_ingesta_raw`, `f074_ingesta_censo`, `f085_sql`, `f090_ingesta_sql`, `f097_ingesta_descompuestos`, `f138_ingesta_sql`, `f140_paso`, `f156_ingesta_sql`, `f169_ingesta` (102 tablas); `f085_diccionario`, `f090_diccionario`, `f138_diccionario`, `f169_diccionario` (102 en textos); `f102_obra_principal`, `f162_fichas_por_empresa` (columnas al final); `f118_coeficientes` (SELECT exterior); `f057_personal`, `f085_sql`, `f101_cabecera_parte` (sub-paso nuevo); `f141_perfil_restringido` (aviso en la ficha nueva); `f147_presupuesto_contexto` (tope con motivo) |
 | `progress/current.md`, `specs/F-006-mcp-azure/design_detalle.md` | recuentos, MANUAL, inventario |
 
@@ -121,7 +121,7 @@ Tras T9-T11: 51 passed.
 
 `harness.mutacion` no muta SQL. Script en el scratchpad: aplica cada mutante al fichero, corre
 `tests/test_f166_sql.py` y restaura (árbol limpio después, comprobado con `git status`).
-**30 mutantes, 30 muertos, 0 supervivientes.**
+**34 mutantes, 34 muertos, 0 supervivientes** (M31-M34, del ciclo 1).
 
 | # | Fichero | Mutante | Lo mata |
 |---|---|---|---|
@@ -141,6 +141,7 @@ Tras T9-T11: 51 passed.
 | M27 | 07_personas | sin `COALESCE(x.valn, 0) <> 0` | r17 |
 | M28 | 07_personas | `ageide` como `TECNICO_RESPONSABLE` | r6 |
 | M29 | 07_personas | `LEFT JOIN raw.emp` | r19 |
+| M31-M33 / M34 | 01_obras / 07_personas | `LEFT JOIN raw.con po\|al\|aa` / `pe` → `JOIN` | r15 uniones `LEFT` exactas / r17 `LEFT` de la persona |
 
 Límite declarado: son tests de TEXTO. No ejecutan el SQL (no hay sandbox para F-166: el diseño no la
 pide y el worktree no tiene `.env`); que el SQL compile y dé las cifras lo cubren T13-T14 tras la nocturna.
@@ -149,32 +150,24 @@ pide y el worktree no tiene `.env`); que el SQL compile y dé las cifras lo cubr
 
 | Evidencia | Resultado |
 |---|---|
-| Tests de F-166 | `test_f166_dominio` 32, `test_f166_sql` 50, `test_f166_diccionario` 51: **133 passed in 6.51s** |
+| Tests de F-166 | `test_f166_dominio` 32, `test_f166_sql` 54, `test_f166_diccionario` 51: **137** (en el ciclo 1, abajo) |
 | Suites tocadas o afectadas | ver «Salida de los tests» abajo |
 | Cobertura de `ficha_obra.py` | **100 %** (27 sentencias, 4 ramas; `coverage run --branch` con `test_f166_dominio` + `test_f162`) |
 | Cobertura de líneas cambiadas (`PUERTA COBERTURA`) | la mide el líder en T15 (la del worktree sale en el `init.sh` de abajo) |
 | Mutación Python (`harness.mutacion`) | NO lanzada (T16, del líder, tras el reviewer) |
-| Mutación SQL MANUAL | **30/30 muertos** (tabla de arriba) |
+| Mutación SQL MANUAL | **34/34 muertos** (tabla de arriba) |
 | Capa e2e | N/A (`CAPA E2E: N/A`, sin `harness/servicios.json`) |
 
 ### Salida de los tests
 
-Sin `.env` no cabe la suite entera de una vez (17.814 tests, sin xdist y con la CPU compartida por
-otras sesiones): se pasó por tramos, todo en el worktree y sobre el árbol final salvo lo indicado.
-
-- **Tramo 1** (`pytest tests`, parado al 25 %: 4.467 tests): 23 F. Uno es el GUID de F-111 (punto 8),
-  21 son `test_f006_comandos` (CLI) y `test_f006_reglas::r9_frescura` (`get_settings()`): sin `.env`.
-- **F-006 restantes** (1.711): 23 failed, 1.685 passed: los mismos 21 + 2. Uno, real y de F-166:
-  `fuente_que_gobierna::r9` (`R-SIGRID-CON` sin `auxdel`) → arreglado en `b58a68c`. El otro, `.env`.
-- **Reglas, contexto, F-147/149/173 y personal** tras el arreglo: 811 tests, 2 F (`frescura`, `.env`;
-  F-173, `datamart_modelo.yaml` sin regenerar → `15219de`). Después, F-173 + `fuente` + F-166: **400 passed**.
-- **Los 144 ficheros restantes que nombran algo de F-166** (`tables_sigrid`, `maestro`, `personal`,
-  `cabecera`, diccionario, docs, `version`...; menos `f040_sandbox`, `f059_servicios_e2e` y los ya
-  pasados), en tres trozos: **5.497 passed, 207 skipped, 57 failed**. Los 57 son `CliRunner` sobre
-  `main.cli`, cuyo callback muere en `get_settings()` (`2 validation errors for SigridApiSettings`):
-  salida vacía y `exit 1`. Ninguno toca F-166 (`f024_cli`, `f042_huella`, `f047_guardian_puerta`,
-  `f052_*`, `f066_recuentos`, `f078_sql`, `f118_check`, `f132_retirada`).
-- Ficheros ajustados por F-166 (lista de arriba): verdes, cada uno en su grupo.
+Sin `.env` la suite entera (17.814 tests, sin xdist, CPU compartida) no cabe: se pasó por tramos.
+- **`pytest tests` hasta el 25 %** (4.467): 23 F = el GUID de F-111 + 22 de CLI/`get_settings()` (sin `.env`).
+- **F-006 restantes** (1.711): los mismos 21 + `fuente_que_gobierna::r9`, real (`R-SIGRID-CON` sin
+  `auxdel`) → `b58a68c`; y F-173 (`datamart_modelo.yaml`) → `15219de`. Después: **400 passed**.
+- **144 ficheros más que nombran algo de F-166**, en tres trozos: **5.497 passed, 207 skipped, 57 failed**;
+  los 57, `CliRunner` sobre `main.cli` muerto en `get_settings()` (`SigridApiSettings`), ninguno de F-166.
+- Ficheros ajustados: aquí los di por verdes y `test_f102` r24[personal] estaba ROJO (lo cazó el
+  reviewer). Corregido y repasados TODOS sobre el árbol final en el «Ciclo 1».
 
 ### `bash harness/init.sh` (worktree, sin `.env`)
 
@@ -188,9 +181,28 @@ FAILED tests/test_f003_infra.py::test_f003_r4_sin_secretos_ni_identificadores_en
 [OK] PUERTA CARRIL: N/A (F-166 es de nivel critico: no declara límites)
 [OK] CAPA E2E: N/A (sin harness/servicios.json: declara el proyecto como servicio para usar la capa e2e)
 ```
-La cobertura se mide sobre la suite cortada por `-x` en el test 378 (el GUID de F-111): los tests de
-F-166 no llegan a correr. Medida directa sobre `ficha_obra.py` con sus tests: **100 %** (Evidencias).
-La cifra que vale es la de T15, con `.env` y sin el GUID.
+Cobertura medida sobre la suite cortada por `-x` en el test 378 (GUID de F-111, ya arreglado): los tests
+de F-166 no corren. Directa sobre `ficha_obra.py`: **100 %**. La que vale es la de T15.
+
+## Ciclo 1 (review CHANGES_REQUESTED, `f21d3dc`)
+
+1. **`2ce0285`**: el comentario de `personal/07_obra_personas.sql:37` decía «como en `maestro.v_obra_fichas`»
+   y `test_f102_r24_retenciones_y_personal_no_leen_la_vista[personal]` veta ese nombre en `personal/`.
+   Ahora «como `maestro.obras.clave_obra`»; la guarda, intacta. `test_f102` + `test_f166_sql`: 162 passed.
+2. **`78ffba4`**: RED primero. Con los tests de antes, los cuatro mutantes `LEFT JOIN`→`JOIN` (`po`, `al`,
+   `aa` en `01_obras`; `pe` en `07`) **sobrevivían**: `M31 SUPERVIVIENTE | 50 passed in 6.89s` (y M32-M34
+   igual). Nuevos `test_f166_r15_las_uniones_nuevas_a_con_son_left_exactas` (×3) y
+   `test_f166_r17_la_persona_se_une_con_left_exacto`, que fijan la unión entera. Con ellos, los cuatro mueren:
+   ```
+   M31 MUERTO | 1 failed, 53 passed in 8.69s
+       E   AssertionError: LEFT JOIN raw.con po ON po.ide = NULLIF(o.obrpotide, 0)
+   M34 MUERTO | 1 failed, 53 passed in 8.23s
+       E   assert 'LEFT JOIN raw.con pe ON pe.ide = c.persona_id' in ('JOIN raw.con co ON co.ide = c.obra_id', 'JOIN raw.con pe ON pe.ide = c.persona_id')
+   ```
+3. **`d8463a9`**: `current.md` con F-166 en `in_review` y el GUID de `mutacion_F-111.md` como arreglado (`2b9c421`).
+
+Sobre el árbol final (`d8463a9`), los 21 ficheros ajenos que ajusté + los tres de F-166 +
+`f006_fuente_que_gobierna` + `f173`: **`1754 passed, 8 skipped, 339 warnings in 369.99s`**, `exit 0`.
 
 ## Pendiente
 
@@ -202,7 +214,7 @@ La cifra que vale es la de T15, con `.env` y sin el GUID.
   Después `check-diccionario`, `publicar-diccionario` (autoriza el humano) y reinicio de `mcp-bbdd`.
 - **Push** (humano): la rama y `azure-apps` (`73e11b2` y `15219de`; `pull` antes del `push`).
 - **Negocio**: la delegación está en 35 de 928 fichas y solo se completa en Sigrid.
-- **Procesos**: ninguno mío vivo. Quedan el `tail -f` de `scratchpad/f111/mutacion.log` (del 13-12, F-111)
+- **Procesos**: ninguno mío vivo (ciclo 1 incluido). Quedan el `tail -f` de `scratchpad/f111/mutacion.log` (13-12)
   y `mantener_despierto.ps1` de la sesión: no los lancé yo y no los toco.
 - Fuera de alcance (D3, D5, D6, D7): área y división, el nombre del técnico en la cabecera, la alarma
   de fechas incoherentes y la versión de planificación.
