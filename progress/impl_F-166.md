@@ -202,5 +202,7 @@ La cifra que vale es la de T15, con `.env` y sin el GUID.
   Después `check-diccionario`, `publicar-diccionario` (autoriza el humano) y reinicio de `mcp-bbdd`.
 - **Push** (humano): la rama y `azure-apps` (`73e11b2` y `15219de`; `pull` antes del `push`).
 - **Negocio**: la delegación está en 35 de 928 fichas y solo se completa en Sigrid.
+- **Procesos**: ninguno mío vivo. Quedan el `tail -f` de `scratchpad/f111/mutacion.log` (del 13-12, F-111)
+  y `mantener_despierto.ps1` de la sesión: no los lancé yo y no los toco.
 - Fuera de alcance (D3, D5, D6, D7): área y división, el nombre del técnico en la cabecera, la alarma
   de fechas incoherentes y la versión de planificación.
