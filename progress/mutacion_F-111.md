@@ -1,4 +1,4 @@
-<!-- C:/Users/pgris/AppData/Local/Temp/claude/8c090c429e3d52a1/4d25158c-2f67-4374-862c-39b2583c467e/scratchpad/mutacion_F-111_oficial.md -->
+<!-- <scratchpad>/mutacion_F-111_oficial.md -->
 # F-111 · Campaña de mutación
 
 Generado por `python -m harness.mutacion --feature F-111 --workers 1 --con-seleccion` el 2026-12-14 05:49.
