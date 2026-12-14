@@ -9,7 +9,7 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-14 · F-166 `in_progress` · la ficha de obra completa
+## 2026-12-14 · F-166 `in_review` · la ficha de obra completa
 
 - Spec APROBADA por el humano el 2026-12-14 con las recomendadas (D1-D7 en (a)); rigor `critico`.
   Medición en `progress/spec_F-166.md`. Rama al día con `main` (F-169 y F-111).
@@ -22,10 +22,12 @@
   `azure-apps`: commits `73e11b2` (`datamart_seg_anual.md`) y `15219de` (`datamart_modelo.yaml`
   regenerado, F-173), **sin push**. Pendientes del líder:
   T15 (la puerta con `.env`) y T16 (la campaña de mutación, tras el reviewer).
-- **La puerta del worktree está roja por algo AJENO a F-166**: `tests/test_f003_infra.py` (r4) encuentra
-  un GUID en la primera línea de `progress/mutacion_F-111.md` (la ruta del scratchpad de la sesión del
-  líder). Pasa igual en `main` (HEAD `165e81d`) y, con `-x`, para la suite en el test 378. No lo he
-  tocado (es un fichero de F-111): basta con cambiar esa ruta por `<scratchpad>/mutacion_F-111_oficial.md`.
+- **El GUID de `progress/mutacion_F-111.md` ya no rompe la puerta**: `tests/test_f003_infra.py` (r4) lo
+  encontraba en su primera línea (la ruta del scratchpad de la sesión del líder) y paraba la suite con `-x`
+  en el test 378, también en `main`. Lo arregló el líder en `2b9c421` (`<scratchpad>` en vez de la ruta).
+- **Review, ciclo 1 (CHANGES_REQUESTED, `f21d3dc`)**: hecho en `2ce0285` (comentario de `personal/07` sin
+  `v_obra_fichas`, `test_f102` r24 verde), `78ffba4` (las cuatro uniones `LEFT` exactas; M31-M34 muertos)
+  y este párrafo. Detalle en «Ciclo 1» de `progress/impl_F-166.md`.
 - **Aviso para Negocio (va en el resumen al humano)**: la delegación está en **35 de 928 fichas** (30
   de las 183 EN CURSO), todas de la empresa 1 y ninguna anterior a la 0672. No hay de dónde inferirla
   (ni el centro de coste ni el técnico la tienen): **solo se completa en Sigrid**, ficha a ficha.
