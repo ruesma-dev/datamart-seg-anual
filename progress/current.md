@@ -18,6 +18,62 @@
 - **Diccionario v91 (SIN PUBLICAR): 355 objetos, 3148 columnas y 178 de consumo** (+2 objetos,
   `raw.auxdel` y `personal.obra_personas`; +32 columnas: 23 de `maestro.obras`, 3 de la cabecera y 6 de
   la vista nueva; +1 de consumo, la vista).
+- **Implementación T1-T12 hecha** (implementer, 2026-12-14): informe en `progress/impl_F-166.md`.
+  `azure-apps`: commit `73e11b2` (solo `datamart_seg_anual.md`), **sin push**. Pendientes del líder:
+  T15 (la puerta con `.env`) y T16 (la campaña de mutación, tras el reviewer).
+- **La puerta del worktree está roja por algo AJENO a F-166**: `tests/test_f003_infra.py` (r4) encuentra
+  un GUID en la primera línea de `progress/mutacion_F-111.md` (la ruta del scratchpad de la sesión del
+  líder). Pasa igual en `main` (HEAD `165e81d`) y, con `-x`, para la suite en el test 378. No lo he
+  tocado (es un fichero de F-111): basta con cambiar esa ruta por `<scratchpad>/mutacion_F-111_oficial.md`.
+- **Aviso para Negocio (va en el resumen al humano)**: la delegación está en **35 de 928 fichas** (30
+  de las 183 EN CURSO), todas de la empresa 1 y ninguna anterior a la 0672. No hay de dónde inferirla
+  (ni el centro de coste ni el técnico la tienen): **solo se completa en Sigrid**, ficha a ficha.
+
+### T13 · MANUAL (humano), tras la nocturna con la imagen nueva (R27, R28)
+
+En `psql` contra `sigrid_dm`, solo lectura. Esperado: las cifras del 2026-12-10 (manda `raw` de esa
+noche): 928 / 3 / 928 / 35 / 35 / 18 / 47 / 8 / 486 / 27 / 674 / 0 / 42 / 43 / 44 / 461 / 0.
+
+```sql
+BEGIN READ ONLY;
+SELECT (SELECT count(*) FROM raw.obr), (SELECT count(*) FROM raw.auxdel), count(*),
+       count(delegacion_id), count(codigo_delegacion), count(*) FILTER (WHERE es_ute),
+       count(*) FILTER (WHERE es_obra_publica), count(*) FILTER (WHERE debe_presentar_documentacion),
+       count(agente_comercial_id), count(obra_potencial_id), count(almacen_id), count(almacen_alquiler_id),
+       count(delegado_id), count(jefe_grupo_id), count(jefe_administracion_id), count(administrativo_obra_id),
+       count(*) FILTER (WHERE aplica_incremento_compra_venta OR usa_fecha_tarifa_ventas OR usa_fecha_tarifa_compras)
+FROM maestro.obras;
+-- La 0723. Esperado: MAD / t / t / t / t
+SELECT codigo_delegacion, delegado_id IS NOT NULL, jefe_grupo_id IS NOT NULL,
+       jefe_administracion_id IS NOT NULL, administrativo_obra_id IS NOT NULL
+FROM maestro.obras WHERE clave_obra = '1-0723';
+-- La cabecera. Esperado: ≈ 637 / 35 / 35
+SELECT count(*), count(delegacion_id), count(codigo_delegacion) FROM cierre.v_pbi_cierre_cabecera;
+ROLLBACK;
+```
+
+### T14 · MANUAL (humano), la misma noche (R29)
+
+```sql
+BEGIN READ ONLY;
+-- Esperado: ADMINISTRATIVO_OBRA 461, AGENTE_COMERCIAL 486, DELEGADO 42, JEFE_ADMINISTRACION 44,
+-- JEFE_GRUPO 43, TECNICO_RESPONSABLE 497, y count(nombre_persona) = count(*) en cada fila.
+SELECT cargo, count(*), count(nombre_persona), count(DISTINCT persona_id)
+FROM personal.obra_personas GROUP BY cargo ORDER BY cargo;
+-- Ningún código de persona publicado. Esperado: 0
+SELECT count(*) FROM personal.obra_personas p JOIN raw.con c ON c.ide = p.persona_id
+WHERE p.nombre_persona = c.cod;
+-- Ninguna columna de código o documento de persona. Esperado: 0 filas
+SELECT table_schema, table_name, column_name FROM information_schema.columns
+WHERE (table_schema, table_name) IN (('maestro','obras'), ('cierre','v_pbi_cierre_cabecera'),
+                                     ('personal','obra_personas'))
+  AND column_name ~ '(dni|nif|cod).*(persona|delegado|jefe|administrativo|agente|tecnico)';
+ROLLBACK;
+```
+
+Con el login del perfil restringido: `SELECT 1 FROM personal.obra_personas LIMIT 1` = «permission
+denied». Después, `python main.py check-diccionario`, `python main.py publicar-diccionario` (lo
+autoriza el humano: es una escritura en Azure) y reiniciar `mcp-bbdd`.
 
 ## 2026-12-14 · F-111 `done` (OK del humano) · los nombres de partida por el ancestro real
 
