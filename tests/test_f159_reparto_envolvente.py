@@ -261,13 +261,11 @@ def test_f159_r8_el_sql_sigue_al_dominio() -> None:
     # Lo repartido HASTA cada mes; el último, el pendiente entero.
     assert ("CASE WHEN en.desde_el_final = 1 THEN d.pendiente "
             "ELSE ROUND(d.pendiente * en.peso_acumulado / d.total_perfil, 2) END AS hasta") in paso
-    assert ("CASE WHEN en.desde_el_final = 1 THEN d.pendiente_con_coeficientes "
-            "ELSE ROUND(d.pendiente_con_coeficientes * en.peso_acumulado / d.total_perfil, 2) "
-            "END AS hasta_con_coef") in paso
+    # F-175 (R3): el reparto con coeficientes se va; solo el del pendiente.
+    assert "hasta_con_coef" not in paso
     # Cada mes, lo de hasta él menos lo de hasta el anterior.
     assert "r.hasta - COALESCE(LAG(r.hasta) OVER w, 0) AS importe" in paso
-    assert ("r.hasta_con_coef - COALESCE(LAG(r.hasta_con_coef) OVER w, 0) "
-            "AS importe_con_coef") in paso
+    assert "importe_con_coef" not in paso
     assert ("WINDOW w AS (PARTITION BY r.obra_id, r.concepto, r.partida_id "
             "ORDER BY r.anio_mes)") in paso
     assert "WHERE d.pendiente > 0 AND d.total_perfil > 0" in paso

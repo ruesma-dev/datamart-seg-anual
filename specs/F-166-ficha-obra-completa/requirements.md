@@ -2,8 +2,8 @@
 # F-166 · Requisitos · La ficha de obra completa
 
 Pedida por Juan Romero (correos del 2026-11-19 y del 2026-11-24) con la obra 0723 de ejemplo.
-Escritos para las recomendaciones de `design.md` §9 (D1 a, D2 a, D3 a, D4 a, D5 a, D6 a, D7 a);
-si el humano decide otra cosa, el líder ajusta los R afectados antes de lanzar al implementer.
+Escritos para las recomendaciones de `design.md` §9 (D1 a, D2 a, D3 a, D4 a, D5 a, D6 a, D7 a),
+APROBADAS por el humano el 2026-12-14. Recuentos al día con `main` tras F-169 y F-111 (102 tablas, diccionario v91).
 La medición está en `progress/spec_F-166.md` (Azure y Sigrid, solo lectura, 2026-12-10).
 
 Vocabulario: «ficha» es una fila de `raw.obr` (una por obra y empresa, `R-CODIGO-POR-EMPRESA`);
@@ -18,8 +18,8 @@ afiliación a la Seguridad Social.
   `empsdecod`, `empadmcod`, `empteccod`, `emails`, `dir`, `ccopro`, `cconum` y `ccodig` en
   `exclude_columns` (hoy vacías las nueve; un código de persona es un número de afiliación).
   (capa: unit)
-- **R2.** El sistema debe declarar 101 tablas de ingesta: los tests que fijan hoy 100
-  (`grep -rn "== 100" tests/`) pasan a 101 con su comentario «+1 de F-166 (`auxdel`)». (capa: unit)
+- **R2.** El sistema debe declarar 102 tablas de ingesta: los tests que fijan hoy 101
+  (`grep -rn "== 101" tests/`; F-169 ya sumó `cypcyp`) pasan a 102 con su comentario «+1 de F-166 (`auxdel`)». (capa: unit)
 - **R3.** El diccionario debe tener ficha de `raw.auxdel` en `config/diccionario/raw.yaml`, con el
   patrón de la de `auxemp` (consumo no recomendado; el nombre ya resuelto está en `maestro.obras`)
   y la lista de columnas excluidas con su motivo. (capa: unit)
@@ -112,7 +112,7 @@ afiliación a la Seguridad Social.
 - **R24.** `config/diccionario/00_global.yaml` debe subir `version` en 1 con su historia «F-166».
   (capa: unit)
 - **R25.** `docs/ARCHITECTURE.md` (un punto en `maestro`, la frase de `personal` y el recuento de
-  tablas a 101) y el mapa de `CLAUDE.md` (media frase en `maestro`/`personal`) deben recoger F-166.
+  tablas a 102) y el mapa de `CLAUDE.md` (media frase en `maestro`/`personal`) deben recoger F-166.
   (capa: unit)
 - **R26.** `azure-apps/datamart_seg_anual.md` debe tener la sección F-166 (consume `auxdel`;
   publica las columnas de R7 y R16 y `personal.obra_personas`), en un commit aparte en

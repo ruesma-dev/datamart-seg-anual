@@ -358,8 +358,9 @@ def test_f150_r56_solo_las_empresas_del_devengo_de_coste() -> None:
 
 def test_f150_r58_la_obra_mes_parte_el_personal_por_la_cuota_de_su_empresa() -> None:
     columnas, select = _insert(RUTA_DEVENGO, "tesoreria.devengo_pendiente_obra_mes")
-    assert columnas[-3:] == ["importe_pendiente_personal", "importe_personal_neto",
-                             "importe_personal_irpf_ss"]
+    # F-175 (R11) añade detras `importe_retencion_descuento`.
+    assert columnas[-4:-1] == ["importe_pendiente_personal", "importe_personal_neto",
+                               "importe_personal_irpf_ss"]
     irpf_ss = "ROUND(COALESCE(x.importe_personal, 0) * COALESCE(rp.cuota_irpf_ss, 0), 2)"
     assert (f"CASE WHEN x.concepto = 'COSTE' THEN {irpf_ss} END AS importe_personal_irpf_ss"
             in select)
@@ -381,7 +382,8 @@ def test_f150_r58_la_guarda_mira_los_dos_tramos_fila_a_fila() -> None:
 
 def test_f150_r58_el_corte_publica_la_parte_irpf_ss() -> None:
     columnas, select = _insert(RUTA_DEVENGO, "tesoreria.devengo_corte_obra")
-    assert columnas[-1] == "pendiente_personal_irpf_ss"
+    # F-175 (R7, R8) añade detras las dos columnas de la retencion DESCUENTO.
+    assert columnas[-3] == "pendiente_personal_irpf_ss"
     assert ("CASE WHEN v.concepto = 'COSTE' THEN COALESCE(pi.pendiente_personal_irpf_ss, 0) END "
             "AS pendiente_personal_irpf_ss") in select
     assert ("SELECT obra_id, SUM(importe_personal_irpf_ss) AS pendiente_personal_irpf_ss "
@@ -394,8 +396,9 @@ def test_f150_r58_el_reparto_se_publica_antes_que_la_obra_mes() -> None:
     i_reparto = texto.index("INSERT INTO tesoreria.reparto_pago_personal (")
     assert texto.index("TRUNCATE tesoreria.reparto_pago_personal;") < i_reparto
     assert i_reparto < texto.index("INSERT INTO tesoreria.devengo_pendiente_obra_mes (")
-    # y despues de la guarda de D6: no vacia nada antes de las guardas.
-    assert texto.index("partidas de venta con pendiente y sin coeficiente") < texto.index(
+    # y despues de las guardas de entrada: no vacia nada antes de ellas. (La de
+    # D6, «partida de venta sin coeficiente», la retira F-175, R3.)
+    assert texto.index("sin version master o sin su fecha efectiva") < texto.index(
         "TRUNCATE tesoreria.reparto_pago_personal;")
 
 

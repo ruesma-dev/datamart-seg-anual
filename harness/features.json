@@ -1743,18 +1743,21 @@
     {
       "id": "F-111",
       "title": "Los nombres de partida se resuelven por codigo en los niveles del arbol y en la dimension de costes indirectos: 10.593 filas con un escalon con el nombre de otra partida",
-      "description": "Decision D3 del humano sobre la spec de F-109 (2026-09-26). Medido por el spec-author de F-109 el 2026-09-25 en solo lectura: `mart.v_pbi_dim_partida_niveles` resuelve el NOMBRE de cada escalon del arbol por `(obra, codigo_partida)` con `MAX`, y como el codigo se repite dentro de la obra (5.202 pares: arboles paralelos, subcapitulos copiados bajo cada bloque o fase, un capitulo por contrato...), 10.593 filas (4.657 del seguimiento) ensenan algun escalon con el nombre de otra partida. `cierre.v_pbi_dim_subcategoria_ci` y el detalle de costes indirectos agrupan por codigo: 22 filas con nombre ajeno, y las dos fases de la 0444 caen en el mismo grupo `CI.1`. NO duplica importes: solo etiquetas. QUE HACER: resolver el nombre de cada escalon por el ANCESTRO real (`capitulo_padre_id`/ruta, por `partida_id`) y no por codigo, en `mart` y en `cierre`; decidir con Negocio si fundir las fases de la 0444 en `CI.1` es lo que quiere. Afecta a las etiquetas del Arbol Presupuesto de Power BI: contrastar antes y despues.",
+      "description": "Decision D3 del humano sobre la spec de F-109 (2026-09-26). Medido por el spec-author de F-109 el 2026-09-25 en solo lectura: `mart.v_pbi_dim_partida_niveles` resuelve el NOMBRE de cada escalon del arbol por `(obra, codigo_partida)` con `MAX`, y como el codigo se repite dentro de la obra (5.202 pares: arboles paralelos, subcapitulos copiados bajo cada bloque o fase, un capitulo por contrato...), 10.593 filas (4.657 del seguimiento) ensenan algun escalon con el nombre de otra partida. `cierre.v_pbi_dim_subcategoria_ci` y el detalle de costes indirectos agrupan por codigo: 22 filas con nombre ajeno, y las dos fases de la 0444 caen en el mismo grupo `CI.1`. NO duplica importes: solo etiquetas. QUE HACER: resolver el nombre de cada escalon por el ANCESTRO real (`capitulo_padre_id`/ruta, por `partida_id`) y no por codigo, en `mart` y en `cierre`; decidir con Negocio si fundir las fases de la 0444 en `CI.1` es lo que quiere. Afecta a las etiquetas del Arbol Presupuesto de Power BI: contrastar antes y despues. ================ SPEC APROBADA por el humano el 2026-09-26 (nunca se anotó aquí) y de nuevo el 2026-11-26, con las recomendadas (D1-D5 a). Actualizada por el líder el 2026-11-26: re-medido el árbol (10.561 filas, 67 obras, 4.650 en seguimiento), la 0517 ya tiene cierre, versión del diccionario de hoy y formato de SPECS.md. Espera en `spec_ready` a que termine F-171 (una sola feature activa).",
       "acceptance": [
         "Ningun escalon de `mart.v_pbi_dim_partida_niveles` ni de la dimension CI ensena el nombre de otra partida (medido: de 10.593 y 22 filas a 0)",
         "El nombre de cada escalon sale del ancestro real por `partida_id`, no por codigo",
         "Decidido con Negocio el tratamiento de las fases de la 0444 en costes indirectos",
         "Contrastadas con el humano las etiquetas del Arbol Presupuesto de Power BI antes y despues"
       ],
-      "status": "spec_ready",
+      "status": "done",
       "sdd": true,
       "rigor": "estandar",
       "priority": 25,
-      "branch": "feature/F-111-nombres-partida-por-ancestro"
+      "branch": "feature/F-111-nombres-partida-por-ancestro",
+      "spec_aprobada": "2026-11-26",
+      "ok_humano": "2026-12-14",
+      "fecha_cierre": "2026-12-14"
     },
     {
       "id": "F-112",
@@ -1916,8 +1919,9 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 26,
-      "branch": "feature/F-121-recurso-principal-auxiliar"
+      "priority": 87,
+      "branch": "feature/F-121-recurso-principal-auxiliar",
+      "notes": "2026-12-10: SIN CONSUMIDOR EN EL DATAMART. Juan Romero (referencia 06 §3) y el humano: el campo «Recurso Asociado» se creó para la app de dedicación (`porcentajes`), que vincula los auxiliares (teléfono, gasoil, vehículo) al trabajador y escribe su línea en el parte (`azure-apps/dedicacion.md`, F-044). Se deja al final del backlog; no arrancar sin una pregunta de negocio nueva."
     },
     {
       "id": "F-122",
@@ -2573,12 +2577,15 @@
         "Contraste producido con coeficientes / certificado a origen / facturado para todas las obras con certificaciones, no solo las de la receta, con la cobertura medida",
         "Los conceptos certificados fuera de coeficiente identificados según ese criterio, con su importe por obra y contrato y la parte que no se sabe clasificar declarada"
       ],
-      "status": "todo",
+      "status": "done",
       "sdd": true,
       "rigor": "estandar",
       "priority": 4,
       "branch": "feature/F-160-ventas-contraste-fase2",
-      "notes": "2026-11-07: creada por el spec-author de F-040 al recoger la D1 = A del humano. Id F-160 porque F-159 ya está reservado por la rama `feature/F-159-hotfix-devengo-negativo-2`. Prioridad 4 provisional (detrás de F-040 y F-104): la fija el humano. 2026-11-16: COMPROMETIDA por el humano («vamos con las 5 que quedan de ventas, ponlas en las primeras prioridades»): prioridad 4 -> 2; el resto del backlog baja 5 puestos."
+      "notes": "2026-11-07: creada por el spec-author de F-040 al recoger la D1 = A del humano. Id F-160 porque F-159 ya está reservado por la rama `feature/F-159-hotfix-devengo-negativo-2`. Prioridad 4 provisional (detrás de F-040 y F-104): la fija el humano. 2026-11-16: COMPROMETIDA por el humano («vamos con las 5 que quedan de ventas, ponlas en las primeras prioridades»): prioridad 4 -> 2; el resto del backlog baja 5 puestos. 2026-12-10 (noche): review pasada 1 CHANGES_REQUESTED (H1 facturas perdidas, H2 RETESP en lo facturado). OK del humano: H1 se corrige con la enmienda de R8; H2 opción (a), facturado = base + RETESP.",
+      "spec_aprobada": "2026-12-10",
+      "ok_humano": "2026-12-11",
+      "fecha_cierre": "2026-12-11"
     },
     {
       "id": "F-161",
@@ -2700,12 +2707,13 @@
         "Las personas de la obra (+DATOS) publicadas con la decisión del humano sobre su perfil (restringido o no) y sin datos personales en esquemas no autorizados",
         "Ficha del diccionario para cada columna nueva y `azure-apps/datamart_seg_anual.md` al día"
       ],
-      "status": "spec_ready",
+      "status": "in_progress",
       "sdd": true,
       "priority": 5,
       "branch": "feature/F-166-ficha-obra-completa",
       "notes": "2026-11-20: alta del líder a petición del humano («lee los últimos 2 correos de Juan para añadir a backlog»). 2026-11-20: el humano le da prioridad 5 («ponle 5»): F-099, F-076, F-119 y F-127 bajan un puesto. Relacionadas: F-099 (contratos de obra, del correo hermano del mismo día) y F-162 (fichas de obra por empresa). 2026-11-20: COMPROMETIDA por el humano («y todas estas llévalas a todo», tras el alta de los correos de Juan Romero).",
-      "rigor": "critico"
+      "rigor": "critico",
+      "spec_aprobada": "2026-12-14"
     },
     {
       "id": "F-167",
@@ -2719,9 +2727,9 @@
       "status": "pending",
       "sdd": true,
       "rigor": "critico",
-      "priority": 2,
+      "priority": 86,
       "branch": "feature/F-167-cp-sin-nombre-trabajador",
-      "notes": "2026-11-20: alta del líder con el OK del humano a D5 de F-127. Prioridad 86 provisional (la fija el humano): es una fuga de datos personales ya publicada, conviene subirla. Relacionadas: F-107 (catálogo de cuentas analíticas), F-127 (mayor analítico), F-135 y F-141 (perfiles)."
+      "notes": "2026-11-20: alta del líder con el OK del humano a D5 de F-127. Prioridad 86 provisional (la fija el humano): es una fuga de datos personales ya publicada, conviene subirla. Relacionadas: F-107 (catálogo de cuentas analíticas), F-127 (mayor analítico), F-135 y F-141 (perfiles). 2026-12-10: el humano la baja al final del backlog («no es prioritaria. no es un problema. déjalo para lo último»)."
     },
     {
       "id": "F-168",
@@ -2753,11 +2761,15 @@
         "Ficha del diccionario para cada objeto o columna nueva y `azure-apps/datamart_seg_anual.md` al día",
         "bash harness/init.sh en verde y veredicto APROBADO del reviewer"
       ],
-      "status": "pending",
+      "status": "done",
       "sdd": true,
-      "priority": 9,
+      "priority": 2,
       "rigor": "critico",
-      "branch": "feature/F-169-cobros-agr-retencion-cliente"
+      "branch": "feature/F-169-cobros-agr-retencion-cliente",
+      "notes": "2026-12-10: Juan Romero está de acuerdo en conciliar: «el saldo de la cuenta 4308 es diferente al de los efectos. Tendremos que hacer un chequeo y conciliar» (referencia 06 §3; a 2026-11-25, 14,67 M€ contables frente a 9,99 M€ en efectos). 2026-12-10 (noche): COMPROMETIDA por el humano con prioridad máxima (2, detrás de F-175): pasa de pending a todo. 2026-12-10 (noche): spec APROBADA por el humano, todas las decisiones en (a); espera a que F-160 esté integrada (una sola feature activa).",
+      "spec_aprobada": "2026-12-10",
+      "ok_humano": "2026-12-12",
+      "fecha_cierre": "2026-12-12"
     },
     {
       "id": "F-170",
@@ -2860,6 +2872,25 @@
       "branch": "feature/F-174-observaciones-f173",
       "ok_humano": "2026-12-09",
       "fecha_cierre": "2026-12-09"
+    },
+    {
+      "id": "F-175",
+      "title": "La caja (F-150) aplica dos veces el coeficiente a la venta: quitarlo (la venta va siempre por «Importe Origen»). +8,32 M€ de cobro pendiente en 9 obras y +14,24 M€ en el hueco de facturación",
+      "description": "Hallazgo medido por el spec-author de F-160 el 2026-12-10 (`progress/spec_F-160.md` §3 y §6, rama `feature/F-160-ventas-contraste-fase2`), solo lectura. En las obras que certifican en PEM (GG y BI como recargos aparte), el precio de la venta (ámbito 7) ya es el de certificación con coeficientes: precio 7 = precio 13 (CERTIFICACIÓN PEC) en 39 de 41 obras, y precio 7 / precio 5 (CERTIFICACION) = el coeficiente de la obra (1,19 en la mayoría; 0702 1,26; 0676-B 1,238; en 0678, 0680 y 0721 = 1,000). Producido 217,12 M€ frente a certificado con coeficientes 216,94 M€ en las 55 obras PEM. F-150 (`tesoreria.devengo_pendiente_partida`, venta de fuente CONTRATO) multiplica además por el coeficiente del contrato: pendiente 42,02 → 50,34 M€ (+8,32, 9 obras) y corte producido 141,32 → 155,56 M€ (+14,24); contradice `R-VENTA-COEFICIENTES`. El coeficiente NO es siempre 1,19 y puede variar por partida (el humano, 2026-12-10; medido: en la 0696, 63 cocientes distintos, el 87,8 % de las partidas a 1,19): la revisión debe trabajar partida a partida, no con un coeficiente por obra. CONFIRMADO por Control de Costes (Juan Romero, correo del 2026-12-10, `docs/referencia/06_correos_coeficientes_iva_caja.md` §3): «la venta ya se carga en PEC en el ámbito venta, por lo que no podemos añadir coeficientes aparte»; la venta es siempre la columna «Importe Origen», nunca «Imp + coe». La corrección es quitar el coeficiente a la venta de la caja (no hace falta coeficiente por partida para la venta); el IVA y la retención del contrato se mantienen.",
+      "acceptance": [
+        "Confirmado con Control de Costes que la venta ya va a precio con coeficientes (Juan Romero, 2026-12-10: hecho, referencia 06 §3)",
+        "Medido obra a obra y partida a partida cuánto cambia la caja publicada (cobro pendiente y hueco) al no reaplicar el coeficiente a la venta",
+        "Si es un error: corregido en `tesoreria` con su test, ficha del diccionario y hipótesis de caja al día"
+      ],
+      "status": "done",
+      "sdd": true,
+      "rigor": "critico",
+      "priority": 1,
+      "branch": "feature/F-175-caja-coeficiente-doble",
+      "notes": "2026-12-10: alta del líder a petición del humano («si hay un error en caja apúntalo para revisarlo»). Prioridad 3 provisional (la fija el humano): afecta a cifras ya publicadas. 2026-12-10 (tarde): Juan confirma el error (referencia 06 §3); pasa a todo por OK del humano, ya sin dependencia. 2026-12-10 (noche): PRIORIDAD MÁXIMA (1) por decisión del humano. Juan Romero confirma además que la retención solo afecta a la caja: `RET5` genera efecto en cada cobro y `RETESP` se resta de la base y se cobra con una factura final aparte (referencia 06 §3.1). 2026-12-10 (noche): spec APROBADA por el humano, todas las decisiones en (a); espera a que F-160 esté integrada (una sola feature activa).",
+      "spec_aprobada": "2026-12-10",
+      "ok_humano": "2026-12-11",
+      "fecha_cierre": "2026-12-11"
     }
   ]
 }

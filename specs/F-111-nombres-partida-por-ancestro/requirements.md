@@ -5,7 +5,7 @@ EARS; cada R >= 1 test `test_f111_rN_...` en `tests/test_f111_nombres_por_ancest
 **sin red ni BBDD** salvo las marcadas **MANUAL**. Rigor `estandar`. Origen: la
 decisión D3 del humano sobre F-109 (2026-09-26). Cifras **medidas en solo lectura
 el 2026-09-26** sobre `sigrid_dm` (build de `stg` de las 01:56 UTC): `design.md` §1.
-Los R marcados **[Dn]** dependen de la decisión abierta n (`design.md` §11) y se
+Los R marcados **[Dn]** dependen de la decisión n (`design.md` §12, ya decidida) y se
 escriben con la opción recomendada.
 
 ## Lo medido (hoy)
@@ -21,8 +21,8 @@ escriben con la opción recomendada.
   en 394.046 filas; nivel máximo 7): el ancestro de cada segmento existe y es único.
 - Dimensión CI (47.636 filas): **156 cambian de nombre** (11 en obras del
   seguimiento, todas grupos que funden varios nodos; 145 fuera, 138 de una sola
-  obra con raíz `AVDA_FRANCIA`); detalle de indirectos: **117 filas**, todas de la
-  0444 (`CI.1.1`, `CI.1.2`, `CI.6.5`). La cifra «22» de F-109 no se reproduce con
+  obra con raíz `AVDA_FRANCIA`); detalle de indirectos: **117 filas** de la 0444 (`CI.1.1`,
+  `CI.1.2`, `CI.6.5`) el 26-09; la 0517 tiene hoy cierre y también cambia (T7 lo mide). La cifra «22» de F-109 no se reproduce con
   una definición explícita (`design.md` §1.3). **0 banderas `es_infraestructura`
   cambian**, luego 0 importes.
 
@@ -117,7 +117,7 @@ R16. La regla `R-PARTIDA-CODIGO-NO-UNICO` debe añadir
 F-109) sin tocar su texto `regla`, que es el aprobado por el humano.
 
 R17. `00_global.yaml` debe subir `version` a la siguiente de `main` al fusionar
-(35 hoy) con su historia en cabeza, y `docs/ARCHITECTURE.md` debe dejar de decir
+(83 hoy) con su historia en cabeza, y `docs/ARCHITECTURE.md` debe dejar de decir
 que dos vistas resuelven el nombre por código.
 
 R18. Los tests de F-109 que fijaban el estado anterior (`r13`, `r14`: el aviso

@@ -74,8 +74,11 @@ def test_f040_r31_una_ficha_por_objeto_del_sql() -> None:
     fichados = {f"ventas.{n}" for n in _fichas("ventas")}
     fichados |= {f"ventas_restringida.{n}" for n in _fichas("ventas_restringida")}
     objetos = _objetos_del_sql()
-    # 8 tablas, 3 vistas, 5 funciones y 3 restringidas; F-104 añade 2 tablas y 1 vista
-    assert len(objetos) == 22, sorted(objetos)
+    # 8 tablas, 3 vistas, 5 funciones y 3 restringidas; F-104 añade 2 tablas y 1 vista;
+    # F-160, 3 tablas, 2 vistas y 4 funciones (el contraste de todas las obras);
+    # F-175 retira `v_contraste_certificado_obra` (D6); F-169 añade 2 tablas
+    # (`cobro_agrupado_factura`, `retencion_conciliacion`) y 1 vista (`v_retencion_obra`).
+    assert len(objetos) == 33, sorted(objetos)
     assert fichados == objetos
 
 
@@ -102,7 +105,10 @@ def test_f040_r31_las_columnas_de_la_ficha_son_las_del_sql(objeto: str) -> None:
 def test_f040_r31_las_funciones_son_de_operacion_y_no_de_consumo() -> None:
     funciones = {n: f for n, f in _fichas("ventas").items() if f["tipo"] == "funcion"}
     assert set(funciones) == {"fn_fecha", "fn_cif_normalizado", "fn_es_persona_fisica",
-                              "fn_cif_valido", "fn_clase_recargo"}
+                              "fn_cif_valido", "fn_clase_recargo",
+                              # F-160: las cuatro del contraste
+                              "fn_coeficiente_certificacion", "fn_cuadre_documentos",
+                              "fn_clase_coeficiente", "fn_pista_contrato"}
     for nombre, ficha in funciones.items():
         assert ficha["capa"] == "operacion" and ficha["consumo_recomendado"] is False, nombre
         assert ficha["columnas"] == {}, nombre
@@ -142,8 +148,8 @@ def test_f040_r31_las_trampas_estan_en_las_fichas() -> None:
     assert "factura_compartida" in seguimiento and "0,01" in seguimiento
     cobro = _texto(f["v_factura_cobro"])
     assert "AGR" in cobro and "BAJA" in cobro and "F-104" in cobro
-    contraste = _texto(f["v_contraste_certificado_obra"])
-    assert "F-160" in contraste and "receta" in contraste
+    # F-175 (D6, R16): `v_contraste_certificado_obra` se retira con su ficha.
+    assert "v_contraste_certificado_obra" not in f
     assert "lineas" in _texto(f["factura_lineas"]) and "NULL" in _texto(f["factura_lineas"])
 
 

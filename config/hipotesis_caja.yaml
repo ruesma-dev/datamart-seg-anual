@@ -213,8 +213,10 @@ hipotesis:
     sentido: COBRO
     descripcion: >-
       Porcentaje de retencion de garantia que nos retiene el cliente. La del
-      contrato de cada partida va en el devengo (`importe_retencion_contrato`);
-      esta solo cubre las bases `sin_retencion_contrato`.
+      contrato de cada partida va en el devengo (`importe_retencion_contrato`),
+      sobre la venta tal cual (ya en PEC, F-175) y segun su mecanismo
+      (`retencion_mecanismo`: `EFECTO` o `DESCUENTO`); esta solo cubre las
+      bases `sin_retencion_contrato`.
     unidad: PORCENTAJE
     valor_defecto: 0
     fuente_defecto: >-
@@ -228,7 +230,12 @@ hipotesis:
   - codigo: H11
     sentido: COBRO
     descripcion: >-
-      Meses tras el fin de obra en que el cliente devuelve la retencion.
+      Meses tras el fin de obra en que el cliente devuelve la retencion
+      (F-175): la `DESCUENTO` (RETESP, sin efecto propio) se cobra en UNA
+      factura final a estos meses; tambien la de un contrato sin mecanismo y
+      la de las bases de H10. La `EFECTO` (RET5) vuelve a los `dias_retencion`
+      de la forma de cobro de su contrato desde el documento; esta hipotesis,
+      solo si no los tiene.
     unidad: MESES
     valor_defecto: 12
     fuente_defecto: >-
@@ -463,15 +470,17 @@ hipotesis:
     sentido: COBRO
     descripcion: >-
       Sumar al cobro la venta ejecutada pendiente de facturar
-      (`venta_pendiente_facturar`): el hueco de facturacion NETO POR OBRA, lo
-      real a origen con coeficientes menos lo facturado. Lo facturado por
-      delante (`facturado_por_delante`) no se cobra.
+      (`venta_pendiente_facturar`): el hueco de facturacion NETO POR OBRA, la
+      venta real a origen tal cual (ya en PEC, F-175) menos lo facturado
+      comparable (`facturado_origen` + `retencion_descuento_facturada`: la
+      retencion `DESCUENTO` se resta de la base de la factura y no es hueco).
+      Lo facturado por delante (`facturado_por_delante`) no se cobra.
     unidad: OPCION
     valor_defecto: INCLUIR
     opciones: [INCLUIR, NO_INCLUIR]
     fuente_defecto: >-
-      Lo ejecutado tambien se cobra: ~15,3 M EUR netos en las 21 obras
-      (medido el 2026-10-27).
+      Lo ejecutado tambien se cobra: 2,61 M EUR netos en las 21 obras
+      (medido el 2026-12-10, F-175).
     ingrediente: tesoreria.devengo_corte_obra
     validado: false
     admite_obra: true

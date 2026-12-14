@@ -26,7 +26,7 @@ Módulos adicionales: `compras`, `maestro`, `retenciones`, `personal`,
 ejecutado en orden dentro de cada capa.
 
 **`ventas` (F-040, fase 1, 2026-11-09) es el lado de ingresos**, construido
-por `build_ventas` (`sql/ventas/`, ocho ficheros) desde siete tablas nuevas de
+por `build_ventas` (`sql/ventas/`, ocho ficheros; doce con F-104, F-160 y F-169) desde siete tablas nuevas de
 `raw` y `dvf` ampliada: los clientes (`cli`, `con` 4) con su nombre, las
 facturas de venta (`dvf`, `con` 11) con sus líneas y recargos, las
 certificaciones de obra (`cer`, `con` 54; `obrcer` está vacía) con los suyos, el
@@ -47,12 +47,48 @@ cliente es público en `ventas`. Una guarda (`07_guardas.sql`) tumba el paso si
 de recargos no cuadran con `raw`. Reglas `R-VENTAS-TRES-CIFRAS` y
 `R-VENTAS-RESTRINGIDA`. **Frontera con F-104**: la conciliación de la retención
 de cliente por factura la cumple F-104 en `ventas.retencion_factura` (y por
-cuenta y por cliente, `ventas.retencion_cuenta` y `ventas.v_retencion_cliente`,
-de `06b_retencion_cliente.sql`, que lee `retenciones` de la misma noche por
-posición); lo cobrado por un agrupado `AGR` se explica por cuenta y no se
-atribuye a ninguna factura (D11). `sql/tesoreria/` no cambia, y de
-`sql/retenciones/` solo cambian los dos ficheros de F-104 (un test sobre el
-diff lo vigila).
+cuenta y por cliente, `ventas.retencion_cuenta` y `ventas.v_retencion_cliente`),
+que lee `retenciones` de la misma noche por posición. `sql/tesoreria/` no
+cambia, y de `sql/retenciones/` solo cambian los dos ficheros de F-104 (un test
+sobre el diff lo vigila). **F-169 (2026-12-11) revierte la D11 de F-104**: lo
+cobrado por un agrupado `AGR` o una división `DIV` sin documento SÍ llega a sus
+facturas, porque Sigrid guarda el vínculo en `cypcyp` (`oriide` -> `deside`;
+`tip` 0 agrupa, el resto divide; mezcla cobros y pagos). Si falta `raw.cypcyp` o
+`retenciones.apuntes_contables_cliente`, `build_ventas` cae en su PRIMER sub-paso
+(`00_guarda_entrada.sql`, R31) sin tirar nada. `04b_cobro_agrupado.sql`
+recorre la cadena hasta los originales y publica `ventas.cobro_agrupado_factura`
+(efecto, factura de origen y `fraccion`; guardas de cadena antes de tirar nada),
+que suman `ventas.v_factura_cobro` (`cobrado_total`), el seguimiento de la
+certificación y `ventas.retencion_factura` (`agrupado_viva` y
+`agrupado_liquidada`). `06d_conciliacion_retencion.sql` concilia la retención
+de cliente partida a partida en `ventas.retencion_conciliacion` (FACTURA,
+EFECTO, COBRO, ASIENTO y el RESIDUO; la suma de `aporta` de cada cuenta es su
+diferencia al céntimo o el paso falla), con los apuntes atados a su documento en
+`retenciones.apuntes_contables_cliente`; construye ahí `ventas.retencion_cuenta`
+y `ventas.v_retencion_cliente` (que salen de `06b`, con una columna por
+categoría y `diferencia_sin_explicar` = el residuo) y la vista por obra
+`ventas.v_retencion_obra`. La frase de `tesoreria/01_efectos_completo.sql` que
+dice que Sigrid no guarda el vínculo del AGR es vieja: ese fichero no se toca
+(frontera de F-040).
+
+**Contraste producido / certificado de todas las obras (F-160, fase 2,
+2026-12-10)**: `06c_contraste.sql` publica `ventas.contraste_partida`,
+`ventas.contraste_contrato`, `ventas.contraste_obra` y las vistas
+`ventas.v_cobertura_contraste` y `ventas.v_cobertura_coeficientes`, con el
+criterio de Control de Costes: el producido es la venta REAL a origen del
+último cierre («Importe Origen», ya en PEC, de `mart.fact_seguimiento_mensual`)
+y el certificado comparable es «ImpOri + coe», el ámbito 5 de `stg.presupuesto`
+en la fase de corte por el coeficiente del contrato PROPIO de cada partida
+(`obrparpar.ctride`, su `coestr` leído con `tesoreria.fn_coeficientes`; GG + BI
+sumados, otros y baja en cascada). Al lado, los documentos (a cuenta +
+coeficientes de las certificaciones que cuentan, RETESP aparte), lo facturado,
+el cuadre con los documentos y lo «fuera de coeficiente» frente al coeficiente
+mayoritario de la obra. Lee `stg` y `mart` de la misma noche por POSICIÓN en
+`run-all`, sin declararlos en `depends_on`; si faltan, su guarda tumba el
+sub-paso `contraste` antes de borrar nada. `07_guardas.sql` comprueba cuatro
+igualdades (producido = venta REAL de mart, documentos = certificaciones, obra
+= suma de contratos, «ImpOri + coe» partida a partida). La vista antigua de
+contraste, solo de las obras de la caja, la retiró F-175 (D6).
 
 **`postventa` (F-156, 2026-11-04) es la postventa de las viviendas
 entregadas**, construida por `build_postventa` desde trece tablas nuevas de `raw`
@@ -225,18 +261,23 @@ ingredientes SIEMPRE en el mismo orden y con el dato del contrato:
   y la antigüedad de los albaranes que dejan de ser caja (H27).
 - **El contrato de cada partida** (`raw.obrparpar.ctride`): `06` lee su
   `coestr` (líneas `CODIGO|etiqueta|valor||base`, por código, con
-  `tesoreria.fn_coeficientes`; `COEF_DESADJ` en cascada, `RET*` aparte) y su IVA
-  (`raw.iva`). `07` da a cada partida de venta su `coeficiente_venta`: el del
-  contrato, si no `importe_oficial / importe` del master 9 y si no del 11 en la
-  versión V (`stg.presupuesto`); una partida de venta con pendiente y sin
-  ninguno tumba el paso (D6). La obra-mes suma el pendiente con coeficientes, el
-  IVA y la retención del contrato, y las bases sin ese dato (para H12 y H10).
+  `tesoreria.fn_coeficientes`; `RET*` aparte), su IVA (`raw.iva`) y el
+  mecanismo de su retención. **La venta va tal cual (F-175)**: el «Importe
+  Origen» ya está en PEC, así que la caja no le aplica ningún coeficiente (los
+  de `coestr` quedan como dato del contrato; el certificado con coeficientes
+  es el contraste de F-160). La obra-mes suma sobre el pendiente el IVA y la
+  retención del contrato, y las bases sin ese dato (para H12 y H10).
+- **La retención por su mecanismo (F-175)**: `tesoreria.fn_mecanismo_retencion`
+  lee la clase del recargo (`raw.rec.cla`, `raw.dvfrec.reccla`): `EFECTO` (4 y
+  5, RET5) genera un efecto de cobro propio a los `dias_retencion` del contrato;
+  `DESCUENTO` (1, RETESP) se resta de la base y se cobra en una factura final a
+  H11 (`importe_retencion_descuento`, `retencion_pendiente_facturar_descuento`).
 - **El hueco de facturación** (`devengo_corte_obra`, N9): por obra, la venta
-  real a origen con coeficientes (la partida sin coeficiente, con la media
-  ponderada de su obra, `MEDIA_OBRA`) menos lo facturado (`raw.dvf.totbas` por
-  el centro de coste de la obra), con suelo 0; lo facturado por delante se
-  publica aparte y no se cobra. IVA y retención del hueco, por el peso de cada
-  contrato.
+  real a origen tal cual menos lo facturado comparable: `raw.dvf.totbas` por el
+  centro de coste de la obra más la retención `DESCUENTO` de esas facturas
+  (`retencion_descuento_facturada`, de `raw.dvfrec`), con suelo 0; lo
+  facturado por delante se publica aparte y no se cobra. IVA y retención del
+  hueco, por el peso de cada contrato en la venta real.
 - Ingesta: `iva` entera y `dvf` con la lista blanca `include_columns` (9 de sus
   151 columnas): 80 tablas (93 desde F-156, postventa; 100 desde F-040, con
   `dvf` a 35 columnas).
@@ -417,9 +458,15 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   real de la 0437 de 883.460,55 € a 3.474.491,83 €. Agrupar por código es
   válido si se quiere sumar todas las copias del concepto, y se dice; ante el
   usuario, la partida se identifica por su ruta de capítulos. Es la regla
-  `R-PARTIDA-CODIGO-NO-UNICO`. Dos vistas resuelven aún el NOMBRE de un
-  capítulo por código (`mart.v_pbi_dim_partida_niveles` y la dimensión CI de
-  `cierre`): lo arregla F-111.
+  `R-PARTIDA-CODIGO-NO-UNICO`. Ninguna vista resuelve ya el NOMBRE de un
+  capítulo por código: desde F-111, `mart.v_pbi_dim_partida_niveles` y las dos
+  vistas CI de `cierre` lo toman del ancestro real por `capitulo_padre_id` (un
+  `WITH RECURSIVE` con el tope de 40 saltos de F-052; regla equivalente en
+  `etl_sigrid/domain/nombres_arbol.py`). Los indirectos siguen AGRUPANDO por
+  código a propósito (las fases `CI` / `CI-FII` de la 0444 y la 0517 suman
+  juntas) y, si funden capítulos de nombre distinto, los enseñan unidos por
+  « / ». Un trinquete de tests impide volver a unir o agrupar por obra + código
+  en `sql/`.
 - **`hmores.can` NO SON HORAS, Y EL CLASIFICADOR NO ES EL QUE PARECE (F-057).**
   La cantidad de una línea de parte de trabajo trae HORA, DIA, MES o UD en el
   mismo campo, y lo que lo decide es **`auxhor.medide`** (1 HORA, 2 DIA, 3 MES,
@@ -536,7 +583,10 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   `retide = 0`: `movimientos` aplica a CLIENTE la precedencia de F-094 y trae
   también los efectos de esas cuentas (`origen_retencion`). El cuadre por
   cuenta es `retenciones.v_cuadre_cliente`, y su explicación factura a factura,
-  `ventas.retencion_factura`. Sin obra: el saldo contable no se reparte (D5).
+  `ventas.retencion_factura`; partida a partida, `ventas.retencion_conciliacion`
+  (F-169, sobre `retenciones.apuntes_contables_cliente`). Sin obra: el saldo
+  contable no se reparte (D5); por obra se atribuyen partidas
+  (`ventas.v_retencion_obra`).
 - **El plan de cuentas son prefijos, dentro de la empresa (F-056).** Los grupos
   del plan son las filas de `con.tip = 16` (1 a 4 dígitos: grupo, subgrupo,
   cuenta, subcuenta; son la tabla `cug` de Sigrid, que no se ingiere) y las
@@ -780,9 +830,9 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   Azure. Hoy **lee y valida, no carga** a `aux.*`: las tablas destino y el
   esquema de los libros no están definidos todavía.
 
-### Qué se copia de Sigrid: 100 tablas, y qué NO está ahí (F-066, F-074, F-080, F-102, F-107, F-095, F-085, F-090, F-138, F-140, F-150, F-156, F-040, F-168)
+### Qué se copia de Sigrid: 101 tablas, y qué NO está ahí (F-066, F-074, F-080, F-102, F-107, F-095, F-085, F-090, F-138, F-140, F-150, F-156, F-040, F-168, F-169)
 
-`config/tables_sigrid.yaml` declara **100 tablas**: eran 31, F-066 las dejó en 56
+`config/tables_sigrid.yaml` declara **101 tablas**: eran 31, F-066 las dejó en 56
 el 2026-09-06, F-074 sumó nueve más el 2026-09-09, F-080 otras tres el
 2026-09-11 —`auxnap`, `auxban` y `rpa`, el bloque de pago del efecto y las
 remesas—, F-102 una el 2026-09-23 —`auxemp`, las 38 empresas del grupo, que da
@@ -850,6 +900,9 @@ texto limpio) son UNA, las funciones de `stg/11_texto_largo.sql`. Las
 cabeceras (`dco`, `ctr`, `dca`, `dcf`, `com`, `obrctr`) siguen sin su `tex`:
 el memo del documento es `con.tex` (F-080), que desde F-168 incluye también
 ofertas (12) y comparativos (46).
+F-169 suma una el 2026-12-11, `cypcyp` (las agrupaciones y divisiones de
+efectos, 91.430 filas, cobros y pagos), entera y sin `usu` ni `hor`: el usuario
+que agrupó es un dato personal que no hace falta.
 Las 25 que entraron el primer día vienen en tres grupos, y ninguna se supuso: todo lo
 que sigue se midió contra Sigrid ese día por `sigrid-api` en solo lectura.
 

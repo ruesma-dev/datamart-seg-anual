@@ -38,8 +38,9 @@ def test_f150_r6_architecture_describe_la_receta() -> None:
     texto = _texto(RUTA_ARCHITECTURE)
     tramo = texto[texto.index("**La receta de la caja (F-150"):]
     tramo = tramo[: tramo.index("**`descompuestos` (F-097")]
-    for clave in ("D1", "PASOS_RECETA", "paso_receta", "coeficiente_venta", "MEDIA_OBRA",
-                  "raw.dvf", "raw.iva", "include_columns", "80 tablas", "stg.presupuesto"):
+    # F-175 retira `coeficiente_venta`, `MEDIA_OBRA` y la lectura de `stg.presupuesto`.
+    for clave in ("D1", "PASOS_RECETA", "paso_receta",
+                  "raw.dvf", "raw.iva", "include_columns", "80 tablas"):
         assert clave in tramo, clave
 
 
@@ -129,8 +130,9 @@ def test_f150_r3_la_receta_nombra_sus_ingredientes() -> None:
                         "tesoreria.albaranes_pendientes_neto", "importe_pendiente_neto",
                         "meses_antiguedad", "tras_cierre", "cartera_viva_coste_proporcional",
                         "cartera_emitida_tras_cierre_coste_proporcional",
-                        "importe_pendiente_con_coeficientes",
-                        "pendiente_con_coeficientes", "fuente_coeficiente", "importe_iva_contrato",
+                        # F-175: sin las columnas con coeficientes; la retencion por mecanismo.
+                        "retencion_mecanismo", "importe_retencion_descuento",
+                        "retencion_descuento_facturada", "importe_iva_contrato",
                         "importe_retencion_contrato", "venta_pendiente_facturar",
                         "iva_pendiente_facturar_contrato", "retencion_pendiente_facturar_contrato"):
         assert ingrediente in receta, ingrediente
@@ -139,7 +141,7 @@ def test_f150_r3_la_receta_nombra_sus_ingredientes() -> None:
 def test_f150_r3_la_receta_dice_sus_reglas() -> None:
     receta = _receta()
     for frase in ("COSTE se paga", "VENTA se cobra", "reparten el importe ENTERO",
-                  "sobre la base SIN IVA", "Sin IVA", "nunca un coeficiente medio de obra",
+                  "sobre la base SIN IVA", "Sin IVA", "no se aplica ningun coeficiente",
                   "H10 solo se aplica a las bases", "H12 solo se aplica a las bases",
                   "Redondea solo al final", "PERFIL_MESES"):
         assert frase in receta, frase
@@ -170,14 +172,14 @@ def test_f150_r5_el_resumen_de_r_caja_hipotesis() -> None:
     assert "F-150" in _plano(regla["motivo"])
 
 
-def test_f150_r15_r_venta_coeficientes_cubre_el_devengo() -> None:
+def test_f150_r15_r_venta_coeficientes_ya_no_cubre_el_devengo() -> None:
+    """F-175 (R15): el devengo ya no lleva coeficientes, asi que sale de la regla."""
     regla = _reglas()["R-VENTA-COEFICIENTES"]
-    assert set(DEVENGO) <= set(regla["ambito"])
+    assert not set(DEVENGO) & set(regla["ambito"])
     fichas = _fichas_tesoreria()
     for nombre in DEVENGO:
         texto = _plano(fichas[nombre.split(".")[1]]["descripcion"])
-        assert "R-VENTA-COEFICIENTES" in texto, nombre
-        assert "NO se suma ni se compara con el coste, lo ejecutado ni la venta sin ellos" in texto, nombre
+        assert "R-VENTA-COEFICIENTES" not in texto, nombre
 
 
 def test_f150_r32_fichas_al_dia_y_version_63() -> None:
