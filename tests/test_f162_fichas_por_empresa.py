@@ -497,7 +497,12 @@ def test_f162_r7_clave_por_defecto_ordena_como_el_sql() -> None:
 
 def test_f162_r8_es_por_defecto_es_la_ultima_columna() -> None:
     sentencia = _sentencia_vista(RUTA_MAESTRO_OBRAS, "CREATE OR REPLACE VIEW maestro.obras AS ")
-    assert _columnas_select(sentencia) == [*COLUMNAS_MAESTRO_ANTES, "es_por_defecto"]
+    from tests.test_f166_sql import COLUMNAS_OBRAS_F166
+
+    # F-166 añade 23 DETRÁS: es_por_defecto sigue siendo la última de las de F-162.
+    assert _columnas_select(sentencia) == [
+        *COLUMNAS_MAESTRO_ANTES, "es_por_defecto", *COLUMNAS_OBRAS_F166,
+    ]
 
 
 def test_f162_r8_sale_de_stg_y_fuera_del_seguimiento_de_la_principal() -> None:

@@ -361,7 +361,7 @@ def test_f166_r8_delegacion_id_y_su_catalogo() -> None:
 def test_f166_r8_el_lateral_de_la_delegacion() -> None:
     """LEFT y lateral: sin fila en `auxdel` el id se publica y el nombre va a NULL."""
     assert _laterales(_obras()).get("de") == LATERAL_DELEGACION
-    assert "LEFT JOIN LATERAL (" + LATERAL_DELEGACION + ") de ON TRUE" in _uniones(_obras())
+    assert "LEFT JOIN LATERAL ( " + LATERAL_DELEGACION + " ) de ON TRUE" in _uniones(_obras())
 
 
 # ===========================================================================
