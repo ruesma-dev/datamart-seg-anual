@@ -9,8 +9,9 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-13 · F-111 `in_review` · los nombres de partida por el ancestro real
+## 2026-12-13 · F-111 `human_review` · los nombres de partida por el ancestro real
 
+- Líder (2026-12-14): review APPROVED en la pasada 3 (`progress/review_F-111.md`); puerta con `.env` sobre `9a92885` en verde (14903 passed, 0 failed; cobertura 81/81); mutación oficial informativa sobre `4bd05e3`: 20 evaluados, 19 muertos, 0 supervivientes, 1 timeout equivalente (`progress/mutacion_F-111.md`). Espera el OK del humano.
 - Implementer: informe `progress/impl_F-111.md`. Tareas T1-T10 hechas; T11 MANUAL del humano (abajo);
   T12 (la puerta con `.env`) la pasa el líder.
 - **Diccionario v90 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo** (F-111 no añade
