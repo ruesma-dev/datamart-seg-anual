@@ -19,7 +19,8 @@
   `raw.auxdel` y `personal.obra_personas`; +32 columnas: 23 de `maestro.obras`, 3 de la cabecera y 6 de
   la vista nueva; +1 de consumo, la vista).
 - **Implementación T1-T12 hecha** (implementer, 2026-12-14): informe en `progress/impl_F-166.md`.
-  `azure-apps`: commit `73e11b2` (solo `datamart_seg_anual.md`), **sin push**. Pendientes del líder:
+  `azure-apps`: commits `73e11b2` (`datamart_seg_anual.md`) y `15219de` (`datamart_modelo.yaml`
+  regenerado, F-173), **sin push**. Pendientes del líder:
   T15 (la puerta con `.env`) y T16 (la campaña de mutación, tras el reviewer).
 - **La puerta del worktree está roja por algo AJENO a F-166**: `tests/test_f003_infra.py` (r4) encuentra
   un GUID en la primera línea de `progress/mutacion_F-111.md` (la ruta del scratchpad de la sesión del

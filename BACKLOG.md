@@ -3,11 +3,13 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **162 features**, 70 abiertas y 92 terminadas. Por columna: 0 en Review, 0 en Blocked, 1 en In progress, 0 en Spec aprobada, 7 en To do, 62 en Backlog y 92 en Done.
+Resumen: **162 features**, 70 abiertas y 92 terminadas. Por columna: 1 en Review, 0 en Blocked, 0 en In progress, 0 en Spec aprobada, 7 en To do, 62 en Backlog y 92 en Done.
 
 ## Review
 
-_Nada esperando revisión._
+| # | Feature | La tiene | Prioridad | Rigor | Rama |
+|---|---|---|---|---|---|
+| F-166 | La ficha de obra completa: delegación, área y división, marcas UTE y obra pública, gestión comercial, almacenes y las personas de la obra (+DATOS) | reviewer | 5 | critico | `feature/F-166-ficha-obra-completa` |
 
 ## Blocked
 
@@ -15,9 +17,7 @@ _Ninguna feature bloqueada._
 
 ## In progress
 
-| # | Feature | La tiene | Prioridad | Rigor | Rama |
-|---|---|---|---|---|---|
-| F-166 | La ficha de obra completa: delegación, área y división, marcas UTE y obra pública, gestión comercial, almacenes y las personas de la obra (+DATOS) | implementer | 5 | critico | `feature/F-166-ficha-obra-completa` |
+_Ninguna feature en implementación._
 
 ## Spec aprobada
 
@@ -209,7 +209,7 @@ Pedida por Juan Romero (correo «RV: expresiones ruemsa», 2026-11-16, al revisa
 
 ### F-166 · La ficha de obra completa: delegación, área y división, marcas UTE y obra pública, gestión comercial, almacenes y las personas de la obra (+DATOS)
 
-estado **en curso** · spec aprobada el 2026-12-14 · prioridad 5 · rigor `critico` · SDD sí · rama `feature/F-166-ficha-obra-completa`
+estado **en QA / revisión** · spec aprobada el 2026-12-14 · prioridad 5 · rigor `critico` · SDD sí · rama `feature/F-166-ficha-obra-completa`
 
 Pedida por Juan Romero (Dir. Admón y Control de Costes), correo «Datamart: datos de la ficha de obra que faltan» del 2026-11-19, tras revisar la ficha de obra de Sigrid (pestaña General) contra el datamart con la obra 0723 de ejemplo. LO QUE FALTA: (1) DATOS GENERALES de la cabecera: DELEGACIÓN (ej. «MAD · Madrid»; «es lo más importante: sin ella no podemos sacar nada por delegación»), área (zona) y división; marcas «Es UTE», «Es obra pública (oficial)» y «Debe presentar documentación». (2) GENERAL > OBRA > GESTIÓN: agente comercial (el técnico responsable, el tipo y el subtipo ya están); % de incremento sobre el precio de compra (K) y la marca «Aplicar coeficiente K al pasar de compras a ventas»; obra potencial asociada; marcas «Usar fecha de tarifa para tarifas en ventas / en compras»; almacén de la obra y almacén para materiales de alquiler. (3) +DATOS (campos extendidos de la obra): delegado, jefe de grupo, jefe de administración, administrativo de obra y el número de versión de planificación para el informe. PARA QUÉ: repartir las revisiones por responsable y sacar informes por delegación, jefe de grupo o administrativo; y, con las fechas y la garantía, controlar los plazos de las obras y las retenciones (ej.: en la 0723 el fin previsto en Sigrid, 13/04/2026, es ANTERIOR al inicio, 13/07/2026: «eso lo detectaríamos a la primera»). DE DÓNDE SE PARTE: la ficha administrativa publicada es `cierre.v_pbi_cierre_cabecera` (cliente, técnico responsable, centro de coste, tipo y clase, fechas, plazo y presupuestos); las fechas reales salen de `obrctr` (`config/tables_sigrid.yaml`). Hay que localizar en Sigrid dónde viven delegación, área, división y los campos extendidos (+DATOS suele ser una tabla de valores extendidos por entidad, no columnas de `obr`), con `azure-apps/sigrid_tablas.md`. RIESGOS: las personas de la obra (delegado, jefe de grupo, jefe de administración, administrativo) son empleados con nombre: decidir si van a un esquema restringido como `personal` (el único con datos personales autorizados) o solo con su código y cargo; y la «obra potencial» puede ser de otra empresa del grupo (R-CODIGO-POR-EMPRESA). La validación de fechas incoherentes (fin antes que inicio) puede ser una alarma de calidad aparte. ================ AMPLIACIÓN 2026-11-25 (correo de Juan Romero del 2026-11-24, «Datamart: pendientes de la lista de deseos, por prioridad»). Punto 4 del correo: lo reitera sin alcance nuevo y recuerda que los campos extendidos de la obra YA se cargan (`raw.conext`, uno de ellos se usa para elegir la ficha principal), así que para +DATOS solo falta publicarlos. RELACIÓN CON F-165: el campo extendido «versión de planificación para el informe» puede ser el `conext` cod 15 que citaba F-002 (absorbida por F-165): medirlo y decidirlo en F-165.
 
