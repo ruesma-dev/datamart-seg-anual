@@ -419,7 +419,10 @@ def test_f085_r6_compras_acaba_en_documento_procesos() -> None:
 def test_f085_r17_personal_acaba_en_usuarios_sigrid() -> None:
     from etl_sigrid.application.steps import build_personal_step
 
-    ultimo = build_personal_step.SUB_PASOS[-1]
+    # F-166 añade detrás la vista `obra_personas`: `usuarios_sigrid` es la última
+    # TABLA del esquema, y el sub-paso que la llena sigue contando sus filas.
+    ultimo = build_personal_step.SUB_PASOS[-2]
+    assert build_personal_step.SUB_PASOS[-1].sql_file == "07_obra_personas.sql"
     assert ultimo.sql_file == "06_usuarios_sigrid.sql"
     assert (ultimo.target_schema, ultimo.target_table) == ("personal", "usuarios_sigrid")
 

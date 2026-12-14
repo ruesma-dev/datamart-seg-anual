@@ -595,9 +595,8 @@ def test_f166_r19_de_la_persona_solo_su_res() -> None:
 
 
 def test_f166_r19_no_lee_raw_emp_ni_documentos() -> None:
-    codigo = _compacto(RUTA_PERSONAS)
-    assert not re.search(r"raw\.emp\b", codigo)
-    assert not re.search(r"(?i)dni|nif|cif", codigo)
+    assert not re.search(r"raw\.emp\b", _compacto(RUTA_PERSONAS))
+    assert not re.search(r"(?i)dni|nif|cif", _personas())
 
 
 def test_f166_r19_los_unicos_cod_son_el_de_la_obra_y_el_del_campo() -> None:
