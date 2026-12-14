@@ -898,7 +898,13 @@ objetos:
         significado: Profundidad en el arbol de capitulos.
         agregacion: no_sumable
       activa: Marca de partida vigente en el origen.
-      partida_label: Codigo y descripcion juntos. Presentacion.
+      partida_label: >-
+        Codigo y descripcion juntos, para segmentadores. Es presentacion y **no
+        identifica la partida**: dos partidas homonimas de la misma obra
+        -mismo codigo y misma descripcion, como la misma unidad de obra
+        repetida en dos bloques- dan la misma etiqueta, y un segmentador por
+        esta columna las suma juntas. Medido el 2026-09-25: 4.127 codigos
+        repetidos comparten ademas la descripcion. Para unir, `partida_id`.
       es_hoja: >-
         **HEURISTICA, no una comprobacion de si la partida tiene hijos.** Vale
         TRUE cuando `nivel >= 2` o el `codigo_partida` lleva un punto, y nada
@@ -912,35 +918,36 @@ objetos:
         `stg.partidas`, no fiarse de esta columna.
       nivel_1: >-
         Primer escalon de la ruta ("CD · COSTES DIRECTOS"), como codigo y
-        nombre. El codigo es el suyo, pero **el nombre se resuelve por (obra,
-        codigo)** con `MAX(descripcion_corta)`, y el codigo no es unico en la
-        obra (F-109): si dos capitulos o partidas de la misma obra comparten
-        codigo, el escalon ensena el nombre alfabeticamente mayor, que puede ser
-        el de la otra. Medido el 2026-09-25: 10.593 filas (4.657 del
-        seguimiento) ensenan al menos un escalon con el nombre de otra partida.
-        Resolver el nombre por el ancestro y no por el codigo es F-111.
+        nombre. El codigo es el segmento de `ruta_capitulos`; el nombre es el
+        del **ancestro real** de ese escalon, alcanzado por `capitulo_padre_id`
+        (F-111, medido el 2026-09-26), no el de otra partida con el mismo
+        codigo, que no es unico en la obra (F-109). Hasta F-111 salia el de
+        otra partida en 10.560 filas (la 0626 `CD` salia «INSTALACIONES» y es
+        «COSTES DIRECTOS»). Como el nombre es el del capitulo real, dos
+        capitulos homonimos de la obra dan dos etiquetas distintas si se llaman
+        distinto. Nombre vacio: `codigo · `; nombre nulo: solo el codigo.
       nivel_2: >-
-        Segundo escalon de la ruta. Su nombre puede ser el de otra partida
-        homonima de la obra, igual que `nivel_1`.
+        Segundo escalon de la ruta, con el nombre de su ancestro real, igual
+        que `nivel_1`.
       nivel_3:
         significado: >-
-          Tercer escalon de la ruta. Su nombre puede ser el de otra partida
-          homonima de la obra, igual que `nivel_1`.
+          Tercer escalon de la ruta, con el nombre de su ancestro real, igual
+          que `nivel_1`.
         nulo_significa: La rama no llega a esa profundidad.
       nivel_4:
         significado: >-
-          Cuarto escalon de la ruta. Su nombre puede ser el de otra partida
-          homonima de la obra, igual que `nivel_1`.
+          Cuarto escalon de la ruta, con el nombre de su ancestro real, igual
+          que `nivel_1`.
         nulo_significa: La rama no llega a esa profundidad.
       nivel_5:
         significado: >-
-          Quinto escalon de la ruta. Su nombre puede ser el de otra partida
-          homonima de la obra, igual que `nivel_1`.
+          Quinto escalon de la ruta, con el nombre de su ancestro real, igual
+          que `nivel_1`.
         nulo_significa: La rama no llega a esa profundidad.
       nivel_6:
         significado: >-
-          Sexto escalon de la ruta. Su nombre puede ser el de otra partida
-          homonima de la obra, igual que `nivel_1`.
+          Sexto escalon de la ruta, con el nombre de su ancestro real, igual
+          que `nivel_1`.
         nulo_significa: La rama no llega a esa profundidad.
     relaciones:
       - de: partida_id

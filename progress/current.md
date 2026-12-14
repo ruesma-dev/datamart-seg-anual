@@ -9,6 +9,60 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-14 · F-111 `done` (OK del humano) · los nombres de partida por el ancestro real
+
+- Cerrada con el OK del humano el 2026-12-14; resumen en `progress/history.md`. Queda la T11 MANUAL
+  tras desplegar (abajo).
+- **Diccionario v90 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo** (F-111 no añade
+  objetos ni columnas: solo textos, el ámbito de `R-PARTIDA-CODIGO-NO-UNICO` y la versión).
+
+### T11 · MANUAL (humano), tras desplegar la imagen de F-111
+
+1. Despliegue (imagen nueva, o `build-mart` + `build-cierre` con su autorización).
+2. Contrastar el «Árbol Presupuesto» de Power BI en 0626, 0404 y 0444 antes y después, y confirmar
+   qué columnas lee el visual y si hay medidas o filtros sobre literales de etiqueta (R20).
+3. Detalle de indirectos (R19), solo lectura y fuera de la ventana nocturna, en `psql` contra
+   `sigrid_dm` (sintaxis y columnas validadas el 2026-12-14 con el MCP `bbdd-sigrid` y `LIMIT 0`, sin
+   leer datos: el detalle no cabe en sus 30 s). Cada consulta va en su propia transacción:
+   - (a) **Antes y después** (esperado: las nueve cifras idénticas; un solo céntimo distinto es un fallo de R8):
+     ```sql
+     BEGIN READ ONLY; SET LOCAL statement_timeout = '300s';
+     SELECT count(*) AS filas, count(*) FILTER (WHERE es_infraestructura) AS filas_infra,
+            sum(ejecutado_origen), sum(ejecutado_mes), sum(importe_fase0),
+            sum(ejecutado_mes_periodif), sum(ejecutado_mes_periodif_inc),
+            sum(ejecutado_mes_periodif_lineal), sum(ejecutado_mes_periodif_lineal_inc)
+     FROM cierre.v_pbi_cierre_indirectos_detalle;
+     ROLLBACK;
+     ```
+   - (b) **Después**, R7 en vivo (esperado: `distintas` = 0 y `unidas` = `filas` de (a)):
+     ```sql
+     BEGIN READ ONLY; SET LOCAL statement_timeout = '300s';
+     SELECT count(*) AS unidas,
+            count(*) FILTER (WHERE det.grupo_nombre IS DISTINCT FROM dim_grupo_nombre
+                                OR det.subcategoria_nombre IS DISTINCT FROM dim_subcategoria_nombre) AS distintas
+     FROM cierre.v_pbi_cierre_indirectos_detalle AS det
+     JOIN (SELECT obra_id, grupo_cod, subcategoria_cod, grupo_nombre AS dim_grupo_nombre,
+                  subcategoria_nombre AS dim_subcategoria_nombre
+           FROM cierre.v_pbi_dim_subcategoria_ci) AS dim USING (obra_id, grupo_cod, subcategoria_cod);
+     ROLLBACK;
+     ```
+   - (c) **Antes y después** del despliegue, las obras con « / » en el nombre. Esperado: las obras que
+     aparecen **después y no antes** son solo de la lista 0444, 0517, 0584, 0644, 0676, 0692, 0693 y
+     0694, e incluyen al menos 0444 y 0517; una obra nueva fuera de la lista es un fallo. Las que **ya
+     salían antes** siguen igual: son nombres de Sigrid con « / » escrito, no fusiones (medido el
+     2026-12-14 en la dimensión vigente: 0500, 0502, 0548, 0676-B y 0727; con hecho de coste, las cuatro
+     últimas). Las seis del respaldo (0584, 0644, 0676, 0692, 0693, 0694) también funden en su terna
+     `CI`/(sin detalle) y salen con « / »:
+     ```sql
+     BEGIN READ ONLY; SET LOCAL statement_timeout = '300s';
+     SELECT obra_id, codigo_obra, count(*) AS filas
+     FROM cierre.v_pbi_cierre_indirectos_detalle
+     WHERE grupo_nombre LIKE '% / %' OR subcategoria_nombre LIKE '% / %'
+     GROUP BY obra_id, codigo_obra ORDER BY codigo_obra, obra_id;
+     ROLLBACK;
+     ```
+4. `python main.py publicar-diccionario` (v90, con la imagen ya en el job) y reinicio de `mcp-bbdd` (R21).
+
 ## 2026-12-12 · F-169 `done` (OK del humano) · los cobros AGR en sus facturas y la retención de cliente conciliada
 
 - Resumen en `progress/history.md`; informes `impl_F-169.md`, `review_F-169.md` (APPROVED pasada 2 y de
