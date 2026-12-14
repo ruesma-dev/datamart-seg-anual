@@ -12,7 +12,8 @@ Decisiones del humano (2026-09-26, `progress/spec_F-109.md`, «APROBADA»): la
 única clave de una partida es `partida_id` (D1); la regla
 `R-PARTIDA-CODIGO-NO-UNICO` prohíbe UNIR por obra + código y permite AGRUPAR por
 código si se declara (D2, redacción literal del humano); los nombres de escalón
-resueltos por código se documentan aquí y se arreglan en F-111 (D3); el
+resueltos por código se documentaron aquí y los arregla F-111 (D3; sus
+tests r13 y r14 quedan retirados, ver la sección R13-R15); el
 diccionario sube a la versión 35 (D4).
 
 Ningún test toca red ni base de datos: todo se comprueba sobre el diccionario
@@ -57,13 +58,14 @@ AMBITO_MINIMO = (
     "cierre.v_pbi_dim_subcategoria_ci",
 )
 
-#: Los ficheros SQL que resuelven algo por `(obra_id, codigo_partida)` el
-#: 2026-09-25 (R15). Los dos resuelven NOMBRES, no importes, y los arregla
-#: F-111. TRINQUETE: la lista solo puede bajar.
-AGRUPAN_POR_OBRA_Y_CODIGO = frozenset({
-    "cierre/04_views_detalle.sql",
-    "mart/05b_view_dim_partida_niveles.sql",
-})
+#: Los ficheros SQL que resuelven algo por `(obra_id, codigo_partida)` (R15).
+#: El 2026-09-25 eran dos, `cierre/04_views_detalle.sql` y
+#: `mart/05b_view_dim_partida_niveles.sql`, y los dos resolvían NOMBRES, no
+#: importes. F-111 los resuelve por el ancestro real (`capitulo_padre_id`) y la
+#: lista queda VACÍA. TRINQUETE: la lista solo puede bajar, y ya no puede.
+#: `tests/test_f111_nombres_por_ancestro.py` (R9, R10) vigila además la forma
+#: `codigo_partida = <alias>.<columna>`.
+AGRUPAN_POR_OBRA_Y_CODIGO: frozenset[str] = frozenset()
 
 #: `GROUP BY obra_id, codigo_partida`, sin distinguir mayúsculas ni espacios.
 PATRON_AGRUPA = re.compile(r"GROUP\s+BY\s+obra_id\s*,\s*codigo_partida", re.I)
@@ -347,34 +349,20 @@ def test_f109_r12_la_regla_cumple_las_exigencias_de_f006() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Los nombres resueltos por código (R13-R15; el arreglo es F-111)
+# Los nombres resueltos por código (R13-R15)
 # ---------------------------------------------------------------------------
+#
+# `test_f109_r13_niveles_avisan_del_nombre_por_codigo` y
+# `test_f109_r14_dimension_ci_avisa_de_que_funde_homonimos` fijaban el AVISO de
+# que niveles y la dimension CI resolvian el nombre por (obra, codigo). F-111 lo
+# arregla (el nombre sale del ancestro real por `capitulo_padre_id`), asi que
+# quedan RETIRADOS y los sustituyen `test_f111_r14_*` y `test_f111_r15_*` de
+# `tests/test_f111_nombres_por_ancestro.py`, en el mismo commit que cambia las
+# fichas (R18 de F-111).
 
 
-def test_f109_r13_niveles_avisan_del_nombre_por_codigo() -> None:
-    texto = _columna("mart.v_pbi_dim_partida_niveles", "nivel_1")
-
-    faltan = _faltan(
-        texto, "(obra, codigo)", "max(descripcion_corta)", "10.593", "4.657",
-        "2026-09-25", "F-111",
-    )
-    assert faltan == [], f"nivel_1 no avisa del nombre resuelto por codigo: {faltan}"
-
-    for n in range(2, 7):
-        otro = _columna("mart.v_pbi_dim_partida_niveles", f"nivel_{n}")
-        assert "igual que nivel_1" in otro, f"nivel_{n} no remite al aviso de nivel_1"
-
-
-def test_f109_r14_dimension_ci_avisa_de_que_funde_homonimos() -> None:
-    for columna in ("grupo_nombre", "subcategoria_nombre"):
-        texto = _columna("cierre.v_pbi_dim_subcategoria_ci", columna)
-        faltan = _faltan(texto, "codigo", "0444", "CI-FII", "F-111")
-        assert faltan == [], f"cierre.v_pbi_dim_subcategoria_ci.{columna}: falta {faltan}"
-
-
-def test_f109_r15_solo_dos_ficheros_agrupan_por_obra_y_codigo() -> None:
-    """Trinquete: hoy los dos que resuelven NOMBRES (F-111). Si aparece otro, el
-    test lo nombra; si uno deja de hacerlo, hay que sacarlo de la lista."""
+def test_f109_r15_ningun_fichero_agrupa_por_obra_y_codigo() -> None:
+    """Trinquete: desde F-111, ninguno. Si aparece uno, el test lo nombra."""
     encontrados = _sql_que_agrupa(DIR_SQL)
     errores = _comprobar_trinquete(DIR_SQL)
 
@@ -386,8 +374,9 @@ def test_f109_r15_solo_dos_ficheros_agrupan_por_obra_y_codigo() -> None:
 
 
 def test_f109_r15_el_trinquete_muerde_y_nombra_el_fichero(tmp_path: Path) -> None:
-    """Caso sintético: los dos ficheros permitidos más un tercero que agrupa
-    igual. El trinquete tiene que nombrar al tercero y solo a él."""
+    """Caso sintético: los ficheros permitidos (ninguno desde F-111) más un
+    tercero que agrupa igual. El trinquete tiene que nombrar al tercero y solo a
+    él."""
     for relativo in AGRUPAN_POR_OBRA_Y_CODIGO:
         destino = tmp_path / relativo
         destino.parent.mkdir(parents=True, exist_ok=True)
@@ -403,6 +392,7 @@ def test_f109_r15_el_trinquete_muerde_y_nombra_el_fichero(tmp_path: Path) -> Non
         "group   by obra_id ,\n  codigo_partida;\n",
         encoding="utf-8",
     )
+    (tmp_path / "mart").mkdir(exist_ok=True)
     (tmp_path / "mart" / "98_bien.sql").write_text(
         "SELECT partida_id FROM stg.partidas GROUP BY partida_id;\n", encoding="utf-8"
     )

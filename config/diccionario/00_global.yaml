@@ -942,7 +942,16 @@
 # `ventas.retencion_cuenta` pasa a ser el residuo SIN_EXPLICAR (la formula de
 # F-104 se retira) y la cuenta y el cliente ganan diez columnas, una por
 # categoria. R-VENTAS-TRES-CIFRAS deja de decir que el AGR no se atribuye.
-version: 89
+#
+# version 90 (F-111, 2026-12-13): LOS NOMBRES DE PARTIDA, POR EL ANCESTRO REAL.
+# `mart.v_pbi_dim_partida_niveles` (nivel_1..6) y las dos vistas CI de `cierre`
+# (`grupo_nombre`, `subcategoria_nombre`) dejan de resolver el nombre por
+# (obra, codigo) con MAX y lo toman del ancestro por `capitulo_padre_id`; un
+# grupo CI que funde capitulos de nombre distinto los une por ' / ' (D2). Las
+# fichas lo dicen, `partida_label` de niveles avisa de las homonimas y
+# `R-PARTIDA-CODIGO-NO-UNICO` cubre `cierre.v_pbi_cierre_indirectos_detalle`
+# (su texto `regla` no cambia). Sin objetos ni columnas nuevos.
+version: 90
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
@@ -1848,6 +1857,7 @@ reglas:
       - mart.v_fact_periodificado
       - compras.v_pbi_partida_coste
       - cierre.v_pbi_dim_subcategoria_ci
+      - cierre.v_pbi_cierre_indirectos_detalle
     resumen: >-
       Une y cuenta partidas por `partida_id`, nunca por obra + código: el mismo
       código se repite en la obra (bloques, fases, contratos) y multiplica

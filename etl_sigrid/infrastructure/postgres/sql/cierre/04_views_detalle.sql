@@ -9,8 +9,14 @@
 -- GLOBAL, lo que hacía que un código (p.ej. CI.2) tomase el nombre de
 -- CUALQUIER obra. Resultado real visto en obra 0664: CI.2 salía como
 -- "JEFE OBRA" cuando en esa obra es realmente "INFRAESTRUCTURA".
--- Fix: el JOIN para resolver el nombre se hace POR (obra_id, codigo_partida),
--- nunca global.
+-- Tanda 4 lo resolvió por (obra, código), que tampoco basta: el código NO es
+-- único ni dentro de la obra (F-109). En la 0444, CI.6.5 salía con el nombre de
+-- la fase II («TRATAMIENTO DE RESIDUOS-PROTECC M.A») cuando todo su coste es de
+-- la fase I («GESTION DE RESIDUOS»).
+-- F-111 (2026-09-26): el nombre sale del ANCESTRO REAL, por capitulo_padre_id
+-- (CTE arbol_ci). El grupo y la subcategoría se siguen AGRUPANDO por código a
+-- propósito (D1): si funden nodos de nombre distinto, los enseñan todos unidos
+-- por ' / ' (D2). Los importes no cambian.
 --
 -- AÑADIDO — periodificación de INFRAESTRUCTURA:
 --   Solo para partidas cuyo grupo de nivel 2 se reconoce como INFRAESTRUCTURA
@@ -36,63 +42,97 @@ DROP VIEW IF EXISTS cierre.v_pbi_dim_tipologia_cp          CASCADE;
 
 
 -- =========================================================================
--- Helper: nombres de capítulo POR OBRA (no global)
--- =========================================================================
--- Para cada (obra_id, codigo_partida), la descripcion_corta. Un capítulo
--- intermedio puede llamarse distinto en cada obra; aquí lo respetamos.
--- =========================================================================
--- (No es vista pública; se usa internamente con CTE en cada vista.)
-
-
--- =========================================================================
 -- DIMENSIÓN CI: catálogo por OBRA (grupo_cod, grupo_nombre, subcategoria_*)
 -- =========================================================================
 CREATE VIEW cierre.v_pbi_dim_subcategoria_ci AS
-WITH
-nombres_por_obra AS (
-    -- Una fila por (obra_id, codigo_partida) con su descripción de ESA obra
+WITH RECURSIVE
+-- F-111: el NOMBRE del grupo y de la subcategoría sale de los nodos REALES de
+-- nivel 1 y 2 de cada partida CI, alcanzados por capitulo_padre_id, y no del
+-- código. Estos cuatro CTE se escriben IGUAL en las dos vistas CI (R7): misma
+-- terna, mismo nombre. Regla equivalente: etl_sigrid/domain/nombres_arbol.py.
+-- A) El árbol de las raíces que tienen partidas CI: ids[k+1] = ancestro de
+--    nivel k (ids[1], la raíz). Se ancla en la raíz de cada partida CI y no
+--    solo en las raíces de categoría CI: un intermedio `CI` bajo otra raíz
+--    también es CI (F-113) y su grupo tiene que poder nombrarse.
+arbol_ci AS (
+    SELECT r.partida_id, ARRAY[r.partida_id] AS ids, 0 AS saltos
+    FROM   stg.partidas r
+    WHERE  r.capitulo_padre_id IS NULL
+      AND  r.partida_id IN (SELECT capitulo_raiz_id FROM stg.partidas WHERE categoria = 'CI')
+    UNION ALL
+    SELECT h.partida_id, a.ids || h.partida_id, a.saltos + 1
+    FROM   arbol_ci a
+    JOIN   stg.partidas h ON h.capitulo_padre_id = a.partida_id
+    WHERE  a.saltos < 40                       -- = TOPE_DE_PROFUNDIDAD (F-052)
+),
+-- B) Partidas CI clasificadas (grupo, subcategoría) POR CÓDIGO, a propósito: las
+--    fases CI / CI-FII de la 0444 y la 0517 suman juntas (D1). LEFT JOIN y no
+--    JOIN: una partida que no se alcanzara perdería su importe.
+partidas_ci AS (
     SELECT
-        obra_id,
-        codigo_partida,
-        MAX(descripcion_corta) AS descripcion_corta
-    FROM stg.partidas
-    WHERE codigo_partida IS NOT NULL
-    GROUP BY obra_id, codigo_partida
+        p.partida_id, p.obra_id,
+        COALESCE(NULLIF(split_part(p.ruta_capitulos, ' > ', 2), ''), 'CI')           AS grupo_cod,
+        COALESCE(NULLIF(split_part(p.ruta_capitulos, ' > ', 3), ''), '(sin detalle)') AS subcategoria_cod,
+        COALESCE(a.ids[2], a.ids[1])                                                  AS grupo_nodo_id,
+        a.ids[3]                                                                      AS subcategoria_nodo_id
+    FROM      stg.partidas p
+    LEFT JOIN arbol_ci a ON a.partida_id = p.partida_id
+    WHERE p.categoria = 'CI'
+),
+-- C) El nombre: el de los nodos reales; si son varios de nombre distinto, TODOS,
+--    sin repetir, por punto de código y unidos por ' / ' (D2), para que la
+--    fusión se vea. Sin nombre, la vista repite el código.
+nombre_grupo AS (
+    SELECT
+        pci.obra_id, pci.grupo_cod,
+        string_agg(DISTINCT g.descripcion_corta::TEXT COLLATE "C", ' / '
+                   ORDER BY g.descripcion_corta::TEXT COLLATE "C") AS grupo_nombre
+    FROM partidas_ci pci
+    JOIN stg.partidas g ON g.partida_id = pci.grupo_nodo_id
+    GROUP BY pci.obra_id, pci.grupo_cod
+),
+nombre_subcategoria AS (
+    SELECT
+        pci.obra_id, pci.grupo_cod, pci.subcategoria_cod,
+        string_agg(DISTINCT s.descripcion_corta::TEXT COLLATE "C", ' / '
+                   ORDER BY s.descripcion_corta::TEXT COLLATE "C") AS subcategoria_nombre
+    FROM partidas_ci pci
+    JOIN stg.partidas s ON s.partida_id = pci.subcategoria_nodo_id
+    GROUP BY pci.obra_id, pci.grupo_cod, pci.subcategoria_cod
 ),
 catalogo AS (
-    SELECT DISTINCT
-        p.obra_id,
-        COALESCE(NULLIF(split_part(p.ruta_capitulos, ' > ', 2), ''), 'CI')           AS grupo_cod,
-        COALESCE(NULLIF(split_part(p.ruta_capitulos, ' > ', 3), ''), '(sin detalle)') AS subcategoria_cod
-    FROM stg.partidas p
-    WHERE p.categoria = 'CI'
+    SELECT DISTINCT obra_id, grupo_cod, subcategoria_cod
+    FROM partidas_ci
 )
 SELECT
     c.obra_id,
     c.grupo_cod,
-    COALESCE(ng.descripcion_corta, c.grupo_cod)                       AS grupo_nombre,
+    COALESCE(ng.grupo_nombre, c.grupo_cod)                             AS grupo_nombre,
     c.subcategoria_cod,
     CASE WHEN c.subcategoria_cod = '(sin detalle)' THEN '(sin detalle)'
-         ELSE COALESCE(ns.descripcion_corta, c.subcategoria_cod) END  AS subcategoria_nombre,
+         ELSE COALESCE(ns.subcategoria_nombre, c.subcategoria_cod) END AS subcategoria_nombre,
     DENSE_RANK() OVER (
         PARTITION BY c.obra_id
-        ORDER BY COALESCE(ng.descripcion_corta, c.grupo_cod)
+        ORDER BY COALESCE(ng.grupo_nombre, c.grupo_cod)
     )                                                                  AS orden_grupo,
     ROW_NUMBER() OVER (
         PARTITION BY c.obra_id, c.grupo_cod
         ORDER BY CASE WHEN c.subcategoria_cod = '(sin detalle)' THEN 1 ELSE 0 END,
-                 COALESCE(ns.descripcion_corta, c.subcategoria_cod)
+                 COALESCE(ns.subcategoria_nombre, c.subcategoria_cod)
     )                                                                  AS orden_subcategoria
 FROM catalogo c
-LEFT JOIN nombres_por_obra ng
-       ON ng.obra_id = c.obra_id AND ng.codigo_partida = c.grupo_cod
-LEFT JOIN nombres_por_obra ns
-       ON ns.obra_id = c.obra_id AND ns.codigo_partida = c.subcategoria_cod;
+LEFT JOIN nombre_grupo ng
+       ON ng.obra_id = c.obra_id AND ng.grupo_cod = c.grupo_cod
+LEFT JOIN nombre_subcategoria ns
+       ON ns.obra_id = c.obra_id AND ns.grupo_cod = c.grupo_cod
+      AND ns.subcategoria_cod = c.subcategoria_cod;
 
 COMMENT ON VIEW cierre.v_pbi_dim_subcategoria_ci IS
-'Dimensión de subcategorías CI POR OBRA. Cada (obra, código) resuelve su '
-'nombre dentro de la propia obra (no global), evitando que p.ej. CI.2 herede '
-'el nombre que otra obra le da.';
+'Dimensión de subcategorías CI POR OBRA, una fila por (obra, grupo_cod, '
+'subcategoria_cod). El nombre es el del ANCESTRO REAL por capitulo_padre_id '
+'(F-111), no el de otra partida con el mismo código; un grupo que funde nodos '
+'de nombre distinto (las fases CI / CI-FII de la 0444 y la 0517) los enseña '
+'unidos por '' / ''.';
 
 
 -- =========================================================================
@@ -111,25 +151,64 @@ SELECT * FROM (VALUES
 
 -- =========================================================================
 -- VISTA: detalle INDIRECTOS por (obra × mes × grupo × subcategoria)
---   + nombres POR OBRA
+--   + nombres por el ANCESTRO REAL (F-111)
 --   + columnas de periodificación (solo grupo INFRAESTRUCTURA)
 -- =========================================================================
 CREATE VIEW cierre.v_pbi_cierre_indirectos_detalle AS
-WITH
-nombres_por_obra AS (
-    SELECT obra_id, codigo_partida, MAX(descripcion_corta) AS descripcion_corta
-    FROM stg.partidas
-    WHERE codigo_partida IS NOT NULL
-    GROUP BY obra_id, codigo_partida
+WITH RECURSIVE
+-- F-111: el NOMBRE del grupo y de la subcategoría sale de los nodos REALES de
+-- nivel 1 y 2 de cada partida CI, alcanzados por capitulo_padre_id, y no del
+-- código. Estos cuatro CTE se escriben IGUAL en las dos vistas CI (R7): misma
+-- terna, mismo nombre. Regla equivalente: etl_sigrid/domain/nombres_arbol.py.
+-- A) El árbol de las raíces que tienen partidas CI: ids[k+1] = ancestro de
+--    nivel k (ids[1], la raíz). Se ancla en la raíz de cada partida CI y no
+--    solo en las raíces de categoría CI: un intermedio `CI` bajo otra raíz
+--    también es CI (F-113) y su grupo tiene que poder nombrarse.
+arbol_ci AS (
+    SELECT r.partida_id, ARRAY[r.partida_id] AS ids, 0 AS saltos
+    FROM   stg.partidas r
+    WHERE  r.capitulo_padre_id IS NULL
+      AND  r.partida_id IN (SELECT capitulo_raiz_id FROM stg.partidas WHERE categoria = 'CI')
+    UNION ALL
+    SELECT h.partida_id, a.ids || h.partida_id, a.saltos + 1
+    FROM   arbol_ci a
+    JOIN   stg.partidas h ON h.capitulo_padre_id = a.partida_id
+    WHERE  a.saltos < 40                       -- = TOPE_DE_PROFUNDIDAD (F-052)
 ),
--- A) Partidas CI clasificadas (grupo, subcategoría)
+-- B) Partidas CI clasificadas (grupo, subcategoría) POR CÓDIGO, a propósito: las
+--    fases CI / CI-FII de la 0444 y la 0517 suman juntas (D1). LEFT JOIN y no
+--    JOIN: una partida que no se alcanzara perdería su importe.
 partidas_ci AS (
     SELECT
         p.partida_id, p.obra_id,
         COALESCE(NULLIF(split_part(p.ruta_capitulos, ' > ', 2), ''), 'CI')           AS grupo_cod,
-        COALESCE(NULLIF(split_part(p.ruta_capitulos, ' > ', 3), ''), '(sin detalle)') AS subcategoria_cod
-    FROM stg.partidas p
+        COALESCE(NULLIF(split_part(p.ruta_capitulos, ' > ', 3), ''), '(sin detalle)') AS subcategoria_cod,
+        COALESCE(a.ids[2], a.ids[1])                                                  AS grupo_nodo_id,
+        a.ids[3]                                                                      AS subcategoria_nodo_id
+    FROM      stg.partidas p
+    LEFT JOIN arbol_ci a ON a.partida_id = p.partida_id
     WHERE p.categoria = 'CI'
+),
+-- C) El nombre: el de los nodos reales; si son varios de nombre distinto, TODOS,
+--    sin repetir, por punto de código y unidos por ' / ' (D2), para que la
+--    fusión se vea. Sin nombre, la vista repite el código.
+nombre_grupo AS (
+    SELECT
+        pci.obra_id, pci.grupo_cod,
+        string_agg(DISTINCT g.descripcion_corta::TEXT COLLATE "C", ' / '
+                   ORDER BY g.descripcion_corta::TEXT COLLATE "C") AS grupo_nombre
+    FROM partidas_ci pci
+    JOIN stg.partidas g ON g.partida_id = pci.grupo_nodo_id
+    GROUP BY pci.obra_id, pci.grupo_cod
+),
+nombre_subcategoria AS (
+    SELECT
+        pci.obra_id, pci.grupo_cod, pci.subcategoria_cod,
+        string_agg(DISTINCT s.descripcion_corta::TEXT COLLATE "C", ' / '
+                   ORDER BY s.descripcion_corta::TEXT COLLATE "C") AS subcategoria_nombre
+    FROM partidas_ci pci
+    JOIN stg.partidas s ON s.partida_id = pci.subcategoria_nodo_id
+    GROUP BY pci.obra_id, pci.grupo_cod, pci.subcategoria_cod
 ),
 
 -- B) Agregado base (ejecutado a origen) por (obra × mes × grupo × subcategoría)
@@ -189,15 +268,8 @@ fase0_por_subcat AS (
     GROUP BY pci.obra_id, pci.grupo_cod, pci.subcategoria_cod
 ),
 
--- F) Ratio de producción por (obra × mes) y flag si el grupo es infra
---    (lo decidimos por el nombre del capítulo nivel 2 — robusto entre obras).
-nombre_grupo AS (
-    SELECT
-        obra_id,
-        codigo_partida AS grupo_cod,
-        descripcion_corta AS grupo_nombre
-    FROM nombres_por_obra
-),
+-- F) El flag de infraestructura se decide por el nombre del grupo (nivel 1 de
+--    la ruta, segundo escalón): `nombre_grupo`, arriba, el del ancestro real.
 
 -- F.bis) PLAZO de la obra para la periodificación LINEAL por meses.
 --   Inicio: mejor fecha disponible (real > previsto, de obrctr o obr).
@@ -385,10 +457,6 @@ con_lag AS (
             ORDER BY c.anio_mes
         ) AS ejecutado_origen_anterior
     FROM combinado c
-),
-sub_nombres AS (
-    SELECT obra_id, codigo_partida AS subcategoria_cod, descripcion_corta AS subcategoria_nombre
-    FROM nombres_por_obra
 )
 -- =====================================================================
 -- SELECT FINAL: Tanda 4.2
@@ -419,7 +487,7 @@ SELECT
     cl.subcategoria_cod,
     COALESCE(cl.grupo_nombre, cl.grupo_cod)                            AS grupo_nombre,
     CASE WHEN cl.subcategoria_cod = '(sin detalle)' THEN '(sin detalle)'
-         ELSE COALESCE(sn.subcategoria_nombre, cl.subcategoria_cod) END AS subcategoria_nombre,
+         ELSE COALESCE(ns.subcategoria_nombre, cl.subcategoria_cod) END AS subcategoria_nombre,
     -- EJECUTADO REAL
     cl.ejecutado_origen,
     COALESCE(cl.ejecutado_origen_anterior, 0)::NUMERIC(18,2)           AS ejecutado_anterior,
@@ -474,11 +542,15 @@ SELECT
     END                                                                AS ejecutado_mes_periodif_lineal_inc
 FROM con_lag cl
 JOIN stg.obras o ON o.obra_id = cl.obra_id
-LEFT JOIN sub_nombres sn
-       ON sn.obra_id = cl.obra_id AND sn.subcategoria_cod = cl.subcategoria_cod;
+LEFT JOIN nombre_subcategoria ns
+       ON ns.obra_id = cl.obra_id AND ns.grupo_cod = cl.grupo_cod
+      AND ns.subcategoria_cod = cl.subcategoria_cod;
 
 COMMENT ON VIEW cierre.v_pbi_cierre_indirectos_detalle IS
-'Detalle INDIRECTOS POR OBRA por (obra × mes × grupo × subcategoria). 4 variantes '
+'Detalle INDIRECTOS POR OBRA por (obra × mes × grupo × subcategoria). Grupo y '
+'subcategoría se agrupan por código (las fases CI / CI-FII de la 0444 y la 0517 '
+'suman juntas) y se nombran por el ancestro real (F-111), unidos por '' / '' si '
+'funden nodos de nombre distinto. 4 variantes '
 'de periodificación (solo grupos cuyo nombre contiene "INFRA"): '
 '(1) PROD = fase0 × venta_origen/venta_final; '
 '(2) PROD_INC = igual pero solo desde el primer mes con incurrido; '
