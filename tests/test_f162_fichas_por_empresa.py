@@ -497,7 +497,12 @@ def test_f162_r7_clave_por_defecto_ordena_como_el_sql() -> None:
 
 def test_f162_r8_es_por_defecto_es_la_ultima_columna() -> None:
     sentencia = _sentencia_vista(RUTA_MAESTRO_OBRAS, "CREATE OR REPLACE VIEW maestro.obras AS ")
-    assert _columnas_select(sentencia) == [*COLUMNAS_MAESTRO_ANTES, "es_por_defecto"]
+    from tests.test_f166_sql import COLUMNAS_OBRAS_F166
+
+    # F-166 añade 23 DETRÁS: es_por_defecto sigue siendo la última de las de F-162.
+    assert _columnas_select(sentencia) == [
+        *COLUMNAS_MAESTRO_ANTES, "es_por_defecto", *COLUMNAS_OBRAS_F166,
+    ]
 
 
 def test_f162_r8_sale_de_stg_y_fuera_del_seguimiento_de_la_principal() -> None:
@@ -561,7 +566,12 @@ def test_f162_r11_obra_label_lleva_la_clave() -> None:
 
 def test_f162_r11_cabecera_publica_las_tres_al_final() -> None:
     sentencia = _sentencia_vista(RUTA_CABECERA, "CREATE VIEW cierre.v_pbi_cierre_cabecera AS ")
+    from tests.test_f166_sql import COLUMNAS_CABECERA_F166
+
     columnas = _columnas_select(sentencia)
+    # F-166 añade la delegación DETRÁS de las tres de F-162.
+    assert columnas[-3:] == list(COLUMNAS_CABECERA_F166), columnas[-5:]
+    columnas = columnas[:-3]
     assert columnas[-3:] == list(COLUMNAS_NUEVAS), columnas[-5:]
     assert columnas[:3] == ["obra_id", "codigo_obra", "nombre_obra"]
     for columna in COLUMNAS_NUEVAS:

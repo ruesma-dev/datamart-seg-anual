@@ -179,9 +179,9 @@ def test_f156_r4_compras_sigue_con_sus_cinco_familias() -> None:
 
 
 def test_f156_r5_el_censo_pasa_a_93() -> None:
-    # F-040: +7 del lado de ingresos; F-169: +1 (`cypcyp`)
-    assert len(_tablas()) == 101
-    assert len(_lista_tablas()) == 101, "tabla declarada dos veces"
+    # F-040: +7 del lado de ingresos; F-169: +1 (`cypcyp`); F-166: +1 (`auxdel`)
+    assert len(_tablas()) == 102
+    assert len(_lista_tablas()) == 102, "tabla declarada dos veces"
 
 
 def test_f156_r4_gra_sigue_detras_de_rcg() -> None:

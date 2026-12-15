@@ -2701,3 +2701,46 @@ Rama `feature/F-111-nombres-partida-por-ancestro`, `estandar`, `sdd=true` (spec 
   El detalle de indirectos no cabe en los 30 s del MCP: su consulta queda para el humano (T11).
 
 </details>
+
+## F-166 — La ficha de obra completa · 2026-12-15
+
+Rama `feature/F-166-ficha-obra-completa`, `critico`, `sdd=true` (spec aprobada el 2026-12-14, D1-D7 en (a)). OK a la PARADA 2 el 2026-12-15.
+
+**Qué cambió:** `maestro.obras` con 23 columnas al final (delegación con código y nombre, UTE, obra pública, documentación, agente comercial, incremento de compra y su marca, obra potencial, marcas de tarifa, almacén y almacén de alquiler, y los `ide` de delegado, jefe de grupo, jefe de administración y administrativo de obra desde `raw.conext`); `cierre.v_pbi_cierre_cabecera` con 3 de delegación; vista nueva `personal.obra_personas` (seis cargos, nombre solo aquí, R18); ingesta de `auxdel` sin contacto (102 tablas); dominio `CARGOS_CAMPO_EXTENDIDO` en `ficha_obra.py`; diccionario v91.
+
+**Verificado:** review en 2 pasadas (ciclo 1: comentario de `personal/07` que rompía `test_f102` r24 y las cuatro uniones `LEFT` exactas, M31-M34); puerta del líder sobre `39ace6a`: 15056 passed, 2762 skipped, cobertura 100 % (6/6); compilación del SQL contra Azure en solo lectura (con `raw.auxdel` simulada): 928 filas en `maestro.obras`, 637 en la cabecera; mutación oficial `critico` 9/9 muertos (pero sobre líneas de F-162: el Python de F-166 son literales sin operador), suplida por RM4 manual del reviewer de evidencias 3/3 y SQL manual 34/34 (6 reproducidos). Mapa de cobertura degradado (la suite bajo `coverage` salió con código 1, causa sin identificar).
+
+**Decisiones del humano:** la identificación cruzada de cargos por `tecnico_ide` (O1) no es problema; lo vetado es que el perfil restringido sume coste por persona (F-166 no añade esa vía; la que existe, CP + `maestro.cuentas_analiticas`, pasa a F-167).
+
+**Ecosistema:** `azure-apps` `73e11b2` (`datamart_seg_anual.md`) y `15219de` (`datamart_modelo.yaml`), sin push.
+
+**Fuera:** T13 y T14 MANUAL tras la nocturna (en `current.md`), publicar v91 y reiniciar `mcp-bbdd`; D3, D5, D6 y D7 (área y división, nombre del técnico en la cabecera, alarma de fechas, versión de planificación); la delegación solo en 35 de 928 fichas (Negocio, en Sigrid); automejoras sin aplicar: alcance real de la mutación declarada a mano (`reviewer.md`), una fila por mutante en las tablas manuales (`implementer.md`/C4 bis) y guardar la salida del mapa degradado (`mapa_tests.py`).
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-14 · F-166 `human_review` · la ficha de obra completa
+
+- Spec APROBADA por el humano el 2026-12-14 con las recomendadas (D1-D7 en (a)); rigor `critico`.
+  Medición en `progress/spec_F-166.md`. Rama al día con `main` (F-169 y F-111).
+- Ajustes del líder antes de implementar: la ingesta pasa de 101 a 102 tablas (F-169 ya sumó `cypcyp`)
+  y el diccionario a v91.
+- **Diccionario v91 (SIN PUBLICAR): 355 objetos, 3148 columnas y 178 de consumo** (+2 objetos,
+  `raw.auxdel` y `personal.obra_personas`; +32 columnas: 23 de `maestro.obras`, 3 de la cabecera y 6 de
+  la vista nueva; +1 de consumo, la vista).
+- **Implementación T1-T12 hecha** (implementer, 2026-12-14): informe en `progress/impl_F-166.md`.
+  `azure-apps`: commits `73e11b2` (`datamart_seg_anual.md`) y `15219de` (`datamart_modelo.yaml`
+  regenerado, F-173), **sin push**. Pendientes del líder:
+  T15 y T16 hechas el 2026-12-15: puerta verde (15056 passed, cobertura 100 %) y mutación en
+  `progress/mutacion_F-166.md`; evidencias APROBADAS en `progress/review_F-166_evidencias.md`.
+- **El GUID de `progress/mutacion_F-111.md` ya no rompe la puerta**: `tests/test_f003_infra.py` (r4) lo
+  encontraba en su primera línea (la ruta del scratchpad de la sesión del líder) y paraba la suite con `-x`
+  en el test 378, también en `main`. Lo arregló el líder en `2b9c421` (`<scratchpad>` en vez de la ruta).
+- **Review, ciclo 1 (CHANGES_REQUESTED, `f21d3dc`)**: hecho en `2ce0285` (comentario de `personal/07` sin
+  `v_obra_fichas`, `test_f102` r24 verde), `78ffba4` (las cuatro uniones `LEFT` exactas; M31-M34 muertos)
+  y este párrafo. Detalle en «Ciclo 1» de `progress/impl_F-166.md`.
+- **Aviso para Negocio (va en el resumen al humano)**: la delegación está en **35 de 928 fichas** (30
+  de las 183 EN CURSO), todas de la empresa 1 y ninguna anterior a la 0672. No hay de dónde inferirla
+  (ni el centro de coste ni el técnico la tienen): **solo se completa en Sigrid**, ficha a ficha.
+
+
+</details>

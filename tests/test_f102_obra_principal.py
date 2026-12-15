@@ -405,11 +405,14 @@ def test_f102_r7_stg_no_lee_la_vista_de_fichas() -> None:
 #: F-162). El guarda sigue exigiendo la lista ENTERA y en orden.
 COLUMNAS_OBRAS_F162 = ("es_por_defecto",)
 
+#: Y detrás, las 23 de F-166 (la ficha completa), en el orden de su R7.
+from tests.test_f166_sql import COLUMNAS_OBRAS_F166  # noqa: E402
+
 
 def test_f102_r8_las_seis_columnas_van_al_final_y_en_orden() -> None:
     publicadas = _columnas_en_orden(RUTA_OBRAS, "maestro.obras")
     assert publicadas == list(
-        COLUMNAS_OBRAS_ANTES + COLUMNAS_OBRAS_NUEVAS + COLUMNAS_OBRAS_F162
+        COLUMNAS_OBRAS_ANTES + COLUMNAS_OBRAS_NUEVAS + COLUMNAS_OBRAS_F162 + COLUMNAS_OBRAS_F166
     ), (
         "las de antes en su orden, y las seis nuevas DETRAS: el replace solo "
         "admite columnas al final (R8)"

@@ -2,7 +2,7 @@
 #
 # Fichas del esquema `raw`: la copia de Sigrid, tabla a tabla.
 #
-# **A NIVEL DE OBJETO, NO DE COLUMNA** (DA-2 de la spec). Son 101 tablas con
+# **A NIVEL DE OBJETO, NO DE COLUMNA** (DA-2 de la spec). Son 102 tablas con
 # cientos de campos de cuatro letras cuyo diccionario completo —tipos, indices y
 # referencias— vive en `azure-apps/sigrid_tablas.md`. Cada ficha remite alli con
 # el `grep` de su bloque. Lo que SI se documenta aqui es lo que ese documento no
@@ -831,6 +831,26 @@ objetos:
 
       **Como se carga.** El job nocturno arranca `run-all --full` --lo fija el `CMD` del `Dockerfile`, y `infra/80_create_job.ps1` avisa de que el alcance esta escrito ahi y en ningun sitio mas--, asi que cada noche la tabla se **recarga entera** desde Sigrid: lo que cambio ayer en Sigrid esta aqui esta manana.
     grano: Una fila por empresa, identificada por `ide`; `numemp`, el numero que guarda `con.emp`, tambien es unico.
+    clave_negocio: [ide]
+    paso_etl: ingest_raw
+    refresco: nocturno
+    columnas: {}
+
+  auxdel:
+    tipo: tabla
+    capa: origen
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Catalogo de delegaciones: traduce un numero. El codigo y el nombre ya resueltos estan en `maestro.obras` (`codigo_delegacion`, `nombre_delegacion`) y en `cierre.v_pbi_cierre_cabecera`.
+    descripcion: >-
+      **Delegaciones** (3 filas MEDIDAS en Sigrid el 2026-12-10: `AND` ANDALUCIA, `MAD` MADRID y `VALENCIA`). Entra con F-166 para dar el codigo y el nombre de la delegacion de cada ficha de obra (`obr.delide`). **Se une por `ide`.** La delegacion se rellena en Sigrid en muy pocas fichas: **35 de 928** el 2026-12-10, todas de la empresa 1 y ninguna anterior a la 0672 (MAD 29, AND 5, VALENCIA 1); completarla es trabajo de Sigrid, no del datamart.
+
+      **No se traen 9 columnas**, vacias las nueve en las 3 filas el 2026-12-10: `empdelcod`, `empsdecod`, `empadmcod` y `empteccod` son CODIGOS de persona (el delegado, el subdelegado, el administrativo y el tecnico de la delegacion), y el codigo de una persona en Sigrid es su numero de afiliacion a la Seguridad Social; `emails` y `dir` son el contacto, y `ccopro`, `cconum` y `ccodig` la cuenta de cotizacion. Si algun dia se rellenan, siguen sin entrar.
+
+      **Que significa cada columna**: esta ficha no las documenta (DA-2). El diccionario completo de campos, tipos e indices esta en `azure-apps/sigrid_tablas.md`, en el bloque `auxdel`, y se localiza con `grep -n "^| auxdel " azure-apps/sigrid_tablas.md`. No se copia aqui porque seria una segunda version que acabaria divergiendo.
+
+      **Como se carga.** El job nocturno arranca `run-all --full` --lo fija el `CMD` del `Dockerfile`, y `infra/80_create_job.ps1` avisa de que el alcance esta escrito ahi y en ningun sitio mas--, asi que cada noche la tabla se **recarga entera** desde Sigrid: lo que cambio ayer en Sigrid esta aqui esta manana.
+    grano: Una fila por delegacion, identificada por `ide`.
     clave_negocio: [ide]
     paso_etl: ingest_raw
     refresco: nocturno

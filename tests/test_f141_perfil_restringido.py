@@ -1544,7 +1544,9 @@ NO_DISPONIBLES = {
                        # F-150 (N18): la cuota del pago del personal por empresa.
                        "reparto_pago_personal"],
     "personal.yaml": ["recursos", "partes_lineas", "v_pbi_horas_obra_mes", "partes",
-                      "recursos_tipos_hora", "usuarios_sigrid"],
+                      "recursos_tipos_hora", "usuarios_sigrid",
+                      # F-166: quien es quien en cada obra, con el nombre.
+                      "obra_personas"],
 }
 
 

@@ -131,7 +131,10 @@ lo decidió el humano el 2026-09-22, y corrige la idea inicial de F-057 («Power
 BI sí, datos de personal no»). El esquema propio sigue sirviendo para poder
 quitárselo a un rol concreto sin trocear permisos. El segundo motivo es que no
 bloquea: metido dentro de `build_stg`, un fallo de su SQL dejaría al `mart`
-sin construir esa noche.
+sin construir esa noche. Por lo mismo, desde F-166 el NOMBRE de las personas de
+cada obra (delegado, jefes de grupo y de administración, administrativo, agente
+comercial y técnico) vive aquí, en `personal.obra_personas`, y no en
+`maestro.obras`, que lee el perfil restringido y solo lleva su `ide`.
 
 **`contabilidad` (F-056, 2026-09-26) es el mayor y el plan de cuentas**, y es
 esquema módulo por los mismos dos motivos: permisos por esquema y no bloquear
@@ -531,6 +534,26 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   cada ficha con lo suyo, sin consolidar. `maestro.obras`, `mart.v_pbi_dim_obra`
   y `cierre.v_pbi_cierre_cabecera` publican la marca. Recursos, partes y compras
   de otras empresas siguen en **F-106**.
+- **LA FICHA DE OBRA COMPLETA (F-166), Y LAS PERSONAS SOLO POR SU `ide`.**
+  `maestro.obras` publica al final 23 columnas más de `raw.obr`: la delegación
+  (`delide` → `raw.auxdel`; **35 de 928 fichas** el 2026-12-10, solo se completa
+  en Sigrid), las marcas de UTE, obra pública y documentación, el K y las
+  tarifas (a 0 hoy), la obra potencial con la clave de SU empresa, el almacén y
+  el de alquiler, y de las cinco personas de la obra (agente comercial y los
+  cuatro cargos de +DATOS, `conext` '25', '20', '5' y '10' del tipo 42, en
+  `etl_sigrid/domain/ficha_obra.py`) **solo el `ide`**. La delegación va también
+  al final de `cierre.v_pbi_cierre_cabecera`, con la misma expresión. El NOMBRE
+  de esas personas, más el del técnico, con su cargo, está solo en
+  `personal.obra_personas` (`sql/personal/07_obra_personas.sql`), que el perfil
+  restringido no lee; el CÓDIGO de la persona (su número de afiliación) no se
+  publica en ningún esquema, y los tests vetan unir `raw.con` por `ageide`,
+  `empide` o `valn` en `maestro`. Los códigos '5' y '10' existen también en los
+  recursos (tipo 33): en `personal` los campos extendidos se leen con
+  `JOIN raw.obr`. Área y división no existen en Sigrid (catálogos vacíos).
+  **Orden de despliegue**: `build_maestros` y `build_cierre` leen `raw.auxdel`,
+  que crea `ingest_raw`; un `build-maestros` o `build-cierre` a mano antes de
+  la primera ingesta con esta versión falla
+  (`python main.py ingest --table auxdel --full` antes).
 - `obr.ide = con.ide` (obra hereda de concepto). El nombre legible está en
   `con.res`. `con.nom` NO existe.
 - En `raw.obrfas` el campo de fase se llama `fasnum`; en `raw.obrparpre` se
@@ -830,9 +853,9 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   Azure. Hoy **lee y valida, no carga** a `aux.*`: las tablas destino y el
   esquema de los libros no están definidos todavía.
 
-### Qué se copia de Sigrid: 101 tablas, y qué NO está ahí (F-066, F-074, F-080, F-102, F-107, F-095, F-085, F-090, F-138, F-140, F-150, F-156, F-040, F-168, F-169)
+### Qué se copia de Sigrid: 102 tablas, y qué NO está ahí (F-066, F-074, F-080, F-102, F-107, F-095, F-085, F-090, F-138, F-140, F-150, F-156, F-040, F-168, F-169, F-166)
 
-`config/tables_sigrid.yaml` declara **101 tablas**: eran 31, F-066 las dejó en 56
+`config/tables_sigrid.yaml` declara **102 tablas**: eran 31, F-066 las dejó en 56
 el 2026-09-06, F-074 sumó nueve más el 2026-09-09, F-080 otras tres el
 2026-09-11 —`auxnap`, `auxban` y `rpa`, el bloque de pago del efecto y las
 remesas—, F-102 una el 2026-09-23 —`auxemp`, las 38 empresas del grupo, que da
@@ -903,6 +926,11 @@ ofertas (12) y comparativos (46).
 F-169 suma una el 2026-12-11, `cypcyp` (las agrupaciones y divisiones de
 efectos, 91.430 filas, cobros y pagos), entera y sin `usu` ni `hor`: el usuario
 que agrupó es un dato personal que no hace falta.
+F-166 suma una el 2026-12-14, `auxdel` (las 3 delegaciones), entera y **sin
+nueve columnas**: los cuatro códigos de persona (`empdelcod`, `empsdecod`,
+`empadmcod`, `empteccod`: en Sigrid el código de una persona es su número de
+afiliación a la Seguridad Social), el contacto (`emails`, `dir`) y la cuenta de
+cotización (`ccopro`, `cconum`, `ccodig`), vacías las nueve al medir.
 Las 25 que entraron el primer día vienen en tres grupos, y ninguna se supuso: todo lo
 que sigue se midió contra Sigrid ese día por `sigrid-api` en solo lectura.
 

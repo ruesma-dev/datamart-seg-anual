@@ -12,8 +12,11 @@ Encadena los archivos SQL en orden:
     04_recursos_tipos_hora.sql - F-101: los precios de la ficha del recurso
     05_views.sql               - `v_pbi_horas_obra_mes`, solo `unidad = 'HORA'`
     06_usuarios_sigrid.sql     - F-085: los usuarios de Sigrid con su empleado y DNI
+    07_obra_personas.sql       - F-166: la vista de quién es quién en cada obra
+                                 (seis cargos, con el nombre y nunca el código)
 
-Lee de `raw.*` (res, con, conest, auxrestip, emp, hmo, hmores, auxhor, reshor, usu)
+Lee de `raw.*` (res, con, conest, auxrestip, emp, hmo, hmores, auxhor, reshor, usu,
+obr, conext)
 y de **una** cosa
 fuera de `raw`: `stg.obras`, para marcar qué líneas caen dentro del universo
 del seguimiento. Eso, y solo eso, es lo que fija `depends_on = ["build_stg"]`.
@@ -52,7 +55,7 @@ class _SubStep:
     target_table: str | None = None
 
 
-#: Los siete ficheros SQL, EN ORDEN, y de qué tabla se cuentan filas.
+#: Los ocho ficheros SQL, EN ORDEN, y de qué tabla se cuentan filas.
 #:
 #: Vive fuera de `run()` por lo mismo que en `build_compras_step` y
 #: `build_retenciones_step`: es DATO, y sustituirla en un test es lo único que
@@ -99,6 +102,10 @@ SUB_PASOS: tuple[_SubStep, ...] = (
         target_schema="personal",
         target_table="usuarios_sigrid",
     ),
+    # F-166: la vista `obra_personas` (los seis cargos de cada obra con el nombre
+    # de la persona). Solo lee `raw` (obr, conext, con): va al final. No cuenta
+    # filas, como `views`: es una vista y contarla la ejecutaría entera.
+    _SubStep(name="obra_personas", sql_file="07_obra_personas.sql"),
 )
 
 

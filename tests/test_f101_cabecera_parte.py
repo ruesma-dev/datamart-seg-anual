@@ -58,6 +58,8 @@ FICHEROS_PERSONAL = [
     "05_views.sql",
     # F-085: los usuarios de Sigrid, al final.
     "06_usuarios_sigrid.sql",
+    # F-166: quién es quién en cada obra (una vista: no cuenta filas).
+    "07_obra_personas.sql",
 ]
 
 COLUMNAS_PARTES = (
@@ -534,13 +536,14 @@ def test_f101_r26_step_seis_sub_pasos_en_orden() -> None:
     assert [s.sql_file for s in subs] == FICHEROS_PERSONAL
     assert [s.name for s in subs] == [
         "setup", "recursos", "partes_lineas", "partes", "recursos_tipos_hora", "views",
-        "usuarios_sigrid",
+        "usuarios_sigrid", "obra_personas",  # F-166: la vista, no cuenta filas
     ]
     por_nombre = {s.name: s for s in subs}
     for nombre in ("partes", "recursos_tipos_hora"):
         assert por_nombre[nombre].target_schema == "personal"
         assert por_nombre[nombre].target_table == nombre, f"{nombre} cuenta sus filas"
     assert por_nombre["views"].target_table is None
+    assert por_nombre["obra_personas"].target_table is None
     for sub in subs:
         assert (DIR_PERSONAL / sub.sql_file).exists(), f"{sub.sql_file} no existe"
 
