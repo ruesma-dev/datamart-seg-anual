@@ -9,29 +9,14 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-14 · F-166 `human_review` · la ficha de obra completa
+## 2026-12-15 · F-166 `done` (OK del humano) · la ficha de obra completa
 
-- Spec APROBADA por el humano el 2026-12-14 con las recomendadas (D1-D7 en (a)); rigor `critico`.
-  Medición en `progress/spec_F-166.md`. Rama al día con `main` (F-169 y F-111).
-- Ajustes del líder antes de implementar: la ingesta pasa de 101 a 102 tablas (F-169 ya sumó `cypcyp`)
-  y el diccionario a v91.
+- Cerrada con el OK del humano el 2026-12-15; resumen en `progress/history.md`. Quedan T13 y T14
+  MANUAL tras la nocturna con la imagen nueva (abajo). `azure-apps`: `73e11b2` y `15219de`, sin push.
 - **Diccionario v91 (SIN PUBLICAR): 355 objetos, 3148 columnas y 178 de consumo** (+2 objetos,
   `raw.auxdel` y `personal.obra_personas`; +32 columnas: 23 de `maestro.obras`, 3 de la cabecera y 6 de
   la vista nueva; +1 de consumo, la vista).
-- **Implementación T1-T12 hecha** (implementer, 2026-12-14): informe en `progress/impl_F-166.md`.
-  `azure-apps`: commits `73e11b2` (`datamart_seg_anual.md`) y `15219de` (`datamart_modelo.yaml`
-  regenerado, F-173), **sin push**. Pendientes del líder:
-  T15 y T16 hechas el 2026-12-15: puerta verde (15056 passed, cobertura 100 %) y mutación en
-  `progress/mutacion_F-166.md`; evidencias APROBADAS en `progress/review_F-166_evidencias.md`.
-- **El GUID de `progress/mutacion_F-111.md` ya no rompe la puerta**: `tests/test_f003_infra.py` (r4) lo
-  encontraba en su primera línea (la ruta del scratchpad de la sesión del líder) y paraba la suite con `-x`
-  en el test 378, también en `main`. Lo arregló el líder en `2b9c421` (`<scratchpad>` en vez de la ruta).
-- **Review, ciclo 1 (CHANGES_REQUESTED, `f21d3dc`)**: hecho en `2ce0285` (comentario de `personal/07` sin
-  `v_obra_fichas`, `test_f102` r24 verde), `78ffba4` (las cuatro uniones `LEFT` exactas; M31-M34 muertos)
-  y este párrafo. Detalle en «Ciclo 1» de `progress/impl_F-166.md`.
-- **Aviso para Negocio (va en el resumen al humano)**: la delegación está en **35 de 928 fichas** (30
-  de las 183 EN CURSO), todas de la empresa 1 y ninguna anterior a la 0672. No hay de dónde inferirla
-  (ni el centro de coste ni el técnico la tienen): **solo se completa en Sigrid**, ficha a ficha.
+- **Aviso para Negocio**: la delegación está en **35 de 928 fichas**; solo se completa en Sigrid.
 
 ### T13 · MANUAL (humano), tras la nocturna con la imagen nueva (R27, R28)
 
