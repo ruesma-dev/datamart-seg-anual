@@ -257,6 +257,20 @@ tables:
     # las obras y los recursos son POR EMPRESA y el codigo solo es unico dentro
     # de una.
 
+  # F-166 (R1). LAS DELEGACIONES (`obr.delide`): el catalogo que da el codigo y
+  # el nombre de la delegacion a `maestro.obras` y a la cabecera del cierre.
+  # Medido el 2026-12-10: 3 filas (AND, MAD, VALENCIA), 18 columnas, y solo 35
+  # de las 928 fichas de obra la tienen. SIN las nueve columnas de personas,
+  # contacto y cotizacion, hoy vacias las nueve: los `emp*cod` son CODIGOS de
+  # persona (el numero de afiliacion a la Seguridad Social), `emails` y `dir`
+  # contacto, y `ccopro`, `cconum` y `ccodig` la cuenta de cotizacion.
+  - source_table: auxdel
+    target_table: auxdel
+    id_column: ide
+    incremental_column: null   # 3 filas: refresco completo
+    where: null
+    exclude_columns: [empdelcod, empsdecod, empadmcod, empteccod, emails, dir, ccopro, cconum, ccodig]
+
   - source_table: caa
     target_table: caa
     id_column: ide

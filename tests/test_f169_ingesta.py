@@ -74,4 +74,4 @@ def test_f169_r2_el_comentario_dice_el_tip_y_que_mezcla_cobros_y_pagos() -> None
 
 def test_f169_r1_el_censo_sube_a_101_sin_repetir() -> None:
     nombres = [t["source_table"] for t in yaml.safe_load(_texto())["tables"]]
-    assert len(nombres) == len(set(nombres)) == 101
+    assert len(nombres) == len(set(nombres)) == 102  # +1 de F-166 (`auxdel`)

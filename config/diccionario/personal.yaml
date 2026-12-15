@@ -42,6 +42,11 @@
 # linea (ampliacion decidida por el humano el mismo dia). Las cuentas se
 # traducen en `maestro.cuentas_analiticas`.
 #
+# F-166 (2026-12-14, Juan Romero, la ficha de obra completa): `obra_personas`,
+# quien es quien en cada obra con su NOMBRE (seis cargos). En `maestro.obras`
+# solo va el identificador de cada persona; el codigo de la persona no se
+# publica en ningun esquema (es su numero de afiliacion).
+#
 # Nombres y granos verificados contra el SQL de
 # `etl_sigrid/infrastructure/postgres/sql/personal/`.
 
@@ -1153,3 +1158,89 @@ objetos:
       - Como se llama el usuario de Sigrid jmvargas y cual es su DNI
       - Que usuarios de Sigrid estan desactivados
       - Que recursos tiene la persona que aprobo la factura X
+
+  obra_personas:
+    tipo: vista
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **No disponible para el perfil restringido** (F-141, `R-PERFILES`):
+      con su login la consulta devuelve «permission denied», y eso no se rodea:
+      responde que el perfil no lo incluye. Tampoco la leen el perfil de
+      postventa ni el administrativo.
+
+      **QUIEN ES QUIEN EN CADA OBRA** (F-166): una fila por ficha de obra y
+      cargo con persona, con el NOMBRE de la persona. Seis cargos: los cuatro
+      de +DATOS de la obra en Sigrid --`DELEGADO`, `JEFE_GRUPO`,
+      `JEFE_ADMINISTRACION` y `ADMINISTRATIVO_OBRA`-- y los dos de la propia
+      ficha --`AGENTE_COMERCIAL` y `TECNICO_RESPONSABLE`--. Medido el
+      2026-12-10: 42 delegados (3 personas), 43 jefes de grupo (11), 44 jefes
+      de administracion (2), 461 administrativos (36), 486 agentes comerciales
+      (30) y 497 tecnicos (83). Los cuatro de +DATOS se leen solo de obras: los
+      mismos codigos existen en los recursos y alli son otra cosa.
+
+      **CONTIENE DATOS PERSONALES: el nombre** (`nombre_persona`), autorizado
+      como el resto del esquema `personal` (2026-09-18) y por la decision D2 de
+      F-166 (2026-12-14). **Nunca lleva el codigo de la persona**: en Sigrid es
+      su numero de afiliacion a la Seguridad Social, mas sensible que el
+      nombre, y no se publica en ningun esquema. `persona_id` es el
+      identificador tecnico del concepto de la persona y casa con los `*_id`
+      de `maestro.obras` (`delegado_id`, `jefe_grupo_id`,
+      `jefe_administracion_id`, `administrativo_obra_id`,
+      `agente_comercial_id`); el del tecnico, con
+      `cierre.v_pbi_cierre_cabecera.tecnico_ide`.
+
+      **Una ficha por empresa**: la obra de la UTE y la de Ruesma son fichas
+      distintas y cada una tiene sus personas; se filtra por `clave_obra` o por
+      `obra_id` (`R-CODIGO-POR-EMPRESA`).
+    grano: >-
+      Una fila por ficha de obra (`obra_id`), `cargo` y persona
+      (`persona_id`); el cargo vacio no tiene fila. Hoy cada ficha tiene como mucho una persona por
+      cargo; si Sigrid llegara a guardar dos, saldrian las dos (es lo que dice
+      el dato) y no se recorta.
+    clave_negocio: [obra_id, cargo, persona_id]
+    paso_etl: build_personal
+    refresco: nocturno
+    columnas:
+      obra_id:
+        significado: La ficha de obra (`con.ide` de la obra), la de `maestro.obras.obra_id`.
+        agregacion: no_sumable
+      empresa_id:
+        significado: Empresa de la ficha de obra (`con.emp`), como `maestro.obras.empresa_id`.
+        agregacion: no_sumable
+      clave_obra:
+        significado: >-
+          `<empresa>-<codigo>` de la ficha de obra (`1-0723`), la misma clave
+          que `maestro.obras.clave_obra`.
+      cargo:
+        significado: >-
+          Que es la persona en la obra. Cuatro salen de +DATOS de Sigrid
+          (campos extendidos de la obra 25, 20, 5 y 10) y dos de la ficha (el
+          agente comercial y el tecnico responsable).
+        valores: [DELEGADO, JEFE_GRUPO, JEFE_ADMINISTRACION, ADMINISTRATIVO_OBRA, AGENTE_COMERCIAL, TECNICO_RESPONSABLE]
+      persona_id:
+        significado: >-
+          Identificador tecnico del concepto de la persona (`con.ide`): una
+          ficha de empleado, o de agente para `AGENTE_COMERCIAL`. Es unico en
+          todo Sigrid y casa con el `*_id` del cargo en `maestro.obras`. No es
+          el codigo de la persona.
+        agregacion: no_sumable
+      nombre_persona:
+        significado: >-
+          **DATO PERSONAL (autorizado, D2 de F-166).** Nombre de la persona tal
+          y como esta en su ficha de Sigrid (`con.res`). Una misma persona
+          aparece en muchas obras y con varios cargos.
+        nulo_significa: >-
+          La persona citada ya no esta en Sigrid. Medido el 2026-12-10: no
+          pasa en ninguna fila.
+    relaciones:
+      - de: obra_id
+        a: maestro.obras.obra_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para el resto de la ficha de la obra: codigo, nombre, estado,
+          delegacion y empresa.
+    ejemplos_preguntas:
+      - Quien es el delegado y el jefe de grupo de la obra X
+      - De que obras es administrativo X
+      - Quien es el agente comercial de la obra X
