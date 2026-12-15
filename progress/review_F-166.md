@@ -126,3 +126,5 @@ igual. `python -m harness.tamano --feature F-166`: dentro de los topes (impl 220
   `SIGRID_API_FUNCTION_KEY` ficticias, y re-ejecutar los tests ajenos ajustados tras la última tarea que toque SQL.
 - **`CHECKPOINTS.md` C4**: en los tests de texto de SQL, una unión que protege el grano se fija con su
   `LEFT` exacto.
+
+**Pasada 3 · evidencias: APROBADO** -> `progress/review_F-166_evidencias.md` (9/9 sobre código de F-162; Python de F-166 por RM4 3/3; SQL M01, M28, M31-M34 reproducidos).
