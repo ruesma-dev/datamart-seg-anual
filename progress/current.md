@@ -9,7 +9,7 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-14 · F-166 `in_review` · la ficha de obra completa
+## 2026-12-14 · F-166 `human_review` · la ficha de obra completa
 
 - Spec APROBADA por el humano el 2026-12-14 con las recomendadas (D1-D7 en (a)); rigor `critico`.
   Medición en `progress/spec_F-166.md`. Rama al día con `main` (F-169 y F-111).
@@ -21,7 +21,8 @@
 - **Implementación T1-T12 hecha** (implementer, 2026-12-14): informe en `progress/impl_F-166.md`.
   `azure-apps`: commits `73e11b2` (`datamart_seg_anual.md`) y `15219de` (`datamart_modelo.yaml`
   regenerado, F-173), **sin push**. Pendientes del líder:
-  T15 (la puerta con `.env`) y T16 (la campaña de mutación, tras el reviewer).
+  T15 y T16 hechas el 2026-12-15: puerta verde (15056 passed, cobertura 100 %) y mutación en
+  `progress/mutacion_F-166.md`; evidencias APROBADAS en `progress/review_F-166_evidencias.md`.
 - **El GUID de `progress/mutacion_F-111.md` ya no rompe la puerta**: `tests/test_f003_infra.py` (r4) lo
   encontraba en su primera línea (la ruta del scratchpad de la sesión del líder) y paraba la suite con `-x`
   en el test 378, también en `main`. Lo arregló el líder en `2b9c421` (`<scratchpad>` en vez de la ruta).

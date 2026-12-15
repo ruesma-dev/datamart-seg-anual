@@ -2707,7 +2707,7 @@
         "Las personas de la obra (+DATOS) publicadas con la decisión del humano sobre su perfil (restringido o no) y sin datos personales en esquemas no autorizados",
         "Ficha del diccionario para cada columna nueva y `azure-apps/datamart_seg_anual.md` al día"
       ],
-      "status": "in_review",
+      "status": "human_review",
       "sdd": true,
       "priority": 5,
       "branch": "feature/F-166-ficha-obra-completa",
