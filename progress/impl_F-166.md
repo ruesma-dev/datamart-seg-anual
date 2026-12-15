@@ -206,10 +206,8 @@ Sobre el árbol final (`d8463a9`), los 21 ficheros ajenos que ajusté + los tres
 
 ## Pendiente
 
-- **T15** (líder): la puerta en una copia con `.env`. Antes, el GUID de `progress/mutacion_F-111.md`
-  (punto 8 de desviaciones), o `-x` parará en el test 378.
-- **T16** (líder, tras el reviewer): `python -m harness.mutacion --feature F-166` sobre `ficha_obra.py`
-  y la tabla SQL de arriba en `progress/mutacion_F-166.md`.
+- **T15 y T16**: hechas por el líder el 2026-12-15 (puerta verde y mutación 9/9 + SQL 34/34, en
+  `progress/mutacion_F-166.md`); el GUID de F-111 ya arreglado en `2b9c421`.
 - **T13 y T14** (humano, tras la nocturna con la imagen nueva): comandos y esperado en `current.md`.
   Después `check-diccionario`, `publicar-diccionario` (autoriza el humano) y reinicio de `mcp-bbdd`.
 - **Push** (humano): la rama y `azure-apps` (`73e11b2` y `15219de`; `pull` antes del `push`).
