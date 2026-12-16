@@ -28,7 +28,7 @@ escrito una vez como oráculo puro en `domain/efecto_procesos.py`.
 | `config/diccionario/00_global.yaml` | `version` 91 → 92 con su comentario | T8 |
 | `specs/F-006-mcp-azure/design_detalle.md` | Enmienda: inventario 355 → 357 (lo exige `test_f006_r24`) | T7 |
 | `docs/ARCHITECTURE.md`, `CLAUDE.md` | El historial y su guarda; el mapa de `tesoreria/` | T9 |
-| `../azure-apps/datamart_seg_anual.md` | Sección «El historial de procesos de los efectos (F-176)» | T9 |
+| `../azure-apps/datamart_seg_anual.md` | Sección «El historial de procesos de los efectos (F-176)»: commit `72ec797` en `azure-apps`, solo ese documento, sin push | T9 |
 | `tests/test_f176_dominio.py`, `test_f176_sql.py`, `test_f176_diccionario.py` (nuevos) | 17 + 62 + 71 tests (ver abajo) | T2-T9 |
 | `tests/test_f037_paso.py`, `test_f141_perfil_restringido.py`, `test_f147_presupuesto_contexto.py` | Tests ajenos, sin aflojar (ver «Tests ajenos») | T6-T8 |
 
@@ -203,3 +203,17 @@ estado actual: 237.931 + 17.223 de 255.430 (99,9 %). General 529.855, completa 5
 | Tiempo de la suite | los tres ficheros de F-176, 15,32 s; el bloque de 19 ficheros, 1.336,77 s (22 min 17 s) |
 | Capa e2e | N/A: ETL sin interfaz; ningún requisito `(capa: e2e)` |
 | `bash harness/init.sh` | **No ejecutado** (sin `.env` en el worktree): T14, del líder |
+
+## Pasada 2 (2026-12-16, tras `review_F-176.md` CHANGES_REQUESTED)
+
+- **H1** `test_f176_diccionario.py`: `contiene(descripcion, "perfil restringido")`, sin comparación cruda.
+- **H2 + H5** `current.md`, entrada de F-176: «Diccionario v92 (SIN PUBLICAR): 357 objetos, 3193 columnas
+  y 180 de consumo», y T10 y T11 copiadas con sus consultas exactas y lo esperado, como F-166.
+- **H3 (test ajeno)** `test_f166_diccionario.py::test_f166_r24_version_91_con_su_historia`: `== 91` → `>= 91`,
+  como F-169, F-171 y F-175. Es el trinquete de la versión: no afloja nada.
+- **H4** fila de `azure-apps` en «Ficheros»: commit `72ec797`, solo ese documento, sin push.
+- **O3** `main.py`, ayuda de `build-tesoreria`: «las tablas» y las líneas de `03b`/`03c` y `04`-`10`. Ningún test la lee.
+- Tests (`f006_copias`, `f006_contexto`, `f166_diccionario`, `f176_*`, `f141`, `f147`, y `f024_cli`, `f037_paso`,
+  `f140_paso` por `main.py`): **541 passed, 3 skipped, 1 failed in 100.59s**. El fallo es `test_f024_r19`,
+  el de entorno de la pasada 1 (rojo también en la base: ayuda vacía sin `.env`, `'30' in ''`).
+- Aviso al líder: la cabecera de F-176 en `current.md` (texto del líder) nombra a una persona; no la toco.

@@ -246,7 +246,7 @@ def test_f176_r21_las_fichas_vecinas_apuntan_al_historial(ficha: str, destino: s
 def test_f176_r21_documento_procesos_dice_como_se_llega_al_efecto() -> None:
     descripcion = _plano(_ficha("compras.documento_procesos").descripcion)
     assert "tesoreria.efectos.documento_id" in descripcion
-    assert "perfil restringido" in descripcion, "el restringido lee compras y no tesoreria"
+    assert contiene(descripcion, "perfil restringido"), "el restringido lee compras y no tesoreria"
 
 
 def test_f176_r21_la_version_sube() -> None:

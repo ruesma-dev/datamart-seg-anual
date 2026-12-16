@@ -199,7 +199,8 @@ def test_f166_r23_relacion_con_maestro_obras() -> None:
 
 
 def test_f166_r24_version_91_con_su_historia() -> None:
-    assert int(_yaml("00_global.yaml")["version"]) == 91
+    # F-176 sube a la 92: trinquete «al menos», como F-169, F-171 y F-175.
+    assert int(_yaml("00_global.yaml")["version"]) >= 91
     cabecera = (DICC / "00_global.yaml").read_text(encoding="utf-8").split("\nversion:", 1)[0]
     marca = "# version 91 (F-166, 2026-12-14)"
     assert marca in cabecera

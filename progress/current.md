@@ -26,7 +26,46 @@
   `PRESUPUESTO_MAX` de F-147 a 39.917 con su motivo, inventario de F-006 a 357. Diccionario v92 SIN
   PUBLICAR. `azure-apps`: commit aparte, sin push.
 - **Pendiente del líder**: T12 (campaña de mutación sobre `domain/efecto_procesos.py`) y T14 (la puerta
-  con `.env`). **Pendiente del humano**: T10 y T11 (MANUAL, consultas en `progress/impl_F-176.md`).
+  con `.env`). **Pendiente del humano**: T10 y T11 (MANUAL, abajo).
+- **Diccionario v92 (SIN PUBLICAR): 357 objetos, 3193 columnas y 180 de consumo** (+2 objetos, las dos
+  `efecto_procesos`; +45 columnas, 22 de la general y 23 de la completa; +2 de consumo).
+
+### T10 · MANUAL (humano), contra el Postgres LOCAL/dev del `.env` (R23, R25)
+
+`python main.py build-tesoreria` → SUCCESS, con la guarda de `03c` pasada. Después:
+```sql
+BEGIN READ ONLY;
+SELECT orden, proceso, estado_origen_codigo, estado_destino_codigo, fecha, hora,
+       asiento_id IS NOT NULL AS con_asiento, es_ultimo
+FROM tesoreria.efecto_procesos WHERE efecto_id = 2869178 ORDER BY orden;
+SELECT pg_size_pretty(pg_total_relation_size('tesoreria.efecto_procesos')),
+       pg_size_pretty(pg_total_relation_size('tesoreria_restringida.efecto_procesos'));
+ROLLBACK;
+```
+Esperado (T1g, `progress/spec_F-176.md` §6): **2 filas**. 1 · «Aprobar factura» PDT → APR, 2026-11-27
+13:05:36, sin asiento, `es_ultimo` falso. 2 · «Emisión de carta de pago» APR → EMI, 2026-12-11 13:20:46,
+sin asiento, `es_ultimo` verdadero (último = EMI). Anotar del log la duración de los sub-pasos
+`efecto_procesos_completo` y `efecto_procesos_general` (estimado 1-3 min frente a los 9 min 16 s de
+`build_tesoreria` y las 5 h 17 min 15 s de la nocturna del 2026-12-16) y los dos tamaños (≈ 100-150 MB).
+
+### T11 · MANUAL (humano), la misma base (R24), ±0,5 puntos contra T1
+```sql
+BEGIN READ ONLY;
+SELECT sentido, restringido, count(*), count(DISTINCT efecto_id), count(asiento_id),
+       count(*) FILTER (WHERE proceso_id IS NULL), count(nombre_usuario),
+       avg((encaja_con_anterior)::int)
+FROM tesoreria_restringida.efecto_procesos GROUP BY 1, 2;
+SELECT count(*) FILTER (WHERE p.estado_destino_id = e.estado_codigo), count(*)
+FROM tesoreria_restringida.efecto_procesos p
+JOIN tesoreria_restringida.efectos e USING (efecto_id) WHERE p.es_ultimo;
+SELECT (SELECT count(*) FROM tesoreria.efecto_procesos) AS general,
+       (SELECT count(*) FROM tesoreria_restringida.efecto_procesos) AS completa;
+ROLLBACK;
+```
+Esperado (T1a-T1f): PAGO no restringido 511.312 pasos de 209.522 efectos; PAGO restringido 52.086 de
+28.659; COBRO 18.543 de 17.249 (con asiento 13.548; fuera de catálogo 6.843). Pagos: con asiento 222.157
+y fuera de catálogo 141.941 entre las dos filas de PAGO. Nombre: 560.294 de 581.941 (96,3 %). Último =
+estado actual: 237.931 + 17.223 de 255.430 (99,9 %). General 529.855, completa 581.941.
 
 ## 2026-12-15 · F-166 `done` (OK del humano) · la ficha de obra completa
 

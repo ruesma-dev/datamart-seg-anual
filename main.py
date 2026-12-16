@@ -5635,12 +5635,16 @@ def build_tesoreria() -> None:
     Construye los schemas tesoreria y tesoreria_restringida desde raw.*.
 
     Ejecuta en orden los SQL de sql/tesoreria:
-      00_setup.sql                     schemas, funciones y las tres tablas
+      00_setup.sql                     schemas, funciones y las tablas
       01_efectos_completo.sql          tesoreria_restringida.efectos: todos los
                                        efectos de pag y cob, con la marca de personal
       02_efectos_general.sql           tesoreria.efectos: sin los de personal, con
                                        la guarda que lo comprueba desde raw
       03_efectos_restringidos_mes.sql  cuantos faltan, sin importes
+      03b_efecto_procesos_completo.sql y 03c_efecto_procesos_general.sql
+                                       F-176: el historial de procesos de los
+                                       efectos, completo y general (con su guarda)
+      04_ a 10_                        F-140 y F-150: los ingredientes de la caja
 
     En el PRIMER despliegue va ANTES que `build-compras`: `compras.vencimientos`
     es una vista de `tesoreria.efectos` y su `05` falla si la tabla no existe.
