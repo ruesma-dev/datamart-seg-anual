@@ -271,3 +271,35 @@ def test_f176_r20_la_cabecera_de_la_restringida_dice_quien_la_construye() -> Non
     )[0]
     assert "03b" in cabecera and "F-176" in cabecera
 
+
+# ===========================================================================
+# R22 · la documentación, en el mismo trabajo (T9)
+# ===========================================================================
+
+DOC_ARQUITECTURA = RAIZ / "docs" / "ARCHITECTURE.md"
+DOC_CLAUDE = RAIZ / "CLAUDE.md"
+DOC_AZURE_APPS = RAIZ.parent / "azure-apps" / "datamart_seg_anual.md"
+
+
+def test_f176_r22_arquitectura_explica_el_historial_y_su_guarda() -> None:
+    texto = _plano(DOC_ARQUITECTURA.read_text(encoding="utf-8"))
+    for termino in (
+        "F-176", GENERAL, COMPLETA, "03b_efecto_procesos_completo.sql",
+        "03c_efecto_procesos_general.sql", "guarda `DO`", "domain/efecto_procesos.py",
+        "raw.rac",
+    ):
+        assert termino in texto, f"ARCHITECTURE.md no dice «{termino}» (R22)"
+
+
+def test_f176_r22_el_mapa_de_claude_lo_cita() -> None:
+    texto = _plano(DOC_CLAUDE.read_text(encoding="utf-8"))
+    tramo = texto[texto.index("**`tesoreria/` (F-037)**") :][:1200]
+    assert "F-176" in tramo and "efecto_procesos" in tramo
+
+
+def test_f176_r22_azure_apps() -> None:
+    if not DOC_AZURE_APPS.exists():
+        pytest.skip("azure-apps no esta junto a este repositorio")
+    texto = DOC_AZURE_APPS.read_text(encoding="utf-8")
+    for termino in ("F-176", GENERAL, COMPLETA, "build_tesoreria", "raw.rac"):
+        assert termino in texto, f"azure-apps no dice «{termino}» (R22)"

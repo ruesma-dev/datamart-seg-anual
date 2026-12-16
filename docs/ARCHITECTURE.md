@@ -212,6 +212,25 @@ lo declara en su `depends_on`: si falla, su `TRUNCATE` se deshace y compras lee
 la cartera de ayer. Es cartera, no devengo. Reglas duras `R-TESORERIA-ESTADO`
 y `R-PERFILES`.
 
+**El historial de procesos de los efectos (F-176, 2026-12-16), partido igual.**
+Quién lanzó qué paso de cada pago y cobro, de qué estado a cuál y cuándo, una
+fila por paso de `raw.rac` (el registro de `compras.documento_procesos`, F-085;
+el efecto es un documento de `raw.con` y `rac.conide` = `efecto_id`).
+`03b_efecto_procesos_completo.sql` construye `tesoreria_restringida.efecto_procesos`
+(todos los pasos de los efectos de la cartera completa, con la marca
+`restringido` LEÍDA del efecto, no recalculada; un paso sin efecto en la cartera
+no entra) y `03c_efecto_procesos_general.sql`, `tesoreria.efecto_procesos`: los
+pasos de los efectos de `tesoreria.efectos` por JOIN, de modo que la pertenencia
+se hereda de la cartera general, ya guardada en `02` desde `raw`, y el criterio
+de personal no se escribe una tercera vez. Su guarda `DO` cuenta (a) pasos con
+el efecto marcado, (b) pasos fuera de la cartera general y (c) general +
+restringidos = completa; si falla, `RAISE` y queda la tabla de ayer. Las reglas
+de cada paso (hora HHMMSS, login normalizado, orden de la cadena) se COPIAN de
+`compras/12` y un test compara los textos: `compras` se construye después de
+`tesoreria` y no se comparte una función entre los dos. Los dos sub-pasos van
+detrás de la cartera y delante de F-140. El reparto, una vez, en
+`domain/efecto_procesos.py`.
+
 **Los ingredientes de la caja futura (F-140, 2026-10-25), en el mismo esquema.**
 El ETL **no** convierte devengo en caja: publica lo necesario para que lo haga
 quien consulta, declarando sus hipótesis (regla dura `R-CAJA-HIPOTESIS`).

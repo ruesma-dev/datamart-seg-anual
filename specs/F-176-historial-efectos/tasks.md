@@ -28,7 +28,7 @@ Rama `feature/F-176-historial-efectos`. Un commit por tarea (`F-176 Tn: ...`), `
 
 - [x] T7: ficha `tesoreria.efecto_procesos` en `config/diccionario/tesoreria.yaml` (R19) y `tests/test_f176_diccionario.py` (incluye inventario de `check-declarados` y clave de `check-unicidad`)  |  Verificación: `python -m pytest tests/test_f176_diccionario.py tests/test_f006_fichas.py tests/test_f006_formato.py tests/test_f006_cobertura.py tests/test_f037_diccionario.py -q`
 - [x] T8: ficha `tesoreria_restringida.efecto_procesos` (R20); punteros en las fichas de `efectos` (las dos) y de `compras.documento_procesos`; `00_global.yaml` `version` +1 con comentario (R21)  |  Verificación: `python -m pytest tests/test_f176_diccionario.py tests/test_f006_fichas.py tests/test_f006_cobertura.py tests/test_f085_diccionario.py -q`
-- [ ] T9: `docs/ARCHITECTURE.md` (sección `tesoreria`), mapa de `CLAUDE.md` y `../azure-apps/datamart_seg_anual.md` (`git pull --rebase` antes; commit aparte en `azure-apps`, sin push) (R22)  |  Verificación: `python -m pytest tests/test_f176_diccionario.py tests/test_f037_diccionario.py -q`
+- [x] T9: `docs/ARCHITECTURE.md` (sección `tesoreria`), mapa de `CLAUDE.md` y `../azure-apps/datamart_seg_anual.md` (`git pull --rebase` antes; commit aparte en `azure-apps`, sin push) (R22)  |  Verificación: `python -m pytest tests/test_f176_diccionario.py tests/test_f037_diccionario.py -q`
 
 ## Contra la base (MANUAL) y cierre
 
