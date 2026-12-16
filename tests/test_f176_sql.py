@@ -215,3 +215,235 @@ def test_f176_r18_ni_grants_ni_settings_nombran_el_historial() -> None:
         RAIZ / "config" / "settings.py",
     ):
         assert "efecto_procesos" not in ruta.read_text(encoding="utf-8"), ruta.name
+
+
+# ===========================================================================
+# 03b · la COMPLETA: R1, R3, R4, R9-R15
+# ===========================================================================
+
+def _completo() -> str:
+    return _sin_comment_on(RUTA_COMPLETO)
+
+
+def _f085() -> str:
+    return _compacto(_sql(RUTA_PROCESOS_F085))
+
+
+def test_f176_r16_la_completa_es_truncate_mas_insert_sin_drop() -> None:
+    compacto = _completo()
+    assert f"TRUNCATE {TABLA_COMPLETA};" in compacto
+    assert compacto.index(f"TRUNCATE {TABLA_COMPLETA};") < compacto.index(
+        f"INSERT INTO {TABLA_COMPLETA} ("
+    )
+    for prohibido in ("DROP ", "CREATE TABLE", "GRANT ", "REVOKE "):
+        assert prohibido not in compacto.upper(), f"`{prohibido.strip()}` en 03b (R16)"
+
+
+def test_f176_r9_la_completa_inserta_sus_columnas_en_orden() -> None:
+    m = re.search(rf"INSERT INTO {re.escape(TABLA_COMPLETA)} \((.*?)\)", _completo())
+    assert m, "falta el INSERT de la completa (R1)"
+    assert [c.strip() for c in m.group(1).split(",")] == list(COLUMNAS_COMPLETO)
+
+
+def _select_final(compacto: str) -> list[str]:
+    """Los alias del SELECT exterior, en su orden (como `test_f085_r7`)."""
+    select_final = compacto[compacto.rindex(") SELECT ") : compacto.index(" FROM ordenados o")]
+    select_final += " FROM"
+    alias = re.findall(r"(?:AS (\w+)|o\.(\w+))\s*(?:,|FROM)", select_final)
+    return [a or b for a, b in alias]
+
+
+def test_f176_r9_el_select_da_las_columnas_en_el_orden_del_insert() -> None:
+    assert _select_final(_completo()) == list(COLUMNAS_COMPLETO)
+
+
+def test_f176_r1_r4_solo_pasos_de_un_efecto_de_la_cartera() -> None:
+    """JOIN (no LEFT JOIN) a la cartera completa: sin efecto, fuera (D6)."""
+    compacto = _completo()
+    assert re.search(
+        r"FROM raw\.rac r JOIN tesoreria_restringida\.efectos e ON e\.efecto_id = r\.conide ",
+        compacto,
+    ), "R1/R4: el paso entra por su efecto de la cartera"
+    assert "LEFT JOIN tesoreria_restringida.efectos" not in compacto
+    assert "JOIN raw.con c ON c.ide = r.conide" in compacto, "el tipo del efecto, para traducir"
+    assert "LEFT JOIN raw.con " not in compacto
+
+
+def test_f176_r1_la_marca_se_lee_de_la_cartera() -> None:
+    """D4: `restringido` es el del efecto, leído; nunca recalculado (R3)."""
+    compacto = _completo()
+    assert "e.restringido AS restringido" in compacto
+    assert re.search(r"o\.restringido\s*FROM ordenados o", compacto), "la última columna"
+
+
+def test_f176_r10_sentido_y_codigo_de_la_cartera() -> None:
+    compacto = _completo()
+    assert "e.sentido AS sentido" in compacto
+    assert "e.codigo_efecto AS codigo_efecto" in compacto
+
+
+#: Los literales del criterio de PERSONAL que viven en `domain/tesoreria.py`,
+#: `01` y la guarda de `02`. Ninguno puede aparecer en el SQL del historial.
+def _criterio_de_personal() -> tuple[str, ...]:
+    from etl_sigrid.domain import tesoreria as dom_tes
+
+    return (
+        dom_tes.REGEX_CUENTA_RESTRINGIDA,
+        "natide",
+        "raw.pag",
+        "raw.cob",
+        "motivo_restriccion",
+        rf"\b{dom_tes.TIP_TERCERO_EMPLEADO}\b",
+        rf"\b{dom_tes.TIP_DOCUMENTO_NOMINA}\b",
+    )
+
+
+@pytest.mark.parametrize("ruta", [RUTA_COMPLETO], ids=lambda r: r.name)
+def test_f176_r3_ninguno_de_los_dos_escribe_el_criterio_de_personal(ruta: Path) -> None:
+    ejecutable = _ejecutable(ruta)
+    regex_cuentas = _criterio_de_personal()[0]
+    assert regex_cuentas not in ejecutable, "la regex de cuentas de F-135 (R3)"
+    assert not re.search(r"\b640\b", ejecutable), "un prefijo de cuenta de personal (R3)"
+    for literal in _criterio_de_personal()[1:5]:
+        assert literal not in ejecutable, f"«{literal}» en {ruta.name} (R3)"
+    for patron in _criterio_de_personal()[5:]:
+        assert not re.search(patron, ejecutable), f"el tipo {patron} en {ruta.name} (R3)"
+
+
+def test_f176_r11_los_estados_se_traducen_por_la_pareja() -> None:
+    compacto = _completo()
+    uniones = re.findall(r"JOIN raw\.conest (\w+) ON ([^J]*?)(?= LEFT JOIN| ;|;)", compacto)
+    assert [a for a, _ in uniones] == ["eo", "ed"], "dos traducciones: origen y destino"
+    assert re.search(
+        r"LEFT JOIN raw\.conest eo ON eo\.tip = o\.tip_efecto AND eo\.est = o\.estado_origen_id",
+        compacto,
+    )
+    assert re.search(
+        r"LEFT JOIN raw\.conest ed ON ed\.tip = o\.tip_efecto AND ed\.est = o\.estado_destino_id",
+        compacto,
+    )
+    assert compacto.count("raw.conest") == 2, "nunca solo por el estado (R11)"
+    assert "c.tip AS tip_efecto" in compacto, "el tipo es el del propio efecto (`con.tip`)"
+    for fragmento in (
+        "eo.cod::TEXT AS estado_origen_codigo", "eo.res::TEXT AS estado_origen",
+        "ed.cod::TEXT AS estado_destino_codigo", "ed.res::TEXT AS estado_destino",
+    ):
+        assert fragmento in compacto, f"falta «{fragmento}» (R11)"
+
+
+def test_f176_r11_no_depende_de_compras() -> None:
+    """`compras` se construye DESPUÉS de `tesoreria`: ni una función suya."""
+    assert "compras." not in _completo()
+
+
+def test_f176_r12_proceso_fuera_de_catalogo() -> None:
+    compacto = _completo()
+    assert "NULLIF(r.conproide, 0) AS proceso_id" in compacto
+    assert "BTRIM(r.res) AS proceso" in compacto
+
+
+def test_f176_r15_el_asiento() -> None:
+    assert "NULLIF(r.asiide, 0) AS asiento_id" in _completo()
+
+
+def test_f176_r13_la_fecha_con_la_funcion_de_tesoreria() -> None:
+    compacto = _completo()
+    assert "tesoreria.fn_fecha(r.fec) AS fecha" in compacto
+    assert "p.fecha + p.hora AS momento" in compacto
+
+
+def _trozo(compacto: str, desde: str, hasta: str) -> str:
+    inicio = compacto.index(desde)
+    return compacto[inicio : compacto.index(hasta, inicio) + len(hasta)]
+
+
+def test_f176_r13_la_hora_es_literalmente_la_de_f085() -> None:
+    """`hora_sigrid`: el mismo CASE que `compras/12` (que `test_f085_r10` fija
+    contra el dominio). Si uno cambia y el otro no, falla aquí."""
+    desde, hasta = "CASE WHEN r.hor BETWEEN", "AS hora"
+    assert _trozo(_completo(), desde, hasta) == _trozo(_f085(), desde, hasta)
+
+
+def test_f176_r13_la_hora_valida_es_la_del_dominio() -> None:
+    from etl_sigrid.domain.documento_procesos import hora_sigrid
+
+    compacto = _completo()
+    assert re.search(
+        r"CASE WHEN r\.hor BETWEEN 1 AND 235959 AND \(r\.hor / 100\) % 100 < 60 "
+        r"AND r\.hor % 100 < 60 THEN make_time\(",
+        compacto,
+    )
+    # Los extremos que el CASE escribe, con el oráculo:
+    assert hora_sigrid(0) is None and hora_sigrid(1) is not None
+    assert hora_sigrid(235959) is not None and hora_sigrid(240000) is None
+    assert hora_sigrid(1060) is None and hora_sigrid(6000) is None
+
+
+def test_f176_r13_el_orden_de_la_cadena_es_el_de_f085_por_efecto() -> None:
+    compacto = _completo()
+    ventana = (
+        "WINDOW w AS (PARTITION BY p.efecto_id "
+        "ORDER BY p.fecha NULLS LAST, p.hora NULLS LAST, p.paso_id)"
+    )
+    assert ventana in compacto, "el orden y el desempate de `encadenar` (R13)"
+    assert ventana.replace("efecto_id", "documento_id") in _f085(), "y es el de F-085"
+    assert "ROW_NUMBER() OVER w AS orden" in compacto
+    assert "COUNT(*) OVER (PARTITION BY p.efecto_id) AS n_pasos" in compacto
+    assert "(o.orden = o.n_pasos) AS es_ultimo" in compacto
+    assert "o.orden::INT AS orden" in compacto
+
+
+@pytest.mark.parametrize(
+    "fragmento",
+    [
+        "LAG(p.estado_destino_id) OVER w AS destino_anterior",
+        "LAG(p.fecha + p.hora) OVER w AS momento_anterior",
+        "CASE WHEN o.orden = 1 THEN NULL ELSE o.estado_origen_id "
+        "IS NOT DISTINCT FROM o.destino_anterior END AS encaja_con_anterior",
+        "ROUND(EXTRACT(EPOCH FROM (o.momento - o.momento_anterior))::NUMERIC / 86400, 2) "
+        "AS dias_desde_anterior",
+    ],
+)
+def test_f176_r13_encaja_y_dias_como_f085(fragmento: str) -> None:
+    assert fragmento in _completo(), f"falta «{fragmento}» (R13)"
+    assert fragmento in _f085(), f"F-085 ya no dice «{fragmento}»: muévelos juntos"
+
+
+def test_f176_r14_el_login_y_el_nombre_como_f085() -> None:
+    desde, hasta = "WITH usuarios AS (", "GROUP BY UPPER(BTRIM(u.cod)) )"
+    assert _trozo(_completo(), desde, hasta) == _trozo(_f085(), desde, hasta)
+    compacto = _completo()
+    assert "LEFT JOIN usuarios us ON us.login_norm = UPPER(BTRIM(r.usu))" in compacto
+    assert "r.usu AS usuario" in compacto, "el login tal cual (R14)"
+    assert "NULLIF(BTRIM(us.nombre), '') AS nombre_usuario" in compacto
+
+
+def test_f176_r14_el_login_se_normaliza_como_el_dominio() -> None:
+    from etl_sigrid.domain.documento_procesos import normalizar_login
+
+    assert normalizar_login("  abc ") == "ABC" and normalizar_login("   ") is None
+    assert "WHERE BTRIM(u.cod) <> ''" in _completo(), "un login en blanco no casa"
+
+
+def test_f176_r14_ni_dni_ni_empleado_ni_credenciales() -> None:
+    from etl_sigrid.domain.documento_procesos import COLUMNAS_CREDENCIALES_USU
+
+    compacto = _completo().lower()
+    for prohibido in ("dni", "raw.emp", "codemp", "empleado", "personal."):
+        assert prohibido not in compacto, f"`{prohibido}` no entra (R14, D2)"
+    usadas = set(re.findall(r"\bu\.(\w+)", _completo()))
+    assert usadas == {"cod", "res"}, f"de `raw.usu`, solo login y nombre: {usadas}"
+    assert not usadas & COLUMNAS_CREDENCIALES_USU
+
+
+def test_f176_r13_el_sql_remite_a_sus_oraculos() -> None:
+    texto = _sql(RUTA_COMPLETO)
+    assert "domain/documento_procesos.py" in texto and "domain/efecto_procesos.py" in texto
+    assert "12_documento_procesos.sql" in texto, "dice de dónde copia las reglas"
+
+
+def test_f176_r1_la_completa_lleva_su_comentario() -> None:
+    texto = _ejecutable(RUTA_COMPLETO)
+    m = re.search(rf"COMMENT ON TABLE {re.escape(TABLA_COMPLETA)} IS '(.*?)';", texto)
+    assert m, "la tabla se explica en el catálogo"
+    assert "F-176" in m.group(1) and "restringido" in m.group(1)
