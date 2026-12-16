@@ -298,7 +298,7 @@ def _criterio_de_personal() -> tuple[str, ...]:
     )
 
 
-@pytest.mark.parametrize("ruta", [RUTA_COMPLETO], ids=lambda r: r.name)
+@pytest.mark.parametrize("ruta", [RUTA_COMPLETO, RUTA_GENERAL], ids=lambda r: r.name)
 def test_f176_r3_ninguno_de_los_dos_escribe_el_criterio_de_personal(ruta: Path) -> None:
     ejecutable = _ejecutable(ruta)
     regex_cuentas = _criterio_de_personal()[0]
@@ -334,6 +334,7 @@ def test_f176_r11_los_estados_se_traducen_por_la_pareja() -> None:
 def test_f176_r11_no_depende_de_compras() -> None:
     """`compras` se construye DESPUÉS de `tesoreria`: ni una función suya."""
     assert "compras." not in _completo()
+    assert "compras." not in _sin_comment_on(RUTA_GENERAL)
 
 
 def test_f176_r12_proceso_fuera_de_catalogo() -> None:
@@ -447,3 +448,131 @@ def test_f176_r1_la_completa_lleva_su_comentario() -> None:
     m = re.search(rf"COMMENT ON TABLE {re.escape(TABLA_COMPLETA)} IS '(.*?)';", texto)
     assert m, "la tabla se explica en el catálogo"
     assert "F-176" in m.group(1) and "restringido" in m.group(1)
+
+
+# ===========================================================================
+# 03c · la GENERAL y su guarda: R2, R6, R7
+# ===========================================================================
+
+def _general() -> str:
+    return _sin_comment_on(RUTA_GENERAL)
+
+
+def _insert_general() -> str:
+    """Del TRUNCATE al final del INSERT, sin la guarda."""
+    compacto = _general()
+    return compacto[: compacto.index("DO $$")]
+
+
+def _guarda() -> str:
+    compacto = _general()
+    return compacto[compacto.index("DO $$") :]
+
+
+def test_f176_r16_la_general_es_truncate_mas_insert_sin_drop() -> None:
+    compacto = _general()
+    assert f"TRUNCATE {TABLA_GENERAL};" in compacto
+    assert compacto.index(f"TRUNCATE {TABLA_GENERAL};") < compacto.index(
+        f"INSERT INTO {TABLA_GENERAL} ("
+    )
+    for prohibido in ("DROP ", "CREATE TABLE", "GRANT ", "REVOKE "):
+        assert prohibido not in compacto.upper(), f"`{prohibido.strip()}` en 03c (R16)"
+
+
+def test_f176_r2_la_general_inserta_sus_columnas_sin_la_marca() -> None:
+    m = re.search(rf"INSERT INTO {re.escape(TABLA_GENERAL)} \((.*?)\)", _general())
+    assert m, "falta el INSERT de la general (R2)"
+    assert [c.strip() for c in m.group(1).split(",")] == list(COLUMNAS_GENERAL)
+
+
+def test_f176_r2_copia_cada_columna_de_la_completa_en_su_orden() -> None:
+    insert = _insert_general()
+    m = re.search(r"\) SELECT (.*?) FROM tesoreria_restringida\.efecto_procesos p ", insert)
+    assert m, "la general sale de la completa (R2)"
+    assert [c.strip() for c in m.group(1).split(",")] == [f"p.{c}" for c in COLUMNAS_GENERAL]
+
+
+def test_f176_r2_la_pertenencia_se_hereda_de_la_cartera_general() -> None:
+    """D5: JOIN a `tesoreria.efectos` (ya guardada en `02` desde `raw`), y NO un
+    filtro por la marca: el criterio se escribe una vez."""
+    insert = _insert_general()
+    assert re.search(
+        r"FROM tesoreria_restringida\.efecto_procesos p "
+        r"JOIN tesoreria\.efectos g ON g\.efecto_id = p\.efecto_id\s?;",
+        insert,
+    ), "la general de pasos es la de efectos (R2)"
+    assert "LEFT JOIN" not in insert
+    assert "WHERE" not in insert, "ni un filtro propio: la pertenencia es el JOIN"
+    assert "restringido" not in insert, "la marca no decide la general: la decide `02`"
+
+
+def test_f176_r6_la_guarda_va_detras_del_insert() -> None:
+    compacto = _general()
+    assert compacto.count("DO $$") == 1
+    assert compacto.index(f"INSERT INTO {TABLA_GENERAL} (") < compacto.index("DO $$")
+    assert compacto.rstrip().endswith("END $$;"), "la guarda es lo último del fichero"
+
+
+def test_f176_r6_a_ningun_paso_de_un_efecto_marcado() -> None:
+    """(a) lee la MARCA de la cartera completa."""
+    assert (
+        "SELECT count(*) INTO v_personal FROM tesoreria.efecto_procesos g "
+        "JOIN tesoreria_restringida.efectos r ON r.efecto_id = g.efecto_id "
+        "WHERE r.restringido;"
+    ) in _guarda()
+
+
+def test_f176_r6_b_ningun_paso_fuera_de_la_cartera_general() -> None:
+    """(b) lee la TABLA general: si alguien quitara el JOIN, lo caza."""
+    assert (
+        "SELECT count(*) INTO v_huerfanos FROM tesoreria.efecto_procesos g "
+        "WHERE NOT EXISTS (SELECT 1 FROM tesoreria.efectos e WHERE e.efecto_id = g.efecto_id);"
+    ) in _guarda()
+
+
+def test_f176_r6_c_general_mas_restringidos_es_la_completa() -> None:
+    guarda = _guarda()
+    assert "SELECT count(*) INTO v_general FROM tesoreria.efecto_procesos;" in guarda
+    assert (
+        "SELECT count(*), count(*) FILTER (WHERE restringido) INTO v_completo, v_restringidos "
+        "FROM tesoreria_restringida.efecto_procesos;"
+    ) in guarda
+
+
+def test_f176_r7_cualquiera_de_las_tres_lanza_con_las_cifras() -> None:
+    guarda = _guarda()
+    assert (
+        "IF v_personal <> 0 OR v_huerfanos <> 0 "
+        "OR v_general + v_restringidos <> v_completo THEN RAISE EXCEPTION"
+    ) in guarda
+    m = re.search(r"RAISE EXCEPTION '(efecto_procesos_general: [^']*)'((?:, \w+)+);", guarda)
+    assert m, "un RAISE con el nombre del fichero y las cifras (R7)"
+    assert m.group(1).count("%") == 5
+    assert [v.strip() for v in m.group(2).split(",") if v.strip()] == [
+        "v_personal", "v_huerfanos", "v_general", "v_restringidos", "v_completo",
+    ]
+    assert guarda.count("RAISE EXCEPTION") == 1
+
+
+def test_f176_r7_la_guarda_declara_sus_cuentas() -> None:
+    guarda = _guarda()
+    for variable in ("v_personal", "v_huerfanos", "v_general", "v_completo", "v_restringidos"):
+        assert re.search(rf"{variable} BIGINT;", guarda), f"falta {variable} (R6)"
+
+
+def test_f176_r6_la_guarda_no_recalcula_el_criterio() -> None:
+    """D5-a: hereda; recalcularlo seria la tercera copia del criterio."""
+    guarda = _guarda()
+    assert "raw." not in guarda
+
+
+def test_f176_r2_la_general_lleva_su_comentario() -> None:
+    texto = _ejecutable(RUTA_GENERAL)
+    m = re.search(rf"COMMENT ON TABLE {re.escape(TABLA_GENERAL)} IS '(.*?)';", texto)
+    assert m, "la tabla se explica en el catalogo"
+    assert "F-176" in m.group(1) and "tesoreria_restringida.efecto_procesos" in m.group(1)
+
+
+def test_f176_r2_el_sql_remite_a_su_oraculo() -> None:
+    texto = _sql(RUTA_GENERAL)
+    assert "domain/efecto_procesos.py" in texto and "esquemas_del_paso" in texto
