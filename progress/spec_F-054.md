@@ -117,3 +117,9 @@ de `compras` (sí en `descompuestos.lineas.naturaleza_codigo`).
 Este trabajo no toca código: `docs/referencia/`, la spec y este fichero. No se ha ejecutado `bash
 harness/init.sh` en el worktree (no tiene `.env`; memoria «La puerta completa, fuera del
 worktree»). Se regeneró `BACKLOG.md` con `harness/backlog.py`.
+
+Ejecutados en el worktree los 1.806 tests que leen `features.json`, `BACKLOG.md`, `spec_ready` o
+`docs/referencia/` (24 min): **1.773 pasan, 32 `skip` y 1 falla**:
+`test_f006_reglas.py::test_f006_r9_la_regla_de_frescura_cita_el_pipeline_real`, por el entorno
+(`SigridApiSettings` exige `base_url` y `function_key` y el worktree no tiene `.env`), el mismo
+fallo que se anotó el 2026-11-20. No lo causa este cambio.
