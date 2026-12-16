@@ -21,6 +21,11 @@
 # `hipotesis_caja_manual`, `hipotesis_caja_obra`). No hay caja proyectada: la
 # hace quien consulta, declarando las hipotesis (`R-CAJA-HIPOTESIS`). Y la
 # obra de los pagos sin centro sale de su factura (`obra_via`, D10-A).
+#
+# F-176 (2026-12-16) anade el HISTORIAL DE PROCESOS de los efectos
+# (`efecto_procesos`): quien lanzo que paso de cada pago y cobro, de que estado
+# a cual y cuando, con la misma particion que la cartera (la completa, con la
+# nomina, en `tesoreria_restringida`). Sin logins ni nombres en estas fichas.
 
 version: 1
 esquema: tesoreria
@@ -398,6 +403,203 @@ objetos:
     ejemplos_preguntas:
       - Cuantos pagos de nomina faltan en la cartera de la empresa 1 este ano
       - Esta completa la cartera de pagos de marzo de 2026
+
+  efecto_procesos:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **No disponible para el perfil restringido** (F-141, `R-PERFILES`):
+      con su login la consulta devuelve «permission denied», y eso no se rodea:
+      responde que el perfil no lo incluye.
+
+      **QUIEN HIZO QUE PASO DE CADA EFECTO DE PAGO O DE COBRO, DESDE QUE
+      ESTADO, A CUAL Y CUANDO** (F-176): el historial de PROCESOS de la cartera
+      general, una fila por paso de la ventana «Procesos» de Sigrid
+      (`raw.rac`): el proceso («Aprobar factura», «Emision de carta de pago»,
+      «Pagare a cartera», «Pagar pagare», «Efecto agrupado»...), el estado de
+      ORIGEN y el de DESTINO ya traducidos, el login y el nombre de quien lo
+      lanzo, la fecha y la hora al segundo (hora local de Madrid, la de
+      pantalla) y, si contabiliza, el asiento. Mismo formato que
+      `compras.documento_procesos` (F-085), con los nombres de la cartera:
+      `efecto_id`, `sentido` y `codigo_efecto`. Pasos desde el 2008-11-23.
+
+      **ES LA CARTERA GENERAL, SIN NOMINA, EMBARGO NI CUOTA** (`R-PERFILES`):
+      solo los pasos de los efectos de `tesoreria.efectos`, 529.855 el
+      2026-12-16 (511.312 de pagos y 18.543 de cobros). Los 52.086 pasos de los
+      efectos de personal estan solo en
+      `tesoreria_restringida.efecto_procesos`, la completa, que solo lee el
+      perfil total; las dos NUNCA se suman ni se unen. Cuantos efectos de
+      personal faltan lo dice `tesoreria.efectos_restringidos_mes`.
+
+      **COBERTURA, medida el 2026-12-16**: pagos 209.522 de 224.445 efectos
+      (93,4 %) y cobros 17.249 de 22.170 (77,8 %). El efecto que no tiene pasos
+      **no ha salido de su estado inicial por un proceso**: nadie lo ha
+      procesado, no falta el dato. Los pasos de un efecto que no esta en la
+      cartera NO entran (falla cerrado; 0 el 2026-12-16).
+
+      **ES LA HISTORIA NETA, NO LA BRUTA**: en Sigrid «Deshacer proceso» BORRA
+      el paso, asi que aqui esta el camino que el efecto recorrio de verdad. La
+      historia bruta esta en `dbo.log`, que no se ingiere (F-105).
+
+      **EL ESTADO ACTUAL ES EL DESTINO DEL ULTIMO PASO** (`es_ultimo`):
+      coincide con el estado del efecto (`tesoreria.efectos.estado_codigo`) en
+      el 99,90 % de los pagos y el 99,85 % de los cobros. `encaja_con_anterior`
+      falso marca un cambio de estado hecho fuera de un proceso, normal en los
+      efectos agrupados o remesados: la cadena tiene un salto, no un error del
+      ETL. Hay vueltas atras («Volver a Pendiente» REM -> PDT, «Desaprobacion
+      pago» APR -> PDT) y pasos que no cambian el estado (APR -> APR).
+
+      **EL PROCESO FUERA DE CATALOGO ES NORMAL AQUI**: uno de cada cuatro pasos
+      de pago (141.941 de 563.398 en la cartera completa, y 6.843 de 18.543 de
+      cobro) no tiene proceso de catalogo (`proceso_id` nulo) y su nombre viene
+      igual en `proceso`. 7 pasos tienen el proceso vacio y el estado 0 -> 0.
+
+      **QUIEN**: `usuario` es el LOGIN de Sigrid y `nombre_usuario` el nombre de
+      su ficha de usuario, casado sin distinguir mayusculas ni espacios. Hay
+      nombre en el **96,3 % de los pasos** (medido sobre la cartera completa);
+      el resto son logins sin ficha (usuarios antiguos o de sistema), y
+      entonces `nombre_usuario` es nulo pero `usuario` sigue ahi. **El DNI y el
+      empleado NO estan aqui**: solo en `personal.usuarios_sigrid`, que casa
+      con `usuario` por el login.
+
+      **DE LA FACTURA A LOS PASOS DE SU EFECTO**: los pasos de la factura estan
+      en `compras.documento_procesos` (por su `documento_id`); sus efectos, en
+      `tesoreria.efectos` con ese mismo `documento_id`; y los pasos de cada
+      efecto, aqui por `efecto_id`. Aprobar la factura aprueba su efecto en el
+      MISMO instante: el paso «Aprobar factura» PDT -> APR del efecto lleva la
+      fecha y la hora del ultimo paso de su factura. Ejemplo medido: el pagare
+      `FR26/11674_01` tiene dos pasos, APR el 2026-11-27 y EMI («Emision de
+      carta de pago») el 2026-12-11, aunque su `fecha_emision` en la cartera
+      es el 2026-12-09: la fecha del paso es cuando se lanzo el proceso.
+    grano: >-
+      Una fila por paso de `raw.rac` de un efecto de la cartera GENERAL
+      (`tesoreria.efectos`: sin los efectos de nomina, embargo ni cuota).
+      `paso_id` es clave primaria declarada; `(efecto_id, orden)` tambien es
+      unica, porque `orden` numera los pasos de cada efecto.
+    clave_negocio: [paso_id]
+    paso_etl: build_tesoreria
+    refresco: nocturno
+    columnas:
+      paso_id:
+        significado: Identificador del paso en Sigrid (`rac.ide`).
+        agregacion: no_sumable
+      efecto_id:
+        significado: >-
+          El efecto (`rac.conide`, `con.ide`): el `efecto_id` de
+          `tesoreria.efectos`, donde estan su importe, su vencimiento y su
+          factura (`documento_id`).
+        agregacion: no_sumable
+      sentido:
+        significado: >-
+          PAGO (efecto de tipo 25, `raw.pag`) o COBRO (tipo 24, `raw.cob`), el
+          de la cartera.
+        valores: [PAGO, COBRO]
+      codigo_efecto:
+        significado: Codigo del efecto tal y como lo ensena Sigrid (`FR26/11674_01`), el de la cartera.
+      proceso_id:
+        significado: El proceso del catalogo de Sigrid (`rac.conproide`).
+        nulo_significa: >-
+          Proceso fuera del catalogo (uno de cada cuatro pasos de pago): su
+          nombre viene igual en `proceso`.
+        agregacion: no_sumable
+      proceso:
+        significado: >-
+          Nombre del proceso tal y como lo muestra Sigrid («Aprobar factura»,
+          «Emision de carta de pago», «Pagare a cartera», «Pagar pagare»...).
+        nulo_significa: El paso no tiene nombre de proceso en Sigrid.
+      estado_origen_id:
+        significado: >-
+          Estado del efecto ANTES del paso (`rac.est1`). Solo significa algo
+          dentro de su tipo: el 2 es «Aprobado» en un pago y no existe en un
+          cobro. Para filtrar, usa `estado_origen_codigo`.
+        agregacion: no_sumable
+      estado_origen_codigo:
+        significado: >-
+          Codigo del estado de origen (PDT, APR, EMI, CAR, REM, PAG, COB,
+          DESC, AGR, DIV...), traducido por la pareja (tipo del efecto, estado)
+          contra `raw.conest`, el catalogo de `maestro.estados_documento`.
+        nulo_significa: El estado no esta en el catalogo de su tipo (el 0 de los pasos sin proceso).
+      estado_origen:
+        significado: Nombre del estado de origen (`conest.res`).
+        nulo_significa: El estado no esta en el catalogo de su tipo.
+      estado_destino_id:
+        significado: Estado del efecto DESPUES del paso (`rac.est2`), numero por tipo.
+        agregacion: no_sumable
+      estado_destino_codigo:
+        significado: >-
+          Codigo del estado de destino, traducido por la pareja tipo-estado. El
+          del paso con `es_ultimo` es el estado actual del efecto.
+        nulo_significa: El estado no esta en el catalogo de su tipo.
+      estado_destino:
+        significado: Nombre del estado de destino (`conest.res`).
+        nulo_significa: El estado no esta en el catalogo de su tipo.
+      usuario:
+        significado: >-
+          LOGIN de Sigrid de quien lanzo el paso (`rac.usu`), tal cual. Es el
+          mismo login de `compras.documento_procesos.usuario` y de
+          `personal.usuarios_sigrid.login` (casar en mayusculas y sin espacios).
+      nombre_usuario:
+        significado: >-
+          Nombre de la ficha de usuario de Sigrid de ese login (`usu.res`).
+          DATO PERSONAL autorizado (D2, el criterio D4 de F-085).
+        nulo_significa: >-
+          El login no tiene ficha de usuario en Sigrid (3,7 % de los pasos de
+          la cartera completa): quien fue lo dice `usuario`.
+      fecha:
+        significado: >-
+          Fecha del paso (`rac.fec`), ya tipada: cuando se lanzo el proceso, que
+          no es la `fecha_emision` ni la `fecha_real` del efecto.
+        nulo_significa: Sigrid no tiene fecha para el paso.
+        agregacion: no_sumable
+      hora:
+        significado: Hora del paso (`rac.hor`), hora local de Madrid, al segundo.
+        nulo_significa: Sigrid no tiene hora para el paso (0 el 2026-12-16).
+        agregacion: no_sumable
+      momento:
+        significado: Fecha y hora del paso juntas, hora local de Madrid.
+        nulo_significa: Falta la fecha o la hora.
+        agregacion: no_sumable
+      asiento_id:
+        significado: >-
+          El asiento contable que genero el paso (`rac.asiide`): solo lo
+          tienen los pasos que contabilizan (222.157 de los 563.398 pasos de
+          pago y 13.548 de los 18.543 de cobro, en la cartera completa). Se une
+          a `contabilidad.mayor.asiento_id`.
+        nulo_significa: El paso no contabiliza (aprobar, emitir, remesar...).
+        agregacion: no_sumable
+      orden:
+        significado: >-
+          Posicion del paso en la cadena de su efecto, desde 1, por fecha, hora
+          y `paso_id`.
+        agregacion: no_sumable
+      es_ultimo:
+        significado: >-
+          Verdadero en el ultimo paso del efecto: su estado destino es el
+          estado actual del efecto (99,90 % de los pagos).
+      encaja_con_anterior:
+        significado: >-
+          Verdadero si el estado de origen es el destino del paso anterior;
+          falso si hay un salto (un cambio de estado fuera de un proceso).
+        nulo_significa: Es el primer paso del efecto.
+      dias_desde_anterior:
+        significado: Dias, con dos decimales, desde el paso anterior del mismo efecto.
+        nulo_significa: Es el primer paso o falta la fecha u hora de alguno de los dos.
+        agregacion: promedio
+    relaciones:
+      - de: efecto_id
+        a: tesoreria.efectos.efecto_id
+        cardinalidad: "N:1"
+        porque: El efecto del paso, con su factura, su importe y su estado actual.
+      - de: asiento_id
+        a: contabilidad.mayor.asiento_id
+        cardinalidad: "N:N"
+        porque: Los apuntes del asiento que genero el paso (varios por asiento).
+    ejemplos_preguntas:
+      - Quien emitio el pagare X y cuando
+      - Cuando se aprobo y cuando se pago el efecto de la factura X
+      - Cuantos dias pasan de media desde que se emite un pagare hasta que se paga
+      - Que efectos aprobo Fulano este mes
 
   fn_fecha:
     tipo: funcion
