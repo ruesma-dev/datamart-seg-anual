@@ -97,7 +97,7 @@ def test_f176_r19_empieza_por_el_aviso_del_perfil_restringido() -> None:
         "LOGIN", "nombre_usuario", "96,3", "personal.usuarios_sigrid",
         # de la factura a su efecto
         "compras.documento_procesos", "documento_id", "efecto_id",
-        # el ejemplo de Juan, sin el usuario
+        # el ejemplo de la petición, sin el usuario
         "FR26/11674_01",
     ],
 )
@@ -165,7 +165,7 @@ def test_f176_r19_el_diccionario_valida_entero() -> None:
 
 
 def test_f176_r19_sin_logins_ni_nombres_en_las_fichas() -> None:
-    """Solo agregados: el ejemplo de Juan va sin su usuario (`spec_F-176.md`)."""
+    """Solo agregados: el ejemplo de la petición va sin su usuario (`spec_F-176.md`)."""
     texto = _texto(_ficha(GENERAL))
     assert not re.search(r"\b\d{8}[A-Z]\b", texto), "parece un NIF"
     for usuario in re.findall(r"`([a-z]{3,})`", texto):
