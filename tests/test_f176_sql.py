@@ -576,3 +576,60 @@ def test_f176_r2_la_general_lleva_su_comentario() -> None:
 def test_f176_r2_el_sql_remite_a_su_oraculo() -> None:
     texto = _sql(RUTA_GENERAL)
     assert "domain/efecto_procesos.py" in texto and "esquemas_del_paso" in texto
+
+
+# ===========================================================================
+# R8, R17 · el sitio de los dos sub-pasos en `build_tesoreria`
+# ===========================================================================
+
+def _sub_pasos():
+    from etl_sigrid.application.steps import build_tesoreria_step
+
+    return build_tesoreria_step.SUB_PASOS
+
+
+def test_f176_r17_los_dos_sub_pasos_con_su_tabla() -> None:
+    por_nombre = {s.name: s for s in _sub_pasos()}
+    completo = por_nombre["efecto_procesos_completo"]
+    general = por_nombre["efecto_procesos_general"]
+    assert (completo.sql_file, completo.target_schema, completo.target_table) == (
+        RUTA_COMPLETO.name, dom.ESQUEMA_RESTRINGIDO, "efecto_procesos",
+    )
+    assert (general.sql_file, general.target_schema, general.target_table) == (
+        RUTA_GENERAL.name, dom.ESQUEMA_GENERAL, "efecto_procesos",
+    )
+
+
+def test_f176_r8_detras_de_la_cartera_y_delante_de_f140() -> None:
+    """`03` → `03b` → `03c`, tras `02` (la general guardada desde `raw`) y antes
+    de `04`: un fallo de F-140 no deja un historial de otra noche."""
+    ficheros = [s.sql_file for s in _sub_pasos()]
+    i = ficheros.index("02_efectos_general.sql")
+    assert ficheros[i : i + 5] == [
+        "02_efectos_general.sql",
+        "03_efectos_restringidos_mes.sql",
+        "03b_efecto_procesos_completo.sql",
+        "03c_efecto_procesos_general.sql",
+        "04_plazos_forma_pago.sql",
+    ]
+    assert ficheros.index("01_efectos_completo.sql") < ficheros.index(RUTA_COMPLETO.name)
+
+
+def test_f176_r17_los_ficheros_del_directorio_casan_en_orden_alfabetico() -> None:
+    ficheros = [s.sql_file for s in _sub_pasos() if s.sql_file is not None]
+    assert sorted(p.name for p in DIR_TESORERIA.glob("*.sql")) == ficheros
+
+
+def test_f176_r17_sin_dependencias_nuevas() -> None:
+    from types import SimpleNamespace
+
+    from etl_sigrid.application.steps.build_tesoreria_step import BuildTesoreriaStep
+
+    assert BuildTesoreriaStep(SimpleNamespace()).depends_on == ["ingest_raw"]
+
+
+def test_f176_r17_el_docstring_del_paso_los_cita() -> None:
+    from etl_sigrid.application.steps import build_tesoreria_step
+
+    doc = build_tesoreria_step.__doc__
+    assert RUTA_COMPLETO.name in doc and RUTA_GENERAL.name in doc
