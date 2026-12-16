@@ -87,22 +87,22 @@ feature: factura → `tesoreria.efectos.documento_id` → `efecto_id` → `tesor
   general, con el JOIN a la cartera ya indexada por `efecto_id`). Disco ≈ 2 × 100-150 MB con
   índices. Se mide en T10.
 
-## 6. Pendiente MANUAL (T1a-T1h): resultados
+## 6. Medición MANUAL (T1a-T1h): resultados
 
-A rellenar por el humano o el líder con la salida de las consultas de `tasks.md` (solo recuentos;
-el usuario del ejemplo NO se copia aquí). Condición de parada: T1d > 1 % de los pasos de efecto,
-o T1h con filas.
+Lanzadas por el líder el 2026-12-16 con permiso del humano («ok a ambos»), contra el Postgres de
+Azure (`sigrid_dm`, `raw` de la nocturna del 16) en una transacción `READ ONLY` con `ROLLBACK`.
+Solo recuentos; ningún usuario copiado. **Ninguna condición de parada se cumple** (T1d = 0, T1h = 0 y 0).
 
-| Tarea | Qué mide | Resultado |
-|---|---|---|
-| T1a | pasos, efectos, con asiento, fuera de catálogo, sin hora y rango de fechas por tipo | |
-| T1b | transiciones `est1` → `est2` por proceso, traducidas | |
-| T1c | cobertura y pasos por sentido y parte (general / restringida) | |
-| T1d | pasos de un tipo 24/25 sin efecto en la cartera | |
-| T1e | último paso = estado actual, por sentido | |
-| T1f | pasos con nombre de usuario | |
-| T1g | el efecto 2869178 paso a paso | |
-| T1h | pareja tipo-estado única y efecto siempre 24/25 | |
+| Tarea | Resultado |
+|---|---|
+| T1a | tipo 25: **563.398 pasos de 238.181 efectos**, 222.157 con asiento, 141.941 fuera de catálogo, 0 sin hora, 2008-11-23 → 2026-12-15. Tipo 24: **18.543 pasos de 17.249 efectos**, 13.548 con asiento, 6.843 fuera de catálogo, 0 sin hora, mismas fechas |
+| T1b | 112 transiciones (proceso, origen, destino), todas traducidas por la pareja salvo 7 pasos con proceso vacío y estados 0 → 0 (5 de ellos con asiento). Las de más peso en pagos: «Aprobar factura» PDT→APR 137.174; «Pagaré a cartera» EMI→CAR 56.946; «Emisión de carta de pago» APR→EMI 50.923; «Efecto agrupado» APR→AGR 40.851; «Pagar pagaré» CAR→PAG 33.219. Hay vueltas atrás («Volver a Pendiente» REM→PDT 1.582, «Desaprobación pago» APR→PDT 289) y pasos sin cambio de estado (APR→APR 21.024 + 3.651) |
+| T1c | COBRO general: 22.170 efectos, **17.249 con pasos (77,8 %)**, 18.543 pasos. PAGO general: 224.445, **209.522 (93,4 %)**, 511.312 pasos. PAGO restringido: 37.053, **28.659 (77,3 %)**, **52.086 pasos (9,2 % de los de pago)** |
+| T1d | **0 pasos** de tipo 24/25 sin efecto en la cartera (D6 no se activa hoy) |
+| T1e | último paso = estado actual: PAGO 237.931 de 238.181 (**99,90 %**); COBRO 17.223 de 17.249 (**99,85 %**) |
+| T1f | 560.294 de 581.941 pasos con nombre de usuario (**96,3 %**) |
+| T1g | el efecto 2869178 (`FR26/11674_01`) tiene **2 pasos**: «Aprobar factura» (1544) PDT→APR el 2026-11-27 13:05:36, sin asiento (el mismo instante del último paso de su factura: aprobar la factura aprueba su efecto), y «Emisión de carta de pago» (1519) APR→EMI el 2026-12-11 13:20:46, sin asiento. Nota: la emisión del paso es el 11-12 y la `fecha_emision` del efecto, el 09-12 |
+| T1h | pareja tipo-estado duplicada en `conest` 24/25: **0**; efectos de la cartera con `tip` distinto de 24/25: **0** |
 
 ## 7. Decisiones que necesita el humano (detalle y alternativas en `design.md` §11)
 

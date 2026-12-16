@@ -9,19 +9,18 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-16 · F-176 `spec_ready` · el historial de procesos de los efectos (petición de Juan Romero)
+## 2026-12-16 · F-176 `in_progress` · el historial de procesos de los efectos (petición de Juan Romero)
 
 - Spec en `specs/F-176-historial-efectos/` (rama `feature/F-176-historial-efectos`); mediciones en
   `progress/spec_F-176.md`. Dos tablas en `build_tesoreria` (`03b`, `03c`, detrás de la cartera):
   `tesoreria_restringida.efecto_procesos` (completa, con `restringido`) y `tesoreria.efecto_procesos`
   (la general, por JOIN a `tesoreria.efectos`, con guarda `DO`). Sin ingesta nueva.
-- **Decisiones abiertas para el humano** (tabla de `design.md` §11, todas con la (a) recomendada):
-  D1 rigor `critico` (puesto así en `features.json`; disparador 3) · D2 login + nombre como F-085 ·
-  D3 cobros en el mismo objeto · D4 restringida COMPLETA · D5 guarda heredada de la cartera · D6 pasos
-  sin efecto, fuera · D7 `asiento_id` en las dos.
-- **Pendiente MANUAL antes de implementar (T1a-T1h)**: los pasos de tipo 24/25 solo están en
-  `raw.rac`, que el MCP no sirve, y el MCP de Sigrid está caído. Consultas exactas en `tasks.md`;
-  resultados a `progress/spec_F-176.md` §6. El ejemplo de Juan: efecto 2869178 (FR26/11674_01, hoy EMI).
+- **Spec APROBADA por el humano el 2026-12-16** («ok a ambos»): D1-D7 en (a); rigor `critico`.
+- **T1a-T1h hechas por el líder** (solo lectura, con permiso del humano): ninguna condición de parada.
+  563.398 pasos de pago y 18.543 de cobro; 52.086 de efectos restringidos (9,2 % de los de pago); 0
+  pasos sin efecto en la cartera; último paso = estado actual en el 99,9 %. El ejemplo de Juan tiene 2
+  pasos (APR el 27-11, EMI el 11-12). Detalle en `progress/spec_F-176.md` §6.
+- Siguiente: el implementer, T2-T14.
 
 ## 2026-12-15 · F-166 `done` (OK del humano) · la ficha de obra completa
 

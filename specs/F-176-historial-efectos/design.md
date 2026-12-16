@@ -200,10 +200,10 @@ para que vea las fichas nuevas (cachea el diccionario). Documento del ecosistema
 
 | Decisión | Opciones | Recomendado | Decidido |
 |---|---|---|---|
-| D1 Rigor | (a) `critico`, disparador 3 (frontera de autorización de la nómina, como F-037/F-135); (b) `estandar`, como F-085 (solo lectura, sin dinero) | (a) | |
-| D2 Quién lanzó el paso | (a) login + nombre (`usu.res`), DNI solo en `personal`: el criterio D4 de F-085; (b) solo el login; (c) ni login ni nombre | (a) | |
-| D3 Cobros (tipo 24) | (a) en el mismo objeto, con `sentido` PAGO/COBRO como `tesoreria.efectos`; (b) solo pagos en esta feature | (a) | |
-| D4 Qué guarda la restringida | (a) la COMPLETA (todos los pasos) con `restringido`, como `tesoreria_restringida.efectos`; (b) solo los pasos de nómina, embargo y cuota | (a) | |
-| D5 La guarda | (a) heredar la pertenencia de `tesoreria.efectos` (validada desde `raw` en `02`) + `DO` con (a) 0 marcados, (b) 0 fuera de la general y (c) cuadre; (b) además recalcular el criterio desde `raw` (copia); (c) sin guarda propia | (a) | |
-| D6 Pasos de un efecto que no está en la cartera | (a) fuera de las dos tablas (falla cerrado) y su número en la ficha; (b) en la restringida con `restringido` = verdadero | (a) | |
-| D7 `asiento_id` | (a) en las dos tablas, unible a `contabilidad.mayor` (cuyos apuntes de personal ya filtra F-135); (b) solo en la restringida; (c) no publicarlo | (a) | |
+| D1 Rigor | (a) `critico`, disparador 3 (frontera de autorización de la nómina, como F-037/F-135); (b) `estandar`, como F-085 (solo lectura, sin dinero) | (a) | (a), humano 2026-12-16 |
+| D2 Quién lanzó el paso | (a) login + nombre (`usu.res`), DNI solo en `personal`: el criterio D4 de F-085; (b) solo el login; (c) ni login ni nombre | (a) | (a), humano 2026-12-16 |
+| D3 Cobros (tipo 24) | (a) en el mismo objeto, con `sentido` PAGO/COBRO como `tesoreria.efectos`; (b) solo pagos en esta feature | (a) | (a), humano 2026-12-16 |
+| D4 Qué guarda la restringida | (a) la COMPLETA (todos los pasos) con `restringido`, como `tesoreria_restringida.efectos`; (b) solo los pasos de nómina, embargo y cuota | (a) | (a), humano 2026-12-16 |
+| D5 La guarda | (a) heredar la pertenencia de `tesoreria.efectos` (validada desde `raw` en `02`) + `DO` con (a) 0 marcados, (b) 0 fuera de la general y (c) cuadre; (b) además recalcular el criterio desde `raw` (copia); (c) sin guarda propia | (a) | (a), humano 2026-12-16 |
+| D6 Pasos de un efecto que no está en la cartera | (a) fuera de las dos tablas (falla cerrado) y su número en la ficha; (b) en la restringida con `restringido` = verdadero | (a) | (a), humano 2026-12-16 |
+| D7 `asiento_id` | (a) en las dos tablas, unible a `contabilidad.mayor` (cuyos apuntes de personal ya filtra F-135); (b) solo en la restringida; (c) no publicarlo | (a) | (a), humano 2026-12-16 |
