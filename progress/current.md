@@ -9,6 +9,19 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-16 · F-054 `spec_ready` · spec REHECHA sobre el glosario cerrado de Control de Costes (41 conceptos)
+
+- Spec en `specs/F-054-conocimiento-de-negocio/` (rama `feature/F-054-conocimiento-de-negocio`, al día
+  con `main`); notas, mediciones y borrador de preguntas a Juan en `progress/spec_F-054.md`.
+- Fuente nueva: `docs/referencia/09_glosario_terminos_ruesma.md` (PDF del 2026-12-10 vía `markitdown`);
+  `07` y `08` quedan sustituidos.
+- **Para la primera parada, D1-D10** (`design.md` §10): rigor `estandar`; publicar los 41 de golpe con
+  las discrepancias al lado; corregir los textos del diccionario que contradicen el glosario; dueño
+  Control de Costes; y **D5: alta de una feature para PREV/IMPUT**, que son 270 de los 291 M€ de
+  `compras.v_pbi_albaranes_sin_facturar` y entran en la caja de F-150.
+- Vuelven a Juan los términos 3 (vigencia frente a D2 (b) de F-165) y 12 (vencimiento desde la RPO),
+  dos incongruencias del propio PDF y cinco preguntas. El correo NO se ha enviado.
+
 ## 2026-12-15 · F-166 `done` (OK del humano) · la ficha de obra completa
 
 - Cerrada con el OK del humano el 2026-12-15; resumen en `progress/history.md`. Quedan T13 y T14
