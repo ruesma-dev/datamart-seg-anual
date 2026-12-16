@@ -815,9 +815,9 @@
       "status": "todo",
       "sdd": true,
       "rigor": "documental",
-      "priority": 14,
+      "priority": 2,
       "branch": "feature/F-054-conocimiento-de-negocio",
-      "notes": "2026-10-27: prioridad 4 -> 5 por orden del humano (tras F-150 van F-040 y F-104). 2026-11-11: llega la primera definición de Negocio, «incurrido / coste incurrido», de Juan Romero, más el término derivado «almacén». Fuente literal en `docs/referencia/07_glosario_incurrido.md`. Antes de publicarla, contrastar cada trampa con lo que calcula el datamart. 2026-11-11: el humano confirma el sinónimo: «a la planificación temporal la llamamos también VALORADA». 2026-11-20: llegan los términos 1 a 12 de Control de Costes (Juan Romero, «RV: expresiones ruemsa» del 2026-11-16 y del 2026-11-17): ABC, Planificación inicial, Master y versión vigente (versión editada del 17-11: el v1 es la referencia de indirectos y proporcionales), Cierre mensual, Fase 0, Objetivo, Oficina técnica, Comparativo, Liquidatoria, Costes proporcionales y «generales», Costes indirectos y Retención de garantía. Fuente literal en `docs/referencia/08_glosario_control_costes.md` (con `07_glosario_incurrido.md`, el 13). Quedan 18 términos pendientes de revisión por Negocio (14 a 31, incluidos los nuevos centro de coste, unidad de compra, partida/subcapítulo/capítulo y colchón o bolsa del jefe de obra). El criterio del término 3 ya es F-165; varias trampas tocan cálculos publicados (ej.: «el saldo vivo a proveedores que manda es el de contabilidad», «la retención del albarán y la de su factura no se suman», «el master v1 es la referencia de los proporcionales») y hay que contrastarlas antes de publicar. 2026-11-20: COMPROMETIDA por el humano («y todas estas llévalas a todo», tras el alta de los correos de Juan Romero)."
+      "notes": "2026-10-27: prioridad 4 -> 5 por orden del humano (tras F-150 van F-040 y F-104). 2026-11-11: llega la primera definición de Negocio, «incurrido / coste incurrido», de Juan Romero, más el término derivado «almacén». Fuente literal en `docs/referencia/07_glosario_incurrido.md`. Antes de publicarla, contrastar cada trampa con lo que calcula el datamart. 2026-11-11: el humano confirma el sinónimo: «a la planificación temporal la llamamos también VALORADA». 2026-11-20: llegan los términos 1 a 12 de Control de Costes (Juan Romero, «RV: expresiones ruemsa» del 2026-11-16 y del 2026-11-17): ABC, Planificación inicial, Master y versión vigente (versión editada del 17-11: el v1 es la referencia de indirectos y proporcionales), Cierre mensual, Fase 0, Objetivo, Oficina técnica, Comparativo, Liquidatoria, Costes proporcionales y «generales», Costes indirectos y Retención de garantía. Fuente literal en `docs/referencia/08_glosario_control_costes.md` (con `07_glosario_incurrido.md`, el 13). Quedan 18 términos pendientes de revisión por Negocio (14 a 31, incluidos los nuevos centro de coste, unidad de compra, partida/subcapítulo/capítulo y colchón o bolsa del jefe de obra). El criterio del término 3 ya es F-165; varias trampas tocan cálculos publicados (ej.: «el saldo vivo a proveedores que manda es el de contabilidad», «la retención del albarán y la de su factura no se suman», «el master v1 es la referencia de los proporcionales») y hay que contrastarlas antes de publicar. 2026-11-20: COMPROMETIDA por el humano («y todas estas llévalas a todo», tras el alta de los correos de Juan Romero). 2026-12-16: el humano la pone a continuación de F-176 («después iremos con lo del diccionario de términos») y pide rehacer la spec con los correos de Juan y Elena de los últimos meses: Juan envió el 2026-12-10 el glosario completo y corregido en PDF («Glosario terminos Ruesma.pdf», 41 conceptos, versión del 10-12; «guarda directamente el pdf, que ya está todo arreglado»). Prioridad 2."
     },
     {
       "id": "F-055",
@@ -2729,9 +2729,9 @@
       "status": "todo",
       "sdd": true,
       "rigor": "critico",
-      "priority": 2,
+      "priority": 5,
       "branch": "feature/F-167-cp-sin-nombre-trabajador",
-      "notes": "2026-11-20: alta del líder con el OK del humano a D5 de F-127. Prioridad 86 provisional (la fija el humano): es una fuga de datos personales ya publicada, conviene subirla. Relacionadas: F-107 (catálogo de cuentas analíticas), F-127 (mayor analítico), F-135 y F-141 (perfiles). 2026-12-10: el humano la baja al final del backlog («no es prioritaria. no es un problema. déjalo para lo último»). 2026-12-15: el humano la reenfoca y la sube («ok» a la propuesta del líder tras medir la vía CP): pasa a todo con prioridad 2, la siguiente tras F-166, y su objetivo deja de ser el nombre del trabajador para ser el gasto por trabajador ante el perfil restringido. La rama conserva el nombre antiguo."
+      "notes": "2026-11-20: alta del líder con el OK del humano a D5 de F-127. Prioridad 86 provisional (la fija el humano): es una fuga de datos personales ya publicada, conviene subirla. Relacionadas: F-107 (catálogo de cuentas analíticas), F-127 (mayor analítico), F-135 y F-141 (perfiles). 2026-12-10: el humano la baja al final del backlog («no es prioritaria. no es un problema. déjalo para lo último»). 2026-12-15: el humano la reenfoca y la sube («ok» a la propuesta del líder tras medir la vía CP): pasa a todo con prioridad 2, la siguiente tras F-166, y su objetivo deja de ser el nombre del trabajador para ser el gasto por trabajador ante el perfil restringido. La rama conserva el nombre antiguo. 2026-12-16: spec escrita (rama `feature/F-167-cp-sin-nombre-trabajador`, `5580839`, D1-D9) y SIN APROBAR: el humano la deja parada («de momento déjala parada»). Prioridad 5."
     },
     {
       "id": "F-168",
@@ -2893,6 +2893,23 @@
       "spec_aprobada": "2026-12-10",
       "ok_humano": "2026-12-11",
       "fecha_cierre": "2026-12-11"
+    },
+    {
+      "id": "F-176",
+      "title": "El historial de procesos de los efectos de pago y de cobro: quién aprobó, emitió, remesó o pagó cada efecto y cuándo, en `tesoreria` (y los de personal en `tesoreria_restringida`)",
+      "description": "Pedida por Juan Romero (Dir. Admón y Control de Costes), correo «Datamart: publicar el historial de estados de los efectos (pagos y cobros)» del 2026-12-16. PETICIÓN: hoy `compras.documento_procesos` (F-085, desde `raw.rac`) da el recorrido de una factura paso a paso, pero de su efecto `tesoreria.efectos` solo publica el estado actual: no se ve cuándo pasó de Pendiente a Aprobado y a Emitido, ni quién lo hizo. Juan pide, para los efectos de pago (`con.tip` 25) y de cobro (24), por cada paso: proceso, estado de origen y de destino, usuario, fecha y hora, y asiento si lo genera; enlace con `tesoreria.efectos` por `efecto_id`; los pasos de los efectos de personal (nóminas, embargos y cuotas) solo en la parte restringida, como la cartera. LO QUE YA SE SABE (líder, 2026-12-16, del código y de `progress/spec_F-085.md` §1): el dato está en `raw.rac`, que se ingiere entera desde F-085 (D2 de F-085 dejó fuera el efecto solo por alcance). En octubre: tipo 25, 552.050 pasos de 233.527 efectos; tipo 24, 18.288 pasos; 138.932 pasos de efectos con `conproide` = 0 (proceso fuera del catálogo `conpro`, el nombre viene en `rac.res`). El efecto ES un documento de `raw.con` (`tip` 25/24) y `tesoreria.efectos.efecto_id` = `con.ide` = `rac.conide`: el enlace es directo. Sin ingesta nueva ni `dbo.log`. DECIDIDO POR EL HUMANO (2026-12-16): va a `tesoreria`, no a `compras.documento_procesos` (el perfil restringido lee `compras` y no `tesoreria`): `tesoreria.efecto_procesos` (los efectos de la cartera general) y `tesoreria_restringida.efecto_procesos` (nómina, embargo y cuota, con el mismo criterio de separación que `tesoreria.efectos` / `tesoreria_restringida`), con el formato de `compras.documento_procesos`. A MEDIR EN LA SPEC: procesos y transiciones de estado de cada tipo, cobertura (efectos de la cartera con pasos), traducción del estado por la pareja tipo-estado (`raw.conest` 25/24), cuántos pasos son de efectos de personal y cómo se separan, coste en la nocturna y el ejemplo de Juan (efecto FR26/11674_01). Relacionadas: F-085 y F-132 (historial de documentos), F-133 (albaranes, pending), F-037 (cartera), F-083 (estado de la factura frente al del efecto).",
+      "acceptance": [
+        "Definida por specs/F-176-*/ (sdd=true) con la medición previa en Azure (solo lectura) de los procesos, estados y cobertura de los efectos de pago y de cobro en `rac`",
+        "`tesoreria.efecto_procesos` publica un paso por fila de los efectos de la cartera general (proceso, estado de origen y de destino, usuario, fecha, hora y asiento), unible a `tesoreria.efectos` por `efecto_id`",
+        "Los pasos de los efectos de personal (nómina, embargo y cuota) solo en `tesoreria_restringida`, con el mismo criterio que la cartera y una guarda que lo impida en adelante",
+        "El ejemplo de Juan (FR26/11674_01) se reconstruye paso a paso; ficha del diccionario al día y `azure-apps/datamart_seg_anual.md` actualizado"
+      ],
+      "status": "todo",
+      "sdd": true,
+      "rigor": "estandar",
+      "priority": 1,
+      "branch": "feature/F-176-historial-efectos",
+      "notes": "2026-12-16: alta del líder a petición del humano («dala de alta, si no hay nada más a medias, ponla para hacer ahora. ok a que vaya a tesorería»). Rigor `estandar` provisional: el spec-author lo propone (datos personales de nómina en la restringida: valorar `critico`). Prioridad 1."
     }
   ]
 }
