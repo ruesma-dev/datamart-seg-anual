@@ -18,7 +18,7 @@ Rama `feature/F-176-historial-efectos`. Un commit por tarea (`F-176 Tn: ...`), `
 
 ## Dominio y SQL
 
-- [ ] T2: `etl_sigrid/domain/efecto_procesos.py` (`TIPOS_EFECTO` importando de `domain/tesoreria.py`, `ESQUEMA_GENERAL`, `ESQUEMA_RESTRINGIDO`, `esquemas_del_paso`) con `tests/test_f176_dominio.py` (R5; design §7)  |  Verificación: `python -m pytest tests/test_f176_dominio.py -q` (RED antes, traza en el informe)
+- [x] T2: `etl_sigrid/domain/efecto_procesos.py` (`TIPOS_EFECTO` importando de `domain/tesoreria.py`, `ESQUEMA_GENERAL`, `ESQUEMA_RESTRINGIDO`, `esquemas_del_paso`) con `tests/test_f176_dominio.py` (R5; design §7)  |  Verificación: `python -m pytest tests/test_f176_dominio.py -q` (RED antes, traza en el informe)
 - [ ] T3: `sql/tesoreria/00_setup.sql`: las dos tablas `IF NOT EXISTS`, columnas en el orden de R9 y sus índices (R16); primeros tests de `tests/test_f176_sql.py` (columnas exactas, sin `DROP`, esquemas de R18)  |  Verificación: `python -m pytest tests/test_f176_sql.py tests/test_f037_sql.py -q`
 - [ ] T4: `sql/tesoreria/03b_efecto_procesos_completo.sql` según design §5 (R1, R4, R9-R15); tests de literales contra `domain/documento_procesos.py` y `domain/efecto_procesos.py`, del JOIN a la cartera y de la AUSENCIA del criterio de personal (R3)  |  Verificación: `python -m pytest tests/test_f176_sql.py tests/test_f085_sql.py -q`
 - [ ] T5: `sql/tesoreria/03c_efecto_procesos_general.sql` según design §6 (R2, R6, R7): JOIN a `tesoreria.efectos`, guarda `DO` con sus tres cuentas y `RAISE`; tests de su texto  |  Verificación: `python -m pytest tests/test_f176_sql.py -q`
