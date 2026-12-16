@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **163 features**, 70 abiertas y 93 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 0 en Spec aprobada, 9 en To do, 61 en Backlog y 93 en Done.
+Resumen: **163 features**, 70 abiertas y 93 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 8 en To do, 61 en Backlog y 93 en Done.
 
 ## Review
 
@@ -19,13 +19,14 @@ _Ninguna feature en implementación._
 
 ## Spec aprobada
 
-_Ninguna feature con la spec lista._
+| # | Feature | Spec aprobada | Prioridad | Rigor | Rama |
+|---|---|---|---|---|---|
+| F-176 | El historial de procesos de los efectos de pago y de cobro: quién aprobó, emitió, remesó o pagó cada efecto y cuándo, en `tesoreria` (y los de personal en `tesoreria_restringida`) | pendiente de tu aprobación | 1 | critico | `feature/F-176-historial-efectos` |
 
 ## To do
 
 | # | Feature | Prioridad | Rigor | Rama |
 |---|---|---|---|---|
-| F-176 | El historial de procesos de los efectos de pago y de cobro: quién aprobó, emitió, remesó o pagó cada efecto y cuándo, en `tesoreria` (y los de personal en `tesoreria_restringida`) | 1 | estandar | `feature/F-176-historial-efectos` |
 | F-054 | Glosario de negocio para la IA (`_meta.glosario`): qué significan en Ruesma la valorada, el incurrido, el ABC o la liquidatoria, y dónde están en el datamart | 2 | documental | `feature/F-054-conocimiento-de-negocio` |
 | F-165 | La versión vigente del master con el criterio de Control de Costes: la «Planif Inicial» no es vigente; antes del ABC manda el master 0 (coste directo) y el v1 (indirectos) | 3 | estandar | `feature/F-165-version-vigente-master` |
 | F-167 | El perfil restringido puede sumar el gasto por trabajador: las líneas de compra con analítica CP se unen por id con `maestro.cuentas_analiticas`, que da el nombre | 5 | critico | `feature/F-167-cp-sin-nombre-trabajador` |
@@ -203,7 +204,7 @@ _Ninguna feature con la spec lista._
 
 ### F-176 · El historial de procesos de los efectos de pago y de cobro: quién aprobó, emitió, remesó o pagó cada efecto y cuándo, en `tesoreria` (y los de personal en `tesoreria_restringida`)
 
-estado **to do (comprometida)** · prioridad 1 · rigor `estandar` · SDD sí · rama `feature/F-176-historial-efectos`
+estado **spec lista** · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-176-historial-efectos`
 
 Pedida por Juan Romero (Dir. Admón y Control de Costes), correo «Datamart: publicar el historial de estados de los efectos (pagos y cobros)» del 2026-12-16. PETICIÓN: hoy `compras.documento_procesos` (F-085, desde `raw.rac`) da el recorrido de una factura paso a paso, pero de su efecto `tesoreria.efectos` solo publica el estado actual: no se ve cuándo pasó de Pendiente a Aprobado y a Emitido, ni quién lo hizo. Juan pide, para los efectos de pago (`con.tip` 25) y de cobro (24), por cada paso: proceso, estado de origen y de destino, usuario, fecha y hora, y asiento si lo genera; enlace con `tesoreria.efectos` por `efecto_id`; los pasos de los efectos de personal (nóminas, embargos y cuotas) solo en la parte restringida, como la cartera. LO QUE YA SE SABE (líder, 2026-12-16, del código y de `progress/spec_F-085.md` §1): el dato está en `raw.rac`, que se ingiere entera desde F-085 (D2 de F-085 dejó fuera el efecto solo por alcance). En octubre: tipo 25, 552.050 pasos de 233.527 efectos; tipo 24, 18.288 pasos; 138.932 pasos de efectos con `conproide` = 0 (proceso fuera del catálogo `conpro`, el nombre viene en `rac.res`). El efecto ES un documento de `raw.con` (`tip` 25/24) y `tesoreria.efectos.efecto_id` = `con.ide` = `rac.conide`: el enlace es directo. Sin ingesta nueva ni `dbo.log`. DECIDIDO POR EL HUMANO (2026-12-16): va a `tesoreria`, no a `compras.documento_procesos` (el perfil restringido lee `compras` y no `tesoreria`): `tesoreria.efecto_procesos` (los efectos de la cartera general) y `tesoreria_restringida.efecto_procesos` (nómina, embargo y cuota, con el mismo criterio de separación que `tesoreria.efectos` / `tesoreria_restringida`), con el formato de `compras.documento_procesos`. A MEDIR EN LA SPEC: procesos y transiciones de estado de cada tipo, cobertura (efectos de la cartera con pasos), traducción del estado por la pareja tipo-estado (`raw.conest` 25/24), cuántos pasos son de efectos de personal y cómo se separan, coste en la nocturna y el ejemplo de Juan (efecto FR26/11674_01). Relacionadas: F-085 y F-132 (historial de documentos), F-133 (albaranes, pending), F-037 (cartera), F-083 (estado de la factura frente al del efecto).
 

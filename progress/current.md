@@ -9,6 +9,20 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-16 · F-176 `spec_ready` · el historial de procesos de los efectos (petición de Juan Romero)
+
+- Spec en `specs/F-176-historial-efectos/` (rama `feature/F-176-historial-efectos`); mediciones en
+  `progress/spec_F-176.md`. Dos tablas en `build_tesoreria` (`03b`, `03c`, detrás de la cartera):
+  `tesoreria_restringida.efecto_procesos` (completa, con `restringido`) y `tesoreria.efecto_procesos`
+  (la general, por JOIN a `tesoreria.efectos`, con guarda `DO`). Sin ingesta nueva.
+- **Decisiones abiertas para el humano** (tabla de `design.md` §11, todas con la (a) recomendada):
+  D1 rigor `critico` (puesto así en `features.json`; disparador 3) · D2 login + nombre como F-085 ·
+  D3 cobros en el mismo objeto · D4 restringida COMPLETA · D5 guarda heredada de la cartera · D6 pasos
+  sin efecto, fuera · D7 `asiento_id` en las dos.
+- **Pendiente MANUAL antes de implementar (T1a-T1h)**: los pasos de tipo 24/25 solo están en
+  `raw.rac`, que el MCP no sirve, y el MCP de Sigrid está caído. Consultas exactas en `tasks.md`;
+  resultados a `progress/spec_F-176.md` §6. El ejemplo de Juan: efecto 2869178 (FR26/11674_01, hoy EMI).
+
 ## 2026-12-15 · F-166 `done` (OK del humano) · la ficha de obra completa
 
 - Cerrada con el OK del humano el 2026-12-15; resumen en `progress/history.md`. Quedan T13 y T14

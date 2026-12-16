@@ -2904,12 +2904,12 @@
         "Los pasos de los efectos de personal (nómina, embargo y cuota) solo en `tesoreria_restringida`, con el mismo criterio que la cartera y una guarda que lo impida en adelante",
         "El ejemplo de Juan (FR26/11674_01) se reconstruye paso a paso; ficha del diccionario al día y `azure-apps/datamart_seg_anual.md` actualizado"
       ],
-      "status": "todo",
+      "status": "spec_ready",
       "sdd": true,
-      "rigor": "estandar",
+      "rigor": "critico",
       "priority": 1,
       "branch": "feature/F-176-historial-efectos",
-      "notes": "2026-12-16: alta del líder a petición del humano («dala de alta, si no hay nada más a medias, ponla para hacer ahora. ok a que vaya a tesorería»). Rigor `estandar` provisional: el spec-author lo propone (datos personales de nómina en la restringida: valorar `critico`). Prioridad 1."
+      "notes": "2026-12-16: alta del líder a petición del humano («dala de alta, si no hay nada más a medias, ponla para hacer ahora. ok a que vaya a tesorería»). Rigor `estandar` provisional: el spec-author lo propone (datos personales de nómina en la restringida: valorar `critico`). Prioridad 1. 2026-12-16: spec escrita (specs/F-176-historial-efectos/, mediciones en progress/spec_F-176.md); rigor `critico` propuesto por el spec-author (disparador 3: la frontera de autorización de los pagos de nómina, como F-037 y F-135), pendiente de D1. Decisiones D1-D7 abiertas; la medición de los pasos de `raw.rac` (T1a-T1h) es MANUAL del humano: el MCP no sirve `raw`."
     }
   ]
 }
