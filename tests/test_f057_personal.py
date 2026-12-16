@@ -56,6 +56,8 @@ FICHEROS_PERSONAL = [
     "05_views.sql",
     # F-085: los usuarios de Sigrid con su persona.
     "06_usuarios_sigrid.sql",
+    # F-166: quién es quién en cada obra (la vista de los seis cargos).
+    "07_obra_personas.sql",
 ]
 
 

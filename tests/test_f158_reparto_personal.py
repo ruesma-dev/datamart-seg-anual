@@ -239,8 +239,8 @@ def test_f158_r7_el_pendiente_y_los_coeficientes_no_cambian() -> None:
     del plan neto: `tests/test_f159_reparto_envolvente.py`)."""
     paso = _paso_5()
     assert "r.hasta - COALESCE(LAG(r.hasta) OVER w, 0) AS importe" in paso
-    assert ("r.hasta_con_coef - COALESCE(LAG(r.hasta_con_coef) OVER w, 0) "
-            "AS importe_con_coef") in paso
+    # F-175 (R2) retira el reparto con coeficientes.
+    assert "importe_con_coef" not in paso
     assert "WHERE d.pendiente > 0 AND d.total_perfil > 0" in paso
     assert "d.pendiente_personal AS importe_personal, TRUE AS es_retraso" in paso
 

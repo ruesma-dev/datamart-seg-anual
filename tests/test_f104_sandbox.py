@@ -8,7 +8,8 @@ El fixture crea una BASE NUEVA y la borra al terminar: nunca se tira un esquema
 LA INGESTA (ids y fechas `integer`, importes `double precision`, `reccla`
 `smallint`), un `maestro.centros_coste` y un `ventas.facturas` de tabla, y
 ejecuta `retenciones/00_setup.sql`, `01_movimientos.sql`, `02_views.sql` y
-`08_saldo_cliente.sql`, y después `ventas/06b_retencion_cliente.sql`.
+`08_saldo_cliente.sql`, y después `ventas/04b_cobro_agrupado.sql`,
+`06b_retencion_cliente.sql` y `06d_conciliacion_retencion.sql` (F-169).
 
 El caso, construido a mano (cifras en céntimos redondos):
 
@@ -56,6 +57,10 @@ CREATE TABLE raw.apu (ide integer, asiide integer, fec integer, cueide integer,
                       cenide integer);
 CREATE TABLE raw.dvfrec (ide integer, docide integer, recide integer, cueide integer,
                          cuo double precision, reccla smallint);
+-- F-169: el documento de cada asiento (`08_saldo_cliente.sql`) y las agrupaciones
+-- de efectos; vacias, el caso de F-104 no las necesita
+CREATE TABLE raw.rac (ide integer, conide integer, asiide integer);
+CREATE TABLE raw.cypcyp (ide integer, oriide integer, deside integer, tip smallint, fec integer);
 CREATE TABLE maestro.centros_coste (centro_coste_id integer, obra_id integer,
                                     codigo_obra varchar(24), nombre_obra varchar(128));
 CREATE TABLE ventas.facturas (factura_id integer, codigo_factura varchar(24),
@@ -137,10 +142,20 @@ INSERT INTO ventas.facturas VALUES
 """
 
 
+#: F-169: `04b` (lo cobrado por AGR y DIV) va antes de `06b`, y `06d` (la
+#: conciliación, que construye `retencion_cuenta` y `v_retencion_cliente`) después.
+VENTAS = ("04b_cobro_agrupado.sql", "06b_retencion_cliente.sql", "06d_conciliacion_retencion.sql")
+
+
 def _ejecutar_todo(c) -> None:
+    from tests.test_f040_sandbox import fn_serie_de_tesoreria
+
     for fichero in RETENCIONES:
         c.execute((SQL / "retenciones" / fichero).read_text(encoding="utf-8"))
-    c.execute((SQL / "ventas" / "06b_retencion_cliente.sql").read_text(encoding="utf-8"))
+    c.execute("CREATE SCHEMA IF NOT EXISTS tesoreria;")
+    c.execute(fn_serie_de_tesoreria())  # F-169: la serie del efecto (`04b`)
+    for fichero in VENTAS:
+        c.execute((SQL / "ventas" / fichero).read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="module")
@@ -271,14 +286,17 @@ def test_f104_sandbox_r27_r28_r29_retencion_factura(conexion) -> None:
 
 
 def test_f104_sandbox_r31_retencion_cuenta(conexion) -> None:
+    """F-169 (D6 = a): `diferencia_sin_explicar` es el residuo SIN_EXPLICAR de la
+    conciliación (0 si no queda), no la fórmula de F-104. Aquí `raw.rac` va vacía:
+    todos los apuntes son ASIENTO y las facturas sin `con` no son facturas."""
     filas = {f[0]: f[1:] for f in _filas(conexion, """
         SELECT cuenta_id, cliente_id, categoria, retencion_facturas, retencion_sin_efecto,
                num_facturas_sin_efecto, viva_sin_factura, diferencia_sin_explicar
         FROM ventas.retencion_cuenta""")}
     assert filas == {
-        9001: (100, "CONTABILIDAD_MAYOR", _d("400.00"), _d("200.00"), 1, _d("120.00"), _d("310.00")),
+        9001: (100, "CONTABILIDAD_MAYOR", _d("400.00"), _d("200.00"), 1, _d("120.00"), _d("-65.00")),
         9002: (None, "SIN_EFECTOS_VIVOS", _d("300.00"), _d("300.00"), 1, _d("0.00"), _d("0.00")),
-        9005: (102, "CUADRA", _d("110.00"), _d("70.00"), 1, _d("0.00"), None),
+        9005: (102, "CUADRA", _d("110.00"), _d("70.00"), 1, _d("0.00"), _d("-40.00")),
         9010: (None, "SIN_SALDO_CONTABLE", _d("0.00"), _d("0.00"), 0, _d("0.00"), _d("-10.00")),
     }
 
@@ -290,9 +308,11 @@ def test_f104_sandbox_r32_v_retencion_cliente(conexion) -> None:
         FROM ventas.v_retencion_cliente""")}
     assert filas == {
         100: (6, _d("400.00"), _d("225.00"), _d("200.00"), _d("-25.00"), _d("550.00"),
-              _d("120.00"), _d("310.00")),
-        102: (2, _d("110.00"), _d("40.00"), _d("70.00"), _d("0.00"), _d("40.00"), _d("0.00"), None),
-        103: (1, _d("300.00"), _d("0.00"), _d("300.00"), _d("0.00"), _d("0.00"), _d("0.00"), None),
+              _d("120.00"), _d("-65.00")),
+        102: (2, _d("110.00"), _d("40.00"), _d("70.00"), _d("0.00"), _d("40.00"), _d("0.00"),
+              _d("-40.00")),
+        103: (1, _d("300.00"), _d("0.00"), _d("300.00"), _d("0.00"), _d("0.00"), _d("0.00"),
+              _d("0.00")),
     }
 
 

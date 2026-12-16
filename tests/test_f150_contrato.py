@@ -9,6 +9,11 @@ adjudicación va en CASCADA sobre el subtotal de contrata y las retenciones
 `RET*` no son coeficiente (van aparte). Lo que no se entiende falla cerrado:
 la partida cae al coeficiente del master. Las formas de abajo son las REALES de
 `progress/impl_F-150.md` §1.2, medidas en Azure el 2026-10-27.
+
+F-175 (D5, R4): `factor_coeficientes` se retira (la caja no aplica coeficiente
+a la venta, y la única composición es `ventas.fn_coeficiente_certificacion` de
+F-160): fuera sus aserciones de R7 de F-150 y los tres tests que solo miraban
+el factor. La lectura de `coestr`, que usa F-160, sigue aquí entera.
 """
 
 from __future__ import annotations
@@ -23,7 +28,6 @@ from etl_sigrid.domain.proyeccion_caja import (
     SEPARADOR_CAMPOS,
     SEPARADOR_LINEAS,
     CoeficientesContrato,
-    factor_coeficientes,
     leer_coeficientes_contrato,
     porcentaje_iva,
 )
@@ -71,38 +75,31 @@ def test_f150_r7_los_literales_de_la_gramatica() -> None:
 def test_f150_r7_gg_y_bi_se_suman_y_dan_1_19() -> None:
     c = leer_coeficientes_contrato(GG_BI)
     assert c == CoeficientesContrato(D("13"), D("6"), None, None, None, True)
-    assert factor_coeficientes(c) == D("1.190000")
 
 
 def test_f150_r7_la_base_del_ultimo_campo_no_estorba() -> None:
     c = leer_coeficientes_contrato(GG_BI_BASE)
     assert (c.gg, c.bi, c.reconocido) == (D("13"), D("6"), True)
-    assert factor_coeficientes(c) == D("1.19")
 
 
 def test_f150_r7_la_combinada_va_a_gg_por_su_codigo() -> None:
     c = leer_coeficientes_contrato(COMBINADA)
     assert c == CoeficientesContrato(D("23.79"), None, None, None, None, True)
-    assert factor_coeficientes(c) == D("1.237900")
 
 
 def test_f150_r7_la_baja_va_en_cascada_sobre_el_subtotal_de_contrata() -> None:
     c = leer_coeficientes_contrato(CON_BAJA)
     assert c.baja == D("-12.77") and c.reconocido
-    # 1,19 x (1 - 0,1277) = 1,038037; sumada daría 1,0623
-    assert factor_coeficientes(c) == D("1.038037")
 
 
 def test_f150_r7_la_retencion_no_es_coeficiente() -> None:
     c = leer_coeficientes_contrato(CON_RETN)
     assert c.retencion == D("5") and c.reconocido
-    assert factor_coeficientes(c) == D("1.19"), "la retención del 5 % no suma al coeficiente"
 
 
 def test_f150_r7_solo_retencion_es_reconocido_pero_sin_factor() -> None:
     c = leer_coeficientes_contrato("RETN|Retención garantía 5%|5||\r\n")
     assert c == CoeficientesContrato(None, None, None, None, D("5"), True)
-    assert factor_coeficientes(c) is None, "sin coeficiente, la partida cae al master"
 
 
 def test_f150_r7_control_de_calidad_y_seguridad_suman_en_otros() -> None:
@@ -111,14 +108,12 @@ def test_f150_r7_control_de_calidad_y_seguridad_suman_en_otros() -> None:
         "COEF_RECSYS|Seguridad y salud|1.5||\r\n"
     )
     assert (c.gg, c.otros) == (D("13"), D("2.5"))
-    assert factor_coeficientes(c) == D("1.155000")
 
 
 def test_f150_r7_solo_bi_con_otra_etiqueta() -> None:
     """`COEF_RECBI|Mortero|7` (4 partidas): manda el código, no la etiqueta."""
     c = leer_coeficientes_contrato("COEF_RECBI|Mortero|7||\r\n")
     assert c == CoeficientesContrato(None, D("7"), None, None, None, True)
-    assert factor_coeficientes(c) == D("1.07")
 
 
 def test_f150_r7_una_linea_de_solo_tres_campos_se_lee_como_el_sql() -> None:
@@ -127,7 +122,6 @@ def test_f150_r7_una_linea_de_solo_tres_campos_se_lee_como_el_sql() -> None:
     de mutación (`len(campos) > 2` -> `> 3`): ningún caso tenía tres campos justos."""
     c = leer_coeficientes_contrato("COEF_RECGG|Gastos Generales|13\r\nCOEF_RECBI|Beneficio|6")
     assert c == CoeficientesContrato(D("13"), D("6"), None, None, None, True)
-    assert factor_coeficientes(c) == D("1.19")
 
 
 def test_f150_r7_dos_lineas_de_la_misma_clase_se_suman() -> None:
@@ -155,7 +149,6 @@ _SIN_NADA = CoeficientesContrato(None, None, None, None, None, False)
 @pytest.mark.parametrize("texto", [None, "", "   ", "\r\n", "\r\n  \r\n"])
 def test_f150_r7_vacio_o_null_es_sin_dato(texto) -> None:
     assert leer_coeficientes_contrato(texto) == _SIN_NADA
-    assert factor_coeficientes(leer_coeficientes_contrato(texto)) is None
 
 
 @pytest.mark.parametrize("texto", [
@@ -175,22 +168,6 @@ def test_f150_r7_vacio_o_null_es_sin_dato(texto) -> None:
 def test_f150_r7_codigo_desconocido_o_valor_no_numerico_no_se_reconoce(texto: str) -> None:
     """Falla cerrado: ni un trozo de lo que sí se entiende."""
     assert leer_coeficientes_contrato(texto) == _SIN_NADA
-    assert factor_coeficientes(leer_coeficientes_contrato(texto)) is None
-
-
-def test_f150_r7_el_factor_redondea_a_seis_decimales_la_mitad_hacia_arriba() -> None:
-    # 1,1 x (1 - 0,000005) = 1,0999945 -> 1,099995 (HALF_UP)
-    c = CoeficientesContrato(D("10"), None, None, D("-0.0005"), None, True)
-    assert factor_coeficientes(c) == D("1.099995")
-
-
-def test_f150_r7_no_reconocido_no_da_factor_aunque_traiga_numeros() -> None:
-    assert factor_coeficientes(CoeficientesContrato(D("13"), D("6"), None, None, None, False)) is None
-
-
-def test_f150_r7_solo_baja_es_un_factor() -> None:
-    c = CoeficientesContrato(None, None, None, D("-10"), None, True)
-    assert factor_coeficientes(c) == D("0.9")
 
 
 # ---------------------------------------------------------------------------

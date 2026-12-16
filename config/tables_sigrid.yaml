@@ -57,8 +57,14 @@ tables:
     id_column: ide
     incremental_column: tiemod
     where: null
+    # F-168: el texto largo (`tex`) SÍ se ingiere, cortado en Sigrid a
+    # 16.000 caracteres y sin NUL (`domain/texto_largo.py`, el tope vive
+    # allí). Texto plano (0 RTF). Medido el 2026-11-23:
+    #   242.438 de 401.017 partidas (60 %), 165,6 MB (45 de basura: una fila de 24,8 MB).
+    # Se publica limpio en `stg.partida_texto` / `compras.linea_texto`.
+    recortar_columnas:
+      tex: 16000
     exclude_columns:
-      - tex    # descripción larga, no usada en seguimiento
       - med    # medición desglosada (binario)
       - des    # descomposición desglose (texto largo)
 
@@ -251,6 +257,20 @@ tables:
     # las obras y los recursos son POR EMPRESA y el codigo solo es unico dentro
     # de una.
 
+  # F-166 (R1). LAS DELEGACIONES (`obr.delide`): el catalogo que da el codigo y
+  # el nombre de la delegacion a `maestro.obras` y a la cabecera del cierre.
+  # Medido el 2026-12-10: 3 filas (AND, MAD, VALENCIA), 18 columnas, y solo 35
+  # de las 928 fichas de obra la tienen. SIN las nueve columnas de personas,
+  # contacto y cotizacion, hoy vacias las nueve: los `emp*cod` son CODIGOS de
+  # persona (el numero de afiliacion a la Seguridad Social), `emails` y `dir`
+  # contacto, y `ccopro`, `cconum` y `ccodig` la cuenta de cotizacion.
+  - source_table: auxdel
+    target_table: auxdel
+    id_column: ide
+    incremental_column: null   # 3 filas: refresco completo
+    where: null
+    exclude_columns: [empdelcod, empsdecod, empadmcod, empteccod, emails, dir, ccopro, cconum, ccodig]
+
   - source_table: caa
     target_table: caa
     id_column: ide
@@ -387,8 +407,14 @@ tables:
     id_column: ide
     incremental_column: tiemod
     where: null
+    # F-168: el texto largo (`tex`) SÍ se ingiere, cortado en Sigrid a
+    # 16.000 caracteres y sin NUL (`domain/texto_largo.py`, el tope vive
+    # allí). Texto plano (0 RTF). Medido el 2026-11-23:
+    #   132.927 de 249.860 líneas (53 %), 67,5 MB, máx. 14.827 B.
+    # Se publica limpio en `stg.partida_texto` / `compras.linea_texto`.
+    recortar_columnas:
+      tex: 16000
     exclude_columns:
-      - tex
       - med
       - des
       - obs
@@ -442,8 +468,14 @@ tables:
     id_column: ide
     incremental_column: tiemod
     where: null
+    # F-168: el texto largo (`tex`) SÍ se ingiere, cortado en Sigrid a
+    # 16.000 caracteres y sin NUL (`domain/texto_largo.py`, el tope vive
+    # allí). Texto plano (0 RTF). Medido el 2026-11-23:
+    #   305.869 de 1.185.832 líneas (26 %), 158,5 MB, máx. 14.827 B.
+    # Se publica limpio en `stg.partida_texto` / `compras.linea_texto`.
+    recortar_columnas:
+      tex: 16000
     exclude_columns:
-      - tex
       - med
       - des
       - obs
@@ -501,8 +533,14 @@ tables:
     id_column: ide
     incremental_column: tiemod
     where: null
+    # F-168: el texto largo (`tex`) SÍ se ingiere, cortado en Sigrid a
+    # 16.000 caracteres y sin NUL (`domain/texto_largo.py`, el tope vive
+    # allí). Texto plano (0 RTF). Medido el 2026-11-23:
+    #   229.090 de 1.117.044 líneas (21 %), 108,7 MB, máx. 14.827 B.
+    # Se publica limpio en `stg.partida_texto` / `compras.linea_texto`.
+    recortar_columnas:
+      tex: 16000
     exclude_columns:
-      - tex
       - med
       - des
       - obs
@@ -566,6 +604,22 @@ tables:
     # retenciones que el cliente nos practica. conide → factura de venta
     # (con.tip=11), cenide → obra, fecven = devolución prevista,
     # fecrea = 0 mientras siga retenida.
+
+  # F-169 (R1, R2, D1 = a). LAS AGRUPACIONES Y DIVISIONES DE EFECTOS (`cypcyp`):
+  # el vinculo que Sigrid SI guarda entre un efecto (`oriide`) y el que lo
+  # sustituye (`deside`), los dos `con.ide` de efectos. `tip` 0 = agrupacion
+  # (el destino es un `AGR`), `tip` 1 = division (el destino es un `DIV`;
+  # `tip` 2, rarisimo, se trata como division). MEZCLA cobros y pagos: el tipo
+  # del destino (`con.tip` 24 cobro, 25 pago) los separa, y `ventas` solo lee
+  # los de cobro (D2). Medido el 2026-12-10: 91.430 filas, sin `tiemod`, asi que
+  # entra COMPLETA cada noche. Sin `usu` ni `hor`: el usuario es una persona y
+  # la hora no hace falta (R32).
+  - source_table: cypcyp
+    target_table: cypcyp
+    id_column: ide
+    incremental_column: null   # medido 2026-12-10: `cypcyp` no tiene tiemod
+    where: null                # cobros y pagos (D1 = a)
+    exclude_columns: [usu, hor]
 
   - source_table: pag
     target_table: pag
@@ -773,10 +827,13 @@ tables:
     where: null
     exclude_columns:
       - tex
-    # Desglose analitico del apunte (709.403 filas, 20 columnas): `cenide` en
-    # el 99,98 %, `apuide` en el 88 %, `obride` en 0. Candidata a fuente de la
-    # cuenta de resultados por obra de F-058. No es el puente obra<->centro de
-    # coste que F-045 busca: `obride` esta a cero en todas.
+    # Desglose analitico del apunte (722.631 filas el 2026-11-20, 20 columnas):
+    # `cenide` en el 99,98 %, `apuide` en el 88 %, `obride` en 0. 83.597 filas
+    # son de asientos ANALITICOS (`con.tip = 32`, la imputacion de los partes).
+    # Lo publica F-127 en `build_contabilidad`: el mayor analitico completo
+    # (`contabilidad_restringida.mayor_analitico`) y el general sin las cuentas
+    # de contrapartida de los trabajadores (`contabilidad.mayor_analitico`). No
+    # es el puente obra<->centro de coste que F-045 busca: `obride` esta a cero.
 
   - source_table: rac
     target_table: rac
@@ -1030,8 +1087,14 @@ tables:
     id_column: ide
     incremental_column: null
     where: null
+    # F-168: el texto largo (`tex`) SÍ se ingiere, cortado en Sigrid a
+    # 16.000 caracteres y sin NUL (`domain/texto_largo.py`, el tope vive
+    # allí). Texto plano (0 RTF). Medido el 2026-11-23:
+    #   487.834 de 809.719 líneas (60 %), 303,3 MB, máx. 14.731 B.
+    # Se publica limpio en `stg.partida_texto` / `compras.linea_texto`.
+    recortar_columnas:
+      tex: 16000
     exclude_columns:
-      - tex
       - med
       - des
       - obs
@@ -1098,8 +1161,14 @@ tables:
     id_column: ide
     incremental_column: null
     where: null
+    # F-168: el texto largo (`tex`) SÍ se ingiere, cortado en Sigrid a
+    # 16.000 caracteres y sin NUL (`domain/texto_largo.py`, el tope vive
+    # allí). Texto plano (0 RTF). Medido el 2026-11-23:
+    #   164.012 de 296.438 líneas (55 %), 97,6 MB, máx. 14.731 B.
+    # Se publica limpio en `stg.partida_texto` / `compras.linea_texto`.
+    recortar_columnas:
+      tex: 16000
     exclude_columns:
-      - tex
       - med
       - des
       - obs

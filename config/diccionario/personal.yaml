@@ -42,6 +42,11 @@
 # linea (ampliacion decidida por el humano el mismo dia). Las cuentas se
 # traducen en `maestro.cuentas_analiticas`.
 #
+# F-166 (2026-12-14, Juan Romero, la ficha de obra completa): `obra_personas`,
+# quien es quien en cada obra con su NOMBRE (seis cargos). En `maestro.obras`
+# solo va el identificador de cada persona; el codigo de la persona no se
+# publica en ningun esquema (es su numero de afiliacion).
+#
 # Nombres y granos verificados contra el SQL de
 # `etl_sigrid/infrastructure/postgres/sql/personal/`.
 
@@ -58,6 +63,11 @@ objetos:
       **No disponible para el perfil restringido** (F-141, `R-PERFILES`):
       con su login la consulta devuelve «permission denied», y eso no se rodea:
       responde que el perfil no lo incluye.
+
+      **El perfil administrativo (F-171) lee SOLO estas columnas**:
+      `recurso_id`, `nombre_recurso`, `clase`, `empresa_id`, `es_externo`,
+      `_built_at`; nombralas: `SELECT *` o cualquier otra columna dan
+      «permission denied», y eso no se rodea.
 
       El maestro de RECURSOS de Sigrid (2.618 filas el 2026-09-18): quien o que
       puede imputar horas y coste a una obra. **No es el maestro de personal**:
@@ -325,6 +335,15 @@ objetos:
       con su login la consulta devuelve «permission denied», y eso no se rodea:
       responde que el perfil no lo incluye.
 
+      **El perfil administrativo (F-171) lee SOLO estas columnas**: `linea_id`,
+      `parte_id`, `codigo_parte`, `recurso_id`, `obra_id`, `en_seguimiento`,
+      `partida_id`, `fecha`, `anio`, `mes`, `tipo_hora_id`, `tipo_hora`,
+      `unidad`, `cantidad`, `_built_at`; nombralas: `SELECT *` o cualquier otra
+      columna dan «permission denied», y eso no se rodea. Ve `tipo_hora` (el
+      motivo de las ausencias y las horas extra) y `partida_id` (con el nombre y
+      el coste por partida, el coste de una persona se infiere): el humano lo
+      acepto el 2026-11-26.
+
       **EL HECHO**: una fila por linea de parte de trabajo (330.638 el
       2026-09-18), con su recurso, su obra, su partida, su fecha, su cantidad y
       su importe. Es lo que ata persona, horas y obra, y cubre 20 anos de
@@ -416,7 +435,9 @@ objetos:
         significado: >-
           Partida de obra a la que se imputa la linea, informada en 302.575
           filas (91,5 %). Las 302.575 existen en el arbol de partidas y son de
-          la MISMA obra de la linea: cero inconsistencias medidas.
+          la MISMA obra de la linea: cero inconsistencias medidas. El perfil
+          administrativo la ve (F-171): con el nombre y el coste por partida, el
+          coste de una persona se infiere por diferencia.
         nulo_significa: La linea no se imputo a ninguna partida.
         agregacion: no_sumable
       fecha:
@@ -450,7 +471,9 @@ objetos:
           Literal del concepto de hora, ya resuelto ("HORA ORDINARIA", "MES JEFE
           DE OBRA", "KILOMETROS"). El catalogo **mezcla horas de verdad con
           conceptos que no lo son**, y es la lectura humana de por que dos
-          lineas con la misma `cantidad` no son comparables.
+          lineas con la misma `cantidad` no son comparables. El perfil
+          administrativo la ve (F-171): el motivo de una ausencia (enfermedad,
+          accidente, maternidad o paternidad) y las horas extra.
         nulo_significa: El concepto de hora de la linea no esta en el catalogo (10 filas).
       unidad:
         significado: >-
@@ -466,7 +489,9 @@ objetos:
           horas**. NUNCA se suma sin filtrar `unidad`: en bruto da 1.837.201,23,
           que mezcla horas de albanil con meses de jefe de obra, dias de
           vacaciones y kilometros. Con el filtro de HORA salen 1.249.038,44
-          horas, que es la cifra buena.
+          horas, que es la cifra buena. En `HORA` son horas; en `MES` es la
+          FRACCION DEL MES dedicada a la obra (el porcentaje de dedicacion: 0,5
+          es medio mes), no un numero de meses.
         agregacion: suma
       precio:
         significado: >-
@@ -566,6 +591,11 @@ objetos:
       **No disponible para el perfil restringido** (F-141, `R-PERFILES`):
       con su login la consulta devuelve «permission denied», y eso no se rodea:
       responde que el perfil no lo incluye.
+
+      **El perfil administrativo (F-171) lee SOLO estas columnas**: `obra_id`,
+      `codigo_obra`, `nombre_obra`, `anio`, `mes`, `tipo_recurso`, `es_externo`,
+      `recursos`, `horas`; nombralas: `SELECT *` o cualquier otra columna dan
+      «permission denied», y eso no se rodea.
 
       **LAS HORAS, y solo las horas.** Horas imputadas por obra, ano, mes y tipo
       de recurso, construida SOLO con las lineas de unidad HORA: 1.249.038,44
@@ -682,6 +712,13 @@ objetos:
       **No disponible para el perfil restringido** (F-141, `R-PERFILES`):
       con su login la consulta devuelve «permission denied», y eso no se rodea:
       responde que el perfil no lo incluye.
+
+      **El perfil administrativo (F-171) lee SOLO estas columnas**: `parte_id`,
+      `codigo_parte`, `fecha`, `anio`, `mes`, `obra_cabecera_id`,
+      `centro_coste_cabecera_id`, `estado_id`, `estado`, `activo`, `fecha_baja`,
+      `fecha_modificacion`, `num_lineas`, `lineas_en_otra_obra`, `_built_at`;
+      nombralas: `SELECT *` o cualquier otra columna dan «permission denied», y
+      eso no se rodea.
 
       **LA CABECERA del parte de trabajo** (F-101): una fila por parte, 6.886 el
       2026-09-23, con su codigo tal y como aparece en Sigrid, su descripcion, su
@@ -1121,3 +1158,89 @@ objetos:
       - Como se llama el usuario de Sigrid jmvargas y cual es su DNI
       - Que usuarios de Sigrid estan desactivados
       - Que recursos tiene la persona que aprobo la factura X
+
+  obra_personas:
+    tipo: vista
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **No disponible para el perfil restringido** (F-141, `R-PERFILES`):
+      con su login la consulta devuelve «permission denied», y eso no se rodea:
+      responde que el perfil no lo incluye. Tampoco la leen el perfil de
+      postventa ni el administrativo.
+
+      **QUIEN ES QUIEN EN CADA OBRA** (F-166): una fila por ficha de obra y
+      cargo con persona, con el NOMBRE de la persona. Seis cargos: los cuatro
+      de +DATOS de la obra en Sigrid --`DELEGADO`, `JEFE_GRUPO`,
+      `JEFE_ADMINISTRACION` y `ADMINISTRATIVO_OBRA`-- y los dos de la propia
+      ficha --`AGENTE_COMERCIAL` y `TECNICO_RESPONSABLE`--. Medido el
+      2026-12-10: 42 delegados (3 personas), 43 jefes de grupo (11), 44 jefes
+      de administracion (2), 461 administrativos (36), 486 agentes comerciales
+      (30) y 497 tecnicos (83). Los cuatro de +DATOS se leen solo de obras: los
+      mismos codigos existen en los recursos y alli son otra cosa.
+
+      **CONTIENE DATOS PERSONALES: el nombre** (`nombre_persona`), autorizado
+      como el resto del esquema `personal` (2026-09-18) y por la decision D2 de
+      F-166 (2026-12-14). **Nunca lleva el codigo de la persona**: en Sigrid es
+      su numero de afiliacion a la Seguridad Social, mas sensible que el
+      nombre, y no se publica en ningun esquema. `persona_id` es el
+      identificador tecnico del concepto de la persona y casa con los `*_id`
+      de `maestro.obras` (`delegado_id`, `jefe_grupo_id`,
+      `jefe_administracion_id`, `administrativo_obra_id`,
+      `agente_comercial_id`); el del tecnico, con
+      `cierre.v_pbi_cierre_cabecera.tecnico_ide`.
+
+      **Una ficha por empresa**: la obra de la UTE y la de Ruesma son fichas
+      distintas y cada una tiene sus personas; se filtra por `clave_obra` o por
+      `obra_id` (`R-CODIGO-POR-EMPRESA`).
+    grano: >-
+      Una fila por ficha de obra (`obra_id`), `cargo` y persona
+      (`persona_id`); el cargo vacio no tiene fila. Hoy cada ficha tiene como mucho una persona por
+      cargo; si Sigrid llegara a guardar dos, saldrian las dos (es lo que dice
+      el dato) y no se recorta.
+    clave_negocio: [obra_id, cargo, persona_id]
+    paso_etl: build_personal
+    refresco: nocturno
+    columnas:
+      obra_id:
+        significado: La ficha de obra (`con.ide` de la obra), la de `maestro.obras.obra_id`.
+        agregacion: no_sumable
+      empresa_id:
+        significado: Empresa de la ficha de obra (`con.emp`), como `maestro.obras.empresa_id`.
+        agregacion: no_sumable
+      clave_obra:
+        significado: >-
+          `<empresa>-<codigo>` de la ficha de obra (`1-0723`), la misma clave
+          que `maestro.obras.clave_obra`.
+      cargo:
+        significado: >-
+          Que es la persona en la obra. Cuatro salen de +DATOS de Sigrid
+          (campos extendidos de la obra 25, 20, 5 y 10) y dos de la ficha (el
+          agente comercial y el tecnico responsable).
+        valores: [DELEGADO, JEFE_GRUPO, JEFE_ADMINISTRACION, ADMINISTRATIVO_OBRA, AGENTE_COMERCIAL, TECNICO_RESPONSABLE]
+      persona_id:
+        significado: >-
+          Identificador tecnico del concepto de la persona (`con.ide`): una
+          ficha de empleado, o de agente para `AGENTE_COMERCIAL`. Es unico en
+          todo Sigrid y casa con el `*_id` del cargo en `maestro.obras`. No es
+          el codigo de la persona.
+        agregacion: no_sumable
+      nombre_persona:
+        significado: >-
+          **DATO PERSONAL (autorizado, D2 de F-166).** Nombre de la persona tal
+          y como esta en su ficha de Sigrid (`con.res`). Una misma persona
+          aparece en muchas obras y con varios cargos.
+        nulo_significa: >-
+          La persona citada ya no esta en Sigrid. Medido el 2026-12-10: no
+          pasa en ninguna fila.
+    relaciones:
+      - de: obra_id
+        a: maestro.obras.obra_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para el resto de la ficha de la obra: codigo, nombre, estado,
+          delegacion y empresa.
+    ejemplos_preguntas:
+      - Quien es el delegado y el jefe de grupo de la obra X
+      - De que obras es administrativo X
+      - Quien es el agente comercial de la obra X

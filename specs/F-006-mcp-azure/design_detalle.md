@@ -307,6 +307,40 @@ infraestructura.
 > `ventas.retencion_cuenta` y `ventas.v_retencion_cliente`; `retenciones.movimientos`
 > gana `origen_retencion` y `cuenta_id`. Sin regla nueva. El inventario pasa a
 > **326 objetos**.
+>
+> **Enmienda del 2026-11-20 (F-127, el mayor analitico).** Entran
+> `contabilidad_restringida.mayor_analitico`,
+> `contabilidad_restringida.saldos_cuenta_analitica_mes`,
+> `contabilidad.mayor_analitico`, `contabilidad.saldos_cuenta_analitica_mes` y
+> `contabilidad.apuntes_analiticos_restringidos_mes`. Sin regla nueva (una frase
+> en `R-PERFILES` y `R-SALDO-CONTABLE`). El inventario pasa a **331 objetos**.
+>
+> **Enmienda del 2026-11-23 (F-168, el texto largo de la partida y del flujo de
+> obra).** Entran `stg.partida_texto`, las funciones `stg.fn_texto_largo`,
+> `stg.fn_texto_id` y `stg.fn_texto_recortado`, y en `compras` las tablas
+> `compras.linea_texto` y `compras.textos` y la vista `compras.v_linea_texto`;
+> en `descompuestos`, el catalogo `descompuestos.textos` (y la columna
+> `lineas.texto_id`). Sin regla nueva. El inventario pasa a **339 objetos**.
+>
+> **Enmienda del 2026-12-10 (F-160, el contraste producido / certificado).**
+> Entran en `ventas` `contraste_partida`, `contraste_contrato` y
+> `contraste_obra` (tablas), `v_cobertura_contraste` y
+> `v_cobertura_coeficientes` (vistas) y cuatro funciones locales. Sin regla
+> nueva (cambian `R-VENTA-COEFICIENTES` y `R-VENTAS-TRES-CIFRAS`). El
+> inventario pasa a **348 objetos**.
+>
+> **Enmienda del 2026-12-11 (F-169, lo cobrado por AGR y DIV y la retencion de
+> cliente conciliada).** Entran `raw.cypcyp`, `retenciones.apuntes_contables_cliente`
+> y en `ventas` `cobro_agrupado_factura` y `retencion_conciliacion` (tablas) y
+> `v_retencion_obra` (vista). Sin regla nueva (cambian `R-VENTAS-TRES-CIFRAS` y
+> `R-SIGRID-CON`, 101 tablas). El inventario pasa a **353 objetos**.
+>
+> **Enmienda del 2026-12-14 (F-166, la ficha de obra completa).** Entran
+> `raw.auxdel` (las delegaciones, sin las nueve columnas de personas, contacto y
+> cotizacion) y la vista `personal.obra_personas` (el nombre de las seis
+> personas de cada obra con su cargo); `maestro.obras` gana 23 columnas y
+> `cierre.v_pbi_cierre_cabecera` 3. Sin regla nueva (`R-SIGRID-CON`, 102
+> tablas). El inventario pasa a **355 objetos**.
 
 Punto de partida: `config/diccionario_datos.yaml` del prototipo `mcp-bbdd`
 (1.083 líneas, 34 fichas). Se conserva su espíritu —ficha con `descripcion`,

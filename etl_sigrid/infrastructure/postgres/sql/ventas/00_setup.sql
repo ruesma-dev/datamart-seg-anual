@@ -16,7 +16,11 @@
 -- del orden de construccion de otros. Sus literales son los de
 -- `etl_sigrid/domain/ventas.py`; `tests/test_f040_sql.py` lo vigila.
 --
--- Lee de: nada (solo declara).
+-- F-160 anade las cuatro del contraste (al final); una de ellas,
+-- `ventas.fn_coeficiente_certificacion`, llama AL EJECUTARSE a
+-- `tesoreria.fn_coeficientes` (F-150), sin copiar sus codigos.
+--
+-- Lee de: nada al construirse (solo declara).
 -- ============================================================================
 
 CREATE SCHEMA IF NOT EXISTS ventas;
@@ -89,5 +93,89 @@ LANGUAGE sql IMMUTABLE AS $$
         WHEN reccla IN (4, 5) THEN 'GARANTIA'
         WHEN reccla = 1 THEN 'RETESP'
         ELSE 'OTRAS'
+    END;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- F-160 · EL CONTRASTE: cuatro funciones, cada una UNICO punto de su regla y
+-- copia letra a letra de `etl_sigrid/domain/ventas_contraste.py`
+-- (`tests/test_f160_sql.py` compara los literales y `tests/test_f160_sandbox.py`
+-- los resultados). Las usa `06c_contraste.sql`.
+-- ---------------------------------------------------------------------------
+
+-- R5 · «ImpOri + coe»: el coeficiente de certificacion de un contrato de venta
+-- (`raw.obrctr.coestr`). Quita las lineas de RETENCION (codigo `RET*`, D12) y
+-- lee las demas con `tesoreria.fn_coeficientes` (F-150, que no cambia: los
+-- codigos viven en un solo sitio). Compone GG + BI SUMADOS y otros y baja en
+-- CASCADA (D14), a 6 decimales: (1 + (gg + bi) / 100) x (1 + otros / 100) x
+-- (1 + baja / 100). Sin lineas de coeficiente, 1; con una que no se entiende,
+-- NULL (falla cerrado). Es plpgsql a proposito: no resuelve
+-- `tesoreria.fn_coeficientes` al crearse, asi `ventas` no depende del orden de
+-- construccion; la guarda de `06c_contraste.sql` comprueba que existe.
+CREATE OR REPLACE FUNCTION ventas.fn_coeficiente_certificacion(f TEXT)
+RETURNS NUMERIC
+LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE
+    v_lineas TEXT;
+    c        NUMERIC[];
+BEGIN
+    SELECT string_agg(btrim(u.t), E'\n' ORDER BY u.n) INTO v_lineas
+      FROM unnest(regexp_split_to_array(COALESCE(f, ''), '\r?\n')) WITH ORDINALITY AS u(t, n)
+     WHERE btrim(u.t) <> '' AND split_part(btrim(u.t), '|', 1) NOT LIKE 'RET%';
+    IF v_lineas IS NULL THEN
+        RETURN 1::NUMERIC(12, 6);
+    END IF;
+    c := tesoreria.fn_coeficientes(v_lineas);
+    IF c IS NULL THEN
+        RETURN NULL;
+    END IF;
+    RETURN ((1 + (COALESCE(c[1], 0) + COALESCE(c[2], 0)) / 100)
+            * (1 + COALESCE(c[3], 0) / 100)
+            * (1 + COALESCE(c[4], 0) / 100))::NUMERIC(12, 6);
+END $$;
+
+-- R11 · El cuadre de «ImpOri + coe» (a) con los documentos (d): CUADRA a menos
+-- de 1.000 EUR o del 2 % de los documentos; si no, el ambito va por encima o
+-- por debajo; SOLO_AMBITO o SOLO_DOCUMENTOS si falta uno; NULL si no hay nada.
+CREATE OR REPLACE FUNCTION ventas.fn_cuadre_documentos(a NUMERIC, d NUMERIC)
+RETURNS TEXT
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE
+        WHEN COALESCE(a, 0) = 0 AND COALESCE(d, 0) = 0 THEN NULL
+        WHEN COALESCE(d, 0) = 0 THEN 'SOLO_AMBITO'
+        WHEN COALESCE(a, 0) = 0 THEN 'SOLO_DOCUMENTOS'
+        WHEN abs(a - d) < 1000 OR abs(a - d) < 0.02 * abs(d) THEN 'CUADRA'
+        WHEN a > d THEN 'AMBITO_POR_ENCIMA'
+        ELSE 'AMBITO_POR_DEBAJO'
+    END;
+$$;
+
+-- R14 · La clase de un contrato frente al coeficiente MAYORITARIO de su obra
+-- (m), en este orden. **Unico punto de la decision D4.** Sin mayoritario con
+-- el que comparar, DENTRO (no hay «fuera» de nada).
+CREATE OR REPLACE FUNCTION ventas.fn_clase_coeficiente(tiene_contrato BOOLEAN, c NUMERIC, m NUMERIC)
+RETURNS TEXT
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE
+        WHEN NOT COALESCE(tiene_contrato, FALSE) THEN 'SIN_CONTRATO'
+        WHEN c IS NULL THEN 'NO_RECONOCIDO'
+        WHEN m IS NULL OR abs(c - m) < 0.0005 THEN 'DENTRO'
+        WHEN c = 1 THEN 'FUERA_SIN_COEF'
+        WHEN m = 1 THEN 'FUERA_CON_COEF'
+        ELSE 'FUERA_COEF_DISTINTO'
+    END;
+$$;
+
+-- R15 · La pista del NOMBRE del contrato, por este orden y sin distinguir
+-- mayusculas; NULL si no casa ninguna. INFORMATIVA: ninguna suma, clase ni
+-- guarda la usa. Patrones de `PISTAS_CONTRATO` del dominio.
+CREATE OR REPLACE FUNCTION ventas.fn_pista_contrato(nombre TEXT)
+RETURNS TEXT
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE
+        WHEN nombre ~* 'REVISI[OÓoó]N\s+(DE\s+)?PRECIOS|REV\.?\s*PRECIOS' THEN 'REVISION_PRECIOS'
+        WHEN nombre ~* 'CONTRADICTORI' THEN 'CONTRADICTORIOS'
+        WHEN nombre ~* 'ORDEN(ES)?\s+(DE\s+)?CAMBIO|MODIFICAD|AMPLIACI|MEJORA' THEN 'ORDEN_CAMBIO'
+        WHEN nombre ~* 'SIN\s+COEF' THEN 'SIN_COEFICIENTES'
     END;
 $$;

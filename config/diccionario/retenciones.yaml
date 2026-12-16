@@ -2150,6 +2150,89 @@ objetos:
     ejemplos_preguntas:
       - Cual es la cuenta de retencion del cliente C
 
+  apuntes_contables_cliente:
+    tipo: tabla
+    capa: preparacion
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Es el detalle apunte a apunte, con los cierres y aperturas dentro: sumar
+      aqui sin filtrar `clase` multiplica el saldo. El saldo ya agregado esta en
+      `retenciones.saldo_contable_cliente` y su explicacion, partida a partida,
+      en `ventas.retencion_conciliacion`.
+    descripcion: >-
+      **LOS APUNTES DE LAS CUENTAS DE RETENCION DE CLIENTE, CON SU DOCUMENTO**
+      (F-169): una fila por apunte de `raw.apu` sobre las cuentas de
+      `retenciones.cuentas_cliente`, con la clase de F-104 (la misma de
+      `retenciones.apuntes_contables`) y el documento al que se ata su asiento
+      por `raw.rac`: la factura de venta (`origen_apunte` FACTURA, 4.156
+      apuntes el 2026-12-10), el cobro de un efecto (COBRO, 505), otro
+      documento (4) o ninguno (378). `retenciones.saldo_contable_cliente` se
+      agrega desde aqui, asi que el saldo no cambia.
+
+      `importe = debe - haber`: la cuenta 43x8 es de ACTIVO (lo que el cliente
+      nos debe). Ningun asiento de estas cuentas lleva dos facturas de venta (la
+      guarda R11 tumba el paso si aparece uno). Sin el texto del apunte.
+
+      **SIN EMPRESA: mezcla todas las empresas** del grupo
+      (`R-EMPRESA-POR-DEFECTO`).
+    grano: Una fila por apunte (`apunte_id`, clave primaria).
+    clave_negocio: [apunte_id]
+    paso_etl: build_retenciones
+    refresco: nocturno
+    columnas:
+      apunte_id:
+        significado: El apunte contable (`raw.apu.ide`).
+        agregacion: no_sumable
+      asiento_id:
+        significado: El asiento del apunte, por el que se llega a su documento en `raw.rac`.
+        nulo_significa: El apunte no tiene asiento (`asiide` 0).
+        agregacion: no_sumable
+      fecha:
+        significado: Fecha del apunte, ya tipada.
+        agregacion: no_sumable
+        nulo_significa: El apunte no tiene fecha informada.
+      ejercicio:
+        significado: Año de la fecha del apunte.
+        agregacion: no_sumable
+        nulo_significa: El apunte no tiene fecha informada.
+      cuenta_id:
+        significado: La cuenta de retencion de cliente (la de `retenciones.cuentas_cliente`).
+        agregacion: no_sumable
+      clase:
+        significado: >-
+          Que es el apunte para el saldo: CIERRE y APERTURA no suman nunca;
+          SALDO_INICIAL (la apertura sin cierre previo), ALTA y BAJA, si.
+        valores: [CIERRE, APERTURA, SALDO_INICIAL, ALTA, BAJA]
+      importe:
+        significado: debe - haber del apunte. Positivo, retencion que el cliente nos debe.
+        unidad: EUR
+        agregacion: suma
+      origen_apunte:
+        significado: >-
+          El documento de su asiento en `raw.rac`: FACTURA (una factura de
+          venta, `con.tip` 11), COBRO (el cobro de un efecto, `con.tip` 24),
+          OTRO_DOCUMENTO o SIN_DOCUMENTO (asiento a mano).
+        valores: [FACTURA, COBRO, OTRO_DOCUMENTO, SIN_DOCUMENTO]
+      factura_id:
+        significado: La factura de venta de su asiento (`ventas.facturas.factura_id`).
+        nulo_significa: El asiento no es de una factura de venta.
+        agregacion: no_sumable
+      centro_coste_id:
+        significado: El centro de coste del apunte.
+        nulo_significa: El apunte no tiene centro de coste.
+        agregacion: no_sumable
+      obra_id:
+        significado: La obra del centro de coste (`maestro.centros_coste`).
+        nulo_significa: Sin centro de coste o centro sin obra.
+        agregacion: no_sumable
+    relaciones:
+      - de: cuenta_id
+        a: retenciones.cuentas_cliente.cuenta_id
+        cardinalidad: "N:1"
+        porque: El catalogo del que sale la cuenta.
+    ejemplos_preguntas:
+      - Que apuntes de la cuenta de retencion de un cliente no tienen documento
+
   saldo_contable_cliente:
     tipo: tabla
     capa: consumo
@@ -2167,7 +2250,8 @@ objetos:
       `importe = debe - haber`: la cuenta 43x8 es de ACTIVO (lo que el cliente
       nos debe). `saldo` = `altas` + `bajas` + `saldo_inicial`: los asientos de
       cierre y apertura no suman nunca (la clase de
-      `retenciones.apuntes_contables`). SIN OBRA (D5): atribuir el saldo a obra
+      `retenciones.apuntes_contables`). Desde F-169 se agrega de
+      `retenciones.apuntes_contables_cliente`, con la misma cifra. SIN OBRA (D5): atribuir el saldo a obra
       exige un reparto que Sigrid no tiene; por obra, los efectos.
 
       **SIN EMPRESA: mezcla todas las empresas** del grupo

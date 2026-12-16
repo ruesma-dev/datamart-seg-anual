@@ -116,10 +116,13 @@ GRUPO_B_FUNCIONES = (
     "tesoreria.fn_plazo_dias_retencion",
     "tesoreria.fn_plazo_reconocido",
     # F-150 (2026-10-28): las dos que leen `coestr`; su resultado ya esta en
-    # `coeficiente_gg`..`retencion_coestr`, `coeficiente_contrato` y
-    # `coeficientes_reconocidos` de `condiciones_contrato_cliente`.
+    # `coeficiente_gg`..`retencion_coestr` y `coeficientes_reconocidos` de
+    # `condiciones_contrato_cliente` (F-175 retira `coeficiente_contrato`).
     "tesoreria.fn_coeficientes",
     "tesoreria.fn_coeficientes_reconocidos",
+    # F-175 (2026-12-11): el mecanismo de la retencion por la clase del
+    # recargo; su resultado ya esta en `retencion_mecanismo`.
+    "tesoreria.fn_mecanismo_retencion",
     # F-097 (2026-09-28): las tres funciones locales del build de
     # `descompuestos`: el troceado del texto y las dos conversiones.
     "descompuestos.fn_fecha",
@@ -199,6 +202,30 @@ GRUPO_H_F040 = {
     "ventas.fn_clase_recargo": "funcion auxiliar del build",
     "ventas.fn_es_persona_fisica": "funcion auxiliar del build",
     "ventas.fn_fecha": "funcion auxiliar del build",
+    # F-160 (2026-12-10): las cuatro del contraste, que ya aplica 06c.
+    "ventas.fn_clase_coeficiente": "funcion auxiliar del build",
+    "ventas.fn_coeficiente_certificacion": "funcion auxiliar del build",
+    "ventas.fn_cuadre_documentos": "funcion auxiliar del build",
+    "ventas.fn_pista_contrato": "funcion auxiliar del build",
+}
+
+
+#: F-168 (2026-11-23): las tres funciones del texto largo de `stg`, auxiliares
+#: del build, y las dos tablas de `compras` que se leen por su vista
+#: `compras.v_linea_texto` (o desde `compras.linea_texto`, la de textos).
+GRUPO_I_F168 = {
+    "stg.fn_texto_largo": "funcion auxiliar del build",
+    "stg.fn_texto_id": "funcion auxiliar del build",
+    "stg.fn_texto_recortado": "funcion auxiliar del build",
+    "compras.linea_texto": "se consulta por compras.v_linea_texto",
+    "compras.textos": "se lee desde compras.linea_texto o en la vista",
+    "descompuestos.textos": "se lee desde descompuestos.lineas",
+}
+
+#: F-169 (2026-12-11): el detalle apunte a apunte de las cuentas de retencion de
+#: cliente, con cierres y aperturas dentro (como `apuntes_contables` de F-095).
+GRUPO_J_F169 = {
+    "retenciones.apuntes_contables_cliente": "sumar sin filtrar la clase multiplica el saldo",
 }
 
 
@@ -480,7 +507,8 @@ def test_f079_r3_el_inventario_de_lo_que_no_se_toca_esta_completo() -> None:
 
     inventario = (
         set(GRUPO_B_FUNCIONES) | set(GRUPO_C) | set(GRUPO_D_F095) | set(GRUPO_E_F097)
-        | set(GRUPO_F_F140) | set(GRUPO_G_F156) | set(GRUPO_H_F040)
+        | set(GRUPO_F_F140) | set(GRUPO_G_F156) | set(GRUPO_H_F040) | set(GRUPO_I_F168)
+        | set(GRUPO_J_F169)
     )
     assert fuera == inventario, (
         f"sin inventariar: {sorted(fuera - inventario)}; "

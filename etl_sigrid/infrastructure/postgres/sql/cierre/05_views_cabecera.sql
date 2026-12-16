@@ -25,6 +25,14 @@
 -- F-162 (2026-11-11): `stg.obras` tiene una fila por FICHA de obra de todas las
 -- empresas, así que esta cabecera también (634 el 2026-11-11). El código no es
 -- único: al final van `empresa_id`, `clave_obra` y `es_por_defecto`.
+--
+-- F-166 (2026-12-14): la DELEGACIÓN de la ficha al final, tras
+-- `es_por_defecto`: `delegacion_id`, `codigo_delegacion` y
+-- `nombre_delegacion`, con la MISMA expresión que `maestro.obras` (el lateral
+-- sobre `raw.auxdel`; un test compara las dos). Medido el 2026-12-10: 35 de las
+-- 928 fichas la tienen, y solo se completa en Sigrid. Las personas de la obra
+-- NO se añaden aquí: su id está en `maestro.obras` y su nombre en
+-- `personal.obra_personas`.
 -- =========================================================================
 
 DROP VIEW IF EXISTS cierre.v_pbi_cierre_cabecera CASCADE;
@@ -188,7 +196,11 @@ SELECT
     -- código. AL FINAL, como las de F-118.
     o.empresa_id,
     o.clave_obra,
-    o.es_por_defecto
+    o.es_por_defecto,
+    -- F-166: la delegación de la ficha, AL FINAL como las de F-162.
+    NULLIF(obr.delide, 0)                                      AS delegacion_id,
+    de.cod                                                     AS codigo_delegacion,
+    de.res                                                     AS nombre_delegacion
 FROM stg.obras o
 LEFT JOIN raw.obr   obr ON obr.ide   = o.obra_id
 LEFT JOIN raw.con   cli ON cli.ide   = obr.entide
@@ -199,7 +211,16 @@ LEFT JOIN raw.auxobrtip  ot  ON ot.ide   = NULLIF(obr.obrtipide, 0)
 LEFT JOIN raw.auxobrcla  oc2 ON oc2.ide  = NULLIF(obr.obrclaide, 0)
 LEFT JOIN fechas_obrctr oc ON oc.obra_id = o.obra_id
 LEFT JOIN venta_inicial vi ON vi.obra_id = o.obra_id
-LEFT JOIN venta_vigente vv ON vv.obra_id = o.obra_id;
+LEFT JOIN venta_vigente vv ON vv.obra_id = o.obra_id
+-- F-166: el mismo lateral que `maestro.obras`; sin fila en `raw.auxdel`, el id
+-- se publica y el código y el nombre van a NULL.
+LEFT JOIN LATERAL (
+    SELECT d.cod, d.res
+    FROM   raw.auxdel d
+    WHERE  d.ide = NULLIF(obr.delide, 0)
+    ORDER  BY d.ide
+    LIMIT  1
+) de ON TRUE;
 
 COMMENT ON VIEW cierre.v_pbi_cierre_cabecera IS
 'Cabecera del cierre (Tanda 3.1). Las fechas siguen una cascada de prioridad: '
@@ -209,4 +230,5 @@ COMMENT ON VIEW cierre.v_pbi_cierre_cabecera IS
 'salen de con.res via FK. Tanda 3.1: centro de coste, tipo y clase de obra ahora '
 'muestran texto via JOIN con cen/auxobrtip/auxobrcla. Presupuesto aprobado = inicial. '
 'Presupuestos de venta SIN coeficientes; con coeficientes, en sus columnas _con_coeficientes (F-118). '
-'Una fila por ficha de obra (F-162): el codigo no es unico entre empresas; empresa_id, clave_obra y es_por_defecto al final.';
+'Una fila por ficha de obra (F-162): el codigo no es unico entre empresas; empresa_id, clave_obra y es_por_defecto al final. '
+'Desde F-166, tras ellas, la delegacion de la ficha (delegacion_id, codigo_delegacion, nombre_delegacion), como en maestro.obras: 35 de 928 fichas el 2026-12-10.';

@@ -128,7 +128,7 @@ def test_f085_r2_el_comentario_de_usu_da_el_motivo_de_cada_exclusion() -> None:
 
 
 def test_f085_r4_el_censo_pasa_a_72_sin_conpro_rol_ni_log() -> None:
-    assert len(_tablas()) == 100  # +2 de F-090 (`rcg`, `gra`), +2 de F-138 (`conala`, `auxala`), +2 de F-140 (`auxcob`, `auxefc`), +2 de F-150 (`iva`, `dvf`), +13 de F-156 (postventa), +7 de F-040 (ventas)
+    assert len(_tablas()) == 102  # +1 de F-166 (`auxdel`), +1 de F-169 (`cypcyp`), +2 de F-090 (`rcg`, `gra`), +2 de F-138 (`conala`, `auxala`), +2 de F-140 (`auxcob`, `auxefc`), +2 de F-150 (`iva`, `dvf`), +13 de F-156 (postventa), +7 de F-040 (ventas)
     assert "usu" in _tablas()
     # F-156 (D8) da de alta `log`, pero RECORTADA a los cierres de la aplicacion
     # de Posventa y sin `res` ni `err`: la bitacora entera sigue fuera (F-105).
@@ -419,7 +419,10 @@ def test_f085_r6_compras_acaba_en_documento_procesos() -> None:
 def test_f085_r17_personal_acaba_en_usuarios_sigrid() -> None:
     from etl_sigrid.application.steps import build_personal_step
 
-    ultimo = build_personal_step.SUB_PASOS[-1]
+    # F-166 añade detrás la vista `obra_personas`: `usuarios_sigrid` es la última
+    # TABLA del esquema, y el sub-paso que la llena sigue contando sus filas.
+    ultimo = build_personal_step.SUB_PASOS[-2]
+    assert build_personal_step.SUB_PASOS[-1].sql_file == "07_obra_personas.sql"
     assert ultimo.sql_file == "06_usuarios_sigrid.sql"
     assert (ultimo.target_schema, ultimo.target_table) == ("personal", "usuarios_sigrid")
 

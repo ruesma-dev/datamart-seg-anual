@@ -1117,3 +1117,110 @@ diccionario hasta reiniciar). Su cambio y su despliegue son de `mcp-bbdd`.
   anterior y, como `sigrid_dm_etl`, `DROP SCHEMA IF EXISTS ventas_restringida
   CASCADE; DROP SCHEMA IF EXISTS ventas CASCADE;`). El veto de `02_roles.sql`
   puede quedarse: está guardado por `to_regnamespace`.
+
+## 16. Alta del perfil administrativo (F-171)
+
+Misma sesión, mismas reglas y mismo orden que la §13 y la §14 (PowerShell 5.1,
+de día, fuera de 00:00-05:00 UTC, sin imprimir nunca un valor, el vault antes que
+la base); aquí solo lo que cambia. Da de alta el perfil ADMINISTRATIVO del MCP:
+el grupo `sigrid_dm_perfil_administrativo_ro` (lleva los permisos) y su login
+`mcp_sigrid_dm_administrativo`, que leen lo del perfil restringido y, de
+`personal`, SOLO las columnas de `COLUMNAS_ADMINISTRATIVO` (`grants.py`) en
+`partes`, `partes_lineas`, `recursos` y `v_pbi_horas_obra_mes`: permisos de
+COLUMNA, sin NIF, DNI, precio, importe ni textos libres. Sin esquemas nuevos ni
+variables nuevas en el job. Va DESPUÉS de desplegar la imagen con F-171 (si la
+nocturna corre antes del alta, el bloque del administrativo avisa de que el grupo
+no existe y sigue).
+
+| Secreto | Login | Quién lo usa |
+|---|---|---|
+| `kv-mcp-bbdd-dev/pg-password-administrativo` | `mcp_sigrid_dm_administrativo` | el MCP, cuando despliegue su F-037 (contrato A1-A8 en `azure-apps/datamart_seg_anual.md`). Solo en este vault |
+
+### P0-P1 · Puerta y variables
+
+Las de la §13 (P0 y P1), con el job ya en la imagen que lleva F-171.
+
+### P2-P3 · El vault primero y releer al entorno
+
+```powershell
+$v = Nueva-Clave
+az keyvault secret set --vault-name $kvMcp --name pg-password-administrativo --value $v -o none
+if ($LASTEXITCODE -ne 0) { throw "P2: pg-password-administrativo" }
+$v = $null
+$env:ADMINISTRATIVO_PWD = az keyvault secret show --vault-name $kvMcp --name pg-password-administrativo @q
+if ($env:ADMINISTRATIVO_PWD.Length -ne 64) { throw "P3: ADMINISTRATIVO_PWD no mide 64" }
+```
+
+### P4 · La base
+
+```powershell
+psql -X -v ON_ERROR_STOP=1 -f $roles $dsn
+Remove-Item Env:ADMINISTRATIVO_PWD
+```
+
+Esperado: `mcp_sigrid_dm_administrativo: contraseña fijada` y las otras cinco SIN
+CAMBIOS; `COMMIT`; los once roles con `rolsuper = f`; el login administrativo con
+exactamente una pertenencia (`sigrid_dm_perfil_administrativo_ro`, `hereda = t`,
+`set_role = f`); `t` en `personal` y `_meta` y `f` en `postventa_restringida`,
+`compras_restringida`, `tesoreria`, `contabilidad`, `raw` y `ventas`; `t` en una
+columna de la lista de cada uno de los cuatro objetos; `f` en `nif`, `dni`,
+`empleado_id`, `codigo_recurso`, `precio` e `importe`; `f` en
+`has_table_privilege` de los cuatro (no lee ninguna tabla ENTERA); y cero filas
+de privilegios de tabla propios. Probado entero, como administrador no
+superusuario, en un PostgreSQL 16 desechable el 2026-11-26.
+
+### P5 · Negativa y positiva con el login real
+
+```powershell
+$dsnA = "host=$pgh dbname=sigrid_dm user=mcp_sigrid_dm_administrativo sslmode=require"
+$env:PGPASSWORD = az keyvault secret show --vault-name $kvMcp --name pg-password-administrativo @q
+$no = "SELECT nif FROM personal.recursos", "SELECT dni FROM personal.recursos",
+      "SELECT importe FROM personal.partes_lineas", "SELECT precio FROM personal.partes_lineas",
+      "SELECT * FROM personal.partes", "SELECT * FROM personal.v_pbi_horas_obra_mes",
+      "SELECT 1 FROM postventa_restringida.contactos_incidencia",
+      "SELECT 1 FROM compras_restringida.documento_alarmas", "SELECT 1 FROM tesoreria.efectos"
+foreach ($c in $no) { psql -X -c "$c LIMIT 1" $dsnA }
+$si = "SELECT nombre_recurso FROM personal.recursos",
+      "SELECT obra_id, fecha, unidad, cantidad FROM personal.partes_lineas",
+      "SELECT obra_id, horas FROM personal.v_pbi_horas_obra_mes",
+      "SELECT 1 FROM compras.facturas", "SELECT 1 FROM _meta.v_diccionario"
+foreach ($c in $si) { psql -X -c "$c LIMIT 1" $dsnA }
+Remove-Item Env:PGPASSWORD
+python main.py apply-grants
+```
+
+Esperado: `permission denied` en las nueve de `$no` (también el `SELECT *`: el
+permiso es de columna); una fila en las cinco de `$si`; y `apply-grants` en
+SUCCESS con `verificacion_administrativo`, `pertenencias_administrativo`,
+`columnas_administrativo` y `filtraciones_administrativo` a `ok` (y los del
+estándar, el total, el restringido y el postventa, como antes: la huella de
+`has_*_privilege` de esos cuatro no cambia). Es la verificación MANUAL T12 de la
+spec.
+
+### P6 · El contrato a `mcp-bbdd`
+
+La sección «El perfil administrativo» de `azure-apps/datamart_seg_anual.md`
+(A1-A8): login y secreto por nombre, qué lee, el catálogo con
+`has_any_column_privilege` y `has_column_privilege` (A3: su login no tiene
+ninguna tabla entera, y `has_table_privilege` le esconde `personal`) y el orden:
+esta sección verificada ANTES de desplegar su F-037.
+
+### Vuelta atrás
+
+- **P2 o P4 fallan**: `02_roles.sql` es reejecutable; lo que va dentro del
+  `BEGIN` se deshace solo. Se repite desde P2.
+- **Hay que retirar el perfil**: como administrador, y en este orden (el login
+  antes que el grupo):
+
+  ```sql
+  DROP ROLE IF EXISTS mcp_sigrid_dm_administrativo;
+  GRANT sigrid_dm_perfil_administrativo_ro TO CURRENT_USER WITH INHERIT TRUE;
+  DROP OWNED BY sigrid_dm_perfil_administrativo_ro;
+  DROP ROLE IF EXISTS sigrid_dm_perfil_administrativo_ro;
+  ```
+
+  y borrar el secreto. El `GRANT` no sobra, por lo mismo que en la §14 (sin
+  INHERIT, `DROP OWNED BY` falla con «permission denied to drop objects»).
+  `DROP OWNED BY` se lleva también los permisos de columna. Con la imagen de
+  F-171 todavía desplegada, el bloque del administrativo avisa de que el grupo
+  no existe y sigue: la nocturna no falla.

@@ -218,14 +218,19 @@ DEFAULT_TOTAL_VETOED_SCHEMAS = "raw"
 # `contabilidad` sale ENTERO de la lista (antes estaba, sin el mayor ni los
 # saldos: le quedaban el plan de cuentas y los recuentos de apuntes de
 # personal). Lo que no está en la lista se le veta cada noche desde el catálogo,
-# como `tesoreria` y `personal`, así que una tabla nueva de `contabilidad` (el
-# mayor analítico de F-127, si nace ahí) no le llega. `retenciones` sigue dentro.
+# como `tesoreria` y `personal`, así que una tabla nueva de `contabilidad` no le
+# llega. `retenciones` sigue dentro.
 # La lista de objetos excluidos (D2) queda VACÍA y no puede quedarse «como red»
 # con las dos de contabilidad: R7 rechaza una exclusión de un esquema que no se
 # le concede y la nocturna pararía. Sigue siendo el mecanismo para quitar un
-# objeto suelto de un esquema que SÍ ve: si F-127 publica su mayor analítico en
-# uno de ellos y sin «mayor» en el nombre, entra aquí. Grupo vacío = no se mira
-# el perfil.
+# objeto suelto de un esquema que SÍ ve.
+#
+# F-127 nació en `contabilidad` (D3 de su spec, 2026-11-20): el mayor analítico
+# completo en `contabilidad_restringida` y el general en `contabilidad`, dos
+# esquemas que este perfil y el de postventa no leen. La obligación de F-141
+# («excluirlo en su lista») se cumple por ese veto de esquema y NO se añade
+# nada aquí: la lista sigue vacía y la nocturna lo comprueba con
+# `has_table_privilege`. Grupo vacío = no se mira el perfil.
 DEFAULT_PERFIL_RESTRINGIDO_GROUP = "sigrid_dm_perfil_restringido_ro"
 DEFAULT_PERFIL_RESTRINGIDO_LOGIN = "mcp_sigrid_dm_restringido"
 #
@@ -248,6 +253,26 @@ DEFAULT_PERFIL_RESTRINGIDO_EXCLUDED_TABLES = ""
 DEFAULT_PERFIL_POSTVENTA_GROUP = "sigrid_dm_perfil_postventa_ro"
 DEFAULT_PERFIL_POSTVENTA_LOGIN = "mcp_sigrid_dm_postventa"
 DEFAULT_PERFIL_POSTVENTA_SCHEMAS = DEFAULT_PERFIL_RESTRINGIDO_SCHEMAS + ",postventa_restringida"
+
+# El perfil ADMINISTRATIVO del MCP (F-171, decisión del humano del 2026-11-26: «no
+# hay que cambiar la estructura para que haya un rol nuevo que solo vea partes a
+# mayores del restringido»): el QUINTO perfil. Ve EXACTAMENTE lo del restringido
+# y, A MAYORES, de `personal` solo las columnas que nombra
+# `COLUMNAS_ADMINISTRATIVO` (`etl_sigrid/infrastructure/postgres/grants.py`):
+# quién fue a qué obra, qué días y con qué dedicación, sin NIF, DNI ni importes.
+#
+# Por qué permisos de COLUMNA y no una vista: lo pidió el humano («sin cambiar la
+# estructura») y basta para quitar columnas; lo que no puede es quitar FILAS (las
+# líneas de ausencia se ven, con su tipo de hora: D4 b). Por qué SIN variable de
+# esquemas (D9): solo podría valer lo mismo que `PG_PERFIL_RESTRINGIDO_SCHEMAS`, y
+# una variable que solo puede valer una cosa es una errata esperando. Y la lista
+# de columnas vive en CÓDIGO, con test y guarda: un `.env` viejo o con una errata
+# abriría el NIF. Como los otros dos: grupo NOLOGIN con los permisos y un login
+# miembro, de `infra/sql/02_roles.sql` (punto 5 septies; la contraseña,
+# `ADMINISTRATIVO_PWD`, solo en la sesión de quien lo ejecuta). Grupo vacío = no
+# se mira el perfil.
+DEFAULT_PERFIL_ADMINISTRATIVO_GROUP = "sigrid_dm_perfil_administrativo_ro"
+DEFAULT_PERFIL_ADMINISTRATIVO_LOGIN = "mcp_sigrid_dm_administrativo"
 
 # Tablas que el rol del MCP NO puede leer, aunque su esquema esté en la lista
 # de arriba. Formato `esquema.tabla`, separadas por comas.
@@ -440,6 +465,16 @@ class PostgresSettings(BaseSettings):
         DEFAULT_PERFIL_POSTVENTA_SCHEMAS,
         description="Esquemas que lee el perfil postventa (F-156): los del restringido "
                     "más postventa_restringida, ni más ni menos.",
+    )
+    perfil_administrativo_group: str = Field(
+        DEFAULT_PERFIL_ADMINISTRATIVO_GROUP,
+        description="Grupo NOLOGIN del perfil ADMINISTRATIVO del MCP (F-171): lo del "
+                    "restringido más las columnas de COLUMNAS_ADMINISTRATIVO en personal. "
+                    "Vacío = no se mira el perfil; si no existe, apply_grants avisa y sigue.",
+    )
+    perfil_administrativo_login: str = Field(
+        DEFAULT_PERFIL_ADMINISTRATIVO_LOGIN,
+        description="Login del perfil administrativo (F-171), miembro SOLO de su grupo.",
     )
     # --- Troceo del build de stg.plan_mensual (F-019) ----------------------
     # El 2026-08-09 ese build llenó el disco del servidor compartido (93,4 %) y

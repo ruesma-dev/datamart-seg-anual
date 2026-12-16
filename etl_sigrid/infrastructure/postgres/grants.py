@@ -44,10 +44,18 @@ humano quiere visibles (D4) y son una excepción NOMINAL. Desde F-146
 (2026-10-21) el perfil no ve NADA de `contabilidad`: el esquema salió de su
 lista y se le veta entero como `tesoreria` y `personal`, sin código propio,
 porque lo ajeno sale del catálogo.
+
+EL PERFIL ADMINISTRATIVO (F-171, 2026-11-26): lo del restringido MÁS, de
+`personal`, solo las columnas de `COLUMNAS_ADMINISTRATIVO`, por permisos de
+COLUMNA y sin estructura nueva. Se le veta `personal` entero como ajeno y
+DESPUÉS se le conceden las columnas (`build_columnas_administrativo_statements`):
+un `REVOKE` de tabla se lleva los permisos de columna, así que el orden contrario
+lo dejaría sin nada.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 
 from psycopg import sql
@@ -536,3 +544,114 @@ def build_perfil_restringido_statements(
             )
         )
     return [s.as_string(None) for s in sentencias]
+
+
+# ---------------------------------------------------------------------------
+# El perfil ADMINISTRATIVO (F-171)
+# ---------------------------------------------------------------------------
+
+#: El único esquema del que el perfil administrativo lee COLUMNAS sueltas.
+ESQUEMA_COLUMNAS_ADMINISTRATIVO = "personal"
+
+#: Lo que el perfil ADMINISTRATIVO lee de `personal`, columna a columna (F-171, R2):
+#: decisión del humano del 2026-11-26, «un rol nuevo que solo vea partes a mayores
+#: del restringido» y «no hay que cambiar la estructura». Quién fue a qué obra,
+#: qué días y con qué dedicación (`cantidad` en la unidad de `unidad`: en MES es la
+#: fracción del mes dedicada a la obra). D2 b: de `recursos`, además del nombre,
+#: `clase`, `empresa_id` y `es_externo` (separar personas de vehículos y empresas;
+#: nunca `codigo_recurso` ni `clave_recurso`, que en 477 personas llevan cifras de
+#: documento). D4 b: `tipo_hora_id` y `tipo_hora` DENTRO (deja ver el motivo de
+#: las ausencias y las horas extra, aceptado). D6 b: `partida_id` DENTRO (el coste
+#: de una persona es deducible por diferencia, aceptado). D5 a: ningún texto libre;
+#: D7 a: `v_pbi_horas_obra_mes` sin `importe`; D10 a: sin cuenta de cargo.
+#:
+#: Va en CÓDIGO y no en el entorno: un `.env` viejo o con una errata abriría el
+#: NIF. Una columna nueva de estos objetos NO le llega (el permiso es nominal):
+#: ampliarlo es tocar esta lista, con su test (R3) y su guarda (R5). Tupla de
+#: tuplas, en este orden, para poder ir dentro de un `dataclass(frozen=True)`.
+COLUMNAS_ADMINISTRATIVO: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("partes", (
+        "parte_id", "codigo_parte", "fecha", "anio", "mes", "obra_cabecera_id",
+        "centro_coste_cabecera_id", "estado_id", "estado", "activo", "fecha_baja",
+        "fecha_modificacion", "num_lineas", "lineas_en_otra_obra", "_built_at",
+    )),
+    ("partes_lineas", (
+        "linea_id", "parte_id", "codigo_parte", "recurso_id", "obra_id", "en_seguimiento",
+        "partida_id", "fecha", "anio", "mes", "tipo_hora_id", "tipo_hora", "unidad",
+        "cantidad", "_built_at",
+    )),
+    ("recursos", (
+        "recurso_id", "nombre_recurso", "clase", "empresa_id", "es_externo", "_built_at",
+    )),
+    ("v_pbi_horas_obra_mes", (
+        "obra_id", "codigo_obra", "nombre_obra", "anio", "mes", "tipo_recurso", "es_externo",
+        "recursos", "horas",
+    )),
+)
+
+#: Lo que NUNCA puede entrar en la lista (R3 y R5), sin distinguir mayúsculas:
+#: documentos (NIF, DNI, códigos con cifras de documento), la ficha de empleado,
+#: el coste (precio e importe: la nómina de hecho), las cuentas y los textos libres.
+PATRON_COLUMNA_PROHIBIDA_ADMINISTRATIVO = (
+    r"nif|dni|empleado|nombre_pila|apellido|precio|importe|cuenta|texto|descripcion"
+    r"|codigo_recurso|clave_recurso"
+)
+
+
+def columnas_administrativo_en_conflicto(
+    columnas: Sequence[tuple[str, Sequence[str]]],
+) -> list[str]:
+    """Lo que la lista del perfil administrativo no puede llevar (F-171, R5).
+
+    `esquema.objeto.columna` de cada columna que casa con el patrón prohibido o
+    cuyo objeto no es de `personal` (el objeto va sin esquema, o con `personal.`
+    delante); un objeto ajeno sin columnas sale como `esquema.objeto`. En orden y
+    sin repetir; vacía es lo correcto. Es la guarda en ejecución: el test de R3
+    vigila el código, y esto, lo que de verdad se va a conceder.
+    """
+    patron = re.compile(PATRON_COLUMNA_PROHIBIDA_ADMINISTRATIVO, re.IGNORECASE)
+    conflicto: list[str] = []
+
+    def anotar(entrada: str) -> None:
+        if entrada not in conflicto:
+            conflicto.append(entrada)
+
+    for objeto, cols in columnas:
+        esquema, _, nombre = objeto.rpartition(".")
+        esquema = esquema or ESQUEMA_COLUMNAS_ADMINISTRATIVO
+        ajeno = esquema != ESQUEMA_COLUMNAS_ADMINISTRATIVO
+        if ajeno and not cols:
+            anotar(f"{esquema}.{nombre}")
+        for columna in cols:
+            if ajeno or patron.search(columna):
+                anotar(f"{esquema}.{nombre}.{columna}")
+    return conflicto
+
+
+def build_columnas_administrativo_statements(
+    group_role: str,
+    columnas: Sequence[tuple[str, Sequence[str]]],
+) -> list[str]:
+    """Sentencias que dan al grupo administrativo sus columnas de `personal` (F-171, R6).
+
+    Función pura. `GRANT USAGE ON SCHEMA personal` y un `GRANT SELECT (c1, ...)`
+    por objeto, con cada identificador citado; un objeto sin columnas no da
+    sentencia, y sin ninguna columna no se concede ni el USAGE. Las ausencias las
+    filtra quien llama (el cliente, contra el catálogo). Quien las ejecuta las pone
+    DETRÁS del veto de `personal`: un `REVOKE` de tabla se lleva los permisos de
+    columna.
+    """
+    rol = sql.Identifier(group_role)
+    esq = ESQUEMA_COLUMNAS_ADMINISTRATIVO
+    sentencias: list[sql.Composable] = [
+        sql.SQL("GRANT SELECT ({}) ON {} TO {}").format(
+            sql.SQL(", ").join(sql.Identifier(c) for c in cols),
+            sql.Identifier(esq, objeto),
+            rol,
+        )
+        for objeto, cols in columnas if cols
+    ]
+    if not sentencias:
+        return []
+    usage = sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(sql.Identifier(esq), rol)
+    return [s.as_string(None) for s in (usage, *sentencias)]

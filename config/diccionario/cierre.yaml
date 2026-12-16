@@ -553,21 +553,28 @@ objetos:
         Codigo del grupo de indirectos, del segundo escalon de la ruta de
         capitulos. Vale 'CI' cuando la partida no baja de ahi.
       grupo_nombre: >-
-        Nombre del grupo tal y como lo escribio el jefe de obra EN ESA OBRA. Si
-        no hay descripcion, se repite el codigo. **OJO: el grupo se identifica
-        por su CODIGO**, y el nombre se resuelve por (obra, codigo) con
-        `MAX(descripcion_corta)`, pero el codigo no es unico en la obra (F-109):
-        capitulos homonimos de la misma obra se funden en una fila con un solo
-        nombre. Las dos fases de la 0444, raices `CI` y `CI-FII`, caen en el
-        mismo grupo `CI.1` (2026-09-25). Resolverlo por el ancestro es F-111.
+        Nombre del grupo tal y como lo escribio el jefe de obra EN ESA OBRA: el
+        del **ancestro real** de nivel 1 de sus partidas, alcanzado por
+        `capitulo_padre_id` (F-111), no el de otra partida con el mismo codigo.
+        **OJO: el grupo se AGRUPA por su CODIGO a proposito**, y el codigo no
+        es unico en la obra (F-109): las fases de la 0444 y de la 0517, raices
+        `CI` y `CI-FII`, suman juntas en el mismo grupo (D1, pendiente de
+        Negocio). Si los capitulos fundidos se llaman distinto, el nombre los
+        ensena TODOS, sin repetir y unidos por ' / ' (p. ej. «PERSONAL /
+        PERSONAL DE OBRA»): la barra avisa de la fusion. Sin descripcion, se
+        repite el codigo.
       subcategoria_cod: >-
         Codigo de la subcategoria, del tercer escalon de la ruta. Vale
         '(sin detalle)' cuando la partida no llega a ese nivel.
       subcategoria_nombre: >-
-        Nombre de la subcategoria en esa obra concreta. Igual que
-        `grupo_nombre`, se identifica por su CODIGO: subcapitulos homonimos de
-        la misma obra -los de las fases `CI` y `CI-FII` de la 0444- se funden en
-        una fila con un solo nombre (F-109; arreglarlo es F-111).
+        Nombre de la subcategoria en esa obra concreta: el del **ancestro real**
+        de nivel 2 de sus partidas por `capitulo_padre_id` (F-111). Igual que
+        `grupo_nombre`, se agrupa por su CODIGO dentro del grupo: los
+        subcapitulos homonimos de las fases `CI` y `CI-FII` de la 0444 y la 0517
+        suman juntos (D1), y si se llaman distinto el nombre los une por ' / '
+        (en la 0444, `CI.6.5` es «GESTION DE RESIDUOS / TRATAMIENTO DE
+        RESIDUOS-PROTECC M.A»). Es el mismo nombre que en
+        `cierre.v_pbi_cierre_indirectos_detalle` para la misma terna.
       orden_grupo:
         significado: Orden alfabetico del grupo dentro de la obra. Presentacion.
         agregacion: no_sumable
@@ -601,7 +608,9 @@ objetos:
       proposito: no hay una elegida, se comparan.
     grano: >-
       Una fila por (`obra_id`, `anio_mes`, `grupo_cod`, `subcategoria_cod`), que
-      es su clave de negocio. Las columnas CALCULADAS de periodificacion
+      es su clave de negocio. Grupo y subcategoria se agrupan por CODIGO a
+      proposito: las fases `CI` / `CI-FII` de la 0444 y la 0517 suman juntas en
+      la misma fila (D1 de F-111). Las columnas CALCULADAS de periodificacion
       (ratios, acumulados y parciales) solo tienen valor en los grupos cuyo
       nombre contiene "INFRA"; en el resto van a nulo. Sus dos entradas,
       `importe_fase0` y `plazo_total_meses`, traen valor tanto si el grupo se
@@ -629,8 +638,19 @@ objetos:
       nombre_mes: Etiqueta del mes en castellano con su ano.
       grupo_cod: Codigo del grupo de indirectos, del segundo escalon de la ruta.
       subcategoria_cod: Codigo de la subcategoria, del tercer escalon de la ruta.
-      grupo_nombre: Nombre del grupo en esa obra concreta.
-      subcategoria_nombre: Nombre de la subcategoria en esa obra concreta.
+      grupo_nombre: >-
+        Nombre del grupo en esa obra concreta: el del **ancestro real** de nivel
+        1 de sus partidas por `capitulo_padre_id` (F-111), el mismo que en
+        `cierre.v_pbi_dim_subcategoria_ci`. El grupo se agrupa por codigo a
+        proposito (las fases `CI` / `CI-FII` de la 0444 y la 0517 suman
+        juntas, D1); si funde capitulos de nombre distinto, los ensena unidos
+        por ' / '. `es_infraestructura` se decide sobre este nombre.
+      subcategoria_nombre: >-
+        Nombre de la subcategoria en esa obra concreta: el del **ancestro real**
+        de nivel 2 por `capitulo_padre_id` (F-111), resuelto por (obra, grupo,
+        subcategoria) igual que en `cierre.v_pbi_dim_subcategoria_ci`. Las
+        fases `CI` / `CI-FII` de la 0444 y la 0517 se funden (D1) y, con nombres
+        distintos, se unen por ' / '.
       ejecutado_origen:
         significado: Coste indirecto acumulado desde el inicio hasta ese mes.
         unidad: EUR
@@ -1027,6 +1047,27 @@ objetos:
           Cierto en una ficha por codigo: la que se lee si la pregunta no dice
           empresa (la de Ruesma si existe). La de `stg.obras`. F-162.
         agregacion: no_sumable
+      delegacion_id:
+        significado: >-
+          Delegacion de la ficha (`obr.delide`), F-166, con la misma expresion
+          que `maestro.obras.delegacion_id`. Informada en 35 de las 928 fichas
+          de Sigrid el 2026-12-10 (todas de la empresa 1, ninguna anterior a la
+          0672): se completa en Sigrid o no existe.
+        nulo_significa: La ficha no tiene delegacion en Sigrid.
+        agregacion: no_sumable
+      codigo_delegacion:
+        significado: >-
+          Codigo de la delegacion (`AND`, `MAD`, `VALENCIA`), F-166, como en
+          `maestro.obras`: 35 fichas el 2026-12-10. Para segmentar por
+          delegacion en Power BI.
+        nulo_significa: >-
+          Sin delegacion, o con una que no esta en el catalogo (entonces
+          `delegacion_id` si viene).
+      nombre_delegacion:
+        significado: >-
+          Nombre de la delegacion (ANDALUCIA, MADRID, VALENCIA), F-166, como en
+          `maestro.obras`: 35 fichas el 2026-12-10.
+        nulo_significa: Como `codigo_delegacion`.
     relaciones:
       - de: obra_id
         a: cierre.fact_cierre_mensual.obra_id

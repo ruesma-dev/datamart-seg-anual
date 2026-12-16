@@ -2239,3 +2239,508 @@ Detonante: la 0721 salía con la ficha vacía de PORSAN (empresa 28) en lugar de
 **Ecosistema:** `azure-apps/datamart_seg_anual.md`, commit `4621627` (por subir).
 
 **Fuera, pendiente:** T11 MANUAL (build, cuadres R20/R21/R37, permisos R35, publicar v80 con la imagen del job y reiniciar `mcp-bbdd`); observaciones 3 y 4 del review, decisión del humano.
+
+## F-127 — El mayor analítico, con lo de personal en el esquema restringido · `done` (2026-11-22)
+
+**Qué cambia.** Cinco tablas nuevas en `build_contabilidad`.
+- `contabilidad_restringida.mayor_analitico` y `.saldos_cuenta_analitica_mes`: el analítico entero (`raw.apa`).
+- `contabilidad.mayor_analitico` y `.saldos_cuenta_analitica_mes`: sin lo restringido. `contabilidad.apuntes_analiticos_restringidos_mes`: solo recuentos.
+- Restringido: toda cuenta del centro `CP` (D9, c1), los asientos de personal y, con D7-b, las cuentas antiguas de los centros de CP con abono analítico, enteras (5.857 filas).
+- Guarda de cuatro comprobaciones en `10_mayor_analitico_general.sql`. El oráculo está en `etl_sigrid/domain/restriccion_personal.py`.
+- Diccionario v81 (cinco fichas). El tope de contexto de F-147 sube de 37.914 a 38.519.
+
+**Verificado:**
+- Review: pasada 1 CHANGES_REQUESTED (3 cuentas CP visibles, resuelto con D9). Pasada 2 CHANGES_REQUESTED por la puerta (`test_f104_r18` fijaba la v80 con `==`), y APPROVED en `b45f5ac`.
+- Puerta del líder en verde sobre `48849e9`: 13.852 passed, cobertura 48/48.
+- Azure (solo lectura, 2026-11-21): 722.704 filas, 181.804 restringidas y 540.900 visibles; residuo 0 en seis criterios.
+- Mutación (rigor crítico, `progress/mutacion_F-127.md`): 19/19 muertos, reverificados en serie. Evidencias APPROVED (`33da7eb`).
+- De los 11 no evaluados, 3 vivos (249, 265 y 283): equivalentes, solo difieren con el 0 que el SQL convierte en NULL.
+
+**Ecosistema:** `azure-apps/datamart_seg_anual.md`, commits `70a039a` y `7586308` (ya subidos).
+
+**Fuera, pendiente:** pasos MANUAL T12-T16 (en `current.md`), F-167 (descripciones de CP con nombre en `maestro.cuentas_analiticas`) y la observación a F-061 (partes en CER sin asiento).
+
+## F-168 — El texto largo de la partida y del flujo de obra · `done` (2026-11-24)
+
+**Qué cambia.** Petición de Control de Costes (2026-11-23), prioridad máxima.
+- Ingesta: `tex` de `obrparpar`, `dncpro`, `dcopro`, `ctrpro`, `dcapro` y `dcfpro`, recortado en origen a 16.000 caracteres (clave `recortar_columnas` del YAML).
+- `stg/11_texto_largo.sql`: limpieza e identidad (`md5`) únicas para todo el datamart. `stg.partida_texto`: el texto vigente de la partida, uno para todos los ámbitos y sin historia (D9).
+- `compras.linea_texto` + `compras.textos` + `compras.v_linea_texto`: el texto de planificación, oferta, contrato, albarán y factura por (`tipo_linea`, `linea_id`), con las igualdades frente a la partida y a la planificación. El memo de ofertas (12) y comparativos (46) en `compras.documento_texto`.
+- `descompuestos`: campo 9 del `des` como `texto_id` en `lineas` y catálogo `descompuestos.textos` (una foto por versión del master); sigue incremental y el sello incluye `stg/11`.
+- Diccionario v82 (339 objetos, 2.948 columnas, 170 de consumo). `PRESUPUESTO_MAX` de F-147 de 38.519 a 38.739, aceptado por el humano frente a R25.
+
+**Verificado:**
+- Review: pasada 1 CHANGES_REQUESTED (test de R17, MANUAL con comandos, T9), APPROVED en `a524811` (`progress/review_F-168.md`).
+- Sandbox contra un PostgreSQL 16 desechable del puesto: 14/14, más `03_lineas_master.sql` y la migración desde el esquema actual.
+- Puerta del líder en verde sobre `a524811`: 14.016 passed, cobertura 53/53 (con `main` llevado a `dev`, OK del humano).
+- Mutación: no pasada (rigor estándar, informativa).
+
+**Ecosistema:** `azure-apps/datamart_seg_anual.md`, commit `2f4d08c` (por subir).
+
+**Fuera, pendiente:** pasos MANUAL T13-T16 (en `current.md`); historia del texto (D9), pedidos (D8) y `tex` de cabeceras, fuera de alcance. Riesgo de la primera noche: si cae un sub-paso anterior de `build_stg`, caen `compras/16` y `build_descompuestos`.
+
+---
+
+## F-171 — Rol ADMINISTRATIVO del MCP por permisos de columna · 2026-11-28
+
+Rama `feature/F-171-rol-administrativo-partes`, `critico`. Spec aprobada el 2026-11-26. OK del humano a la PARADA 2 el 2026-11-28; integrada en `main`.
+
+**Qué cambió:** perfil administrativo = el restringido MÁS las columnas de los partes de `personal` de `COLUMNAS_ADMINISTRATIVO` (sin NIF, DNI ni importes), por permisos de columna y sin estructura nueva; grupo y login propios, verificación de que no ve columnas fuera de la lista, diccionario. Los otros perfiles, intactos (con test).
+
+**Verificado:** puerta del implementer 14.173 passed (exit 0, `4df5263`); cobertura 115/115; mutación 42/42 muertos, en serie. Review: pasada 1 CHANGES_REQUESTED, pasadas 2 y 3 APPROVED. C1 por la vía de la pasada 2: la puerta del reviewer cayó en `test_f059_r9` (reloj, máquina cargada) y la suite entera la vio en verde en tramos; aceptado por el humano.
+
+**Ecosistema:** `azure-apps/datamart_seg_anual.md`, `dd00759` (subido).
+
+**Fuera, pendiente:** T12 MANUAL (despliegue en Azure); lado `mcp-bbdd` (lista de oid del perfil); O1 (texto de `R-PERFILES`); propuestas a `arnes-base` (`test_f059_r9` y criterio de C1 ante un rojo ajeno).
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-11-27 · F-171 `human_review` · review de evidencias (pasada 3) APROBADA
+
+- Informe: `progress/review_F-171.md`. Mutación 42/42 muertos (en serie, `--workers 1`), cobertura 115/115.
+- C1 por la vía de la pasada 2: la puerta del implementer en verde (14173 passed, exit 0, `4df5263`) y la
+  suite vista en verde por el reviewer en tramos; su puerta entera, exit 1 en `test_f059_r9` (reloj, máquina
+  cargada). Queda a la vista del humano, que puede pedir una puerta en calma antes del `done`.
+- Pendiente: PARADA 2 (OK del humano) y T12 MANUAL.
+
+## 2026-11-26 · F-171 `in_review` · implementer terminado (T1-T11; T12 MANUAL del humano)
+
+- Informe: `progress/impl_F-171.md`. `init.sh` en VERDE (14171 passed, cobertura 115/115). Commits `F-171 T1`-`T11` en la rama; `azure-apps` con su
+  commit aparte (`dd00759`, ya en `origin/main`).
+- **Desviaciones justificadas** (detalle en el informe):
+  1. `02_roles.sql` 5 septies b) NO veta `personal` en la mitad del administrador: medido en un
+     PostgreSQL 16 desechable, el administrador no superusuario que hereda de `sigrid_dm_etl`
+     registra su `REVOKE` como del DUEÑO y se lleva los permisos de columna recién dados.
+     `design.md` §6 suponía que no los tocaba. El veto de `personal` lo hace la mitad del dueño
+     (5 septies a), ANTES de las columnas. Lo prueba `tests/test_f171_sandbox.py`.
+  2. Recuentos de inventario de F-040, F-136, F-141 y F-156 (contraseñas, `\getenv`, roles,
+     «Once roles», «Cinco perfiles») suben con un comentario `# + F-171`, como hizo F-156;
+     y F-135 pasa a esperar `has_any_column_privilege` (R12). Ningún comportamiento cambia (R13).
+  3. `R-PERFILES` se reescribe más corta para caber en el presupuesto de F-147 (38.738 ≤ 38.739)
+     y en la cota de 1.000 caracteres de regla + motivo: sale la frase del ESTANDAR («el consumo
+     salvo `raw`»), que se deduce del orden.
+- **Pasada 1 del reviewer: CHANGES_REQUESTED** (`progress/review_F-171.md`). Corregido: H1 (test
+  de orden de R8, con su RED), T12 con comandos (abajo) y el SHA de `azure-apps` ya en `origin/main`.
+- **T12 · MANUAL, pendiente** (R21). Detalle: `tasks.md` §T12, pasos 1-8, y runbook §16. Las
+  escrituras en Azure las lanza el HUMANO; el líder solo lee (`main._get_pg()` con
+  `_bootstrap_done = True`) y hace los merges. `<PY>` = `PYTHONPATH=. .venv/Scripts/python.exe`.
+  1. **Líder, solo lectura, tras la nocturna**: la huella ANTES de `mcp_sigrid_dm_ro`,
+     `mcp_sigrid_dm_total`, `mcp_sigrid_dm_restringido` y `mcp_sigrid_dm_postventa`:
+     `SELECT r, n.nspname||'.'||c.relname, has_any_column_privilege(r, c.oid, 'SELECT') FROM
+     pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace, unnest(ARRAY['mcp_sigrid_dm_ro',
+     'mcp_sigrid_dm_total','mcp_sigrid_dm_restringido','mcp_sigrid_dm_postventa']) r WHERE
+     c.relkind IN ('r','v','m','p','f') AND n.nspname NOT LIKE 'pg\_%' ORDER BY 1, 2`, a un CSV
+     en el scratchpad.
+  2. **Líder**: el merge a `dev` (y a `main`, preguntando antes). **Humano**:
+     `.\infra\70_build_image.ps1`, `.\infra\85_update_job.ps1 -Tag <nuevo>` y `az containerapp job
+     show` para comprobar la imagen del job.
+  3. **Humano**, runbook §16 P2-P4: crear el secreto `pg-password-administrativo` en
+     `kv-mcp-bbdd-dev`, exportarlo a `$env:ADMINISTRATIVO_PWD`, lanzar `psql -X -v ON_ERROR_STOP=1
+     -f $roles $dsn` y después `Remove-Item Env:ADMINISTRATIVO_PWD`. Esperado:
+     «mcp_sigrid_dm_administrativo: contraseña fijada» y el punto 6 como en R15.
+  4. **Humano**: `<PY> main.py apply-grants`, en SUCCESS, con `verificacion_administrativo`,
+     `columnas_administrativo` y `pertenencias_administrativo` a `ok` y el resto de claves `ok`.
+  5. **Humano**, runbook §16 P5, con el login administrativo. Los `$si` deben dar fila y los `$no`,
+     «permission denied»: NIF, DNI, `importe`, `precio`, `SELECT *`, `postventa_restringida`,
+     `compras_restringida`, `tesoreria` y `personal.recursos_tipos_hora`.
+     `SELECT count(*) FROM compras.vencimientos` sigue funcionando.
+  6. **Líder, solo lectura**: la huella DESPUÉS, con la consulta del paso 1, idéntica al CSV.
+  7. **Humano**: `<PY> main.py publicar-diccionario` (v84), solo con la imagen nueva desplegada. La
+     nocturna siguiente, con `apply_grants` en SUCCESS.
+  8. **Líder**: avisar a la sesión de `mcp-bbdd` (F-037, contrato A1-A8; A3: el catálogo con
+     `has_any_column_privilege`), que se despliega DESPUÉS de este paso (A8).
+- **`push`, del humano**: la rama `feature/F-171-rol-administrativo-partes`. `azure-apps` `dd00759`
+  ya está en `origin/main`.
+
+## 2026-11-26 · F-171 `in_progress` · rol administrativo (los partes sin NIF, DNI ni nómina)
+
+- **Spec aprobada por el humano el 2026-11-26**: D2 b (recursos con clase, empresa y externo), D4 b
+  (`tipo_hora` y `tipo_hora_id` DENTRO: el administrativo ve el motivo de las ausencias y las horas
+  extra), D6 b (`partida_id` DENTRO: el coste de una persona es deducible, aceptado); el resto, a.
+  R2, R3 y R15 ajustados por el líder. Lanzado el implementer.
+
+- Spec en `specs/F-171-rol-administrativo-partes/` (spec-author, mediciones en Azure solo lectura,
+  solo recuentos). Diez decisiones abiertas (D1-D10, `design.md` §10), escritas con las
+  recomendadas. Cruza la frontera: dos roles nuevos en el servidor compartido y un secreto en
+  `kv-mcp-bbdd-dev`; contrato A1-A8 con la F-037 de `mcp-bbdd`.
+
+</details>
+
+---
+
+## F-172 — La cuenta contable y la analítica de cada línea de compra · 2026-11-28
+
+Rama `feature/F-172-cuenta-contable-lineas`, `critico` (disparador 3). Pedida por Antonio del Puerto (correo del 2026-11-27). Spec aprobada el 2026-11-27 (D1-D7); OK del humano a la PARADA 2 el 2026-11-28.
+
+**Qué cambió:** `compras.contrato_lineas`, `albaran_lineas`, `factura_lineas` y `fact_compras_linea` publican al final id, código y nombre de la cuenta y de la analítica de la línea; `fact_compras_linea` gana `albaran_linea_id`. Nombres de cuentas restringidas (CR) y analíticas de contrapartida (CP) enmascarados en `compras`; el total los lee abiertos en `contabilidad_restringida.plan_cuentas` y `maestro.cuentas_analiticas`, sin GRANT ni objetos nuevos. Diccionario v85.
+
+**Verificado:** puerta del reviewer exit 0 sobre `d7964ca` (14.341 passed, 2.596 skipped); cobertura N/A (sin Python de producción); mutación por tabla MANUAL 86/86 muertos, 14 reproducidas; en Azure (solo lectura) mismas filas y máscaras completas (CR 139 + 1.678; CP 3.159 + 36.180 + 5).
+
+**Ecosistema:** `azure-apps/datamart_seg_anual.md`, `b4ed309`.
+
+**Fuera, pendiente:** T9 y T10 MANUAL; F-167 (máscara de `maestro.cuentas_analiticas`, D7); `compras.vencimientos.cuenta_contable_nombre` sin máscara (0 filas CR hoy).
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-11-28 · F-172 `human_review` · review principal y de evidencias APROBADAS
+
+- `progress/review_F-172.md`: pasada 1 APPROVED (`3f2cb2d`), pasada 2 de evidencias APPROVED (`c5a1046`). Tabla MANUAL de mutación 86/86 muertos (`progress/mutacion_F-172.md`), 14 filas reproducidas por el reviewer. Puerta del reviewer exit 0 sobre `d7964ca` (14341 passed, 2596 skipped).
+- Pendiente: PARADA 2 (OK del humano), T9 y T10 MANUAL (comandos abajo), diccionario v85 y reinicio de `mcp-bbdd`.
+
+## 2026-11-28 · F-172 implementada · `in_review` (rigor `critico`) · informe `progress/impl_F-172.md`
+
+- **Hecho** (rama `feature/F-172-cuenta-contable-lineas`, T1-T8 y T11): seis columnas al final de
+  `compras.contrato_lineas`, `albaran_lineas` y `factura_lineas` (`01_documentos.sql`, con la
+  temporal `_f172_cuentas_cp` y las máscaras CR y CP) y siete en `fact_compras_linea`
+  (`02_fact_linea.sql`); fichas, ARCHITECTURE, mapa de `CLAUDE.md` y `azure-apps` (commit aparte,
+  sin push).
+- **Diccionario v85 (en la rama, SIN PUBLICAR): 339 objetos, 2973 columnas y 170 de consumo**
+  (v84 + las seis columnas en cuatro tablas y `fact_compras_linea.albaran_linea_id`).
+- **Desviaciones** (justificadas en el informe): alias `ana` y no `caa` para la analítica de la
+  línea (`caa` ya es `raw.caa` dentro de la temporal y el guardián de nulos de F-006 lo tomaba por
+  un alias crudo); hash de `01_documentos.sql` recalculado en `tests/test_f073_sql.py` (R23 de
+  F-073, como F-128 y F-153); la unión al gasto desde `fact_compras_linea` se documenta con
+  `tipo_doc` ALBARAN, PROFORMA o NOTA (la rama de albarán no es solo 'ALBARAN').
+- **T9 · MANUAL (humano)**, tras la nocturna con la imagen nueva (un `build-compras` suelto tira por
+  `CASCADE` `postventa.v_coste_obra` hasta el siguiente `build-postventa` y exige `apply-grants`):
+  1. Filas: `compras.contrato_lineas`, `albaran_lineas` y `factura_lineas` = las de `raw.ctrpro`,
+     `raw.dcapro` y `raw.dcfpro` con cabecera (`EXISTS` en `raw.ctr`/`dca`/`dcf`), y
+     `fact_compras_linea` = la suma de las tres ramas.
+  2. `SELECT count(*) FROM compras.factura_lineas WHERE codigo_cuenta_linea ~ '^(640|641|642|643|644|645|649|465|466|476|460|461|544|4753)' AND nombre_cuenta_linea IS DISTINCT FROM '(cuenta restringida)'` = 0.
+  3. Con TODAS las CP (891 el 2026-11-28; `mayor_analitico.es_contrapartida_recurso` solo ve las
+     que tienen movimiento y deja fuera 42), recalculadas desde `raw` con la CTE `cp` de F-127:
+     `WITH cp_recurso AS (SELECT DISTINCT r.caaconide AS cuenta_analitica_id FROM raw.res r WHERE r.caaconide <> 0), centros_cp AS (SELECT DISTINCT caa.cenide AS centro_coste_id FROM raw.caa caa JOIN cp_recurso c ON c.cuenta_analitica_id = caa.ide WHERE caa.cenide <> 0), centro_cp AS (SELECT n.ide AS centro_coste_id FROM raw.cen n JOIN raw.con ccp ON ccp.ide = n.ide WHERE ccp.cod = 'CP'), cp AS (SELECT c.cuenta_analitica_id FROM cp_recurso c UNION SELECT a.cueide FROM raw.apa a JOIN raw.con asi ON asi.ide = a.conide JOIN raw.caa caa ON caa.ide = a.cueide JOIN centros_cp cc ON cc.centro_coste_id = caa.cenide WHERE asi.tip = 32 AND COALESCE(a.hab, 0) <> 0 UNION SELECT caa.ide FROM raw.caa caa JOIN centro_cp k ON k.centro_coste_id = caa.cenide) SELECT (SELECT count(*) FROM cp), count(*) FROM compras.factura_lineas l JOIN cp ON cp.cuenta_analitica_id = l.cuenta_analitica_linea_id WHERE l.nombre_cuenta_analitica_linea IS DISTINCT FROM '(cuenta restringida)'`
+     = (las CP de esa noche, 0).
+  4. Los mismos 2 y 3 en `albaran_lineas` y `contrato_lineas`.
+- **T10 · MANUAL (humano)**, con el login del perfil restringido del MCP:
+  `SELECT count(DISTINCT a.albaran_id), count(*), count(*) FILTER (WHERE LEFT(l.codigo_cuenta_linea, 1) = '6') FROM compras.albaran_lineas l JOIN compras.albaranes a ON a.albaran_id = l.albaran_id WHERE a.estado_codigo IN ('CON','FAC') AND a.fecha_documento BETWEEN DATE '2026-01-01' AND DATE '2026-09-30'`
+  ≈ 30.000 / 133.018 / 133.012; con el login total,
+  `SELECT p.nombre_cuenta IS NOT NULL FROM compras.factura_lineas l JOIN contabilidad_restringida.plan_cuentas p ON p.cuenta_id = l.cuenta_linea_id WHERE l.nombre_cuenta_linea = '(cuenta restringida)' LIMIT 1`
+  = true; después `python main.py check-diccionario`, `python main.py publicar-diccionario` (v85,
+  escritura en Azure: la autoriza el humano) y reinicio de `mcp-bbdd`.
+- **T12** (campaña de mutación): lanzada el 2026-11-28 con `--workers 1 --timeout 2400`: ALCANCE VACÍO
+  (F-172 no cambia Python de producción), 0 mutantes, sin informe `mutacion_F-172.md` (lo omite la
+  herramienta a propósito). `bash harness/init.sh` en verde sobre `7ccdbd2` (14339 passed).
+  Tras el APPROVED del reviewer principal (`3f2cb2d`): tabla MANUAL `progress/mutacion_F-172.md`,
+  **86/86 muertos** (62 en `01_documentos.sql`, 24 en `02_fact_linea.sql`, con los 18 del reviewer).
+
+## 2026-11-27 · Spec de F-172 escrita (cuenta contable de cada línea de albarán y de factura)
+
+- **Spec**: `specs/F-172-cuenta-contable-lineas/` (rama `feature/F-172-cuenta-contable-lineas`,
+  desde `main`). F-172 dada de alta en `todo`, prioridad 1 provisional, rigor `critico`,
+  `spec_aprobada` 2026-11-27: no se arranca mientras F-171 sea la activa.
+- **Origen**: correo de Antonio del Puerto (Director Financiero) del 2026-11-27, ampliado por el
+  humano a las líneas de factura. Antonio tiene el perfil restringido, que lee `compras`: las
+  columnas le llegan sin tocar permisos.
+- **Hallazgo medido** (Azure, solo lectura): la cuenta de la línea de albarán es la de gasto (99,1 %
+  grupo 6), pero la de la línea de FACTURA solo lo es en el 21,5 %: la facturada desde un albarán
+  lleva la cuenta PUENTE del proveedor (4009/4109/4149) y su gasto está en la línea del albarán.
+  1.817 líneas caen en cuentas restringidas de personal (649, 461).
+- **Decididas por el humano el 2026-11-27 (D1-D6, literales en `design.md` §9); spec aprobada**:
+  nombre de las CR enmascarado para todos menos el total (D1); también la analítica de la línea
+  (D2), con las contrapartidas (CP, nombre del trabajador) enmascaradas con el criterio de F-127;
+  también contratos (D3); la factura lleva su cuenta y se une al albarán de origen (D4,
+  `fact_compras_linea` gana `albaran_linea_id`); nombres `cuenta_linea_*` (D5). El total lee el
+  nombre abierto en `contabilidad_restringida.plan_cuentas` y `maestro.cuentas_analiticas`, sin
+  objetos ni `GRANT` nuevos.
+- **Rigor revisado a `critico`** (D6 pedía revisarlo): disparador 3, datos personales en las CP y
+  cambio de lo que ve el perfil restringido. Medido: 39.342 líneas con analítica CP (474 cuentas).
+- **Abierta D7 (nueva)**: `maestro.cuentas_analiticas` da hoy el nombre de las CP a todos los
+  perfiles (fuga anterior, F-167 `pending`); recomendado subir la prioridad de F-167.
+- **Verificaciones MANUAL (humano)** previstas: T9 y T10 de `tasks.md` (recuentos y máscaras tras la
+  nocturna, consulta de Antonio con el login restringido y nombre abierto con el total).
+- El worktree del spec-author no tiene `.env`: `bash harness/init.sh` completo no se pasó aquí.
+
+
+</details>
+
+---
+
+## F-173 — Las reglas de Sigrid del datamart en la fuente única `azure-apps/sigrid_conocimiento/` · 2026-12-03
+
+Rama `feature/F-173-conocimiento-sigrid-compartido`, `estandar`, `sdd=false`. Pedida por la sesión de `sigrid-api` (encargo del humano, 2026-12-02): `mcp-sigrid` admite SQL libre de lectura y escritura por perfiles. PARADA 1 aprobada el 2026-12-02; OK del humano a la PARADA 2 el 2026-12-03.
+
+**Qué cambió:** 15 reglas de Sigrid en `config/sigrid_conocimiento/` (una sola fuente); `python main.py generar-conocimiento-sigrid [--comprobar]` escribe `azure-apps/sigrid_conocimiento/datamart_{modelo,presupuesto,compras}.yaml` con nombres de Sigrid y `medido`. La derivación de R-SIGRID-CON pasa a `derivacion_sql.py` (test y generador la comparten); R-SIGRID-CON en nombres de Sigrid. Tests: no divergencia (también desde los worktrees de la campaña), `ver:` de toda la carpeta, cada cifra atada a su origen. Medición de `dbo.log` en `progress/explore_F-173_log.md`. R-ALBARAN-ABSURDO no se lleva (F-150: sus líneas ya no existen). De paso, dos puertas rojas de `main`: recuentos de `current.md` y el test de F-171 que exigía «SIN DESPLEGAR».
+
+**Verificado:** puerta del reviewer exit 0 sobre `591dd88` (14.375 passed, 2.597 skipped; cobertura 94,9 %); `_meta` (reglas, fichas y contexto) idéntico a `main`. Mutación: informativa, no lanzada.
+
+**Ecosistema:** azure-apps `c047520`, `26ddae9`, `a924012`, `0be7161`.
+
+**Fuera, pendiente:** O7 (comparación de cifras por subcadena), O8 (dos matices de texto de `dbo.log`), O9 (12 frases parafraseadas sin vigilar el sentido); el README de `sigrid-api`.
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-02 · F-173 `in_review` (PARADA 1 aprobada) · reglas de Sigrid a `azure-apps/sigrid_conocimiento/`
+
+- Petición de la sesión de `sigrid-api` (encargo del humano): llevar las reglas de SIGRID del diccionario a la fuente única compartida, en `datamart_*.yaml` con `dueno: datamart-seg-anual`. `mcp-sigrid` admite desde hoy SQL libre de lectura y escritura por perfiles (decisión del humano confirmada en chat).
+- Decisión del humano: los `datamart_*.yaml` se GENERAN desde este repositorio con un comando y un test de no divergencia; el diccionario no lee de azure-apps. `sdd=false`, rigor `estandar`. Rama `feature/F-173-conocimiento-sigrid-compartido`.
+- Estado del diccionario en `main` (v85, publicado): **339 objetos, 2973 columnas y 170 de consumo**. Arreglado de paso: este fichero seguía con los recuentos de v82 y la puerta estaba en rojo en `main` (`test_f006_los_recuentos_de_current_son_los_de_hoy`).
+- **Implementado (implementer, 2026-12-02)**: fuentes en `config/sigrid_conocimiento/` (15 reglas en tres ficheros), generador `etl_sigrid/infrastructure/diccionario/conocimiento_sigrid.py`, comando `python main.py generar-conocimiento-sigrid [--comprobar]`, test de no divergencia `tests/test_f173_conocimiento_sigrid.py` (FALLA si no encuentra azure-apps; se apaga a sabiendas con `SIGRID_CONOCIMIENTO_SIN_AZURE_APPS=1`). `R-SIGRID-CON` (fuera_mcp) pasa a nombres de Sigrid y es la única fuente de su texto; diccionario v86 sin cambio en `_meta.diccionario_reglas` (comparado fila a fila). Commit aparte en azure-apps `c047520` (sin push). Desviación: `pull --rebase` sustituido por `fetch` (0 commits por detrás) porque azure-apps tenía cambios sin commitear de otra sesión en `README.md` y `mcp_sigrid.md`, que no se tocan. Detalle: `progress/impl_F-173.md`.
+- **BLOCKED (implementer, 2026-12-02)** · `bash harness/init.sh` rojo por un test AJENO a F-173: `tests/test_f171_diccionario.py::test_f171_r20_azure_apps_lleva_el_contrato_a1_a8` exige «SIN DESPLEGAR» en la sección del perfil administrativo de `azure-apps/datamart_seg_anual.md`, que el commit `cffb01d` (2026-11-29, «F-171 desplegada y verificada») ya cambió. Falla igual en `main` (la pasada de `main` paraba antes, con `-x`, en el test de `current.md`). No se toca: es de F-171. Arreglo propuesto para el líder: quitar `"SIN DESPLEGAR"` de la lista (o exigir «desplegado»). Por el `-x`, la PUERTA COBERTURA midió sin llegar a `test_f173_*` (34,1 %); medida aparte: 94 % `conocimiento_sigrid.py`, 100 % `derivacion_sql.py`. Con el test de F-171 arreglado, relanzar `init.sh` y pasar F-173 a `in_review`.
+- **Desbloqueada (líder, 2026-12-02)**: test de F-171 corregido en la rama (commit `45fcda0`: exige «desplegado y verificado», que es lo que dice hoy azure-apps). F-173 a `in_review`; el reviewer pasa la puerta completa.
+- **Review pasada 1 corregida (implementer, 2026-12-03)**: H1 (azure-apps se busca también junto al worktree principal; probado en un worktree de `%TEMP%`), H2 (test que ata cada cifra publicada a su origen, con control), H3 (medición de `dbo.log` en `progress/explore_F-173_log.md`, sin usuarios ni proveedores; lo no medido se quitó del texto), O1, O2, O4 y O6 (el comando no carga la configuración de Sigrid). Commits `e37a647`, `ad1f663`, `cae7e12`; azure-apps `0be7161` (sin push). Detalle: `progress/impl_F-173.md`.
+
+</details>
+
+---
+
+## F-174 — Observaciones O7 y O8 de la review de F-173 · 2026-12-09
+
+Rama `feature/F-174-observaciones-f173`, `documental` (el humano lo pidió así; la excepción declarada es un test), `sdd=false`. Orden del humano del 2026-12-09; OK a la PARADA 2 el mismo día.
+
+**Qué cambió:** O7, el test de cifras de `sigrid_conocimiento` compara números enteros y no subcadenas. O8, «44 s según `hor`» y el rastro de `sercon` en `log` como no demostrado, en `DM-LOG-AUDITORIA` y `DM-SERIE-MAXIMO-ARRASTRA` (§7 de `explore_F-173_log.md`). De paso: `current.md` sin los pendientes ya hechos de F-173, la nocturna sin avisos del perfil administrativo desde el 30-11 y T10 de F-172 verificada por permisos (`impl_F-172.md` §T10).
+
+**Verificado:** `init.sh` exit 0 (14.376 passed); el reviewer plantó una cifra contenida en otra mayor y el test la caza; `--comprobar` en verde.
+
+**Ecosistema:** azure-apps `588ad2d`.
+
+**Fuera:** «aunque viva segundos» en el resumen de `DM-SERIE-MAXIMO-ARRASTRA`; dos frases heredadas de F-173 sin medición propia; O9 (coste aceptado).
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-09 · F-174 `in_progress` → `in_review` · observaciones O7 y O8 de la review de F-173 (rigor documental, sdd=false)
+
+- O7: el test de cifras de `sigrid_conocimiento` compara números enteros, no subcadenas. O8: «44 s según `hor`» y el rastro de `sercon` en `log`, no demostrado (§7 de `explore_F-173_log.md`). `azure-apps` `588ad2d` (solo `datamart_modelo.yaml`), sin push. Informe: `progress/impl_F-174.md`.
+
+</details>
+
+---
+
+## F-160 — Ventas fase 2: contraste producido / certificado de todas las obras · 2026-12-11
+
+Rama `feature/F-160-ventas-contraste-fase2`, `estandar`, `sdd=true` (spec aprobada el 2026-12-10). OK a la PARADA 2 el 2026-12-11.
+
+**Qué cambió:** el contraste producido / certificado / facturado pasa de las 22 obras de la receta a todas: `ventas.contraste_partida`, `contraste_contrato`, `contraste_obra`, `v_cobertura_contraste`, `fn_coeficiente_certificacion` y `fn_cuadre_documentos` (`sql/ventas/06c_contraste.sql`), con cinco igualdades en `07_guardas.sql`. Producido = «Importe Origen» del ámbito 7 sin coeficiente; certificado = ámbito 5 × coeficiente del contrato de cada partida (D2, confirmada por Control de Costes); GG+BI sumados y baja y otros en cascada (D14); facturado = base + RETESP (D15). Diccionario v87.
+
+**Verificado:** review pasada 1 CHANGES_REQUESTED (H1: 19,47 M€ de facturas perdidas; H2: RETESP como «sin facturar»), pasada 2 APPROVED (`ab10662`); puerta del líder en el checkout principal sobre `6e33f8d`: 14607 passed, 2683 skipped, 0 failed, cobertura 118/118.
+
+**Ecosistema:** azure-apps `c44c9be` (en origin).
+
+**Fuera:** T11 (EXPLAIN ANALYZE y cifras en Azure) y T13 (despliegue), MANUAL; `test_f040_frontera.py` se acota en F-175.
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-10 · F-160 en `human_review` (líder) · rama `feature/F-160-ventas-contraste-fase2`
+
+- Review pasada 2 APPROVED (`progress/review_F-160.md`); puerta del líder en verde (14607 passed, 0
+  failed, cobertura 100 % de 118 líneas). Espera el OK del humano para integrar y el push.
+- Pendientes MANUAL tras el despliegue: T11 (EXPLAIN ANALYZE y cifras en Azure) y T13 (despliegue).
+- Siguiente: F-175 (prioridad 1), cuya primera tarea es acotar `tests/test_f040_frontera.py` a su rama.
+
+## 2026-12-10 · F-160 implementada (implementer) · rama `feature/F-160-ventas-contraste-fase2`
+
+- T1-T10 hechas, un commit por tarea (`59e8697`..`5778bb4`); azure-apps `c44c9be` (local, sin push).
+  Informe: `progress/impl_F-160.md`. Pendientes MANUAL: T11 (medir en Azure), T13 (despliegue) y
+  T14 (`init.sh` fuera del worktree: aquí sale rojo por `.env`). T12 (sandbox) ya corrida en un
+  Postgres 16 local de usar y tirar: verde.
+- Desviaciones justificadas en el informe: guarda R21 de `07` con salida temprana si no existe
+  `ventas.contraste_obra` (la sandbox de F-040 no monta `stg`/`mart`); `LECTURAS_PARA_REANUDAR` sin
+  tocar (precedente F-104, a decidir por el líder); tope de `contexto_bbdd` subido a 39.360.
+- Estado del diccionario (v87 en la rama): **348 objetos, 3055 columnas y 175 de consumo**.
+- **Pasada 2** (review CHANGES_REQUESTED): H1 (facturas del universo sin fila, quinta igualdad en `07`),
+  H2 = D15 (facturado = base + RETESP), textos de D2, O1 (RETESP positivo en la sandbox) y O2 (`skip`
+  de `test_f104_r14` fuera de su rama). Detalle en «Pasada 2» de `progress/impl_F-160.md`.
+
+## 2026-12-10 · F-160 spec escrita (spec-author) · rama `feature/F-160-ventas-contraste-fase2`
+
+- Spec en `specs/F-160-ventas-contraste-fase2/`; mediciones en `progress/spec_F-160.md` (§8 es la
+  vigente). Estado en `harness/features.json`: lo lleva el líder (no tocado).
+- **Tercera versión (tarde), con las respuestas de Juan Romero** (`docs/referencia/06_*` §3, copiado a la
+  rama): el coeficiente va en la CERTIFICACIÓN, no en la producción. Producido = «Importe Origen» del
+  ámbito 7 tal cual; certificado = ámbito 5 × coeficiente del contrato de cada partida («ImpOri + coe»).
+  Fuentes, ya en `raw` (sin ingesta nueva): `obrctr.coestr` (pestaña «Coeficientes») y
+  `obrparpar.ctride` (columna «Cto.»). Reproducida la captura de la 0676-B: 19.885.094,80 frente a ,79.
+- Composición contrastada con los documentos: GG + BI sumados; otros (CC, SyS) y baja en cascada (D14;
+  difiere de F-150 solo en la 0316). Ámbito 5 × coef. frente a documentos: 797,27 / 797,60 M€, 273 de
+  320 obras a ±2 %, con el corte en la última fase de total ≠ 0 (D3).
+- Retirados: clasificación de la producción y NO_DECIDIBLE*, master, ámbito 13, `es_principal` (D5: el
+  principal no hace falta). Decisiones: D1-D15 (`design.md` §9; N = nueva o cambiada). D2
+  (qué es lo certificado) confirmada por Control de Costes el 2026-12-10; D15 (facturado sin retenciones), OK del humano.
+
+</details>
+
+---
+
+## F-175 — La caja sin coeficiente doble y la retención por mecanismo · 2026-12-11
+
+Rama `feature/F-175-caja-coeficiente-doble`, `critico`, `sdd=true` (spec aprobada el 2026-12-10). OK a la PARADA 2 el 2026-12-11.
+
+**Qué cambió:** la venta de la caja ya no se multiplica por el coeficiente del contrato (el ámbito 7 ya viene en PEC): fuera ocho columnas de `tesoreria` y `ventas.v_contraste_certificado_obra`. La retención va por su mecanismo (`tesoreria.fn_mecanismo_retencion`: `DESCUENTO` / `EFECTO`), con cinco columnas nuevas, y el hueco de facturación suma a lo facturado el `RETESP` ya descontado. Esperado con el lote del 2026-12-10: hueco de 20,76 a 2,61 M EUR en 21 obras. Diccionario v88.
+
+**Verificado:** review en 4 pasadas (1: cifra errónea en `R-VENTA-COEFICIENTES`; 3: evidencias incompletas; 4: APPROVED); puerta del líder sobre `3b2c3a6`: 14698 passed, 2683 skipped, 0 failed, cobertura 13/13; mutación oficial 7/7 y manual de SQL 35/35 muertos (7 exigieron tests nuevos, `57276da`).
+
+**Ecosistema:** azure-apps `289325b` y `e7e8ff9`, sin push al cerrar.
+
+**Fuera:** T13 (cifras por obra antes / después) y T14, MANUAL tras el despliegue, en `current.md`; caja proyectada (F-151). De paso, `test_f040_frontera.py` se acotó a su rama.
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-11 · F-175 en `human_review` (líder) · rama `feature/F-175-caja-coeficiente-doble`
+
+- Review pasada 4 APPROVED (`progress/review_F-175.md`); puerta del líder en verde (14698 passed, 0
+  failed, cobertura 13/13); campaña oficial 7/7 muertos y 35/35 de SQL (`progress/mutacion_F-175.md`).
+- Espera el OK del humano para integrar. Pendientes MANUAL tras el despliegue: T13 y T14 (abajo).
+
+## 2026-12-11 · F-175 implementada (implementer) · `in_review` · la caja sin coeficiente doble
+
+- Rama `feature/F-175-caja-coeficiente-doble`, commits `F-175 T1`..`T12`; informe en
+  `progress/impl_F-175.md`. La puerta completa (`init.sh`, T15) la pasa el líder en una copia con
+  `.env`. azure-apps: commit local aparte (SHA en el informe), **sin push**.
+- **Diccionario v88 (en la rama, SIN PUBLICAR): 348 objetos, 3044 columnas y 174 de consumo.**
+- **Desviaciones** (justificadas en el informe): `test_f160_dominio.py` adaptado (usaba
+  `factor_coeficientes`); la ficha de `ventas.v_contraste_certificado_obra` sale en T7 y no en T9 (el
+  test de F-040 exige ficha = objeto del SQL); `test_f079` inventaria `fn_mecanismo_retencion`.
+- **Riesgo para el reviewer**: la guarda R12 del hueco (retención `DESCUENTO` ponderada ≤ total) puede
+  saltar en una obra que mezcle contratos `DESCUENTO` y `EFECTO` con venta real negativa en alguna
+  partida. Implementada tal como dice la spec.
+
+## 2026-12-10 · F-175 spec escrita (spec-author) · la caja sin coeficiente doble y la retención por mecanismo
+
+- Spec en `specs/F-175-caja-coeficiente-doble/` (rama `feature/F-175-caja-coeficiente-doble`, desde
+  269f714); mediciones y obra a obra en `progress/spec_F-175.md`. Estado de la feature SIN cambiar:
+  la presenta el líder.
+- Medido (solo lectura, lote del 10-12): cobro pendiente de venta 146,38 → 138,06 M EUR; hueco de
+  H26 20,76 → 7,40 sin coeficiente → **2,61** si además se suma a lo facturado el `RETESP` retenido
+  (6,45 M EUR en 13 obras, sin efecto, que hoy la receta cobra el primer mes pendiente).
+- **Decisiones para el humano** (`design.md` §10): D1 retirar las columnas con coeficientes; D2 el
+  `RETESP` facturado fuera del hueco; D3 `RET5` a los 365 días del documento y `RETESP` con la factura
+  final (H11); D4 sin mecanismo, H11; D5 retirar `coeficiente_contrato` (D14 de F-160); D6 retirar
+  `ventas.v_contraste_certificado_obra`; D7 F-160 primero. Recomendado (a) en todas.
+- **Aviso al líder**: `tests/test_f160_frontera.py` (rama de F-160) pondría en rojo F-175 y cualquier
+  feature que toque `sql/tesoreria`, `stg` o `mart` una vez integrada F-160 (`progress/spec_F-175.md` §5).
+
+</details>
+
+---
+
+## F-169 — Los cobros AGR en sus facturas y la retención de cliente conciliada · 2026-12-12
+
+Rama `feature/F-169-cobros-agr-retencion-cliente`, `critico`, `sdd=true` (spec aprobada el 2026-12-10). OK a la PARADA 2 el 2026-12-12.
+
+**Qué cambió:** `raw.cypcyp` entra en la ingesta (101 tablas). `ventas.cobro_agrupado_factura` reparte lo cobrado por AGR y DIV entre las facturas que liquida (WITH RECURSIVE, guardas R8 y R31) y `v_factura_cobro` y el seguimiento lo suman. `retenciones.apuntes_contables_cliente` publica los apuntes de las cuentas de retención de cliente; `ventas.retencion_conciliacion` explica la diferencia de cada cuenta partida a partida (FACTURA, EFECTO, COBRO, ASIENTO, RESIDUO), con `retencion_cuenta`, `v_retencion_cliente` ampliadas y `v_retencion_obra` nueva. Oráculo puro en `etl_sigrid/domain/ventas_conciliacion.py`. Diccionario v89.
+
+**Verificado:** review en 2 pasadas (1: ficha de `fraccion`, esperados de T13, R31 coherente —el humano eligió una guarda en su propio primer sub-paso, `00_guarda_entrada.sql`— y R22 al céntimo); puerta del líder sobre `422ee1e`: 14851 passed, 2759 skipped, 0 failed, cobertura 177/177; mutación completa 63/57/6 y incremental sobre `5bd5073` 12/10/2, con 4 supervivientes matados por tests de T12 y 3 equivalentes (`:114`, `:294` y S3 del SQL) ACEPTADOS por el humano el 2026-12-12. Guarda R8 medida en Sigrid (solo lectura): 0 casos.
+
+**Ecosistema:** azure-apps `f866d7b` (`datamart_seg_anual.md` y `sigrid_conocimiento/datamart_modelo.yaml`), sin push al cerrar.
+
+**Fuera:** T13 (cuatro consultas en Azure) y T14 (aviso a Juan Romero), MANUAL tras el despliegue, en `current.md`; `sql/tesoreria/`, los pagos de `cypcyp` y repartir el saldo contable por obra.
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-12 · F-169 `human_review` (PARADA 2) · los cobros AGR en sus facturas y la retención de cliente conciliada
+
+- **Review**: APPROVED en la pasada 2 (un ciclo de CHANGES_REQUESTED: ficha de `fraccion`, esperados de
+  T13 paso 4, R31 opción (b) del humano el 2026-12-11 con `00_guarda_entrada.sql` delante de `01`, y R22
+  al céntimo) y APPROVED de evidencias (`ac6bfc7`). `progress/review_F-169.md`.
+- **Puerta del líder** sobre `422ee1e` (2026-12-12): `bash harness/init.sh` exit 0, 14851 passed, 2759
+  skipped, 0 failed (2 h 09 min); cobertura 177/177; TAMAÑO en verde. Después solo tests de dominio
+  (`5bd5073`, suite entera en verde en la base de la campaña) y papeleo.
+- **Mutación** (`progress/mutacion_F-169.md`): completa sobre `4335670` 63/57/6; incremental sobre
+  `5bd5073` 12 evaluados, 10 muertos, 2 supervivientes equivalentes (`ventas_conciliacion.py:114` y
+  `:294`, `strict=True`), más S3 del SQL (O1 de la review): **pendiente la aceptación escrita del humano**.
+- **Riesgo R8 medido en Sigrid** (solo lectura, sigrid-api, 2026-12-11): 0 originales en dos AGR, 0
+  divisiones con dos padres; `cypcyp` 90.584 filas.
+- Desviación (b) de abajo SUPERADA: la guarda R31 va ahora también en su primer sub-paso.
+
+### 2026-12-11 · F-169 `in_review` (implementer terminado) · los cobros AGR en sus facturas y la retención de cliente conciliada
+
+- Rama `feature/F-169-cobros-agr-retencion-cliente` (worktree del implementer). Spec aprobada el 2026-12-10.
+- **Estado**: T1-T11 hechas, un commit por tarea; informe en `progress/impl_F-169.md` (cobertura
+  100 % de 177 líneas; suite sin `.env`: solo los fallos de no tener `.env`). Siguiente: reviewer. T12
+  (mutación) tras el APPROVED; T13, T14 MANUAL (abajo, sin ejecutar); T15 la puerta del líder.
+  `azure-apps` `f866d7b` (aparte, sin push: `datamart_seg_anual.md` y `sigrid_conocimiento/datamart_modelo.yaml`).
+- **Diccionario v89 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo.**
+- **Desviaciones (justificadas en `progress/impl_F-169.md`)**: (a) `cobro_agrupado_factura` agrega por
+  (efecto, factura | motivo) con la hoja menor y la profundidad mayor: PK (`efecto_id`, `hoja_id`) y
+  único (`efecto_id`, `factura_id`) (design se contradice: PK por hoja y fila por factura); (b) la guarda
+  R31 va en cabeza de `04b` y de `06d`, no del paso entero (los sub-pasos 01-04 ya corrieron);
+  (c) en `v_seguimiento_certificacion` `emitido` y `num_efectos` suman también lo agrupado (si no, una
+  factura cobrada solo por AGR saldría FACTURADA_SIN_EFECTO); (d) R11 se limita a los asientos que tocan
+  cuentas de cliente; (e) `asiento_id` = `NULLIF(asiide, 0)`; (f) los repartos redondean con el cast a
+  `NUMERIC(18, 2)` y no con `ROUND(`, que la regla de F-040 veta en `sql/ventas/` (mismo resultado: la
+  mitad hacia fuera); (g) `diferencia_sin_explicar` es 0 (no NULL) cuando no hay residuo.
+
+## 2026-12-10 · F-169 · spec escrita (spec-author), estado sin cambiar (`todo`)
+
+- Spec en `specs/F-169-cobros-agr-retencion-cliente/` (rama `feature/F-169-cobros-agr-retencion-cliente`, desde `269f714`); mediciones en `progress/spec_F-169.md` (solo lectura: Azure y `sigrid-api`).
+- **Hallazgo**: Sigrid sí guarda el vínculo del AGR, en `dbo.cypcyp` (no ingerida): el 97,1 % de lo cobrado por AGR/DIV llega a su factura. La diferencia de la 4308 (4,77 M€) se explica partida a partida: RETESP sin efecto +13,78, facturas finales −5,55, AGR manuales «RETENCIONES <cliente>» −6,03, anulados +2,40, cuatro menores +0,38 y un residuo sin explicar de −0,20 M€ (0,48 en valor absoluto).
+- **Decisiones abiertas para el humano** (design §9): D1 ingerir `cypcyp`; D2 solo cobros y en `ventas`; D3 columnas nuevas en `v_factura_cobro` y el seguimiento con totales (cambia estados publicados); D4 reparto por importe; D5 conciliación partida a partida; D6 `diferencia_sin_explicar` = residuo (cambia la cifra de F-104); D7 tabla de apuntes en `retenciones/08`; D8 AGR manual ya facturado como subcategoría; D9 vista por obra; D10 implementar tras integrar F-160.
+
+</details>
+
+## F-111 — Los nombres de partida por el ancestro real · 2026-12-14
+
+Rama `feature/F-111-nombres-partida-por-ancestro`, `estandar`, `sdd=true` (spec aprobada el 2026-09-26 y de nuevo el 2026-11-26, D1-D5 en (a)). OK a la PARADA 2 el 2026-12-14.
+
+**Qué cambió:** el NOMBRE de cada escalón deja de resolverse por `(obra, codigo_partida)` y sale del ancestro real por `capitulo_padre_id`: `mart.v_pbi_dim_partida_niveles` con un recursivo `nombres_ruta` (tope 40); `cierre.v_pbi_dim_subcategoria_ci` y `cierre.v_pbi_cierre_indirectos_detalle` con los mismos CTE, agrupando por código (D1) y uniendo con ` / ` los nombres distintos de un grupo (D2). Importes, filas, claves y `es_infraestructura` intactos. Dominio puro `etl_sigrid/domain/nombres_arbol.py`; trinquete de F-109 con la lista vacía; diccionario v90.
+
+**Verificado:** review en 3 pasadas (1 y 2 solo por cierre: `tasks.md` y las consultas de T11; el reviewer ejecutó el SQL en un PG desechable contra el modelo); puerta del líder sobre `9a92885`: 14903 passed, 2760 skipped, 0 failed, cobertura 81/81; mutación oficial informativa sobre `4bd05e3`: 20 evaluados, 19 muertos, 0 supervivientes y 1 timeout equivalente (`:82`, solo distinto con `padre_id = 0`). T7 en solo lectura: 10.561 filas de niveles y 17 de la dimensión CI cambian de nombre.
+
+**Desviaciones aceptadas:** `::TEXT` en `string_agg` (PG 16 rechaza la vista sin él); `arbol_ci` anclado en `capitulo_raiz_id` de toda partida CI (F-113); r13/r14 de F-109 retirados en T8 (R18).
+
+**Ecosistema:** no cruza la frontera; `azure-apps` sin cambios.
+
+**Fuera:** T11 MANUAL tras el despliegue (Árbol Presupuesto de 0626/0404/0444, consultas (a)-(c) del detalle CI, publicar v90 y reiniciar `mcp-bbdd`), en `current.md`; la confirmación de Negocio de fundir las fases de la 0444 (acceptance 3); O6: el ` / ` no distingue una fusión de un nombre de Sigrid que ya lo lleva (0500, 0502, 0548, 0676-B, 0727), candidata a feature si Negocio lo pide; la propuesta de automejora del reviewer sobre los esperados que dependen de textos de Sigrid, sin aplicar.
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-13 · F-111 `human_review` · los nombres de partida por el ancestro real
+
+- Líder (2026-12-14): review APPROVED en la pasada 3 (`progress/review_F-111.md`); puerta con `.env` sobre `9a92885` en verde (14903 passed, 0 failed; cobertura 81/81); mutación oficial informativa sobre `4bd05e3`: 20 evaluados, 19 muertos, 0 supervivientes, 1 timeout equivalente (`progress/mutacion_F-111.md`). Espera el OK del humano.
+- Implementer: informe `progress/impl_F-111.md`. Tareas T1-T10 hechas; T11 MANUAL del humano (abajo);
+  T12 (la puerta con `.env`) la pasa el líder.
+- **Diccionario v90 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo** (F-111 no añade
+  objetos ni columnas: solo textos, el ámbito de `R-PARTIDA-CODIGO-NO-UNICO` y la versión).
+- Decisiones del implementer (justificadas en el informe): `string_agg` con `::TEXT` en argumento y
+  `ORDER BY` (sin el cast PostgreSQL rechaza la vista); `arbol_ci` se ancla en la raíz de CADA partida
+  CI (`capitulo_raiz_id`), no solo en las raíces de categoría CI; r13/r14 de F-109 retirados en el
+  commit de las fichas (R18) y no en T6.
+- T7 (SOLO LECTURA, 2026-12-13, MCP `bbdd-sigrid`, el de `bbdd-ruesma-azure` no conectaba): niveles
+  401.433 filas, 0 sin nombres, **10.561 cambian** (4.720 / 4.165 / 3.186 / 1.496 / 167 / 24, 67
+  obras); dimensión CI 47.629 filas, mismas claves, **17 cambian**, **0 banderas INFRA distintas**.
+  El detalle de indirectos no cabe en los 30 s del MCP: su consulta queda para el humano (T11).
+
+</details>
+
+## F-166 — La ficha de obra completa · 2026-12-15
+
+Rama `feature/F-166-ficha-obra-completa`, `critico`, `sdd=true` (spec aprobada el 2026-12-14, D1-D7 en (a)). OK a la PARADA 2 el 2026-12-15.
+
+**Qué cambió:** `maestro.obras` con 23 columnas al final (delegación con código y nombre, UTE, obra pública, documentación, agente comercial, incremento de compra y su marca, obra potencial, marcas de tarifa, almacén y almacén de alquiler, y los `ide` de delegado, jefe de grupo, jefe de administración y administrativo de obra desde `raw.conext`); `cierre.v_pbi_cierre_cabecera` con 3 de delegación; vista nueva `personal.obra_personas` (seis cargos, nombre solo aquí, R18); ingesta de `auxdel` sin contacto (102 tablas); dominio `CARGOS_CAMPO_EXTENDIDO` en `ficha_obra.py`; diccionario v91.
+
+**Verificado:** review en 2 pasadas (ciclo 1: comentario de `personal/07` que rompía `test_f102` r24 y las cuatro uniones `LEFT` exactas, M31-M34); puerta del líder sobre `39ace6a`: 15056 passed, 2762 skipped, cobertura 100 % (6/6); compilación del SQL contra Azure en solo lectura (con `raw.auxdel` simulada): 928 filas en `maestro.obras`, 637 en la cabecera; mutación oficial `critico` 9/9 muertos (pero sobre líneas de F-162: el Python de F-166 son literales sin operador), suplida por RM4 manual del reviewer de evidencias 3/3 y SQL manual 34/34 (6 reproducidos). Mapa de cobertura degradado (la suite bajo `coverage` salió con código 1, causa sin identificar).
+
+**Decisiones del humano:** la identificación cruzada de cargos por `tecnico_ide` (O1) no es problema; lo vetado es que el perfil restringido sume coste por persona (F-166 no añade esa vía; la que existe, CP + `maestro.cuentas_analiticas`, pasa a F-167).
+
+**Ecosistema:** `azure-apps` `73e11b2` (`datamart_seg_anual.md`) y `15219de` (`datamart_modelo.yaml`), sin push.
+
+**Fuera:** T13 y T14 MANUAL tras la nocturna (en `current.md`), publicar v91 y reiniciar `mcp-bbdd`; D3, D5, D6 y D7 (área y división, nombre del técnico en la cabecera, alarma de fechas, versión de planificación); la delegación solo en 35 de 928 fichas (Negocio, en Sigrid); automejoras sin aplicar: alcance real de la mutación declarada a mano (`reviewer.md`), una fila por mutante en las tablas manuales (`implementer.md`/C4 bis) y guardar la salida del mapa degradado (`mapa_tests.py`).
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-14 · F-166 `human_review` · la ficha de obra completa
+
+- Spec APROBADA por el humano el 2026-12-14 con las recomendadas (D1-D7 en (a)); rigor `critico`.
+  Medición en `progress/spec_F-166.md`. Rama al día con `main` (F-169 y F-111).
+- Ajustes del líder antes de implementar: la ingesta pasa de 101 a 102 tablas (F-169 ya sumó `cypcyp`)
+  y el diccionario a v91.
+- **Diccionario v91 (SIN PUBLICAR): 355 objetos, 3148 columnas y 178 de consumo** (+2 objetos,
+  `raw.auxdel` y `personal.obra_personas`; +32 columnas: 23 de `maestro.obras`, 3 de la cabecera y 6 de
+  la vista nueva; +1 de consumo, la vista).
+- **Implementación T1-T12 hecha** (implementer, 2026-12-14): informe en `progress/impl_F-166.md`.
+  `azure-apps`: commits `73e11b2` (`datamart_seg_anual.md`) y `15219de` (`datamart_modelo.yaml`
+  regenerado, F-173), **sin push**. Pendientes del líder:
+  T15 y T16 hechas el 2026-12-15: puerta verde (15056 passed, cobertura 100 %) y mutación en
+  `progress/mutacion_F-166.md`; evidencias APROBADAS en `progress/review_F-166_evidencias.md`.
+- **El GUID de `progress/mutacion_F-111.md` ya no rompe la puerta**: `tests/test_f003_infra.py` (r4) lo
+  encontraba en su primera línea (la ruta del scratchpad de la sesión del líder) y paraba la suite con `-x`
+  en el test 378, también en `main`. Lo arregló el líder en `2b9c421` (`<scratchpad>` en vez de la ruta).
+- **Review, ciclo 1 (CHANGES_REQUESTED, `f21d3dc`)**: hecho en `2ce0285` (comentario de `personal/07` sin
+  `v_obra_fichas`, `test_f102` r24 verde), `78ffba4` (las cuatro uniones `LEFT` exactas; M31-M34 muertos)
+  y este párrafo. Detalle en «Ciclo 1» de `progress/impl_F-166.md`.
+- **Aviso para Negocio (va en el resumen al humano)**: la delegación está en **35 de 928 fichas** (30
+  de las 183 EN CURSO), todas de la empresa 1 y ninguna anterior a la 0672. No hay de dónde inferirla
+  (ni el centro de coste ni el técnico la tienen): **solo se completa en Sigrid**, ficha a ficha.
+
+
+</details>

@@ -127,6 +127,11 @@ def _saldo_cliente() -> str:
     return _bloque(_sql(SALDO_CLIENTE), "CREATE TABLE retenciones.saldo_contable_cliente AS")
 
 
+def _apuntes_cliente() -> str:
+    """F-169 (D7): los apuntes y su clase viven en `apuntes_contables_cliente`."""
+    return _bloque(_sql(SALDO_CLIENTE), "CREATE TABLE retenciones.apuntes_contables_cliente AS")
+
+
 def _cuadre_cliente() -> str:
     return _bloque(_sql(SALDO_CLIENTE), "CREATE VIEW retenciones.v_cuadre_cliente AS")
 
@@ -264,29 +269,31 @@ def test_f104_el_comment_de_movimientos_dice_el_criterio_nuevo() -> None:
 
 
 def test_f104_r11_saldo_contable_cliente_de_raw_apu_con_deb_menos_hab() -> None:
-    bloque = _saldo_cliente()
-    assert "FROM raw.apu a" in bloque
-    assert "JOIN retenciones.cuentas_cliente" in bloque
-    assert "(COALESCE(a.deb, 0) - COALESCE(a.hab, 0))::NUMERIC(18, 2) AS importe" in bloque
+    # F-169 (D7): el saldo se agrega de `apuntes_contables_cliente`, que lee `raw.apu`
+    apuntes, bloque = _apuntes_cliente(), _saldo_cliente()
+    assert "FROM raw.apu a" in apuntes
+    assert "JOIN retenciones.cuentas_cliente" in apuntes
+    assert "(COALESCE(a.deb, 0) - COALESCE(a.hab, 0))::NUMERIC(18, 2) AS importe" in apuntes
+    assert "FROM retenciones.apuntes_contables_cliente k" in bloque
     assert _alias_final(bloque) == list(COLUMNAS_SALDO)
-    for vetado in ("contabilidad.", "apuntes_contables", "hab, 0) - COALESCE(a.deb"):
-        assert vetado not in bloque, vetado
+    for vetado in ("contabilidad.", "retenciones.apuntes_contables ", "hab, 0) - COALESCE(a.deb"):
+        assert vetado not in apuntes + bloque, vetado
     assert "ALTER TABLE retenciones.saldo_contable_cliente ADD PRIMARY KEY (cuenta_id);" in _sql(
         SALDO_CLIENTE
     )
 
 
 def test_f104_r11_la_clase_es_la_de_03_en_su_orden() -> None:
-    bloque = _saldo_cliente()
+    bloque, apuntes = _saldo_cliente(), _apuntes_cliente()  # F-169: la clase, en los apuntes
     clases = ["'CIERRE'", "'SALDO_INICIAL'", "'APERTURA'", "'ALTA'", "'BAJA'"]
-    case = bloque[bloque.index("CASE WHEN ap.concepto LIKE 'Asiento de cierre%'"):]
+    case = apuntes[apuntes.index("CASE WHEN ap.concepto LIKE 'Asiento de cierre%'"):]
     posiciones = [case.index(c) for c in clases]
     assert posiciones == sorted(posiciones), "el orden de la clase es el de 03_apuntes_contables.sql"
     # El mismo CASE que proveedor: se REPLICA (apuntes_contables es de proveedor)
     case_03 = re.search(r"CASE WHEN ap\.concepto LIKE 'Asiento de cierre%'.*? END AS clase",
                         _sql("03_apuntes_contables.sql")).group(0)
     case_08 = re.search(r"CASE WHEN ap\.concepto LIKE 'Asiento de cierre%'.*? END AS clase",
-                        bloque).group(0)
+                        apuntes).group(0)
     assert case_08 == case_03
     assert "COALESCE(SUM(k.importe) FILTER (WHERE k.clase IN ('ALTA', 'BAJA', 'SALDO_INICIAL')), 0)" \
         "::NUMERIC(18, 2) AS saldo" in bloque
@@ -352,9 +359,21 @@ def _git(*args: str) -> subprocess.CompletedProcess[str]:
                           encoding="utf-8", check=False)
 
 
+#: La frontera del diff es de F-104 mientras se construye (O2 de la review de
+#: F-160): integrada, las features siguientes pueden tocar `ventas`,
+#: `retenciones` o `tesoreria` (F-175 cambia justo `tesoreria`). Fuera de su
+#: rama, los dos tests del diff saltan con el motivo.
+PREFIJO_RAMA = "feature/F-104-"
+
+
 def _base_comun() -> str:
     if shutil.which("git") is None:
         pytest.skip("R14: sin git en el entorno, no se puede medir el diff")
+    rama = _git("branch", "--show-current").stdout.strip()
+    if not rama.startswith(PREFIJO_RAMA):
+        pytest.skip(f"R14: solo vigila en la rama de F-104 (`{PREFIJO_RAMA}*`), no en "
+                    f"`{rama or 'HEAD desacoplado'}`: integrada F-104, otras features "
+                    f"pueden tocar lo que aquí es intocable")
     base = _git("merge-base", "main", "HEAD")
     if base.returncode != 0 or not base.stdout.strip():
         pytest.skip(f"R14: sin rama `main` con la que comparar ({base.stderr.strip()})")
@@ -455,7 +474,7 @@ def test_f104_r17_el_orden_de_magnitud_de_cliente_queda_verificado() -> None:
 
 def test_f104_r18_la_version_sube_una_sobre_main() -> None:
     contenido = _yaml("00_global.yaml")
-    assert contenido["version"] == 80
+    assert contenido["version"] >= 80, "F-127 la sube a 81"
     cabecera = (DIR_DICC / "00_global.yaml").read_text(encoding="utf-8").split("\nversion:", 1)[0]
     assert "# version 80 (F-104, 2026-11-" in cabecera
 

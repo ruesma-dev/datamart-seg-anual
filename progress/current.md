@@ -9,17 +9,391 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-11-20 · F-054 `spec_ready` (spec-author) · rama `feature/F-054-conocimiento-de-negocio`
+## 2026-12-15 · F-166 `done` (OK del humano) · la ficha de obra completa
 
-Spec en `specs/F-054-conocimiento-de-negocio/`; mediciones, hallazgos y el borrador «Preguntas a
-Juan» (sin enviar) en `progress/spec_F-054.md`. Decisiones abiertas para el humano, D1-D8
-(`design.md` §9): rigor `estandar` en vez de `documental` (D1, no se ha cambiado en
-`features.json`); corregir aquí los textos del diccionario que llaman «incurrido» al coste documental
-(D2); el contexto crece la línea más el enrutado de la ficha (D3); los pendientes 14-31 no se
-publican (D4); la discrepancia atada a su feature hace fallar el test cuando la feature cierra (D5);
-dar de alta una feature para PREV/IMPUT como pendiente de facturar, que afecta a la caja de F-150
-(D6); dueño Control de Costes (D7); los dos términos del responsable del datamart, `pendiente_negocio`
-(D8). Siete de los dieciséis términos dependen de F-165 (`spec_ready` en su rama).
+- Cerrada con el OK del humano el 2026-12-15; resumen en `progress/history.md`. Quedan T13 y T14
+  MANUAL tras la nocturna con la imagen nueva (abajo). `azure-apps`: `73e11b2` y `15219de`, sin push.
+- **Diccionario v91 (SIN PUBLICAR): 355 objetos, 3148 columnas y 178 de consumo** (+2 objetos,
+  `raw.auxdel` y `personal.obra_personas`; +32 columnas: 23 de `maestro.obras`, 3 de la cabecera y 6 de
+  la vista nueva; +1 de consumo, la vista).
+- **Aviso para Negocio**: la delegación está en **35 de 928 fichas**; solo se completa en Sigrid.
+
+### T13 · MANUAL (humano), tras la nocturna con la imagen nueva (R27, R28)
+
+En `psql` contra `sigrid_dm`, solo lectura. Esperado: las cifras del 2026-12-10 (manda `raw` de esa
+noche): 928 / 3 / 928 / 35 / 35 / 18 / 47 / 8 / 486 / 27 / 674 / 0 / 42 / 43 / 44 / 461 / 0.
+
+```sql
+BEGIN READ ONLY;
+SELECT (SELECT count(*) FROM raw.obr), (SELECT count(*) FROM raw.auxdel), count(*),
+       count(delegacion_id), count(codigo_delegacion), count(*) FILTER (WHERE es_ute),
+       count(*) FILTER (WHERE es_obra_publica), count(*) FILTER (WHERE debe_presentar_documentacion),
+       count(agente_comercial_id), count(obra_potencial_id), count(almacen_id), count(almacen_alquiler_id),
+       count(delegado_id), count(jefe_grupo_id), count(jefe_administracion_id), count(administrativo_obra_id),
+       count(*) FILTER (WHERE aplica_incremento_compra_venta OR usa_fecha_tarifa_ventas OR usa_fecha_tarifa_compras)
+FROM maestro.obras;
+-- La 0723. Esperado: MAD / t / t / t / t
+SELECT codigo_delegacion, delegado_id IS NOT NULL, jefe_grupo_id IS NOT NULL,
+       jefe_administracion_id IS NOT NULL, administrativo_obra_id IS NOT NULL
+FROM maestro.obras WHERE clave_obra = '1-0723';
+-- La cabecera. Esperado: ≈ 637 / 35 / 35
+SELECT count(*), count(delegacion_id), count(codigo_delegacion) FROM cierre.v_pbi_cierre_cabecera;
+ROLLBACK;
+```
+
+### T14 · MANUAL (humano), la misma noche (R29)
+
+```sql
+BEGIN READ ONLY;
+-- Esperado: ADMINISTRATIVO_OBRA 461, AGENTE_COMERCIAL 486, DELEGADO 42, JEFE_ADMINISTRACION 44,
+-- JEFE_GRUPO 43, TECNICO_RESPONSABLE 497, y count(nombre_persona) = count(*) en cada fila.
+SELECT cargo, count(*), count(nombre_persona), count(DISTINCT persona_id)
+FROM personal.obra_personas GROUP BY cargo ORDER BY cargo;
+-- Ningún código de persona publicado. Esperado: 0
+SELECT count(*) FROM personal.obra_personas p JOIN raw.con c ON c.ide = p.persona_id
+WHERE p.nombre_persona = c.cod;
+-- Ninguna columna de código o documento de persona. Esperado: 0 filas
+SELECT table_schema, table_name, column_name FROM information_schema.columns
+WHERE (table_schema, table_name) IN (('maestro','obras'), ('cierre','v_pbi_cierre_cabecera'),
+                                     ('personal','obra_personas'))
+  AND column_name ~ '(dni|nif|cod).*(persona|delegado|jefe|administrativo|agente|tecnico)';
+ROLLBACK;
+```
+
+Con el login del perfil restringido: `SELECT 1 FROM personal.obra_personas LIMIT 1` = «permission
+denied». Después, `python main.py check-diccionario`, `python main.py publicar-diccionario` (lo
+autoriza el humano: es una escritura en Azure) y reiniciar `mcp-bbdd`.
+
+## 2026-12-14 · F-111 `done` (OK del humano) · los nombres de partida por el ancestro real
+
+- Cerrada con el OK del humano el 2026-12-14; resumen en `progress/history.md`. Queda la T11 MANUAL
+  tras desplegar (abajo).
+- **Diccionario v90 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo** (F-111 no añade
+  objetos ni columnas: solo textos, el ámbito de `R-PARTIDA-CODIGO-NO-UNICO` y la versión).
+
+### T11 · MANUAL (humano), tras desplegar la imagen de F-111
+
+1. Despliegue (imagen nueva, o `build-mart` + `build-cierre` con su autorización).
+2. Contrastar el «Árbol Presupuesto» de Power BI en 0626, 0404 y 0444 antes y después, y confirmar
+   qué columnas lee el visual y si hay medidas o filtros sobre literales de etiqueta (R20).
+3. Detalle de indirectos (R19), solo lectura y fuera de la ventana nocturna, en `psql` contra
+   `sigrid_dm` (sintaxis y columnas validadas el 2026-12-14 con el MCP `bbdd-sigrid` y `LIMIT 0`, sin
+   leer datos: el detalle no cabe en sus 30 s). Cada consulta va en su propia transacción:
+   - (a) **Antes y después** (esperado: las nueve cifras idénticas; un solo céntimo distinto es un fallo de R8):
+     ```sql
+     BEGIN READ ONLY; SET LOCAL statement_timeout = '300s';
+     SELECT count(*) AS filas, count(*) FILTER (WHERE es_infraestructura) AS filas_infra,
+            sum(ejecutado_origen), sum(ejecutado_mes), sum(importe_fase0),
+            sum(ejecutado_mes_periodif), sum(ejecutado_mes_periodif_inc),
+            sum(ejecutado_mes_periodif_lineal), sum(ejecutado_mes_periodif_lineal_inc)
+     FROM cierre.v_pbi_cierre_indirectos_detalle;
+     ROLLBACK;
+     ```
+   - (b) **Después**, R7 en vivo (esperado: `distintas` = 0 y `unidas` = `filas` de (a)):
+     ```sql
+     BEGIN READ ONLY; SET LOCAL statement_timeout = '300s';
+     SELECT count(*) AS unidas,
+            count(*) FILTER (WHERE det.grupo_nombre IS DISTINCT FROM dim_grupo_nombre
+                                OR det.subcategoria_nombre IS DISTINCT FROM dim_subcategoria_nombre) AS distintas
+     FROM cierre.v_pbi_cierre_indirectos_detalle AS det
+     JOIN (SELECT obra_id, grupo_cod, subcategoria_cod, grupo_nombre AS dim_grupo_nombre,
+                  subcategoria_nombre AS dim_subcategoria_nombre
+           FROM cierre.v_pbi_dim_subcategoria_ci) AS dim USING (obra_id, grupo_cod, subcategoria_cod);
+     ROLLBACK;
+     ```
+   - (c) **Antes y después** del despliegue, las obras con « / » en el nombre. Esperado: las obras que
+     aparecen **después y no antes** son solo de la lista 0444, 0517, 0584, 0644, 0676, 0692, 0693 y
+     0694, e incluyen al menos 0444 y 0517; una obra nueva fuera de la lista es un fallo. Las que **ya
+     salían antes** siguen igual: son nombres de Sigrid con « / » escrito, no fusiones (medido el
+     2026-12-14 en la dimensión vigente: 0500, 0502, 0548, 0676-B y 0727; con hecho de coste, las cuatro
+     últimas). Las seis del respaldo (0584, 0644, 0676, 0692, 0693, 0694) también funden en su terna
+     `CI`/(sin detalle) y salen con « / »:
+     ```sql
+     BEGIN READ ONLY; SET LOCAL statement_timeout = '300s';
+     SELECT obra_id, codigo_obra, count(*) AS filas
+     FROM cierre.v_pbi_cierre_indirectos_detalle
+     WHERE grupo_nombre LIKE '% / %' OR subcategoria_nombre LIKE '% / %'
+     GROUP BY obra_id, codigo_obra ORDER BY codigo_obra, obra_id;
+     ROLLBACK;
+     ```
+4. `python main.py publicar-diccionario` (v90, con la imagen ya en el job) y reinicio de `mcp-bbdd` (R21).
+
+## 2026-12-12 · F-169 `done` (OK del humano) · los cobros AGR en sus facturas y la retención de cliente conciliada
+
+- Resumen en `progress/history.md`; informes `impl_F-169.md`, `review_F-169.md` (APPROVED pasada 2 y de
+  evidencias) y `mutacion_F-169.md`. Puerta del líder en verde: 14851 passed, cobertura 177/177.
+- **Diccionario v89 (SIN PUBLICAR): 353 objetos, 3116 columnas y 177 de consumo.**
+- **Pendiente**: push del humano (datamart y azure-apps `f866d7b`), despliegue de la imagen y, tras la
+  nocturna, T13 y T14 (MANUAL, abajo). La primera nocturna ingiere `raw.cypcyp` (tabla 101).
+
+### T13 · MANUAL (humano o líder, solo lectura), tras la nocturna con la imagen de F-169
+
+Antes: la nocturna (`run-all --full`) ingiere `cypcyp` sola; a mano, `python main.py ingest --table cypcyp
+--full`, `build-retenciones` y `build-ventas`. Después, en Azure y en solo lectura:
+
+```sql
+-- 1) la suma de aporta es la diferencia de cada cuenta (debe dar 0)
+SELECT count(*) FILTER (WHERE abs(s - d) >= 0.01) FROM (SELECT v.cuenta_id, v.diferencia d, sum(c.aporta) s
+  FROM retenciones.v_cuadre_cliente v JOIN ventas.retencion_conciliacion c USING (cuenta_id) GROUP BY 1, 2) x;
+-- 2) por categoría, contra progress/spec_F-169.md §4 (SIN_EXPLICAR <= 0,6 M en valor absoluto)
+SELECT categoria, count(*), sum(aporta) FROM ventas.retencion_conciliacion GROUP BY 1;
+-- 3) cobertura de lo agrupado (>= 0,95)
+SELECT sum(e.importe * a.fraccion) FILTER (WHERE a.factura_id IS NOT NULL) / sum(e.importe * a.fraccion)
+FROM ventas.cobro_agrupado_factura a JOIN tesoreria.efectos e USING (efecto_id)
+WHERE e.estado_tesoreria <> 'BAJA';
+-- 4) permisos, en este orden: t, t, f, t (el restringido lee todo `retenciones`:
+--    `config/settings.py`, sin exclusiones; `grants.py`, SELECT ON ALL TABLES IN SCHEMA)
+SELECT has_table_privilege('mcp_sigrid_dm_ro', 'ventas.retencion_conciliacion', 'SELECT'),          -- t
+       has_table_privilege('mcp_sigrid_dm_ro', 'retenciones.apuntes_contables_cliente', 'SELECT'),  -- t
+       has_table_privilege('mcp_sigrid_dm_restringido', 'ventas.retencion_conciliacion', 'SELECT'), -- f
+       has_table_privilege('mcp_sigrid_dm_restringido', 'retenciones.apuntes_contables_cliente', 'SELECT'); -- t
+```
+
+`publicar-diccionario` (v89) solo con la imagen ya en el job (R33) y reinicio de `mcp-bbdd`.
+
+### T14 · MANUAL (humano): aviso a Control de Costes
+
+Con `progress/spec_F-169.md` §7 actualizado con las cifras de T13 y la lista de cuentas a revisar (R34).
+Sin enviar todavía: cuando se envíe, anotar aquí la fecha del correo.
+
+## 2026-12-11 · F-175 `done` (OK del humano) · la caja sin coeficiente doble y la retención por mecanismo
+
+- Resumen en `progress/history.md`; informes `impl_F-175.md`, `review_F-175.md` (APPROVED pasada 4) y
+  `mutacion_F-175.md`. Puerta del líder en verde: 14698 passed, cobertura 13/13.
+- **Diccionario v88 (SIN PUBLICAR): 348 objetos, 3044 columnas y 174 de consumo.**
+- **Pendiente**: push del humano (datamart y azure-apps `289325b` + `e7e8ff9`), despliegue de la imagen y,
+  tras la nocturna, T13 y T14 (MANUAL, abajo). La guarda R12 del hueco puede parar `build_tesoreria` en una
+  obra que mezcle `DESCUENTO` y `EFECTO` con venta real negativa: mirarlo en T13.
+
+### T13 · MANUAL (humano o líder, solo lectura), tras la nocturna con la imagen de F-175
+
+```sql
+-- 1) obra-mes = partida, al céntimo (debe dar 0)
+SELECT (SELECT SUM(pendiente) FROM tesoreria.devengo_pendiente_partida WHERE concepto='VENTA')
+     - (SELECT SUM(importe_pendiente) FROM tesoreria.devengo_pendiente_obra_mes WHERE concepto='VENTA');
+-- 2) el hueco por obra (dif = 0 en todas; Σ hueco ≈ 2,61 M EUR con los datos del 10-12)
+SELECT c.clave_obra, c.real_origen_corte, c.facturado_origen, c.retencion_descuento_facturada,
+       c.venta_pendiente_facturar, c.facturado_por_delante,
+       GREATEST(0, c.real_origen_corte - c.facturado_origen - c.retencion_descuento_facturada)
+         - c.venta_pendiente_facturar AS dif
+FROM tesoreria.devengo_corte_obra c WHERE c.concepto='VENTA' ORDER BY 1;
+-- 3) RETESP facturado (≈ 6,45 M EUR en 13 obras; diferencias por obra, explicadas)
+SELECT f.obra_id, SUM(f.retencion_retesp) FROM ventas.facturas f GROUP BY 1;
+-- 4) reparto de mecanismos
+SELECT retencion_mecanismo, count(*) FROM tesoreria.condiciones_contrato_cliente GROUP BY 1;
+```
+
+Después, la tabla obra a obra antes / después en `progress/impl_F-175.md` (R18).
+
+### T14 · MANUAL (humano), misma nocturna
+
+```sql
+SELECT started_at, status, round(extract(epoch FROM finished_at - started_at)) AS s
+FROM _meta.etl_runs WHERE step = 'build_tesoreria' ORDER BY started_at DESC LIMIT 8;
+-- SUCCESS y duración ≤ mediana de las 7 anteriores (03-12..10-12: 535-674 s, mediana 663)
+SELECT to_regclass('ventas.v_contraste_certificado_obra');  -- NULL
+```
+
+Y `python main.py check-diccionario`, `python main.py publicar-diccionario` (con la imagen ya en el
+job) y reinicio de `mcp-bbdd` (caché del diccionario).
+
+### «Antes» (M EUR, lote del 2026-12-10; de `progress/spec_F-175.md`)
+
+| Obra | Pend. publicado | Pend. nuevo | Hueco publicado | Hueco D1 | RETESP fact. | Hueco D2 | Por delante D2 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1-0608 | 3,394 | 3,394 | 0,000 | 0,000 | 0,000 | 0,000 | 0,000 |
+| 1-0676-B | 0,427 | 0,345 | 5,604 | 1,513 | 0,920 | 0,592 | 0,000 |
+| 1-0678 | 3,328 | 3,328 | 0,342 | 0,342 | 0,450 | 0,000 | 0,108 |
+| 1-0686 | 2,009 | 2,009 | 1,318 | 1,318 | 1,735 | 0,000 | 0,417 |
+| 1-0690 | 0,050 | 0,050 | 0,000 | 0,000 | 0,000 | 0,000 | 0,001 |
+| 1-0693 | 0,013 | 0,013 | 0,461 | 0,461 | 0,457 | 0,004 | 0,000 |
+| 1-0694 | 5,226 | 4,392 | 0,312 | 0,000 | 0,126 | 0,000 | 0,246 |
+| 1-0696 | 14,899 | 12,555 | 7,139 | 1,344 | 1,562 | 0,000 | 0,217 |
+| 1-0697 | 1,297 | 1,091 | 0,342 | 0,153 | 0,000 | 0,153 | 0,000 |
+| 1-0702 | 5,846 | 4,641 | 1,923 | 0,621 | 0,236 | 0,386 | 0,000 |
+| 1-0704 | 2,848 | 2,848 | 0,000 | 0,000 | 0,382 | 0,000 | 0,442 |
+| 1-0707 | 10,541 | 10,541 | 0,000 | 0,000 | 0,000 | 0,000 | 0,344 |
+| 1-0710 | 5,239 | 4,403 | 0,194 | 0,000 | 0,294 | 0,000 | 1,022 |
+| 1-0711 | 12,576 | 12,576 | 0,243 | 0,243 | 0,000 | 0,243 | 0,000 |
+| 1-0713 | 12,537 | 10,535 | 1,880 | 0,867 | 0,138 | 0,729 | 0,000 |
+| 1-0715 | 19,905 | 19,905 | 0,000 | 0,000 | 0,000 | 0,000 | 0,007 |
+| 1-0719 | 1,973 | 1,658 | 0,230 | 0,000 | 0,000 | 0,000 | 0,032 |
+| 1-0720 | 16,842 | 16,842 | 0,000 | 0,000 | 0,077 | 0,000 | 0,586 |
+| 1-0723 | 1,196 | 1,196 | 0,185 | 0,185 | 0,030 | 0,154 | 0,000 |
+| 1-0724 | 3,138 | 2,637 | 0,586 | 0,350 | 0,000 | 0,350 | 0,000 |
+| 1-0726 | 23,099 | 23,099 | 0,000 | 0,000 | 0,046 | 0,000 | 0,089 |
+| **Total** | **146,38** | **138,06** | **20,76** | **7,40** | **6,45** | **2,61** | **3,51** |
+
+## 2026-12-11 · F-160 `done` (OK del humano) · contraste producido / certificado de todas las obras
+
+- Resumen en `progress/history.md`; informes `impl_F-160.md` y `review_F-160.md` (APPROVED pasada 2,
+  puerta del líder en verde: 14607 passed, cobertura 118/118).
+- **Pendiente**: push del humano (datamart; azure-apps `c44c9be` ya está en origin) y despliegue de la
+  imagen. MANUAL tras desplegar: T11 (EXPLAIN ANALYZE y cifras en Azure) y T13.
+- Siguiente: F-175 (prioridad 1), cuya primera tarea es acotar `tests/test_f040_frontera.py` a su rama.
+
+## 2026-12-09 · F-174 `done` (OK del humano) · O7 y O8 de la review de F-173
+
+- Resumen en `progress/history.md`; informes `impl_F-174.md` y `review_F-174.md` (APPROVED, `e562313`).
+- **Pendiente**: merge a `main` (se pregunta) y push del humano (datamart y azure-apps `588ad2d`). Observaciones no bloqueantes del review: «aunque viva segundos» en `DM-SERIE-MAXIMO-ARRASTRA.resumen` y dos frases heredadas de F-173 sin medición propia.
+## 2026-12-03 · F-173 `done` (OK del humano) · reglas de Sigrid a `azure-apps/sigrid_conocimiento/`
+
+- Resumen en `progress/history.md`; informes `impl_F-173.md`, `review_F-173.md` (APPROVED en la pasada 2, `591dd88`) y `explore_F-173_log.md`.
+- Estado del diccionario (v86 en la rama, sin cambio en `_meta` frente a v85): **339 objetos, 2973 columnas y 170 de consumo**.
+- **Hecho**: merge a `main` (`57d694f`); push de azure-apps (`c047520`, `26ddae9`, `a924012`, `0be7161`) hecho por el humano; el README de `sigrid-api` ya sin el «(pendiente)» (azure-apps `ec6292b`). O7 y O8 del review, en F-174; O9, coste aceptado.
+
+## 2026-11-28 · F-171 `done` (OK del humano) · integrada en `main` · T12 hecha el 2026-11-29
+
+- Resumen y detalle movidos a `progress/history.md`. Informes: `progress/impl_F-171.md`, `progress/review_F-171.md`, `progress/mutacion_F-171.md`.
+- **T12 · MANUAL, pendiente** (R21): receta en `specs/F-171-rol-administrativo-partes/tasks.md` §T12 (pasos 1-8). Las escrituras en Azure, el humano; el líder, las huellas en solo lectura antes y después.
+- **2026-11-29 · T12 paso 1 hecho** (líder, solo lectura, tras la nocturna con `r20261128-2300`): huella ANTES de los cuatro logins (358 objetos; con SELECT: `ro` 237, `total` 251, `restringido` 195, `postventa` 198) en `progress/impl_F-171.md` §T12. Los pasos 2-5 del runbook §16 (vault, `02_roles.sql`, negativas y positivas, `apply-grants`) y la huella DESPUÉS los lanza el humano con `psql`; la nocturna del 29 avisó `apply_grants_administrativo_inexistente` en cada paso y siguió, como estaba previsto.
+- **2026-11-29 · T12 pasos 2-7 hechos** (humano, runbook §16; detalle en `progress/impl_F-171.md` §T12): secreto en el vault, roles creados, 10/10 negativas «permission denied», 5/5 positivas y `compras.vencimientos` 200.006, `apply-grants` SUCCESS y huella DESPUÉS idéntica a la de ANTES en los cuatro logins. El diccionario ya lo publicó la nocturna del 29 (v85, misma imagen). **Queda el paso 8**, fuera de este repositorio: F-037 de `mcp-bbdd` (contrato A1-A8) y, desplegada, el aviso a Negocio (lo da el humano). Vigilar que la nocturna del 30 ya no avise `apply_grants_administrativo_inexistente`. **Comprobado** (líder, `_meta.etl_runs`, solo lectura): del 30-11 al 09-12 las 13 ejecuciones de cada noche en SUCCESS con el rol y el login presentes y las 7 comprobaciones del perfil administrativo en «ok»; el 29-11, 13 avisos, antes de crear los roles.
+- **Hallazgo para `mcp-bbdd`**: su filtro rechaza `pg_catalog.pg_class` pero deja pasar `pg_class` sin esquema (se resuelve por `search_path`). Comunicado el 2026-11-29: ya lo conocen, lo cubre su F-016 (aprobada, bloqueada desde el 2026-09-23 por una decisión del humano entre tres salidas).
+- **Paso 8, respuesta de `mcp-bbdd` (2026-11-29)**: F-037 con spec aprobada contra A1-A8 y código sin implementar; esperando turno (su F-035 ocupa `in_progress`, con la campaña de mutación atascada por memoria). Luego: review, merge, secreto `mcp-perfil-administrativo-oids`, variables por referencia a Key Vault (`PG_ADMINISTRATIVO_PASSWORD` -> nuestro `pg-password-administrativo`), revisión nueva y prueba con la cuenta del administrativo. De nuestra parte nada más; avisarles si cambia `COLUMNAS_ADMINISTRATIVO` (su guía de alta la cita).
+
+## 2026-11-28 · F-172 `done` (OK del humano) · T9 verificada el 2026-11-29 · T10 verificada por permisos el 2026-12-09
+
+- Resumen y detalle en `progress/history.md`; informes `impl_F-172.md`, `review_F-172.md`, `mutacion_F-172.md`.
+- **Pendiente, MANUAL del humano**: imagen nueva con el diccionario v85 y la nocturna; T9 (recuentos y máscaras) y T10 (login del perfil restringido) con los comandos de `specs/F-172-cuenta-contable-lineas/tasks.md`; reinicio de `mcp-bbdd`. Después, respuesta a Antonio del Puerto (borrador del líder).
+- **2026-11-29 · nocturna y T9** (líder, solo lectura por el MCP): la nocturna con `r20261128-2300` terminó en SUCCESS (05:37 UTC, declarados 339 = construidos 339), publicó el diccionario v85 (2.973 columnas, cobertura 100 %) y el MCP sirve la v85. T9: 0 líneas con cuenta CR sin máscara y 0 con analítica CP sin máscara en las tres tablas (contra las 849 CP con movimiento; la cuenta de las 891 desde `raw` queda para el humano: el MCP no lee `raw`); `fact_compras_linea` 2.558.886 = 249.957 + 1.190.135 + 1.118.794; el total ve el nombre real. Detalle en `progress/impl_F-172.md` §T9. Pendiente T10 (login restringido) y la respuesta a Antonio.
+- **Siguiente en el backlog**: F-167 (prioridad 2, `pending`: la máscara de `maestro.cuentas_analiticas`, D7 de F-172).
+- **2026-12-09 · T10** (líder, solo lectura con la conexión del ETL, sin login de perfil; detalle en `progress/impl_F-172.md` §T10): tablas sin RLS, así que lo que ve cada perfil son sus permisos. El restringido lee la cuenta y la analítica de línea de `compras.albaran_lineas` y no entra en `contabilidad_restringida`; consulta 1 = 30.011 / 133.038 / 133.032 (spec ≈ 30.000 / 133.018 / 133.012). El total lee `plan_cuentas.nombre_cuenta`: 1.681 de 1.681 líneas «(cuenta restringida)» con nombre real. Queda, si el humano quiere, la prueba con `psql` y cada login.
+
+## 2026-11-26 · Backlog: correos de Juan Romero del 2026-11-25 (partes de Mario, campos del DPC y glosario)
+
+- **F-171 (nueva, `todo`, prioridad 2, crítico)**: rol ADMINISTRATIVO del MCP, decisión del
+  humano del 2026-11-26 tras el correo «RV: Consulta de partes con IA»: el restringido MÁS los
+  partes (quién fue a qué obra, qué días y con qué dedicación) sin NIF, DNI ni importes, por
+  permisos de COLUMNA y «sin cambiar la estructura». Hoy los partes están en `personal`, que el
+  restringido no lee. Hermana en `mcp-bbdd`: su F-037 (perfil, lista de oid y
+  login).
+- **F-131 a `todo`** (ampliada): el correo «campos del DPC que faltan» la reitera y añade «Can ref»
+  y «Pre ref», que ya están en `raw.dncpro` (`canref`, `preref`). No se da de alta una nueva: era
+  la misma petición.
+- **F-054** (sigue en `todo`, ampliada): términos 14 (almacén), 15 (postventa, revisado), 16
+  (certificación) y 19 (DPC, revisado) incorporados literales a
+  `docs/referencia/08_glosario_control_costes.md`; pendientes 32 y 33 añadidos. El 14 sustituye
+  al término derivado de `07_glosario_incurrido.md`.
+- Prioridades sin reordenar (salvo F-171, que entra la 2).
+
+## 2026-11-25 · Diccionario v83 desplegado (correo de Juan Romero sobre los textos largos)
+
+- Con el OK del humano: `chore/naturaleza-planif-jo-f092` fusionada en `main` (90eed70) y `dev` en
+  fast-forward; puerta en verde (14016 passed). La ficha de `descompuestos.v_pbi_planif_jo` dice
+  ahora que `naturaleza_codigo`/`naturaleza` son las de la LÍNEA (`dncpro.natide`), no las del
+  producto (difieren en el 44 % de las líneas con producto). F-092 pasa a `todo`.
+- Desplegado: imagen `r20261125-1233` (`70_build_image.ps1`), job `caj-datamart-seg-dev` apuntado a
+  ella (`85_update_job.ps1`; vuelta atrás: `-Tag r20261124-1234`), `publicar-diccionario` +
+  `check-diccionario` en verde (versión 83, hash 5ba3d7094c5e) y `ca-mcp-bbdd-dev` reiniciado
+  (revisión 0000025): `contexto_bbdd` sirve la versión 83 publicada a las 11:38 UTC.
+- Sin tocar a propósito: el comentario de `descompuestos/02_lineas_coste.sql:258` («naturaleza del
+  producto»), porque el SQL entra en el sello del incremental de descompuestos; va con F-092.
+
+## 2026-11-25 · Backlog: correo de Juan Romero del 2026-11-24 («pendientes de la lista de deseos, por prioridad»)
+
+- Con el OK del humano (rama `chore/backlog-correo-juan-2026-11-24`): ampliadas F-126 (analítica por
+  línea), F-099 (ficha del contrato de venta), F-076 (certificación por partida), F-092, F-166 y F-121
+  (reiteradas) y F-165 (las dos dudas de Juan, el matiz «mismo mes o siguiente» y lo de F-002).
+- Nuevas en `pending`: **F-169** (cobros AGR a sus facturas y retención de cliente efecto a efecto;
+  la cifra de 21,9 M€ que cita Juan es la de antes de F-104: hoy 4308 = 14,67 M€ contables frente a
+  9,99 M€ en efectos) y **F-170** (texto de la ficha del recurso).
+- **F-002 retirada del backlog**, absorbida por F-165 (pending, sin spec; precedente F-051 en F-118).
+- Prioridades SIN reordenar: el humano no ha decidido si se sigue el orden de Juan.
+- Pendiente: avisar a Juan de la cifra de retención de cliente; su incidencia de `abrir_adjunto` con
+  los Excel (correo del 2026-11-25) es de `mcp-bbdd`, no de este repositorio.
+
+## 2026-11-24 · F-168 `done` (OK del humano, fusionada en `dev`; pendientes MANUAL T13-T16) · review APPROVED y puerta en verde (a524811; 14016 passed, cobertura 53/53) · el texto largo de la partida y del flujo de obra (PRIORIDAD MÁXIMA)
+
+- Spec: `specs/F-168-texto-largo-flujo-obra/` (rama `feature/F-168-texto-largo-flujo-obra`, worktree
+  `.claude/worktrees/f168`); D1-D8 = (a), D9 = (a) (solo el texto vigente, sin historia).
+- **Diccionario v82 (en la rama, SIN PUBLICAR): 339 objetos, 2948 columnas y 170 de consumo**
+  (v81 + las fichas de F-168). Se publica con su imagen (T14).
+- **Implementer**: T1-T12 hechas, un commit por tarea; informe en `progress/impl_F-168.md`. T9
+  (sandbox) verde contra un PostgreSQL 16 desechable del puesto: 14/14 con el test de R17 añadido en
+  la review. Commit de `azure-apps` `2f4d08c` sin push.
+- **Review pasada 1 CHANGES_REQUESTED** (`progress/review_F-168.md`): test de R17, las MANUAL aquí con
+  su comando y T9 marcada. Hechos.
+- **Desviaciones, justificadas en el informe**: función extra `stg.fn_texto_recortado`; el recuento
+  del inventario va como enmienda en `specs/F-006-mcp-azure/design_detalle.md` (la fila puesta en T4
+  en `design.md` se retiró); `07_texto.sql` nombra OFERTA y COMPARATIVO con un `CASE` local;
+  `descompuestos.lineas.texto_id` también en el `CREATE TABLE`; tests anteriores (F-079, F-080,
+  F-097, F-120, F-123, F-127, F-147) adaptados donde fijaban la forma que F-168 cambia a propósito.
+- Suite entera en el worktree: 13.856 pasan; los 11 fallos de F-168 arreglados en `8c2e670`; los otros
+  116 son de entorno (115 idénticos en la base `5566284`, uno de tiempos que pasa solo). T17 queda al
+  líder: `init.sh` aquí da 3 KO de entorno (`.env`, base rezagada x2).
+- La puerta completa la pasa el líder en el checkout principal (el worktree no tiene `.env`).
+
+### F-168 · verificaciones MANUAL (ninguna escribe en Sigrid)
+
+- **T13** (líder, antes de desplegar; SOLO lectura de Sigrid, sin escribir en ningún Postgres): script
+  en el scratchpad que, por cada tabla `t` de `obrparpar`, `dncpro`, `dcopro`, `ctrpro`, `dcapro`,
+  `dcfpro`, llama a `api.leer_sql("SELECT TOP 5000 ide, " + expresion_recorte("tex", 16000) +
+  " FROM " + t + " ORDER BY ide")` (`etl_sigrid.domain.texto_largo.expresion_recorte`) y anota tiempo y
+  bytes en `progress/impl_F-168.md`.
+- **T14** (humano, con la imagen nueva desplegada; desde un checkout con `.env` o el job):
+  1. `python main.py ingest --full --table obrparpar`, y lo mismo con `--table dncpro`, `dcopro`,
+     `ctrpro`, `dcapro` y `dcfpro`. **Con `--full`**: sin él es incremental desde `max(ide)` y las filas
+     ya cargadas se quedan con `tex` NULL. (Alternativa: esperar a la nocturna, que va con `run-all --full`.)
+  2. `python main.py stage` y `python main.py build-compras` (aquí decía `build-stg`, que no existe:
+     el comando es `stage`).
+  3. `python main.py build-descompuestos --sin-tope` y `python main.py apply-grants` (cambia el sello:
+     retroceso del master entero, SIEMPRE después de la imagen).
+  4. `python main.py check-diccionario` y `python main.py publicar-diccionario` CON LA IMAGEN (v82).
+  5. `SELECT texto FROM stg.partida_texto WHERE partida_id = 419079;` → el texto de la partida (R11).
+  6. `SELECT tipo_linea, count(*) FROM compras.linea_texto GROUP BY 1;` → frente a M2: NECESIDAD
+     ~164.000, OFERTA ~487.800, CONTRATO ~132.900, ALBARAN ~305.900, FACTURA ~229.100 (menos las que
+     la limpieza deja vacías).
+- **T15** (humano, tras la primera nocturna):
+  `SELECT step, finished_at - started_at FROM _meta.etl_runs WHERE step IN ('ingest_raw.obrparpar','ingest_raw.dncpro','ingest_raw.dcopro','ingest_raw.ctrpro','ingest_raw.dcapro','ingest_raw.dcfpro') ORDER BY started_at DESC LIMIT 12;`
+  y `SELECT pg_database_size(current_database());` → ingesta ≤ 558 s + 600 s y base ≤ 40,7 GB + 2 GB
+  (R27); si no, parar y replantear D1.
+- **T16** (humano):
+  `SELECT count(*) FROM descompuestos.lineas l LEFT JOIN descompuestos.textos t USING (texto_id) WHERE l.texto_id IS NOT NULL AND t.texto_id IS NULL;`
+  y `SELECT count(*) FROM descompuestos.lineas d JOIN compras.linea_texto c ON c.tipo_linea = 'NECESIDAD' AND c.linea_id = d.dncpro_id WHERE d.origen = 'PLANIF_JO' AND d.texto_id IS DISTINCT FROM c.texto_id;`
+  → 0 y 0 (R20, R21). Después reiniciar `mcp-bbdd` y preguntar «¿qué incluye la partida 04.02 de la
+  0726 y en qué se diferencia del forjado reticular de otra obra?».
+- **RESULTADOS T14 y T16 (2026-11-24, humano en local + líder en solo lectura)**:
+  - `stage` SUCCESS 13:08-16:29 UTC: **3 h 21 min** (frente a ~80 min de una noche parcial; el
+    cambio del sello rehízo todas las obras, casi todo en los tramos de `plan_mensual`).
+  - `build-compras` SUCCESS 16:29-16:55; `build-descompuestos --sin-tope` SUCCESS 16:56-18:03 (67 min,
+    3.090 versiones con el sello nuevo); `apply-grants` SUCCESS 18:03.
+  - `check-diccionario`: 339 fichas, 338 objetos; los de F-168 ya existen. Única discrepancia,
+    ANTERIOR a F-168: `postventa.v_coste_obra` fichada y no existe (pendiente aparte). Lo publicado es
+    la v82 (hash `82b2bb69a896`).
+  - T14.5: la partida 419079 trae su texto (1.014 caracteres). T14.6: `linea_texto` dentro de lo
+    esperado; `compras.textos` 118.507.
+  - **T16: 0 y 0** (R20, R21). `descompuestos.textos` 77.405, sin duplicados.
+  - Base 39,48 GB (≤ 42,7, R27).
+  - `mcp-bbdd` reiniciado por el líder (revisión `--0000025`) para refrescar la caché del diccionario.
+  - Quedan: la pregunta de la 0726 por el conector y **T15 tras la nocturna del 25-11**.
+- **Push** (humano): la rama de F-168 tras el merge, y `azure-apps` `2f4d08c` (`pull` y después `push`).
+
+## 2026-11-22 · F-127 `done` · el mayor analítico (pendientes MANUAL)
+
+- Cerrada con el OK del humano y fusionada en `dev`; resumen en `progress/history.md`.
+- Quedan los pasos MANUAL T12-T16 de abajo y el push de `dev`.
+
+### F-127 · pasos MANUAL (humano)
+
+Con la imagen nueva o desde un checkout con `.env` (Postgres de dev; contra Azure, el job):
+
+- **T12** · `python main.py build-contabilidad`, después `python main.py check-unicidad`,
+  `python main.py check-relaciones` y `python main.py check-diccionario`. Aviso esperado en
+  check-relaciones: cobertura parcial de `contabilidad_restringida.mayor_analitico.cuenta_analitica_id`
+  frente a `personal.recursos.cuenta_analitica_contrapartida_id` (solo las CP tienen recurso).
+- **T13** · `SELECT (SELECT count(*) FROM contabilidad_restringida.mayor_analitico), (SELECT count(*) FROM raw.apa), (SELECT count(*) FROM contabilidad.mayor_analitico), (SELECT count(*) FILTER (WHERE restringido) FROM contabilidad_restringida.mayor_analitico);`
+  → esperado (medido el 2026-11-21 en solo lectura, con D9): 722.704 / 722.704 / 540.900 / 181.804 (el
+  `raw` crece cada noche: lo que se comprueba es completo = `raw.apa` y general + restringidas = completo,
+  con restringidas ~25,2 %); y la duración
+  de `build_contabilidad` en `_meta.etl_runs` frente a 1.029-1.194 s.
+- **T14** · `SELECT count(*) FROM (SELECT COALESCE(cuenta_analitica_id, 0) c, sum(importe) i FROM contabilidad_restringida.mayor_analitico GROUP BY 1) m FULL JOIN (SELECT cuenta_analitica_id c, sum(importe) i FROM contabilidad_restringida.saldos_cuenta_analitica_mes GROUP BY 1) s ON s.c = m.c WHERE m.i IS DISTINCT FROM s.i;` → 0.
+- **T15** · `SELECT r, t, has_table_privilege(r, t, 'SELECT') FROM unnest(ARRAY['mcp_sigrid_dm_ro','sigrid_dm_perfil_restringido_ro','mcp_sigrid_dm_restringido','sigrid_dm_perfil_postventa_ro','mcp_sigrid_dm_postventa','sigrid_dm_autorizado_ro','mcp_sigrid_dm_total']) r, unnest(ARRAY['contabilidad_restringida.mayor_analitico','contabilidad_restringida.saldos_cuenta_analitica_mes','contabilidad.mayor_analitico','contabilidad.saldos_cuenta_analitica_mes','contabilidad.apuntes_analiticos_restringidos_mes']) t;`
+  → falso para los perfiles restringido y postventa en las cinco; `mcp_sigrid_dm_ro` verdadero solo en las
+  tres de `contabilidad`; `sigrid_dm_autorizado_ro` y `mcp_sigrid_dm_total` verdadero en las cinco.
+- **T16** · publicar el diccionario v81 CON LA IMAGEN DEL JOB, reiniciar `mcp-bbdd` y preguntar con el
+  perfil total «saldo y movimientos de la CP del recurso <código> en la obra <clave> y su cruce con sus
+  partes de 2025»; anotar si responde sin ayuda.
+- **Push** (humano): `dev` con el merge de F-127. Los commits de `azure-apps` ya están subidos.
 
 ## 2026-11-19 · F-104 DONE (OK del humano), fusionada en `dev`; pendiente su T11 MANUAL · retención de cliente saneada, diccionario v80
 
