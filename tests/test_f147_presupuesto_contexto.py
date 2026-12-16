@@ -39,6 +39,13 @@ from tests.test_f006_formato import _dicc, _ficha, _regla
 #: fórmula de R17. Solo baja (trinquete: R19 falla si sobra más de
 #: `HOLGURA_TRINQUETE`). Historia, de la más reciente a la más antigua:
 #:
+#: * 39.917 · 2026-12-16, F-176 (diccionario v92 en el arbol), SUBIDO con
+#:   motivo: el historial de procesos de los efectos (D1-D7 del humano).
+#:   Enrutado 21.425 (+264: dos fichas recomendadas nuevas,
+#:   `tesoreria.efecto_procesos` y `tesoreria_restringida.efecto_procesos`, con
+#:   dos preguntas cortas cada una; sin ellas «quien emitio el pagare X y
+#:   cuando» acaba en `compras.documento_procesos`, que solo tiene la factura).
+#:   Reglas 8.393 (los `resumen` no cambian) y bloques 10.099 sin cambio.
 #: * 39.653 · 2026-12-14, F-166 (diccionario v91 en el arbol), SUBIDO con
 #:   motivo: la ficha de obra completa (D1-D7 del humano). Enrutado 21.161
 #:   (+106: una ficha recomendada nueva, `personal.obra_personas`, con dos
@@ -158,7 +165,7 @@ from tests.test_f006_formato import _dicc, _ficha, _regla
 #:   todas las preguntas): 78.057.
 #: * 29.787 · 2026-10-22, F-147 T5: PROVISIONAL, la medida de T2 sobre la v58
 #:   (sin resúmenes todavía: reglas 2.233, enrutado 13.886, bloques 13.668).
-PRESUPUESTO_MAX = 39_653
+PRESUPUESTO_MAX = 39_917
 
 
 def _medir(dicc) -> PresupuestoContexto:

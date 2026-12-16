@@ -102,6 +102,11 @@ objetos:
       quien consulta declarando las hipotesis (`tesoreria.hipotesis_caja_obra`).
       La obra sale del centro de coste del efecto y, en los pagos sin centro,
       de su factura (F-140; `obra_via`).
+
+      **QUIEN Y CUANDO** (F-176): los pasos de cada efecto -aprobado, emitido,
+      remesado, pagado, con su login, fecha y hora- estan en
+      `tesoreria.efecto_procesos`, por `efecto_id`. El estado de aqui es el
+      destino de su ultimo paso.
     grano: >-
       Una fila por efecto, identificada por `efecto_id` (el `ide` de `raw.pag`
       o de `raw.cob`, unico entre los dos: es un `con.ide`). Clave primaria

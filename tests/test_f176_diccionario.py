@@ -172,3 +172,102 @@ def test_f176_r19_sin_logins_ni_nombres_en_las_fichas() -> None:
         assert usuario in {"usuario", "proceso", "fecha", "hora", "momento", "orden",
                            "sentido"}, f"¿un login en la ficha? `{usuario}`"
 
+
+# ===========================================================================
+# R20 · la ficha de la completa
+# ===========================================================================
+
+def test_f176_r20_la_completa_con_todas_sus_columnas_en_orden() -> None:
+    ficha = _ficha(COMPLETA)
+    assert ficha.tipo == "tabla"
+    assert ficha.paso_etl == "build_tesoreria" and ficha.refresco == "nocturno"
+    assert ficha.clave_negocio == ("paso_id",)
+    assert [c.nombre for c in ficha.columnas] == list(COLUMNAS_COMPLETO)
+
+
+def test_f176_r20_empieza_por_el_aviso_de_acceso_restringido() -> None:
+    """Como `tesoreria_restringida.efectos`: el MCP no filtra fichas por perfil."""
+    descripcion = _ficha(COMPLETA).descripcion
+    assert descripcion.startswith("**ACCESO RESTRINGIDO: solo el perfil total del MCP.**")
+    primera = descripcion.split("\n", 1)[0]
+    assert "`tesoreria.efecto_procesos`" in primera, "y adónde ir si no se tiene"
+    assert "permission denied" in primera and "`R-PERFILES`" in primera
+
+
+@pytest.mark.parametrize(
+    "dato",
+    ["COMPLETO", "NUNCA se suman ni se unen", "restringido", "52.086", "581.941",
+     "529.855", "28.659", "37.053", "77,3", "falla cerrado", "NETA", "es_ultimo"],
+)
+def test_f176_r20_la_ficha_de_la_completa_dice(dato: str) -> None:
+    assert contiene(_ficha(COMPLETA).descripcion, dato), f"la ficha no dice «{dato}»"
+
+
+def test_f176_r20_la_marca_dice_que_se_lee_y_que_significa() -> None:
+    columna = {c.nombre: c for c in _ficha(COMPLETA).columnas}["restringido"]
+    texto = _plano(columna.significado)
+    assert "tesoreria_restringida.efectos" in texto and "no se recalcula" in texto
+    assert "tesoreria.efecto_procesos" in texto and "PERSONAL" in texto
+
+
+def test_f176_r20_las_columnas_comunes_dicen_lo_mismo_que_la_general() -> None:
+    """Una sola descripción por columna, salvo las que nombran su esquema."""
+    general = {c.nombre: c for c in _ficha(GENERAL).columnas}
+    distintas = {
+        c.nombre for c in _ficha(COMPLETA).columnas
+        if c.nombre in general and c.significado != general[c.nombre].significado
+    }
+    assert distintas == {"efecto_id", "asiento_id"}
+
+
+def test_f176_r20_check_unicidad_comprueba_la_clave_de_la_completa() -> None:
+    from etl_sigrid.infrastructure.postgres.unicidad_sql import consultas_de_unicidad
+
+    claves = {(c.objeto, tuple(c.clave)) for c in consultas_de_unicidad(_dicc())}
+    assert (COMPLETA, ("paso_id",)) in claves
+
+
+# ===========================================================================
+# R21 · las fichas vecinas apuntan al historial; la versión sube
+# ===========================================================================
+
+@pytest.mark.parametrize(
+    ("ficha", "destino"),
+    [
+        ("tesoreria.efectos", GENERAL),
+        ("tesoreria_restringida.efectos", COMPLETA),
+        ("compras.documento_procesos", GENERAL),
+    ],
+)
+def test_f176_r21_las_fichas_vecinas_apuntan_al_historial(ficha: str, destino: str) -> None:
+    assert f"`{destino}`" in _ficha(ficha).descripcion, f"{ficha} no apunta a {destino}"
+
+
+def test_f176_r21_documento_procesos_dice_como_se_llega_al_efecto() -> None:
+    descripcion = _plano(_ficha("compras.documento_procesos").descripcion)
+    assert "tesoreria.efectos.documento_id" in descripcion
+    assert "perfil restringido" in descripcion, "el restringido lee compras y no tesoreria"
+
+
+def test_f176_r21_la_version_sube() -> None:
+    """La 91 la dejó F-166 en el árbol (2026-12-14): F-176 sube a la 92."""
+    import yaml
+
+    global_ = yaml.safe_load((DICC / "00_global.yaml").read_text(encoding="utf-8"))
+    assert global_["version"] >= 92
+    texto = (DICC / "00_global.yaml").read_text(encoding="utf-8")
+    assert re.search(r"# version 92 \(F-176, 2026-12-16\)", texto)
+
+
+def test_f176_r21_la_lista_de_pendientes_no_crece() -> None:
+    """Ficha escrita, no aplazada: ninguno de los dos objetos está pendiente."""
+    pendientes = set(_dicc().pendientes)
+    assert GENERAL not in pendientes and COMPLETA not in pendientes
+
+
+def test_f176_r20_la_cabecera_de_la_restringida_dice_quien_la_construye() -> None:
+    cabecera = (DICC / "tesoreria_restringida.yaml").read_text(encoding="utf-8").split(
+        "objetos:", 1
+    )[0]
+    assert "03b" in cabecera and "F-176" in cabecera
+
