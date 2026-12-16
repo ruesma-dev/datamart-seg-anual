@@ -2904,12 +2904,12 @@
         "Los pasos de los efectos de personal (nómina, embargo y cuota) solo en `tesoreria_restringida`, con el mismo criterio que la cartera y una guarda que lo impida en adelante",
         "El ejemplo de Juan (FR26/11674_01) se reconstruye paso a paso; ficha del diccionario al día y `azure-apps/datamart_seg_anual.md` actualizado"
       ],
-      "status": "in_progress",
+      "status": "in_review",
       "sdd": true,
       "rigor": "critico",
       "priority": 1,
       "branch": "feature/F-176-historial-efectos",
-      "notes": "2026-12-16: alta del líder a petición del humano («dala de alta, si no hay nada más a medias, ponla para hacer ahora. ok a que vaya a tesorería»). Rigor `estandar` provisional: el spec-author lo propone (datos personales de nómina en la restringida: valorar `critico`). Prioridad 1. 2026-12-16: spec escrita (specs/F-176-historial-efectos/, mediciones en progress/spec_F-176.md); rigor `critico` propuesto por el spec-author (disparador 3: la frontera de autorización de los pagos de nómina, como F-037 y F-135), pendiente de D1. Decisiones D1-D7 abiertas; la medición de los pasos de `raw.rac` (T1a-T1h) es MANUAL del humano: el MCP no sirve `raw`. 2026-12-16: spec APROBADA por el humano («ok a ambos»): D1-D7 en (a), rigor `critico`; T1a-T1h medidas por el líder en solo lectura con su permiso (ninguna condición de parada). Pasa a `in_progress`.",
+      "notes": "2026-12-16: alta del líder a petición del humano («dala de alta, si no hay nada más a medias, ponla para hacer ahora. ok a que vaya a tesorería»). Rigor `estandar` provisional: el spec-author lo propone (datos personales de nómina en la restringida: valorar `critico`). Prioridad 1. 2026-12-16: spec escrita (specs/F-176-historial-efectos/, mediciones en progress/spec_F-176.md); rigor `critico` propuesto por el spec-author (disparador 3: la frontera de autorización de los pagos de nómina, como F-037 y F-135), pendiente de D1. Decisiones D1-D7 abiertas; la medición de los pasos de `raw.rac` (T1a-T1h) es MANUAL del humano: el MCP no sirve `raw`. 2026-12-16: spec APROBADA por el humano («ok a ambos»): D1-D7 en (a), rigor `critico`; T1a-T1h medidas por el líder en solo lectura con su permiso (ninguna condición de parada). Pasa a `in_progress`. 2026-12-16: implementación (implementer): T2-T9 y T13 hechas, un commit por tarea; informe en progress/impl_F-176.md. T10-T11 MANUAL del humano, T12 (mutación) y T14 (la puerta con .env) del líder. Diccionario v92 sin publicar; azure-apps en commit aparte (72ec797), sin push. Pasa a `in_review`.",
       "spec_aprobada": "2026-12-16"
     },
     {

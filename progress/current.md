@@ -20,7 +20,13 @@
   563.398 pasos de pago y 18.543 de cobro; 52.086 de efectos restringidos (9,2 % de los de pago); 0
   pasos sin efecto en la cartera; último paso = estado actual en el 99,9 %. El ejemplo de Juan tiene 2
   pasos (APR el 27-11, EMI el 11-12). Detalle en `progress/spec_F-176.md` §6.
-- Siguiente: el implementer, T2-T14.
+- **Implementación (implementer, 2026-12-16)**: T2-T9 y T13 hechas, un commit por tarea; informe en
+  `progress/impl_F-176.md`. Pasa a `in_review`. Decisiones: tipos explícitos (TEXT para los textos de
+  `raw`), `rows_processed` del test de F-037 a 7 × 12 (la spec decía «9 × 10»: son 11 tablas + la carga),
+  `PRESUPUESTO_MAX` de F-147 a 39.917 con su motivo, inventario de F-006 a 357. Diccionario v92 SIN
+  PUBLICAR. `azure-apps`: commit aparte, sin push.
+- **Pendiente del líder**: T12 (campaña de mutación sobre `domain/efecto_procesos.py`) y T14 (la puerta
+  con `.env`). **Pendiente del humano**: T10 y T11 (MANUAL, consultas en `progress/impl_F-176.md`).
 
 ## 2026-12-15 · F-166 `done` (OK del humano) · la ficha de obra completa
 
