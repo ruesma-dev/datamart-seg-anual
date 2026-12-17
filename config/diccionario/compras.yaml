@@ -4659,6 +4659,13 @@ objetos:
       por `documento_id`, **filtrando antes `familia`**: el mismo documento no
       es de dos familias, pero un `documento_id` de obra no esta en ninguna de
       esas tablas.
+
+      **LOS PASOS DEL EFECTO DE UNA FACTURA (su emision, su remesa, su pago)
+      NO ESTAN AQUI** (F-176): estan en `tesoreria.efecto_procesos`. Se llega
+      de la factura a sus efectos por `tesoreria.efectos.documento_id` y de
+      ahi a sus pasos por `efecto_id`. Aprobar la factura aprueba su efecto en
+      el mismo instante. El perfil restringido no llega a esos pasos: lee
+      `compras` y no `tesoreria`.
     grano: >-
       Una fila por paso de `raw.rac` de un documento de las familias FACTURA
       (15), CONTRATO (44), COMPARATIVO (46) u OBRA (42). `paso_id` es clave

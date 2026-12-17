@@ -13,6 +13,8 @@
 # `R-PERFILES`.
 #
 # Lo construye `build_tesoreria` (01) y de aqui sale la general (02, 03).
+# F-176 (2026-12-16) anade `efecto_procesos` (03b): el historial de procesos de
+# todos los efectos, con la marca `restringido`; de el sale la general (03c).
 # Solo recuentos y agregados, ni nombres ni importes de nadie.
 #
 # F-141 (2026-10-17): «restringida» = reservada al perfil total. El perfil
@@ -46,6 +48,10 @@ objetos:
       de personal (6.213) estan TODOS vencidos: son nominas pasadas sin
       puntear, no caja futura. Es cartera, no devengo: el devengo pendiente de
       la obra es `tesoreria.devengo_corte_obra` (F-140).
+
+      **QUIEN Y CUANDO** (F-176): los pasos de cada efecto -aprobado, emitido,
+      remesado, pagado, con su login, fecha y hora- estan en
+      `tesoreria_restringida.efecto_procesos`, por `efecto_id`.
     grano: >-
       Una fila por efecto, identificada por `efecto_id` (el `ide` de `raw.pag`
       o de `raw.cob`, unico entre los dos). Clave primaria declarada.
@@ -304,3 +310,160 @@ objetos:
     ejemplos_preguntas:
       - Cuantos pagos de nomina siguen previstos sin puntear y desde cuando
       - Pagos de embargo realizados por empresa y mes
+
+  efecto_procesos:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **ACCESO RESTRINGIDO: solo el perfil total del MCP.** Si no lo tienes, la
+      consulta devuelve «permission denied»: usa `tesoreria.efecto_procesos`
+      (`R-PERFILES`), sin reintentar ni buscar otro camino.
+
+      **EL HISTORIAL COMPLETO DE PROCESOS DE LOS EFECTOS DE PAGO Y DE COBRO**
+      (F-176): quien lanzo que paso de cada efecto de la cartera completa, de
+      que estado a cual y cuando, una fila por paso de `raw.rac`. 581.941 pasos
+      el 2026-12-16: es `tesoreria.efecto_procesos` (529.855) MAS los 52.086
+      pasos de los efectos de PERSONAL (nomina, embargo y cuota), los que
+      marca `restringido`. Las dos tablas NUNCA se suman ni se unen: la
+      completa ya contiene a la general.
+
+      **COBERTURA, medida el 2026-12-16**: pagos de personal 28.659 de 37.053
+      efectos (77,3 %), el resto de pagos 209.522 de 224.445 (93,4 %) y cobros
+      17.249 de 22.170 (77,8 %). Los pasos de un efecto que no esta en la
+      cartera NO entran (falla cerrado; 0 el 2026-12-16).
+
+      Valen las mismas reglas que en la general, cuya ficha es la referencia:
+      historia NETA («Deshacer proceso» borra el paso; la bruta, en `dbo.log`),
+      estado actual = destino del paso con `es_ultimo` (99,90 % de los pagos y
+      99,85 % de los cobros), uno de cada cuatro pasos de pago fuera de
+      catalogo, y el nombre de quien lanzo el paso en el 96,3 % (el DNI, solo
+      en `personal.usuarios_sigrid`).
+    grano: >-
+      Una fila por paso de `raw.rac` de un efecto de
+      `tesoreria_restringida.efectos`, la cartera COMPLETA. `paso_id` es clave
+      primaria declarada; `(efecto_id, orden)` tambien es unica.
+    clave_negocio: [paso_id]
+    paso_etl: build_tesoreria
+    refresco: nocturno
+    columnas:
+      paso_id:
+        significado: Identificador del paso en Sigrid (`rac.ide`).
+        agregacion: no_sumable
+      efecto_id:
+        significado: >-
+          El efecto (`rac.conide`, `con.ide`): el `efecto_id` de
+          `tesoreria_restringida.efectos`, donde estan su importe, su
+          vencimiento, su factura (`documento_id`) y por que se restringe.
+        agregacion: no_sumable
+      sentido:
+        significado: >-
+          PAGO (efecto de tipo 25, `raw.pag`) o COBRO (tipo 24, `raw.cob`), el
+          de la cartera.
+        valores: [PAGO, COBRO]
+      codigo_efecto:
+        significado: Codigo del efecto tal y como lo ensena Sigrid (`FR26/11674_01`), el de la cartera.
+      proceso_id:
+        significado: El proceso del catalogo de Sigrid (`rac.conproide`).
+        nulo_significa: >-
+          Proceso fuera del catalogo (uno de cada cuatro pasos de pago): su
+          nombre viene igual en `proceso`.
+        agregacion: no_sumable
+      proceso:
+        significado: >-
+          Nombre del proceso tal y como lo muestra Sigrid («Aprobar factura»,
+          «Emision de carta de pago», «Pagare a cartera», «Pagar pagare»...).
+        nulo_significa: El paso no tiene nombre de proceso en Sigrid.
+      estado_origen_id:
+        significado: >-
+          Estado del efecto ANTES del paso (`rac.est1`). Solo significa algo
+          dentro de su tipo: el 2 es «Aprobado» en un pago y no existe en un
+          cobro. Para filtrar, usa `estado_origen_codigo`.
+        agregacion: no_sumable
+      estado_origen_codigo:
+        significado: >-
+          Codigo del estado de origen (PDT, APR, EMI, CAR, REM, PAG, COB,
+          DESC, AGR, DIV...), traducido por la pareja (tipo del efecto, estado)
+          contra `raw.conest`, el catalogo de `maestro.estados_documento`.
+        nulo_significa: El estado no esta en el catalogo de su tipo (el 0 de los pasos sin proceso).
+      estado_origen:
+        significado: Nombre del estado de origen (`conest.res`).
+        nulo_significa: El estado no esta en el catalogo de su tipo.
+      estado_destino_id:
+        significado: Estado del efecto DESPUES del paso (`rac.est2`), numero por tipo.
+        agregacion: no_sumable
+      estado_destino_codigo:
+        significado: >-
+          Codigo del estado de destino, traducido por la pareja tipo-estado. El
+          del paso con `es_ultimo` es el estado actual del efecto.
+        nulo_significa: El estado no esta en el catalogo de su tipo.
+      estado_destino:
+        significado: Nombre del estado de destino (`conest.res`).
+        nulo_significa: El estado no esta en el catalogo de su tipo.
+      usuario:
+        significado: >-
+          LOGIN de Sigrid de quien lanzo el paso (`rac.usu`), tal cual. Es el
+          mismo login de `compras.documento_procesos.usuario` y de
+          `personal.usuarios_sigrid.login` (casar en mayusculas y sin espacios).
+      nombre_usuario:
+        significado: >-
+          Nombre de la ficha de usuario de Sigrid de ese login (`usu.res`).
+          DATO PERSONAL autorizado (D2, el criterio D4 de F-085).
+        nulo_significa: >-
+          El login no tiene ficha de usuario en Sigrid (3,7 % de los pasos):
+          quien fue lo dice `usuario`.
+      fecha:
+        significado: >-
+          Fecha del paso (`rac.fec`), ya tipada: cuando se lanzo el proceso, que
+          no es la `fecha_emision` ni la `fecha_real` del efecto.
+        nulo_significa: Sigrid no tiene fecha para el paso.
+        agregacion: no_sumable
+      hora:
+        significado: Hora del paso (`rac.hor`), hora local de Madrid, al segundo.
+        nulo_significa: Sigrid no tiene hora para el paso (0 el 2026-12-16).
+        agregacion: no_sumable
+      momento:
+        significado: Fecha y hora del paso juntas, hora local de Madrid.
+        nulo_significa: Falta la fecha o la hora.
+        agregacion: no_sumable
+      asiento_id:
+        significado: >-
+          El asiento contable que genero el paso (`rac.asiide`): solo lo
+          tienen los pasos que contabilizan (222.157 de los 563.398 pasos de
+          pago y 13.548 de los 18.543 de cobro). El de un paso de personal esta
+          completo en `contabilidad_restringida.mayor`, no en el general.
+        nulo_significa: El paso no contabiliza (aprobar, emitir, remesar...).
+        agregacion: no_sumable
+      orden:
+        significado: >-
+          Posicion del paso en la cadena de su efecto, desde 1, por fecha, hora
+          y `paso_id`.
+        agregacion: no_sumable
+      es_ultimo:
+        significado: >-
+          Verdadero en el ultimo paso del efecto: su estado destino es el
+          estado actual del efecto (99,90 % de los pagos).
+      encaja_con_anterior:
+        significado: >-
+          Verdadero si el estado de origen es el destino del paso anterior;
+          falso si hay un salto (un cambio de estado fuera de un proceso).
+        nulo_significa: Es el primer paso del efecto.
+      dias_desde_anterior:
+        significado: Dias, con dos decimales, desde el paso anterior del mismo efecto.
+        nulo_significa: Es el primer paso o falta la fecha u hora de alguno de los dos.
+        agregacion: promedio
+      restringido:
+        significado: >-
+          La marca del EFECTO del paso, leida de `tesoreria_restringida.efectos`
+          (no se recalcula): cierto si el efecto es de PERSONAL (nomina, embargo
+          o cuota) y por eso su paso NO esta en `tesoreria.efecto_procesos`.
+          52.086 pasos de 28.659 efectos de pago el 2026-12-16; 0 de cobro. Por
+          que se restringe el efecto lo dice su `motivo_restriccion`.
+    relaciones:
+      - de: efecto_id
+        a: tesoreria_restringida.efectos.efecto_id
+        cardinalidad: "N:1"
+        porque: El efecto del paso, con su marca y su motivo de restriccion.
+    ejemplos_preguntas:
+      - Quien aprobo y quien pago las nominas de marzo y cuando
+      - Cuanto tarda en pagarse una nomina desde que se aprueba
