@@ -9,6 +9,23 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-17 · F-099 `spec_ready` · los contratos de obra con el cliente y los pedidos de venta
+
+- Spec en `specs/F-099-contratos-venta/` (spec-author); mediciones y porqués en
+  `progress/spec_F-099.md`. Rama `feature/F-099-expedientes-obra`.
+- **Corrección para el humano**: el pedido de venta NO es `con.tip` 11 (11 = factura de venta,
+  `dvf`); el «11» de `sigrid_tablas.md` es el tipo de tabla. Su `con.tip` lo miden T1a/T1b.
+- **Dos objetos**: el contrato de obra (`obrctr`, ficha y lo que apuntan partidas, certificaciones y
+  facturas) y el pedido de venta (`dvp`, el documento al que se aplica el modelo de compras).
+- **Decisiones abiertas D1-D9** (tabla de `design.md` §13), todas con (a) recomendada: D1 el corte
+  (F-099 = mediciones + Fase A; el pedido a una feature nueva F-178), D2 rigor `critico` (datos
+  personales), D3 `ventas.partida_contrato` en vez de columnas en `stg.partidas`, D4 gestiones a la
+  restringida, D5 objetos del pedido en `ventas` y no en `compras`, D6 adjuntos de la obra solo de
+  «DOCUMENTOS GENERALES», D7 `abrir_adjunto` sobre ventas en `mcp-bbdd`, D8 el comentario del
+  contrato, D9 corregir `contrato_nombre` si T1j lo confirma.
+- **Mediciones MANUAL T1a-T1o** (solo lectura, Azure `raw` y Sigrid por `sigrid-api`), con permiso
+  del humano, ANTES de T2; condiciones de parada en `tasks.md`.
+
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 
 - Cerrada con el OK del humano el 2026-12-17 (que acepta la evidencia de mutación sin repetir la
