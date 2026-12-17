@@ -38,7 +38,9 @@ D = Decimal
 CERO = D("0.00")
 
 RETENCIONES = ("00_setup.sql", "01_movimientos.sql", "02_views.sql", "08_saldo_cliente.sql")
-FUERA_DE_ESTA_SANDBOX = ("06c_contraste.sql",)
+#: F-099: `06e`-`06g` tienen la suya (`tests/test_f099_sandbox.py`).
+FUERA_DE_ESTA_SANDBOX = ("06c_contraste.sql", "06e_contratos.sql", "06f_partida_contrato.sql",
+                         "06g_documento_adjuntos.sql")
 
 DDL_F169 = """
 ALTER TABLE raw.con ADD COLUMN fec integer;

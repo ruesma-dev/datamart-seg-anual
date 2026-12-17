@@ -581,3 +581,22 @@ def test_f099_r20_los_prefijos_prohibidos_no_cambian() -> None:
 
     assert PREFIJOS_PROHIBIDOS_EN_VENTAS == ("direccion", "telefono", "correo", "cif_cabecera",
                                              "nombre_cabecera")
+
+
+# ===========================================================================
+# Los sub-pasos de build_ventas
+# ===========================================================================
+
+def test_f099_sub_pasos_tras_06d_y_antes_de_la_guarda() -> None:
+    from etl_sigrid.application.steps.build_ventas_step import SUB_PASOS
+
+    ficheros = [s.sql_file for s in SUB_PASOS]
+    i = ficheros.index("06d_conciliacion_retencion.sql")
+    assert ficheros[i + 1:] == ["06e_contratos.sql", "06f_partida_contrato.sql",
+                                "06g_documento_adjuntos.sql", "07_guardas.sql"]
+    contados = {s.sql_file: (s.target_schema, s.target_table) for s in SUB_PASOS}
+    assert contados["06e_contratos.sql"] == ("ventas", "contratos")
+    assert contados["06f_partida_contrato.sql"] == ("ventas", "partida_contrato")
+    assert contados["06g_documento_adjuntos.sql"] == ("ventas", "documento_adjuntos")
+    for fichero in ficheros:
+        assert (DIR_VENTAS / fichero).exists(), fichero

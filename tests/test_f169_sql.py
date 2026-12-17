@@ -216,7 +216,9 @@ def test_f169_r3_r14_sub_pasos_en_su_sitio() -> None:
     nombres = [s.name for s in paso.SUB_PASOS]
     i = nombres.index("cobro_agrupado")
     assert nombres[i - 1: i + 2] == ["enlace", "cobro_agrupado", "vistas"]
-    assert nombres[-3:] == ["contraste", "conciliacion_retencion", "guardas"]
+    # F-099 mete sus tres sub-pasos de contratos delante de la guarda
+    assert nombres[-6:] == ["contraste", "conciliacion_retencion", "contratos",
+                            "partida_contrato", "documento_adjuntos_venta", "guardas"]
     por_nombre = {s.name: (s.sql_file, s.target_schema, s.target_table) for s in paso.SUB_PASOS}
     assert por_nombre["cobro_agrupado"] == (
         "04b_cobro_agrupado.sql", "ventas", "cobro_agrupado_factura")

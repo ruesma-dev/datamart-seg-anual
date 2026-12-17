@@ -243,8 +243,12 @@ FICHEROS = (
 #: monta; la suya es `tests/test_f160_sandbox.py` (y su guarda de `07` solo se
 #: evalúa con `ventas.contraste_obra` construida).
 #: F-169: `06d` lee `retenciones`, como `06b`; la suya es `tests/test_f169_sandbox.py`.
+#: F-099: `06e`-`06g` leen `raw.obrctr` entero y `stg`; la suya es
+#: `tests/test_f099_sandbox.py` (y su guarda de `07` solo se evalúa con
+#: `ventas.contratos` construida).
 FUERA_DE_ESTA_SANDBOX = ("06b_retencion_cliente.sql", "06c_contraste.sql",
-                         "06d_conciliacion_retencion.sql")
+                         "06d_conciliacion_retencion.sql", "06e_contratos.sql",
+                         "06f_partida_contrato.sql", "06g_documento_adjuntos.sql")
 
 #: F-169: lo que `04b_cobro_agrupado.sql` lee fuera de `raw` y de `ventas`: la
 #: guarda R31 pide `retenciones.apuntes_contables_cliente` (aqui, vacia) y la

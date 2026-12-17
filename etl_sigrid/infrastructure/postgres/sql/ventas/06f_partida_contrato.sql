@@ -1,7 +1,8 @@
 -- etl_sigrid/infrastructure/postgres/sql/ventas/06f_partida_contrato.sql
 -- ============================================================================
 -- F-099 · LAS «LINEAS» DEL CONTRATO DE OBRA: el contrato de cada partida y
--- capitulo y la venta por contrato (R11-R14).
+-- capitulo y la venta por contrato (R11-R14). Sub-paso del modulo `ventas`
+-- de F-040, tras `06e_contratos.sql`.
 --
 -- `ventas.partida_contrato`: una fila por fila de `stg.partidas` (partidas y
 -- capitulos de todas las obras; 401.481 el 2026-12-17, todas con su fila en

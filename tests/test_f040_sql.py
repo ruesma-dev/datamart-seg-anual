@@ -44,7 +44,10 @@ FICHEROS_SIN_GUARDA = (
     # F-160: el contraste (índice 8; los cortes de abajo no cambian).
     "06c_contraste.sql",
     # F-169: la conciliación de la retención de cliente (índice 10).
-    "06d_conciliacion_retencion.sql", "07_guardas.sql",
+    "06d_conciliacion_retencion.sql",
+    # F-099: los contratos de obra, sus partidas y sus adjuntos.
+    "06e_contratos.sql", "06f_partida_contrato.sql", "06g_documento_adjuntos.sql",
+    "07_guardas.sql",
 )
 #: F-169 (R31, decision (b) del humano, 2026-12-11): la guarda de entrada va la
 #: primera; los cortes de abajo se hacen sobre la lista sin ella, como antes.
