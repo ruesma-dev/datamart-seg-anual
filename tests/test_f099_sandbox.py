@@ -183,7 +183,7 @@ FICHEROS = (
     "00_guarda_entrada.sql", "00_setup.sql", "01_clientes.sql", "02_facturas.sql",
     "03_certificaciones.sql", "04_enlace.sql", "04b_cobro_agrupado.sql", "05_vistas.sql",
     "06_restringida.sql", "06e_contratos.sql", "06f_partida_contrato.sql",
-    "06g_documento_adjuntos.sql",
+    "06g_documento_adjuntos.sql", "07_guardas.sql",
 )
 
 
@@ -461,6 +461,37 @@ def test_f099_sandbox_r17_la_guarda_de_huerfanos(conexion) -> None:
             _ejecutar(conexion, "06g_documento_adjuntos.sql")
     finally:
         conexion.execute("ROLLBACK")
+
+
+# ===========================================================================
+# R10 · la guarda de entrada; R20 · los recuentos
+# ===========================================================================
+
+def _falla(c, fichero: str, preparar: str, mensaje: str) -> None:
+    """Prepara, ejecuta el fichero y espera su RAISE; todo en una transacción que se deshace."""
+    import psycopg
+
+    c.execute("BEGIN")
+    try:
+        c.execute(preparar)
+        with pytest.raises(psycopg.errors.RaiseException, match=mensaje):
+            _ejecutar(c, fichero)
+    finally:
+        c.execute("ROLLBACK")
+
+
+def test_f099_sandbox_r10_falta_una_tabla_y_lo_dice(conexion) -> None:
+    _falla(conexion, "00_guarda_entrada.sql",
+           "ALTER TABLE raw.obrctrpro RENAME TO obrctrpro_x; ALTER TABLE raw.auxgra RENAME TO auxgra_x",
+           r"F-099 R10: falta raw\.obrctrpro, raw\.auxgra")
+    _ejecutar(conexion, "00_guarda_entrada.sql")  # con todo, pasa
+
+
+def test_f099_sandbox_r20_un_recuento_que_no_cuadra(conexion) -> None:
+    _falla(conexion, "07_guardas.sql", "DELETE FROM ventas.contrato_anualidades",
+           "F-099 R20: ventas.contrato_anualidades tiene 0 filas y raw.obrctranu 1")
+    _falla(conexion, "07_guardas.sql", "INSERT INTO stg.partidas VALUES (99999, 510, 'NUEVA', NULL)",
+           "F-099 R20: ventas.partida_contrato tiene")
 
 
 def test_f099_sandbox_06e_06g_idempotentes(conexion) -> None:

@@ -519,3 +519,65 @@ def test_f099_r15_mismo_nombre_y_posicion() -> None:
         i = texto.index(anterior)
         assert texto.index("AS contrato_nombre") > i
         assert texto[i:texto.index("AS contrato_nombre")].count(" AS ") == 0
+
+
+# ===========================================================================
+# R10 · la guarda de entrada; R20 · los recuentos de 07_guardas.sql
+# ===========================================================================
+
+RUTA_GUARDA_ENTRADA = DIR_VENTAS / "00_guarda_entrada.sql"
+RUTA_GUARDAS = DIR_VENTAS / "07_guardas.sql"
+
+#: Las tablas de `raw` que lee F-099 (`06e`-`06g`, `02` y `03`).
+RAW_F099 = ("raw.obrctr", "raw.obrctrsit", "raw.obrctrexp", "raw.obrctrexpsit",
+            "raw.obrctranu", "raw.obrctrpro", "raw.auxobrcon", "raw.auxobrcts",
+            "raw.auxobrexp", "raw.auxobrctp", "raw.obrparpar", "raw.rcg", "raw.gra",
+            "raw.auxgra")
+
+#: (objeto publicado, su origen): el mismo número de filas (R20).
+RECUENTOS_R20 = (
+    ("ventas.contratos", "raw.obrctr"),
+    ("ventas.contrato_situaciones", "raw.obrctrsit"),
+    ("ventas.contrato_expedientes", "raw.obrctrexp"),
+    ("ventas.expediente_situaciones", "raw.obrctrexpsit"),
+    ("ventas.contrato_anualidades", "raw.obrctranu"),
+    ("ventas.contrato_prorrogas", "raw.obrctrpro"),
+    ("ventas.partida_contrato", "stg.partidas"),
+)
+
+
+def _bloque_f099(ruta: Path) -> str:
+    texto = _ejecutable(ruta)
+    i = texto.index("F-099")
+    inicio = texto.rindex("DO $$", 0, i)
+    return texto[inicio:texto.index("END $$;", i) + len("END $$;")]
+
+
+def test_f099_r10_la_guarda_de_entrada_nombra_cada_tabla() -> None:
+    bloque = _bloque_f099(RUTA_GUARDA_ENTRADA)
+    for tabla in RAW_F099:
+        assert f"CASE WHEN to_regclass('{tabla}') IS NULL THEN '{tabla}' END" in bloque, tabla
+    assert "RAISE EXCEPTION 'F-099 R10: falta %" in bloque
+
+
+def test_f099_r10_la_de_f169_sigue_y_no_se_tira_nada() -> None:
+    texto = _ejecutable(RUTA_GUARDA_ENTRADA)
+    assert "F-169 R31" in texto
+    for prohibido in ("DROP ", "CREATE TABLE", "TRUNCATE"):
+        assert prohibido not in texto
+
+
+def test_f099_r20_los_recuentos_frente_a_su_origen() -> None:
+    bloque = _bloque_f099(RUTA_GUARDAS)
+    assert "IF to_regclass('ventas.contratos') IS NULL THEN RETURN; END IF;" in bloque
+    for publicado, origen in RECUENTOS_R20:
+        assert (f"v_publicadas := (SELECT count(*) FROM {publicado}); "
+                f"v_origen := (SELECT count(*) FROM {origen});") in bloque, publicado
+        assert f"RAISE EXCEPTION 'F-099 R20: {publicado} tiene % filas y {origen} %'" in bloque
+
+
+def test_f099_r20_los_prefijos_prohibidos_no_cambian() -> None:
+    from etl_sigrid.domain.ventas import PREFIJOS_PROHIBIDOS_EN_VENTAS
+
+    assert PREFIJOS_PROHIBIDOS_EN_VENTAS == ("direccion", "telefono", "correo", "cif_cabecera",
+                                             "nombre_cabecera")

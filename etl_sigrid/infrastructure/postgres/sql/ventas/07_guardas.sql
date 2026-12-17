@@ -211,3 +211,66 @@ BEGIN
         RAISE EXCEPTION 'F-160 R21: % obras de ventas.contraste_obra con lo facturado distinto de sus facturas', v_fallan;
     END IF;
 END $$;
+
+-- ============================================================================
+-- F-099 · R20: LOS CONTRATOS DE OBRA CUADRAN EN FILAS CON SU `raw`. La ficha y
+-- sus cinco pestanas son una fila por fila de su tabla, sin filtro (R1, R7-R9),
+-- y `ventas.partida_contrato`, una por partida de `stg.partidas` (R11): un JOIN
+-- que duplique o pierda filas se ve aqui. `ventas.documento_adjuntos` no entra
+-- (es un filtro de `raw.rcg`); su guarda de huerfanos esta en `06g`.
+-- R24 de F-040 (arriba) ya recorre todo `ventas` sin cambiar su lista: la
+-- persona de contacto, el departamento y la referencia del cliente van en
+-- `ventas.contratos` por decision del humano (D2), y no son prefijos vetados.
+-- Solo se evalua con `ventas.contratos` construida: en el paso siempre lo esta
+-- (06e corre antes); la sandbox de F-040 no la construye.
+-- ============================================================================
+
+DO $$
+DECLARE
+    v_publicadas BIGINT;
+    v_origen     BIGINT;
+BEGIN
+    IF to_regclass('ventas.contratos') IS NULL THEN RETURN; END IF;
+
+    v_publicadas := (SELECT count(*) FROM ventas.contratos);
+    v_origen     := (SELECT count(*) FROM raw.obrctr);
+    IF v_publicadas <> v_origen THEN
+        RAISE EXCEPTION 'F-099 R20: ventas.contratos tiene % filas y raw.obrctr %', v_publicadas, v_origen;
+    END IF;
+
+    v_publicadas := (SELECT count(*) FROM ventas.contrato_situaciones);
+    v_origen     := (SELECT count(*) FROM raw.obrctrsit);
+    IF v_publicadas <> v_origen THEN
+        RAISE EXCEPTION 'F-099 R20: ventas.contrato_situaciones tiene % filas y raw.obrctrsit %', v_publicadas, v_origen;
+    END IF;
+
+    v_publicadas := (SELECT count(*) FROM ventas.contrato_expedientes);
+    v_origen     := (SELECT count(*) FROM raw.obrctrexp);
+    IF v_publicadas <> v_origen THEN
+        RAISE EXCEPTION 'F-099 R20: ventas.contrato_expedientes tiene % filas y raw.obrctrexp %', v_publicadas, v_origen;
+    END IF;
+
+    v_publicadas := (SELECT count(*) FROM ventas.expediente_situaciones);
+    v_origen     := (SELECT count(*) FROM raw.obrctrexpsit);
+    IF v_publicadas <> v_origen THEN
+        RAISE EXCEPTION 'F-099 R20: ventas.expediente_situaciones tiene % filas y raw.obrctrexpsit %', v_publicadas, v_origen;
+    END IF;
+
+    v_publicadas := (SELECT count(*) FROM ventas.contrato_anualidades);
+    v_origen     := (SELECT count(*) FROM raw.obrctranu);
+    IF v_publicadas <> v_origen THEN
+        RAISE EXCEPTION 'F-099 R20: ventas.contrato_anualidades tiene % filas y raw.obrctranu %', v_publicadas, v_origen;
+    END IF;
+
+    v_publicadas := (SELECT count(*) FROM ventas.contrato_prorrogas);
+    v_origen     := (SELECT count(*) FROM raw.obrctrpro);
+    IF v_publicadas <> v_origen THEN
+        RAISE EXCEPTION 'F-099 R20: ventas.contrato_prorrogas tiene % filas y raw.obrctrpro %', v_publicadas, v_origen;
+    END IF;
+
+    v_publicadas := (SELECT count(*) FROM ventas.partida_contrato);
+    v_origen     := (SELECT count(*) FROM stg.partidas);
+    IF v_publicadas <> v_origen THEN
+        RAISE EXCEPTION 'F-099 R20: ventas.partida_contrato tiene % filas y stg.partidas %', v_publicadas, v_origen;
+    END IF;
+END $$;

@@ -636,6 +636,7 @@ def test_f040_r24_guarda_de_lo_personal() -> None:
 def test_f040_r25_la_guarda_dice_la_cifra() -> None:
     guarda = _guarda()
     for mensaje in re.findall(r"RAISE EXCEPTION '([^']*)'", guarda):
-        # F-160 añade al fichero su bloque de igualdades del contraste (R21).
-        assert mensaje.startswith(("F-040 R2", "F-160 R21")), mensaje
+        # F-160 añade al fichero su bloque de igualdades del contraste (R21) y
+        # F-099, el de los recuentos de los contratos de obra (R20).
+        assert mensaje.startswith(("F-040 R2", "F-160 R21", "F-099 R20")), mensaje
         assert "%" in mensaje, f"sin cifra: {mensaje}"
