@@ -2744,3 +2744,47 @@ Rama `feature/F-166-ficha-obra-completa`, `critico`, `sdd=true` (spec aprobada e
 
 
 </details>
+
+## F-176 — El historial de procesos de los efectos · 2026-12-17
+
+Rama `feature/F-176-historial-efectos`, `critico`, `sdd=true` (spec aprobada el 2026-12-16, D1-D7 en (a)). Pedida por Juan Romero el 2026-12-16. OK a la PARADA 2 el 2026-12-17.
+
+**Qué cambió:** dos tablas nuevas en `build_tesoreria` desde `raw.rac`, sin ingesta nueva: `tesoreria_restringida.efecto_procesos` (`03b`, todos los pasos de los efectos de la cartera, con la marca `restringido` leída del efecto) y `tesoreria.efecto_procesos` (`03c`, por JOIN a `tesoreria.efectos`, con guarda `DO` de tres cuentas: 0 pasos marcados, 0 fuera de la general y general + restringidos = completa). Reglas de estado, hora, login y nombre, las de F-085. Sub-pasos detrás de la cartera y delante de F-140. Reparto como oráculo puro en `domain/efecto_procesos.py`. Diccionario v92 (fichas R19-R21).
+
+**Medido antes (T1a-T1h, Azure, solo lectura):** 563.398 pasos de pago y 18.543 de cobro; 52.086 de efectos restringidos; 0 pasos sin efecto en la cartera; último paso = estado actual en el 99,9 %.
+
+**Verificado:** review en 3 pasadas (pasada 1 CHANGES_REQUESTED: tres tests ajenos en rojo y papeleo; pasada 2 APROBADA; evidencias APROBADAS con la decisión del humano); 33/33 mutantes manuales del SQL y 4/4 de orden (RM7); puerta del líder sobre `9c9ff64`: 15228 passed, 2763 skipped, cobertura 14/14 (el primer intento cayó en `test_f059_r9`, reloj). Mutación oficial 3/3 muertos pero NO VÁLIDA (base rota al final en `test_f019_plugin.py`, timeouts de 240 s, ajena a F-176); los 3 (4 con el no elegido) reproducidos en verde por el líder y por el reviewer. **El humano acepta esa evidencia sin repetir la campaña (2026-12-17).** El SQL no se ha ejecutado aún contra Postgres (T10).
+
+**Ecosistema:** `azure-apps` `72ec797` (`datamart_seg_anual.md`), sin push.
+
+**Fuera:** T10 y T11 MANUAL (en `current.md`), publicar v92 y reiniciar `mcp-bbdd`; F-177 (PREV e IMPUT no son pendiente de facturar), dada de alta en la misma sesión; automejoras sin aplicar: `test_f019_plugin.py` y `test_f059_r9` sin dependencia del reloj, la vía de C4 bis para una campaña NO VÁLIDA por base ajena con pocos candidatos reproducidos, y que `harness.mutacion` diga si los tests rotos importan el alcance.
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-17 · F-176 `human_review` · el historial de procesos de los efectos (petición de Juan Romero)
+
+- Spec en `specs/F-176-historial-efectos/` (rama `feature/F-176-historial-efectos`); mediciones en
+  `progress/spec_F-176.md`. Dos tablas en `build_tesoreria` (`03b`, `03c`, detrás de la cartera):
+  `tesoreria_restringida.efecto_procesos` (completa, con `restringido`) y `tesoreria.efecto_procesos`
+  (la general, por JOIN a `tesoreria.efectos`, con guarda `DO`). Sin ingesta nueva.
+- **Spec APROBADA por el humano el 2026-12-16** («ok a ambos»): D1-D7 en (a); rigor `critico`.
+- **T1a-T1h hechas por el líder** (solo lectura, con permiso del humano): ninguna condición de parada.
+  563.398 pasos de pago y 18.543 de cobro; 52.086 de efectos restringidos (9,2 % de los de pago); 0
+  pasos sin efecto en la cartera; último paso = estado actual en el 99,9 %. El ejemplo de Juan tiene 2
+  pasos (APR el 27-11, EMI el 11-12). Detalle en `progress/spec_F-176.md` §6.
+- **Implementación (implementer, 2026-12-16)**: T2-T9 y T13 hechas, un commit por tarea; informe en
+  `progress/impl_F-176.md`. Pasa a `in_review`. Decisiones: tipos explícitos (TEXT para los textos de
+  `raw`), `rows_processed` del test de F-037 a 7 × 12 (la spec decía «9 × 10»: son 11 tablas + la carga),
+  `PRESUPUESTO_MAX` de F-147 a 39.917 con su motivo, inventario de F-006 a 357. Diccionario v92 SIN
+  PUBLICAR. `azure-apps`: commit aparte, sin push.
+- **Review**: pasada 1 CHANGES_REQUESTED (3 tests ajenos en rojo y papeleo), pasada 2 APROBADA, pasada 3
+  (evidencias) APROBADA condicionada a la decisión del humano sobre la mutación.
+- **T14 (líder)**: puerta con `.env` sobre `9c9ff64`, 15228 passed, cobertura 14/14, EXIT=0 (el primer
+  intento cayó en `test_f059_r9`, reloj).
+- **T12 (líder)**: 3/3 muertos, pero campaña NO VÁLIDA (base rota al final en `test_f019_plugin.py`, reloj);
+  los 3 (4 con el no elegido) reproducidos en verde por el líder y por el reviewer. **Pendiente del humano**:
+  aceptar esa evidencia o repetir la campaña (~7 h), y T10/T11 (MANUAL, abajo, tras el merge).
+- **Diccionario v92 (SIN PUBLICAR): 357 objetos, 3193 columnas y 180 de consumo** (+2 objetos, las dos
+  `efecto_procesos`; +45 columnas, 22 de la general y 23 de la completa; +2 de consumo).
+
+</details>

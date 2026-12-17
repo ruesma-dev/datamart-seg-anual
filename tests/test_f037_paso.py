@@ -74,7 +74,8 @@ def test_f037_r17_nombre_stage_y_dependencias() -> None:
 
 
 def test_f037_r17_los_sub_pasos_en_orden_con_su_tabla() -> None:
-    """Los cuatro de F-037, detrás los seis de F-140 (R20) y, al final, el de los
+    """Los cuatro de F-037, los dos del historial de F-176 (R8: detrás de la
+    cartera y delante de F-140), los seis de F-140 (R20) y, al final, el de los
     albaranes netos de F-150 (N11): lee las obras de `devengo_corte_obra`."""
     assert [(s.name, s.sql_file, s.target_schema, s.target_table) for s in SUB_PASOS] == [
         ("setup", "00_setup.sql", None, None),
@@ -82,6 +83,10 @@ def test_f037_r17_los_sub_pasos_en_orden_con_su_tabla() -> None:
         ("efectos_general", "02_efectos_general.sql", "tesoreria", "efectos"),
         ("efectos_restringidos_mes", "03_efectos_restringidos_mes.sql",
          "tesoreria", "efectos_restringidos_mes"),
+        ("efecto_procesos_completo", "03b_efecto_procesos_completo.sql",
+         "tesoreria_restringida", "efecto_procesos"),
+        ("efecto_procesos_general", "03c_efecto_procesos_general.sql",
+         "tesoreria", "efecto_procesos"),
         ("plazos_forma_pago", "04_plazos_forma_pago.sql", None, None),
         ("condiciones_compra", "05_condiciones_contrato_compra.sql",
          "tesoreria", "condiciones_contrato_compra"),
@@ -118,6 +123,8 @@ def test_f037_r17_encadena_los_sql_y_cuenta_sus_tablas(instalar) -> None:
         ("tesoreria_restringida", "efectos"),
         ("tesoreria", "efectos"),
         ("tesoreria", "efectos_restringidos_mes"),
+        ("tesoreria_restringida", "efecto_procesos"),
+        ("tesoreria", "efecto_procesos"),
         ("tesoreria", "condiciones_contrato_compra"),
         ("tesoreria", "condiciones_contrato_cliente"),
         ("tesoreria", "devengo_pendiente_partida"),
@@ -125,7 +132,7 @@ def test_f037_r17_encadena_los_sql_y_cuenta_sus_tablas(instalar) -> None:
         ("tesoreria", "albaranes_pendientes_neto"),
         ("tesoreria", "saldo_partida_obra"),
     ]
-    assert resultado.rows_processed == 7 * 10, "nueve tablas contadas y la carga"
+    assert resultado.rows_processed == 7 * 12, "once tablas contadas y la carga"
     assert resultado.finished_at is not None
     assert resultado.finished_at >= resultado.started_at
     assert resultado.error_message is None
@@ -203,7 +210,8 @@ def test_f037_r18_el_log_dice_las_filas_de_cada_sub_paso(instalar, monkeypatch) 
     hechos = [kw for ev, kw in eventos if ev == "tesoreria_substep_done"]
     assert [(h["sub_step"], h["rows"]) for h in hechos] == [
         ("setup", 0), ("efectos_completo", 5), ("efectos_general", 5),
-        ("efectos_restringidos_mes", 5), ("plazos_forma_pago", 0),
+        ("efectos_restringidos_mes", 5), ("efecto_procesos_completo", 5),
+        ("efecto_procesos_general", 5), ("plazos_forma_pago", 0),
         ("condiciones_compra", 5), ("condiciones_cliente", 5), ("devengo_pendiente", 5),
         ("hipotesis_carga", 5), ("hipotesis_obra", 5), ("albaranes_pendientes", 5),
         ("saldo_partida", 5),

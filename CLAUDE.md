@@ -148,7 +148,10 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   cobros y pagos (un efecto de `raw.pag`/`raw.cob` por fila) en dos esquemas,
   como la contabilidad: `tesoreria` (la general) y `tesoreria_restringida` (con
   los pagos de nómina, embargo y cuota; solo el perfil total). BAJA no se suma
-  y `fecha_real` vacía no es pendiente (`R-TESORERIA-ESTADO`). Desde F-140 publica
+  y `fecha_real` vacía no es pendiente (`R-TESORERIA-ESTADO`). Desde F-176, el
+  historial de procesos de cada efecto (`efecto_procesos`, de `raw.rac`: quién,
+  de qué estado a cuál y cuándo) partido igual, la general por JOIN a
+  `tesoreria.efectos` y con su guarda. Desde F-140 publica
   también los INGREDIENTES de la caja futura, no la caja: lo pactado
   (`condiciones_contrato_*`, `plazos_forma_pago`), el devengo pendiente de la
   última versión master descontado por partida (`devengo_*`, lee `stg` y `mart`

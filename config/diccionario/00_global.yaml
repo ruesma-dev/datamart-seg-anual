@@ -960,7 +960,14 @@
 # nombre de las seis personas de la obra con su cargo, solo en `personal`
 # (D2 = a). El codigo de la persona (su numero de afiliacion) no se publica en
 # ningun esquema. Sin regla nueva.
-version: 91
+# version 92 (F-176, 2026-12-16): EL HISTORIAL DE PROCESOS DE LOS EFECTOS.
+# Entran `tesoreria.efecto_procesos` (los pasos de `raw.rac` de los efectos de
+# la cartera general: quien lanzo cada proceso, de que estado a cual y cuando)
+# y `tesoreria_restringida.efecto_procesos` (la completa, con la marca
+# `restringido`). Las fichas de las dos `efectos` y la de
+# `compras.documento_procesos` apuntan al historial. Sin regla nueva: valen
+# `R-PERFILES` y `R-TESORERIA-ESTADO` tal cual.
+version: 92
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
