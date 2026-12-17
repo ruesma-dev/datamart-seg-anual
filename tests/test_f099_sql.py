@@ -488,3 +488,34 @@ def test_f099_06g_tira_antes_de_crear_y_lleva_su_clave() -> None:
         texto.index("CREATE TABLE ventas.documento_adjuntos AS")
     assert "ALTER TABLE ventas.documento_adjuntos ADD PRIMARY KEY (adjunto_id);" in texto
     assert "ruesma_rep" not in texto.lower() or "binario" in _sql(RUTA_06G).lower()
+
+
+# ===========================================================================
+# R15 · contrato_nombre de facturas y certificaciones, del CONTRATO (obrctr)
+# ===========================================================================
+
+RUTA_02 = DIR_VENTAS / "02_facturas.sql"
+RUTA_03 = DIR_VENTAS / "03_certificaciones.sql"
+
+
+def test_f099_r15_facturas_el_nombre_de_obrctr() -> None:
+    texto = _ejecutable(RUTA_02)
+    assert "LEFT JOIN raw.obrctr kc ON kc.ide = NULLIF(f.ctride, 0)" in texto
+    assert "LEFT JOIN raw.con kc" not in texto, "el contrato no es un con: daba NULL"
+    assert "kc.res AS contrato_nombre" in texto
+
+
+def test_f099_r15_certificaciones_el_nombre_de_obrctr() -> None:
+    texto = _ejecutable(RUTA_03)
+    assert "LEFT JOIN raw.obrctr oc ON oc.ide = NULLIF(k.ctride, 0)" in texto
+    assert "oc.res AS contrato_nombre" in texto
+    assert "raw.con kc" not in texto and "kc." not in texto
+
+
+def test_f099_r15_mismo_nombre_y_posicion() -> None:
+    """La columna no cambia de sitio: `ventas.facturas` y `certificaciones` siguen igual (F-040)."""
+    for ruta, anterior in ((RUTA_02, "AS contrato_id"), (RUTA_03, "AS contrato_id")):
+        texto = _ejecutable(ruta)
+        i = texto.index(anterior)
+        assert texto.index("AS contrato_nombre") > i
+        assert texto[i:texto.index("AS contrato_nombre")].count(" AS ") == 0
