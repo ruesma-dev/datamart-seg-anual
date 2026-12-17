@@ -5,6 +5,9 @@ ni base, R23).
 
 - R3: las dos columnas nuevas de `tesoreria.condiciones_contrato_cliente`, al
   final y sin mover ninguna.
+- R1-R9: `06e_contratos.sql`, la ficha (columnas en orden, sin filtro, cliente
+  de `ventas.clientes`, sin lo pactado, sin estado, procesos ni memo) y sus cinco
+  pestañas, una fila por fila de su `raw`.
 """
 
 from __future__ import annotations
@@ -12,6 +15,8 @@ from __future__ import annotations
 import re
 from functools import cache
 from pathlib import Path
+
+import pytest
 
 RAIZ = Path(__file__).resolve().parents[1]
 DIR_SQL = RAIZ / "etl_sigrid" / "infrastructure" / "postgres" / "sql"
@@ -79,3 +84,188 @@ def test_f099_r3_coeind_cero_es_null_y_el_codigo_es_el_del_recargo() -> None:
     # el recargo `retide` ya se une como `x` (raw.con): su código
     assert "LEFT JOIN raw.con x ON x.ide = NULLIF(o.retide, 0)" in select
     assert re.search(r"NULLIF\(BTRIM\(x\.cod\), ''\) AS retencion_codigo", select)
+
+
+# ===========================================================================
+# R1-R9 · 06e_contratos.sql: la ficha y sus cinco pestañas
+# ===========================================================================
+
+RUTA_06E = DIR_VENTAS / "06e_contratos.sql"
+
+#: Las columnas de `ventas.contratos`, en el orden de R1.
+COLUMNAS_CONTRATOS = (
+    "contrato_id", "codigo_contrato", "descripcion", "obra_id", "codigo_obra", "empresa_id",
+    "posicion", "tipo_contrato_id", "tipo_contrato_codigo", "tipo_contrato", "clase",
+    "clase_nombre", "situacion_id", "situacion_codigo", "situacion",
+    "fecha_ultimo_cambio_situacion", "cliente_id", "codigo_cliente", "nombre_cliente",
+    "persona_contacto", "departamento_cliente", "referencia_cliente",
+    "importe_ejecucion_material", "importe_adjudicado", "importe_iva", "importe_total",
+    "importe_inicial", "importe_adjudicado_sie", "importe_iva_sie", "importe_total_sie",
+    "iva_diferido", "interes_mora", "interes_mora_descripcion", "formula_revision",
+    "revision_precios_fecha_inicial", "revision_precios_formula", "dias_pago",
+    "plazo_entrega_medio_pago", "tiene_anualidades",
+    "condicion_premio", "condicion_anticipo", "condicion_penalizacion", "condicion_revision",
+    "condicion_control_calidad", "condicion_tasas", "porcentaje_control_calidad",
+    "porcentaje_tasas", "plazo_inicial", "plazo_ampliaciones",
+    "fecha_prevista_licitacion", "fecha_real_licitacion", "fecha_prevista_adjudicacion",
+    "fecha_real_adjudicacion", "fecha_prevista_firma", "fecha_real_firma",
+    "fecha_prevista_fin_contrato", "fecha_real_fin_contrato", "fecha_prevista_acta_replanteo",
+    "fecha_real_acta_replanteo", "fecha_prevista_inicio_obra", "fecha_real_inicio_obra",
+    "fecha_prevista_fin_obra", "fecha_real_fin_obra", "fecha_provisional_solicitud",
+    "fecha_provisional_recepcion", "fecha_provisional_liquidacion",
+    "fecha_provisional_aprobacion", "fecha_definitiva_solicitud", "fecha_definitiva_recepcion",
+    "fecha_definitiva_liquidacion", "fecha_definitiva_aprobacion", "fecha_inicio_plazos",
+    "fecha_fin_garantia", "fecha_devolucion_retencion", "fecha_aprobacion_tecnica",
+    "fecha_aprobacion_economica",
+    "texto_financiacion_promotor", "texto_garantias_promotor", "texto_garantia_empresa",
+    "texto_seguros", "texto_observaciones", "comentario",
+    "num_partidas", "num_capitulos", "num_expedientes", "num_certificaciones", "num_facturas",
+)
+
+#: Las cinco pestañas: tabla publicada -> (tabla de raw, clave, columnas que R7-R9 exigen).
+HIJAS = {
+    "contrato_situaciones": ("obrctrsit", "contrato_situacion_id", (
+        "contrato_id", "fecha", "situacion_id", "situacion", "es_master", "numero_master",
+        "importe_adjudicado", "importe_iva", "importe_total", "importe_adjudicado_sie",
+        "importe_iva_sie", "importe_total_sie")),
+    "contrato_expedientes": ("obrctrexp", "expediente_id", (
+        "contrato_id", "tipo_expediente_id", "tipo_expediente", "situacion_id", "situacion",
+        "importe_total", "referencia_cliente", "fecha_prevista_envio", "fecha_real_envio",
+        "fecha_denegacion", "fecha_firma_contrato")),
+    "expediente_situaciones": ("obrctrexpsit", "expediente_situacion_id", (
+        "expediente_id", "fecha", "situacion_id", "situacion", "importe_cambio")),
+    "contrato_anualidades": ("obrctranu", "anualidad_id", (
+        "contrato_id", "anio", "importe_adjudicado", "importe_ampliado", "importe_certificado")),
+    "contrato_prorrogas": ("obrctrpro", "prorroga_id", (
+        "contrato_id", "fecha_acta", "duracion_meses", "tipo_prorroga_id", "tipo_prorroga")),
+}
+
+#: Las columnas de `raw.obrctr` que viven en tesoreria (R2): cobro, retención,
+#: plazos de retención y garantía, inicio de garantía, coeficientes e IVA (y el
+#: bloque de cobro, `cob*`, que es de la forma de cobro).
+PROHIBIDAS_R2 = (
+    "pagide", "retide", "coegar", "plaret", "plagar", "fecinigar", "coestr", "coeind",
+    "coegen", "coeben", "coebaj", "coeact", "coe1", "coe2", "coe3", "coe4", "ivaide",
+    "cobporret", "cobfecret", "cobfecret2", "cobfecpor1", "cobfecpor2", "cobmeses",
+)
+
+
+def _create_as(ruta: Path, tabla: str) -> str:
+    """El cuerpo de `CREATE TABLE <tabla> AS ...;` (sin comentarios)."""
+    texto = _ejecutable(ruta)
+    m = re.search(rf"CREATE TABLE {re.escape(tabla)} AS (.*?);", texto)
+    assert m, f"falta CREATE TABLE {tabla} AS en {ruta.name}"
+    return m.group(1)
+
+
+def test_f099_r1_contratos_columnas_en_orden() -> None:
+    cuerpo = _create_as(RUTA_06E, "ventas.contratos")
+    select = cuerpo[cuerpo.rindex(") SELECT ") + 2:]
+    columnas = re.findall(r"\bAS (\w+)(?=,| FROM )", select.split(" FROM raw.obrctr o")[0] + " FROM ")
+    assert tuple(columnas) == COLUMNAS_CONTRATOS
+
+
+def test_f099_r1_una_fila_por_obrctr_sin_filtro_y_con_su_clave() -> None:
+    cuerpo = _create_as(RUTA_06E, "ventas.contratos")
+    final = cuerpo[cuerpo.rindex("FROM raw.obrctr o"):]
+    assert " WHERE " not in final, "sin filtro (R1)"
+    assert " JOIN " in final and " INNER JOIN " not in final
+    for join in re.findall(r"(\w*) ?JOIN", final):
+        assert join == "LEFT", "todas las uniones son LEFT: ninguna quita filas"
+    assert "ALTER TABLE ventas.contratos ADD PRIMARY KEY (contrato_id);" in _ejecutable(RUTA_06E)
+
+
+def test_f099_r1_los_recuentos_se_agregan_antes_de_unir() -> None:
+    cuerpo = _create_as(RUTA_06E, "ventas.contratos")
+    for fuente in ("raw.obrparpar", "raw.obrctrexp", "raw.cer", "raw.dvf"):
+        assert re.search(rf"FROM {re.escape(fuente)} \w+ WHERE COALESCE\(\w+\.ctride, 0\) <> 0 GROUP BY \w+\.ctride", cuerpo), fuente
+    assert "count(*) FILTER (WHERE pp.tip = 1) AS num_partidas" in cuerpo
+    assert "count(*) FILTER (WHERE pp.tip = 0) AS num_capitulos" in cuerpo
+
+
+def test_f099_r1_d8_el_comentario_es_tex_de_obrctr() -> None:
+    assert "NULLIF(BTRIM(o.tex), '') AS comentario" in _create_as(RUTA_06E, "ventas.contratos")
+
+
+def test_f099_r2_ninguna_columna_de_lo_pactado() -> None:
+    texto = _ejecutable(RUTA_06E)
+    for col in PROHIBIDAS_R2:
+        assert not re.search(rf"\b\w+\.{col}\b", texto), f"06e lee obrctr.{col}: vive en tesoreria (R2)"
+
+
+def test_f099_r4_el_cliente_de_ventas_clientes_nunca_de_raw_cli() -> None:
+    texto = _ejecutable(RUTA_06E)
+    assert "raw.cli " not in texto and "raw.cli)" not in texto
+    cuerpo = _create_as(RUTA_06E, "ventas.contratos")
+    assert "LEFT JOIN ventas.clientes vc ON vc.cliente_id = NULLIF(o.cliide, 0)" in cuerpo
+    for exp, col in (("vc.cliente_id", "cliente_id"), ("vc.codigo_cliente", "codigo_cliente"),
+                     ("vc.nombre", "nombre_cliente")):
+        assert f"{exp} AS {col}" in cuerpo
+
+
+def test_f099_r5_fechas_con_fn_fecha_e_importes_sin_round() -> None:
+    texto = _ejecutable(RUTA_06E)
+    assert "ROUND(" not in texto.upper()
+    cuerpo = _create_as(RUTA_06E, "ventas.contratos")
+    for col in COLUMNAS_CONTRATOS:
+        if col.startswith("fecha_") or col == "revision_precios_fecha_inicial":
+            assert re.search(rf"ventas\.fn_fecha\(o\.\w+\) AS {col}\b", cuerpo), col
+        if col.startswith("importe_"):
+            assert re.search(rf"COALESCE\(o\.\w+, 0\)::NUMERIC\(18, 2\) AS {col}\b", cuerpo), col
+
+
+def test_f099_r5_la_clase_en_codigo_y_su_literal_del_dominio() -> None:
+    from etl_sigrid.domain.contratos_venta import CLASES_CONTRATO
+
+    cuerpo = _create_as(RUTA_06E, "ventas.contratos")
+    assert "o.cla AS clase" in cuerpo
+    if not CLASES_CONTRATO:
+        assert "NULL::TEXT AS clase_nombre" in cuerpo, "sin confirmar, el literal es NULL (R5)"
+    else:  # pragma: no cover - el día que el humano las confirme
+        for cla, nombre in CLASES_CONTRATO.items():
+            assert f"WHEN {cla} THEN '{nombre}'" in cuerpo
+
+
+def test_f099_r6_sin_estado_de_documento_procesos_ni_memo() -> None:
+    texto = _ejecutable(RUTA_06E)
+    assert "raw.rac" not in texto
+    assert "raw.conest" not in texto
+    for alias in re.findall(r"raw\.con (\w+)", texto):
+        assert f"{alias}.tex" not in texto, f"06e lee el memo (con.tex) por {alias} (R6)"
+        assert f"{alias}.est" not in texto, f"06e lee el estado (con.est) por {alias} (R6)"
+
+
+@pytest.mark.parametrize("tabla", list(HIJAS))
+def test_f099_r7_r9_cada_pestana_una_fila_por_su_raw(tabla: str) -> None:
+    origen, clave, columnas = HIJAS[tabla]
+    cuerpo = _create_as(RUTA_06E, f"ventas.{tabla}")
+    assert re.search(rf"FROM raw\.{origen} \w+( LEFT JOIN|$)", cuerpo), origen
+    assert " WHERE " not in cuerpo and " INNER JOIN " not in cuerpo
+    for join in re.findall(r"(\w*) ?JOIN", cuerpo):
+        assert join == "LEFT"
+    publicados = re.findall(r"\bAS (\w+)(?=,| FROM )", cuerpo)
+    assert publicados[0] == clave
+    for col in columnas:
+        assert col in publicados, f"ventas.{tabla} no publica {col}"
+    assert f"ALTER TABLE ventas.{tabla} ADD PRIMARY KEY ({clave});" in _ejecutable(RUTA_06E)
+
+
+def test_f099_r8_r9_cada_pestana_con_su_catalogo() -> None:
+    texto = _ejecutable(RUTA_06E)
+    for catalogo in ("raw.auxobrcon", "raw.auxobrcts", "raw.auxobrexp", "raw.auxobrctp"):
+        assert f"LEFT JOIN {catalogo} " in texto, catalogo
+
+
+def test_f099_r9_las_gestiones_no_se_leen() -> None:
+    texto = _ejecutable(RUTA_06E)
+    assert "obrctrges" not in texto
+    assert "obrctrrevpre" not in texto
+
+
+def test_f099_06e_tira_antes_de_crear_y_con_cascade() -> None:
+    texto = _ejecutable(RUTA_06E)
+    for tabla in ("contratos", *HIJAS):
+        drop = f"DROP TABLE IF EXISTS ventas.{tabla} CASCADE;"
+        assert drop in texto, tabla
+        assert texto.index(drop) < texto.index(f"CREATE TABLE ventas.{tabla} AS")
+    assert "ventas_restringida" not in texto, "nada nuevo a ventas_restringida (D2)"
