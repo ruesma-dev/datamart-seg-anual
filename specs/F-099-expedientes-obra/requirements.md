@@ -5,8 +5,11 @@ Petición: Juan Romero (Dir. Admón. y Control de Costes), en tres rondas: 2026-
 adjudicado, coeficientes, partidas), 2026-11-19/24 (la ficha completa, el contrato de cada partida y
 capítulo, la venta por contrato) y 2026-12-17 (la captura de la obra 0713; el humano: «meter los
 contratos de venta al igual que se ha hecho con los de compras»). Medición, porqués y la
-corrección del tipo: `progress/spec_F-099.md`. Diseño y decisiones D1-D9: `design.md`. Los
-requisitos van con la opción (a) de cada decisión y dicen cuál cambia si el humano elige otra.
+corrección del tipo: `progress/spec_F-099.md`. Diseño y decisiones D1-D9: `design.md`. El humano
+decidió el 2026-12-17 D2-D5 y D7-D9 (rigor `estandar`, «no hay problemas de confidencialidad en
+esto»: todo va a `ventas`, nada nuevo a `ventas_restringida`). **D1 (el corte) y D6 (adjuntos)
+están PENDIENTES**: T1b da `dvp` y `dvppro` VACÍAS en Sigrid (2026-12-17 18:22 UTC), el pedido de
+venta no se usa en Ruesma y el líder vuelve a proponer; §B queda como estaba, sin implementar.
 
 **Dos objetos, no uno (design §1).** El CONTRATO DE OBRA es `obrctr`: la ficha de la pestaña
 «Contratos» de la obra (cliente, importes, coeficientes, fechas, situaciones, expedientes), una
@@ -25,7 +28,8 @@ de `sigrid_tablas.md` es el tipo de TABLA, «Propiedades de con», que llevan ta
   total, inicial y los tres SIE), la adjudicación (IVA diferido, interés de mora, fórmula de
   revisión, revisión de precios, días de pago, plazo de entrega del medio de pago, anualidades),
   las seis condiciones con sus dos porcentajes, los plazos inicial y de ampliaciones, todas las
-  fechas de la pestaña «Fechas y plazos» y los cinco textos de adjudicación y el comentario.
+  fechas de la pestaña «Fechas y plazos» y los cinco textos de adjudicación y el comentario
+  (`obrctr.tex`, con el tope de 16.000 de `domain/texto_largo.py`, D8).
   (capa: unit)
 - R2. `ventas.contratos` NO debe publicar la forma de cobro, la retención, los plazos de
   retención y garantía, el inicio de garantía, los coeficientes ni el IVA: viven en
@@ -49,9 +53,10 @@ de `sigrid_tablas.md` es el tipo de TABLA, «Propiedades de con», que llevan ta
   lleva coeficientes: son del contrato. (capa: unit)
 - R8. El sistema debe construir `ventas.contrato_anualidades` (`raw.obrctranu`) y
   `ventas.contrato_prorrogas` (`raw.obrctrpro`, con su tipo de `auxobrctp`). (capa: unit)
-- R9. La persona de contacto (`obrctr.entper`) debe ir SOLO a `ventas_restringida.contrato_contacto`
-  y las gestiones (`raw.obrctrges`: fecha, empleado, tipo, estado y observaciones) SOLO a
-  `ventas_restringida.contrato_gestiones` (D4). (capa: unit)
+- R9. La persona de contacto (`obrctr.entper`), el departamento (`dpttex`) y la referencia del
+  cliente (`entref`) deben publicarse en `ventas.contratos`, y las gestiones (`raw.obrctrges`:
+  fecha, empleado y su nombre, tipo, estado y observaciones) en `ventas.contrato_gestiones` (D2,
+  D4). Nada de esta feature va a `ventas_restringida`; sus objetos de F-040 no cambian. (capa: unit)
 - R10. El sistema debe construir `ventas.partida_contrato`, una fila por fila de `stg.partidas`
   (partidas y capítulos, todas las obras), con el contrato PROPIO (`raw.obrparpar.ctride`, 0 es
   NULL, sin herencia: D11 de F-160), el del capítulo antecesor más cercano que lo tenga
@@ -107,18 +112,16 @@ de `sigrid_tablas.md` es el tipo de TABLA, «Propiedades de con», que llevan ta
   (`raw.cerpro`) o de factura de venta (`raw.dvfpro`) cuyo origen sea una línea de pedido
   (`docoritip` = `TIPO_PEDIDO_VENTA` y `linoriide` línea de `raw.dvppro` del `docoriide`), con
   pedido, línea, tipo de destino, documento, línea e importe. (capa: unit)
-- R25. Los datos de contacto del pedido (`entcif`, `entres`, direcciones, `eleenvio`, `texent`)
-  deben ir SOLO a `ventas_restringida.pedido_cabecera`. (capa: unit)
+- R25. Los datos de contacto del pedido (`entcif`, `entres`, direcciones, `eleenvio`, `texent`), si
+  se traen, van a `ventas.pedidos`, no a `ventas_restringida` (D2). (capa: unit)
 
 ## C · Guarda, diccionario y documentos
 
 - R26. `07_guardas.sql` debe tumbar el paso si un objeto nuevo no cuadra en filas con su tabla de
-  `raw` (contratos, situaciones, expedientes, anualidades, prórrogas, pedidos y líneas) o si
-  `ventas` publica una columna personal nueva (`persona_contacto`, `empleado*`, `observaciones`
-  de gestión, `entcif`, `entres`, `dir*`, `eleenvio`): crece `PREFIJOS_PROHIBIDOS_EN_VENTAS`.
-  (capa: unit)
-- R27. Cada objeto nuevo debe tener su ficha (`ventas.yaml`, `ventas_restringida.yaml`, `raw.yaml`
-  para las tablas nuevas de `raw`) y `tesoreria.yaml` sus dos columnas; `00_global.yaml` sube
+  `raw` (contratos, situaciones, expedientes, anualidades, prórrogas, gestiones, pedidos y
+  líneas). `PREFIJOS_PROHIBIDOS_EN_VENTAS` no cambia (D2). (capa: unit)
+- R27. Cada objeto nuevo debe tener su ficha (`ventas.yaml`; `raw.yaml` para las tablas nuevas de
+  `raw`) y `tesoreria.yaml` sus dos columnas; `00_global.yaml` sube
   `version`; `stg.partidas`, `ventas.facturas` y `ventas.certificaciones` apuntan a los objetos
   nuevos; el presupuesto de `contexto_bbdd` (`PRESUPUESTO_MAX`) se respeta. (capa: unit)
 - R28. `docs/ARCHITECTURE.md` (sección de `ventas` y «Qué se copia de Sigrid»), `CLAUDE.md` (mapa)

@@ -1,13 +1,14 @@
 <!-- specs/F-099-expedientes-obra/design.md -->
 # F-099 · Diseño · Los contratos de obra con el cliente y los pedidos de venta
 
-**Rigor: `critico`** (propuesta del spec-author; D2; el backlog dice `estandar`). Disparador de
-`CHECKPOINTS.md` §«Niveles de rigor»: **3, datos personales**. La feature parte por esquema la
-persona de contacto del contrato (`obrctr.entper`), las gestiones con su empleado
-(`obrctrges`) y el contacto del pedido (`dvp.entcif`, `entres`, direcciones, correo), y su guarda
-(`ventas/07_guardas.sql`) es la frontera que impide que el estándar los lea: mismo nivel que
-F-040, que creó esa frontera. No lo justifican el tamaño ni el dinero (no calcula importes que se
-facturen). Coste del nivel: mutación exigida sobre `domain/contratos_venta.py` y la guarda.
+**Rigor: `estandar`** (D2, decidido por el humano el 2026-12-17: «no hay problemas de
+confidencialidad en esto»). Todo lo de esta feature va a `ventas`; nada nuevo a
+`ventas_restringida` ni a `PREFIJOS_PROHIBIDOS_EN_VENTAS`. Los objetos de `ventas_restringida` de
+F-040 no cambian. Mutación informativa; fase RED y cobertura, las del nivel.
+
+**PENDIENTE (2026-12-17 18:22 UTC): T1b da `dvp` y `dvppro` VACÍAS en Sigrid.** El pedido de venta
+no se usa en Ruesma: D1 (el corte) y D6 (adjuntos) se vuelven a proponer y las filas «B» de este
+diseño quedan como estaban, sin implementar, hasta que el humano decida.
 
 Cifras y porqués: `progress/spec_F-099.md`. Lo que solo está en Sigrid (`dvp` no se ingiere) o en
 `raw` (el MCP no lo sirve) es MANUAL, T1a-T1o de `tasks.md`, y DECIDE partes de este diseño:
@@ -63,7 +64,7 @@ filas «B» de §3-§7, R16-R25 y las cifras de T1. Con D1 (b), B se hace aquí 
 | `obrctrsit`, `obrctrexp`, `obrctrexpsit`, `obrctranu`, `obrctrpro`, `obrctrges` | A | enteras, `tex` recortado a 16.000 | R6-R9 |
 | `auxobrcon`, `auxobrcts`, `auxobrexp`, `auxobrctp` | A | catálogos enteros | R1, R7, R8 |
 | `obrctr` | A | `tex` entra (comentario, recortado 16.000, D8); `obs` sale de `exclude_columns`: no existe (T1n) | R1 |
-| `dvp` | B | `include_columns`: negocio + `entcif`, `entres`, `dir*`, `eleenvio`, `texent` (solo restringida) | R16, R17, R25 |
+| `dvp` | B | `include_columns`: negocio + `entcif`, `entres`, `dir*`, `eleenvio`, `texent` (en `ventas`, D2) | R16, R17, R25 |
 | `dvppro` | B | `include_columns` (las de `dvfpro` + `tex`, `canser`, `canfac`, `fec`, `dncproide`) | R19, R20 |
 | `dvprec` | B | entera sin `tex` | R19 |
 | `dvppropar` | B | solo si T1e da líneas repartidas en varias partidas | R16 |
@@ -78,11 +79,9 @@ Ninguna lleva `tiemod` comprobado: `incremental_column: null` salvo que T1n lo m
 | Ruta | Fase | Qué |
 |---|---|---|
 | `etl_sigrid/domain/contratos_venta.py` | A+B | `TIPO_PEDIDO_VENTA`, `FAMILIA_PEDIDO = "PEDIDO_VENTA"`, `CENTINELAS_EXPEDIENTE = (-3, -4)`, `CLASES_CONTRATO` (de T1k), `PROFUNDIDAD_MAXIMA = 50`, `FAMILIAS_ADJUNTOS_VENTAS`; `expediente_publicado(expide) -> (id, centinela)`, `contrato_capitulo(partida_id, padres, propios) -> id | None` (oráculo de R10/R12) |
-| `sql/ventas/06e_contratos.sql` | A | `ventas.contratos`, `contrato_situaciones`, `contrato_expedientes`, `expediente_situaciones`, `contrato_anualidades`, `contrato_prorrogas` (R1-R8) |
-| `sql/ventas/06f_contratos_restringida.sql` | A | `ventas_restringida.contrato_contacto`, `contrato_gestiones` (R9) |
+| `sql/ventas/06e_contratos.sql` | A | `ventas.contratos`, `contrato_situaciones`, `contrato_expedientes`, `expediente_situaciones`, `contrato_anualidades`, `contrato_prorrogas`, `contrato_gestiones` (R1-R9) |
 | `sql/ventas/06g_partida_contrato.sql` | A | `ventas.partida_contrato` y la vista `ventas.v_venta_contrato` (R10-R13) |
 | `sql/ventas/06h_pedidos.sql` | B | `ventas.pedidos`, `pedido_lineas`, `pedido_recargos`, `pedido_documentos` (R17-R19, R24) |
-| `sql/ventas/06i_pedidos_restringida.sql` | B | `ventas_restringida.pedido_cabecera` (R25) |
 | `sql/ventas/06j_pedido_texto.sql` | B | `ventas.documento_texto`, `documento_comentarios`, `pedido_linea_texto` (R20) |
 | `sql/ventas/06k_pedido_procesos.sql` | B | `ventas.documento_procesos` y la vista `ventas.v_estado_pedidos` (R21, R22) |
 | `sql/ventas/06l_documento_adjuntos.sql` | B | `ventas.documento_adjuntos` y su guarda de huérfanos (R23, patrón F-090 R15) |
@@ -100,13 +99,12 @@ Ninguna lleva `tiemod` comprobado: `incremental_column: null` salvo que T1n lo m
 | `config/tables_sigrid.yaml` | §3, cada entrada con su cifra medida en T1 |
 | `etl_sigrid/application/steps/build_ventas_step.py` | `SUB_PASOS`: `06e`-`06g` (A) y `06h`-`06l` (B) detrás de `06d` y delante de `guardas`, con su tabla contada |
 | `sql/ventas/00_guarda_entrada.sql` | Las tablas nuevas de `raw` en la lista de R31 de F-169 (R15) |
-| `sql/ventas/07_guardas.sql` | Recuentos y columnas personales nuevas (R18, R26) |
-| `etl_sigrid/domain/ventas.py` | `PREFIJOS_PROHIBIDOS_EN_VENTAS` crece (R26) |
+| `sql/ventas/07_guardas.sql` | Recuentos de los objetos nuevos (R18, R26); los prefijos prohibidos no cambian (D2) |
 | `sql/ventas/02_facturas.sql`, `03_certificaciones.sql` | Solo con D9 (a) y T1j: `contrato_nombre` de `raw.obrctr.res` (R14) |
 | `sql/tesoreria/00_setup.sql`, `06_condiciones_contrato_cliente.sql` | `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` de las dos columnas y su `INSERT` (R3) |
 | `etl_sigrid/domain/documento_adjuntos.py` | B: `TIPOS_INGESTA_GRAFICOS` une `FAMILIAS_ADJUNTOS_VENTAS`; `FAMILIAS_ADJUNTOS` (compras) NO cambia |
 | `tests/test_f040_sandbox.py` y los tests que fijan `SUB_PASOS` de ventas (`test_f040_pipeline.py`, `test_f160_pipeline.py`, `test_f169_sql.py`, …) | `RAW_DDL` con las tablas nuevas (tipos de la ingesta: ids `integer`, importes `double precision`) y la lista de sub-pasos; no cambia qué prueban |
-| `config/diccionario/ventas.yaml`, `ventas_restringida.yaml`, `raw.yaml`, `tesoreria.yaml`, `stg.yaml`, `00_global.yaml` | R27 |
+| `config/diccionario/ventas.yaml`, `raw.yaml`, `tesoreria.yaml`, `stg.yaml`, `00_global.yaml` | R27 |
 | `docs/ARCHITECTURE.md`, `CLAUDE.md`, `../azure-apps/datamart_seg_anual.md` | R28; `azure-apps` en commit aparte con `git pull --rebase` antes |
 
 ## 6. Ficheros que NO se tocan
@@ -128,8 +126,9 @@ Ninguna lleva `tiemod` comprobado: `incremental_column: null` salvo que T1n lo m
   `condicion_premio`…), la lista exacta va a la ficha. `num_partidas` y `num_capitulos` (de
   `raw.obrparpar` con ese `ctride`) y `num_expedientes`. PK `contrato_id`. Las cinco hijas, una
   fila por fila de su `raw`, con `contrato_id` (o `expediente_id`) y su catálogo; PK su `ide`.
-- **`06f`**. `contrato_contacto` (`contrato_id`, `persona_contacto`) solo con `entper` no vacío;
-  `contrato_gestiones` (`raw.obrctrges` entera, con el `empleado_id` y su nombre de `raw.con`).
+  En `ventas.contratos` también `persona_contacto` (`entper`), `departamento` y
+  `referencia_cliente` (R9); `contrato_gestiones` es `raw.obrctrges` entera, con el
+  `empleado_id` y su nombre de `raw.con` (D4).
 - **`06g`**. `ventas.partida_contrato` FROM `stg.partidas` JOIN `raw.obrparpar` (por `ide`):
   propio, expediente (R11), `contrato_capitulo_id` con un `WITH RECURSIVE` que sube por
   `capitulo_padre_id` con `ARRAY` de visitados y tope `PROFUNDIDAD_MAXIMA` (R12), y
@@ -145,16 +144,13 @@ Ninguna lleva `tiemod` comprobado: `incremental_column: null` salvo que T1n lo m
   por `TIPO_PEDIDO_VENTA` (y la obra en `06l`, D6); los literales que esos tests vigilan salen del
   mismo dominio, y `test_f099_pedidos_sql.py` lo comprueba igual que `test_f080/f085/f132/f090`.
 
-## 8. Datos personales (R9, R25, R26)
+## 8. Datos personales (R9, R25, R26; D2)
 
-| Dato | Dónde | Por qué |
-|---|---|---|
-| `obrctr.entper` (persona de contacto) | `ventas_restringida.contrato_contacto` | nombre de una persona (nota de 2026-11-20) |
-| `obrctrges` (empleado y observaciones) | `ventas_restringida.contrato_gestiones` | empleado y texto libre sobre personas (D4) |
-| `dvp.entcif`, `entres`, `dir*`, `eleenvio`, `texent` | `ventas_restringida.pedido_cabecera` | como `factura_cabecera` (F-040 D6) |
-| `dvp` bancarias | no se ingieren | como F-128: nada bancario de cliente en `ventas` |
-| `codigo_cliente` | `ventas.contratos`/`pedidos` vía `ventas.clientes` | hereda la máscara de persona física |
-| `dpttex`, `entref`, textos de adjudicación | `ventas.contratos` | departamento, referencia y cláusulas: no son personas (O3 de F-040 lo admite) |
+Decisión del humano (2026-12-17): ningún dato de esta feature es confidencial. La persona de
+contacto, el departamento, la referencia del cliente, las gestiones (con su empleado y sus
+observaciones) y, si se traen, los datos de contacto del pedido van a `ventas`. Siguen igual: las
+columnas bancarias de `dvp` no se ingieren, y `codigo_cliente` sale de `ventas.clientes` con su
+máscara de persona física (F-040 R24). La guarda de prefijos de `ventas` no cambia.
 
 ## 9. Fuera, y por qué
 
@@ -164,7 +160,10 @@ Ninguna lleva `tiemod` comprobado: `incremental_column: null` salvo que T1n lo m
   nadie los pidió; se añaden después sin rehacer nada.
 - `obrctr.impadjsie`/`impivasie`/`imptotsie` se publican tal cual; qué es «SIE» lo pregunta
   `progress/spec_F-099.md` §5 a Juan (no bloquea).
-- La certificación como objeto con su modelo (F-076) y `abrir_adjunto` sobre ventas (D7).
+- La certificación como objeto con su modelo (F-076). Los demás documentos de la obra (acta de
+  replanteo, licencias de obra y de grúa, estudio geotécnico, certificaciones y precios nuevos):
+  **F-179**, con el mismo índice `ventas.documento_adjuntos`.
+- `abrir_adjunto` sobre `ventas.documento_adjuntos`: ya está hecho fuera, F-040 de `mcp-bbdd` (D7).
 
 ## 10. Coste en la nocturna
 
@@ -189,13 +188,13 @@ pasa de 100.000 enlaces, PARAR y volver a proponer D6. Referencia: nocturna del 
 
 ## 12. Frontera
 
-**¿Cruza la frontera del proyecto? Sí.** (1) Contrato publicado: objetos nuevos en `ventas`,
-`ventas_restringida` y dos columnas en `tesoreria.condiciones_contrato_cliente`, que leen
-`mcp-bbdd` y Power BI; `ventas` y `ventas_restringida` ya están en su lista blanca: no cambia su
+**¿Cruza la frontera del proyecto? Sí.** (1) Contrato publicado: objetos nuevos en `ventas` y dos
+columnas en `tesoreria.condiciones_contrato_cliente`, que leen `mcp-bbdd` y Power BI; `ventas` ya
+está en su lista blanca: no cambia su
 `config.yaml`, pero hay que reiniciarlo para el diccionario nuevo. (2) Más lecturas a Sigrid por
-`sigrid-api` (solo lectura, tablas pequeñas). (3) Fase B: `abrir_adjunto` busca en dos índices
-(`azure-apps/mcp_bbdd.md`); abrir los de `ventas.documento_adjuntos` es un cambio en `mcp-bbdd`
-(D7), no aquí. Documento del ecosistema: `azure-apps/datamart_seg_anual.md`, commit aparte. El
+`sigrid-api` (solo lectura, tablas pequeñas). (3) Dependencia hacia fuera: `abrir_adjunto` sobre
+`ventas.documento_adjuntos` es la F-040 de `mcp-bbdd`, ya integrada en su `dev` (D7); aquí no se
+implementa, y el índice tiene que respetar sus columnas. Documento del ecosistema: `azure-apps/datamart_seg_anual.md`, commit aparte. El
 mapa de `con.tip` (`azure-apps/sigrid_conocimiento/modelo.yaml`, `S-MOD-TIPOS-CONCEPTO`) debería
 ganar el tipo del pedido medido: no es documento de este proyecto, se le propone al humano.
 
@@ -203,12 +202,12 @@ ganar el tipo del pedido medido: no es documento de este proyecto, se le propone
 
 | Decisión | Opciones | Recomendado | Decidido |
 |---|---|---|---|
-| D1 El corte | (a) F-099 = mediciones + Fase A; la Fase B a una feature nueva (F-178) con las filas «B» de §3-§7, R16-R25 y las cifras de T1; (b) A y B en F-099, con PARADA tras T1 y una sola review | (a) | |
-| D2 Rigor | (a) `critico`, disparador 3 (partición de datos personales, como F-040); (b) `estandar` (lo que dice el backlog) | (a) | |
-| D3 El contrato de cada partida y capítulo | (a) objeto nuevo `ventas.partida_contrato`, una fila por `stg.partidas`; (b) dos columnas al final de `stg.partidas` | (a) | |
-| D4 Las gestiones del contrato | (a) enteras a `ventas_restringida`; (b) fecha, tipo y estado en `ventas` y el resto en la restringida; (c) fuera | (a) | |
-| D5 Procesos, estado, texto y adjuntos del pedido | (a) objetos propios en `ventas` con el formato de compras y su dominio; (b) ampliar las familias de los objetos de `compras` | (a) | |
-| D6 Adjuntos de la obra (el contrato firmado) | (a) solo la carpeta «DOCUMENTOS GENERALES» de la obra, si T1i la localiza en un campo; (b) todos los de la obra; (c) ninguno, solo los del pedido | (a) | |
-| D7 Abrir los adjuntos de ventas | (a) pedir a `mcp-bbdd` que busque en `ventas.documento_adjuntos` (feature allí); (b) solo el índice, sin abrirlos | (a) | |
-| D8 El comentario del contrato (`obrctr.tex`) | (a) ingerirlo recortado a 16.000 y publicarlo en `ventas.contratos`; (b) dejarlo fuera como hoy | (a) | |
-| D9 `contrato_nombre` de facturas y certificaciones | (a) corregirlo a `raw.obrctr.res` si T1j muestra discrepancias; (b) documentarlo y no tocarlo | (a) | |
+| D1 El corte | (a) F-099 = mediciones + Fase A; la Fase B a una feature nueva (F-178) con las filas «B» de §3-§7, R16-R25 y las cifras de T1; (b) A y B en F-099, con PARADA tras T1 y una sola review | (a) | PENDIENTE: `dvp` vacía (T1b), se vuelve a proponer |
+| D2 Rigor | (a) `critico`, disparador 3 (partición de datos personales, como F-040); (b) `estandar` (lo que dice el backlog) | (a) | (b) `estandar`, todo en `ventas` (humano, 2026-12-17) |
+| D3 El contrato de cada partida y capítulo | (a) objeto nuevo `ventas.partida_contrato`, una fila por `stg.partidas`; (b) dos columnas al final de `stg.partidas` | (a) | (a) (humano, 2026-12-17) |
+| D4 Las gestiones del contrato | (a) enteras a `ventas_restringida`; (b) fecha, tipo y estado en `ventas` y el resto en la restringida; (c) fuera | (a) | todas en `ventas` (humano, 2026-12-17; D2) |
+| D5 Procesos, estado, texto y adjuntos del pedido | (a) objetos propios en `ventas` con el formato de compras y su dominio; (b) ampliar las familias de los objetos de `compras` | (a) | (a) (humano, 2026-12-17) |
+| D6 Adjuntos de la obra (el contrato firmado) | (a) solo la carpeta «DOCUMENTOS GENERALES» de la obra, si T1i la localiza en un campo; (b) todos los de la obra; (c) ninguno, solo los del pedido | (a) | PENDIENTE: `dvp` vacía (T1b), se vuelve a proponer |
+| D7 Abrir los adjuntos de ventas | (a) pedir a `mcp-bbdd` que busque en `ventas.documento_adjuntos` (feature allí); (b) solo el índice, sin abrirlos | (a) | (a), ya hecho: F-040 de `mcp-bbdd`, en su `dev` (humano, 2026-12-17) |
+| D8 El comentario del contrato (`obrctr.tex`) | (a) ingerirlo recortado a 16.000 y publicarlo en `ventas.contratos`; (b) dejarlo fuera como hoy | (a) | (a), con el tope de `domain/texto_largo.py` (humano, 2026-12-17) |
+| D9 `contrato_nombre` de facturas y certificaciones | (a) corregirlo a `raw.obrctr.res` si T1j muestra discrepancias; (b) documentarlo y no tocarlo | (a) | (a) (humano, 2026-12-17) |

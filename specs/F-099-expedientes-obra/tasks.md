@@ -1,7 +1,7 @@
 <!-- specs/F-099-expedientes-obra/tasks.md -->
 # F-099 · Tareas
 
-Rama `feature/F-099-expedientes-obra`. Un commit por tarea (`F-099 Tn: ...`), `git add` de ficheros concretos. Rigor propuesto **crítico** (D2): fase RED de cada test nuevo con su traza en `progress/impl_F-099.md`, mutación exigida sobre `domain/contratos_venta.py` y las verificaciones MANUAL con su comando y su resultado real. Ningún agente escribe en ninguna base. Las tareas van con la opción (a) de D1-D9; si el humano elige otra, el líder enmienda la spec antes de T2. **Con D1 (a), T14-T21 pasan a la feature nueva (F-178) y F-099 termina en T22-T23.**
+Rama `feature/F-099-expedientes-obra`. Un commit por tarea (`F-099 Tn: ...`), `git add` de ficheros concretos. Rigor **estándar** (D2, humano 2026-12-17): fase RED de los requisitos centrales con su traza en `progress/impl_F-099.md`, cobertura del nivel, mutación informativa y las verificaciones MANUAL con su comando y su resultado real. Todo va a `ventas`, nada nuevo a `ventas_restringida`. Ningún agente escribe en ninguna base. **D1 y D6 PENDIENTES** (T1b: `dvp` y `dvppro` vacías en Sigrid): el líder vuelve a proponer el corte y enmienda T14-T21 antes de T2.
 
 ## Fase 0 · Mediciones (MANUAL, humano o líder con su permiso, SOLO LECTURA, antes de T2)
 
@@ -29,12 +29,12 @@ Rama `feature/F-099-expedientes-obra`. Un commit por tarea (`F-099 Tn: ...`), `g
 - [ ] T3: `config/tables_sigrid.yaml`, filas A de design §3 con su cifra de T1k/T1n (`obrctr`: `tex` dentro, `obs` fuera); `tests/test_f099_ingesta.py` parte A  |  Verificación: `pytest tests/test_f099_ingesta.py`
 - [ ] T4: `tesoreria/00_setup.sql` y `06_condiciones_contrato_cliente.sql`: las dos columnas AL FINAL (R3); test en `tests/test_f099_sql.py`  |  Verificación: `pytest tests/test_f099_sql.py -k r3`
 - [ ] T5: `sql/ventas/06e_contratos.sql` (R1, R2, R4-R8)  |  Verificación: `pytest tests/test_f099_sql.py -k "r1 or r2 or r4 or r5 or r6 or r7 or r8"`
-- [ ] T6: `sql/ventas/06f_contratos_restringida.sql` (R9)  |  Verificación: `pytest tests/test_f099_sql.py -k r9`
+- [ ] T6: En `sql/ventas/06e_contratos.sql`, `persona_contacto`, `departamento` y `referencia_cliente` en `ventas.contratos` y la tabla `ventas.contrato_gestiones` (R9, D2, D4; nada a `ventas_restringida`)  |  Verificación: `pytest tests/test_f099_sql.py -k r9`
 - [ ] T7: `sql/ventas/06g_partida_contrato.sql` (R10-R13) y `tests/test_f099_sandbox.py` parte A contra el oráculo de T2  |  Verificación: `pytest tests/test_f099_sql.py -k "r10 or r11 or r12 or r13"` y, con `F099_SANDBOX_DSN`, `pytest tests/test_f099_sandbox.py`
-- [ ] T8: `00_guarda_entrada.sql` (R15), `07_guardas.sql` y `PREFIJOS_PROHIBIDOS_EN_VENTAS` (R26, parte A)  |  Verificación: `pytest tests/test_f099_sql.py -k "r15 or r26"`
+- [ ] T8: `00_guarda_entrada.sql` (R15) y los recuentos de `07_guardas.sql` (R26, parte A; `PREFIJOS_PROHIBIDOS_EN_VENTAS` no cambia)  |  Verificación: `pytest tests/test_f099_sql.py -k "r15 or r26"`
 - [ ] T9: `build_ventas_step.py` (`SUB_PASOS` de A), `RAW_DDL` de `tests/test_f040_sandbox.py` y las listas de sub-pasos de los tests de F-040/F-160/F-169  |  Verificación: `pytest tests/test_f040_pipeline.py tests/test_f160_pipeline.py tests/test_f169_sql.py tests/test_f099_sql.py`
 - [ ] T10: Solo con D9 (a) y T1j con discrepancias: `contrato_nombre` de `02_facturas.sql` y `03_certificaciones.sql` desde `raw.obrctr.res` (R14)  |  Verificación: `pytest tests/test_f099_sql.py -k r14 tests/test_f040_sql.py`
-- [ ] T11: Fichas A (`ventas.yaml`, `ventas_restringida.yaml`, `raw.yaml`, `tesoreria.yaml`, `stg.yaml`), `version` +1 (R27); `tests/test_f099_diccionario.py`  |  Verificación: `pytest tests/test_f099_diccionario.py tests/test_f147_presupuesto_contexto.py tests/test_f149_mcp_sin_reglas_no_publicadas.py`
+- [ ] T11: Fichas A (`ventas.yaml`, `raw.yaml`, `tesoreria.yaml`, `stg.yaml`), `version` +1 (R27); `tests/test_f099_diccionario.py`  |  Verificación: `pytest tests/test_f099_diccionario.py tests/test_f147_presupuesto_contexto.py tests/test_f149_mcp_sin_reglas_no_publicadas.py`
 - [ ] T12: `docs/ARCHITECTURE.md`, `CLAUDE.md` y `../azure-apps/datamart_seg_anual.md` (R28; `azure-apps` con `git pull --rebase` antes y commit aparte, sin push)  |  Verificación: `pytest tests/test_f099_diccionario.py -k r28`
 - [ ] T13: MANUAL (humano), Postgres LOCAL/dev del `.env`: `python main.py ingest --table <t> --full` para cada una de `obrctr`, `obrctrsit`, `obrctrexp`, `obrctrexpsit`, `obrctranu`, `obrctrpro`, `obrctrges`, `auxobrcon`, `auxobrcts`, `auxobrexp` y `auxobrctp`, y `python main.py build-ventas` → SUCCESS con la guarda pasada. Después, en `BEGIN READ ONLY`: `SELECT count(*) FROM ventas.contratos` (= `raw.obrctr`); la obra 0713 (T1o) en `ventas.contratos` y `ventas.partida_contrato`; y, para la 0700, `SELECT ambito_id, fase_num, sum(importe), sum(importe_oficial), sum(importe_con_coeficiente_contrato) FROM ventas.v_venta_contrato WHERE codigo_obra = '0700' GROUP BY 1, 2` contra la cifra de F-160 (`progress/spec_F-160.md` §8.2). Anotar duración de los sub-pasos nuevos  |  Verificación: MANUAL (humano)
 
@@ -42,7 +42,7 @@ Rama `feature/F-099-expedientes-obra`. Un commit por tarea (`F-099 Tn: ...`), `g
 
 - [ ] T14: Ingesta B (`dvp`, `dvppro`, `dvprec`, `dvppropar` si T1e, `rcg`/`gra`), `FAMILIAS_ADJUNTOS_VENTAS` en `TIPOS_INGESTA_GRAFICOS` (R16, R23)  |  Verificación: `pytest tests/test_f099_ingesta.py tests/test_f090_ingesta_sql.py`
 - [ ] T15: `sql/ventas/06h_pedidos.sql` (R17-R19, R24)  |  Verificación: `pytest tests/test_f099_pedidos_sql.py -k "r17 or r18 or r19 or r24"`
-- [ ] T16: `sql/ventas/06i_pedidos_restringida.sql` y su parte de la guarda (R25, R26)  |  Verificación: `pytest tests/test_f099_pedidos_sql.py -k "r25 or r26"`
+- [ ] T16: Los datos de contacto del pedido en `ventas.pedidos` (R25, D2) y su parte de la guarda (R26)  |  Verificación: `pytest tests/test_f099_pedidos_sql.py -k "r25 or r26"`
 - [ ] T17: `sql/ventas/06j_pedido_texto.sql` (R20)  |  Verificación: `pytest tests/test_f099_pedidos_sql.py -k r20`
 - [ ] T18: `sql/ventas/06k_pedido_procesos.sql` (R21, R22)  |  Verificación: `pytest tests/test_f099_pedidos_sql.py -k "r21 or r22"`
 - [ ] T19: `sql/ventas/06l_documento_adjuntos.sql` (R23)  |  Verificación: `pytest tests/test_f099_pedidos_sql.py -k r23`
@@ -51,5 +51,5 @@ Rama `feature/F-099-expedientes-obra`. Un commit por tarea (`F-099 Tn: ...`), `g
 
 ## Cierre
 
-- [ ] T22: Campaña de mutación (nivel crítico) del líder: `python -m harness.mutacion --feature F-099`; cada superviviente de la muestra, con test nuevo o justificación aceptada por el humano  |  Verificación: informe de mutación en `progress/`
+- [ ] T22: Campaña de mutación INFORMATIVA (nivel estándar) del líder: `python -m harness.mutacion --feature F-099`  |  Verificación: informe de mutación en `progress/`
 - [ ] T23: Ejecutar `bash harness/init.sh` en verde (el líder, en una copia con `.env`: los worktrees no lo tienen)  |  Verificación: `bash harness/init.sh`
