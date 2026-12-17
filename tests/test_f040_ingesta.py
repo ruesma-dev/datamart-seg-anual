@@ -28,7 +28,7 @@ RUTA_TABLAS = RAIZ / "config" / "tables_sigrid.yaml"
 
 #: Las siete tablas nuevas (R2) y `dvf`, ampliada (R3).
 NUEVAS = ("cli", "cer", "cerpro", "cerrec", "cerprodes", "dvfpro", "dvfrec")
-TOTAL_TABLAS = 102  # +1 de F-169 (`cypcyp`), +1 de F-166 (`auxdel`)
+TOTAL_TABLAS = 111  # +1 de F-169 (`cypcyp`), +1 de F-166 (`auxdel`), +9 de F-099
 
 
 @cache

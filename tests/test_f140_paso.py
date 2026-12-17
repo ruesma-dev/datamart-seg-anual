@@ -239,8 +239,8 @@ def test_f140_r21_el_censo_pasa_a_78() -> None:
     # +2 de F-150 (`iva`, `dvf`) y +13 de F-156 (postventa): lo que fija este
     # test es que las de F-140 siguen contadas; +7 de F-040 (ventas) y +1 de F-169 (`cypcyp`)
     # +1 de F-166 (`auxdel`)
-    assert len(nombres) == 102
-    assert len(set(nombres)) == 102, "tabla declarada dos veces"
+    assert len(nombres) == 111  # +9 de F-099
+    assert len(set(nombres)) == 111, "tabla declarada dos veces"
 
 
 def test_f140_r21_el_comentario_dice_cifras_y_para_que() -> None:

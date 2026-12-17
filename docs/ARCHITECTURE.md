@@ -872,9 +872,9 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   Azure. Hoy **lee y valida, no carga** a `aux.*`: las tablas destino y el
   esquema de los libros no están definidos todavía.
 
-### Qué se copia de Sigrid: 102 tablas, y qué NO está ahí (F-066, F-074, F-080, F-102, F-107, F-095, F-085, F-090, F-138, F-140, F-150, F-156, F-040, F-168, F-169, F-166)
+### Qué se copia de Sigrid: 111 tablas, y qué NO está ahí (F-066, F-074, F-080, F-102, F-107, F-095, F-085, F-090, F-138, F-140, F-150, F-156, F-040, F-168, F-169, F-166, F-099)
 
-`config/tables_sigrid.yaml` declara **102 tablas**: eran 31, F-066 las dejó en 56
+`config/tables_sigrid.yaml` declara **111 tablas**: eran 31, F-066 las dejó en 56
 el 2026-09-06, F-074 sumó nueve más el 2026-09-09, F-080 otras tres el
 2026-09-11 —`auxnap`, `auxban` y `rpa`, el bloque de pago del efecto y las
 remesas—, F-102 una el 2026-09-23 —`auxemp`, las 38 empresas del grupo, que da
@@ -939,7 +939,8 @@ publican `stg.partida_texto` (un texto vigente por partida, para todos los
 sola vez, con su igualdad a la partida y a la planificación) y la vista
 `compras.v_linea_texto`; la limpieza y la identidad (`texto_id` = `md5` del
 texto limpio) son UNA, las funciones de `stg/11_texto_largo.sql`. Las
-cabeceras (`dco`, `ctr`, `dca`, `dcf`, `com`, `obrctr`) siguen sin su `tex`:
+cabeceras (`dco`, `ctr`, `dca`, `dcf`, `com`) siguen sin su `tex` (`obrctr` lo
+trae desde F-099, abajo):
 el memo del documento es `con.tex` (F-080), que desde F-168 incluye también
 ofertas (12) y comparativos (46).
 F-169 suma una el 2026-12-11, `cypcyp` (las agrupaciones y divisiones de
@@ -950,6 +951,16 @@ nueve columnas**: los cuatro códigos de persona (`empdelcod`, `empsdecod`,
 `empadmcod`, `empteccod`: en Sigrid el código de una persona es su número de
 afiliación a la Seguridad Social), el contacto (`emails`, `dir`) y la cuenta de
 cotización (`ccopro`, `cconum`, `ccodig`), vacías las nueve al medir.
+F-099 suma nueve el 2026-12-17, las **pestañas del contrato de obra con el
+cliente** (`obrctr`, que no es un `con`): `obrctrsit` (750 situaciones),
+`obrctrexp` (75 expedientes) y `obrctrexpsit` (su historia), `obrctranu` (3
+anualidades), `obrctrpro` (8 prórrogas) y los catálogos `auxobrcon`, `auxobrcts`,
+`auxobrexp` y `auxobrctp`, enteras y con su `tex` recortado a 16.000; `obrctr`
+trae ya su comentario (`tex`, máximo medido 682 bytes, D8). Las gestiones
+(`obrctrges`, 0 filas) y el pedido de venta (`dvp`, 0 filas en Sigrid: Ruesma no
+lo usa) no entran. El `where` de `rcg` y `gra` trae también los enlaces de la
+obra (`con.tip` 42, ~5.254 más, solo metadatos), de los que
+`ventas.documento_adjuntos` indexa el contrato firmado y sus adendas.
 Las 25 que entraron el primer día vienen en tres grupos, y ninguna se supuso: todo lo
 que sigue se midió contra Sigrid ese día por `sigrid-api` en solo lectura.
 

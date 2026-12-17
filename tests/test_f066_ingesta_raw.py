@@ -56,7 +56,7 @@ FICHERO_PENDIENTES = RAIZ / "config" / "objetos_pendientes.yaml"
 #: (`cli`, `cer`, `cerpro`, `cerrec`, `cerprodes`, `dvfpro`, `dvfrec`) y son 100. La
 #: constante se mueve con la realidad a propósito: es lo que hace que
 #: los tres documentos que citan el número no se queden viejos en silencio.
-TOTAL_TABLAS = 102  # +1 de F-169 (`cypcyp`), +1 de F-166 (`auxdel`)
+TOTAL_TABLAS = 111  # +1 de F-169 (`cypcyp`), +1 de F-166 (`auxdel`), +9 de F-099
 
 #: La lista estándar de nombres de texto/binario ilimitado de documentos, tal y
 #: como la declara el bloque COMPRAS de `config/tables_sigrid.yaml`.
