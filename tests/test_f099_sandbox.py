@@ -165,6 +165,17 @@ INSERT INTO raw.con (ide, tip, cod, res, emp, est, fecbaj) VALUES
 INSERT INTO raw.dvf (ide, cla, entide, cenide, ctride, fecdoc, totbas, totiva, totdoc, obride,
                      tot, totpag) VALUES
   (1800, 1, 1, 0, 800, 20250731, 10, 2.1, 12.1, 510, 12.1, 12.1);
+-- Los adjuntos (06g): 50 el contrato firmado de la 511 (un unico contrato); 51
+-- una adenda de la 510 (dos contratos: sin contrato); 52 empieza por CONTRATO
+-- pero no es DG; 53 es DG y no es contrato; 50 tambien cuelga de una factura.
+INSERT INTO raw.auxgra (ide, cod, res) VALUES (1, 'DG ', 'DOCUMENTOS GENERALES'), (2, 'PV001', 'Fotos');
+INSERT INTO raw.gra (ide, cod, emp, res, usu, fec, nom, gratipide) VALUES
+  (50, 'G50-login', 1, ' Contrato firmado obra ', 'login1', 20250115, 'contrato.PDF', 1),
+  (51, 'G51-login', 7, 'Adenda 1 al contrato', 'login2', 0, 'adenda', 1),
+  (52, 'G52-login', 1, 'CONTRATO de alquiler', 'login1', 20250115, 'a.pdf', 2),
+  (53, 'G53-login', 1, 'Acta de replanteo', 'login1', 20250115, 'b.pdf', 1);
+INSERT INTO raw.rcg (ide, con, gra, pos) VALUES
+  (60, 511, 50, 1), (61, 510, 51, 2), (62, 510, 52, 3), (63, 510, 53, 4), (64, 1800, 50, 1);
 """
 
 #: Los ficheros de `build_ventas` que corre esta sandbox, en su orden.
@@ -172,6 +183,7 @@ FICHEROS = (
     "00_guarda_entrada.sql", "00_setup.sql", "01_clientes.sql", "02_facturas.sql",
     "03_certificaciones.sql", "04_enlace.sql", "04b_cobro_agrupado.sql", "05_vistas.sql",
     "06_restringida.sql", "06e_contratos.sql", "06f_partida_contrato.sql",
+    "06g_documento_adjuntos.sql",
 )
 
 
@@ -191,6 +203,10 @@ def _fn_de_setup(esquema: str, patron: str) -> str:
 
 def _ejecutar(c, fichero: str) -> None:
     c.execute((_dir_sql() / fichero).read_text(encoding="utf-8"))
+
+
+def _ejecutar_de(c, esquema: str, fichero: str) -> None:
+    c.execute((_dir_sql().parent / esquema / fichero).read_text(encoding="utf-8"))
 
 
 @pytest.fixture(scope="module")
@@ -385,8 +401,70 @@ def test_f099_sandbox_r14_cuadra_con_stg_presupuesto(conexion) -> None:
         _uno(conexion, "SELECT sum(importe), sum(importe_oficial) FROM stg.presupuesto")
 
 
-def test_f099_sandbox_06e_06f_idempotentes(conexion) -> None:
+# ===========================================================================
+# R17-R19 · el contrato firmado y sus adendas
+# ===========================================================================
+
+def test_f099_sandbox_r17_r18_igual_al_oraculo(conexion) -> None:
+    candidatos = _filas(conexion, """
+        SELECT r.ide, g.res FROM raw.rcg r
+        JOIN raw.con c ON c.ide = r.con AND c.tip = 42
+        JOIN raw.gra g ON g.ide = r.gra
+        JOIN raw.auxgra a ON a.ide = g.gratipide AND btrim(a.cod) = %s""", cv.CLASE_GRAFICO_CONTRATO)
+    esperado = {i: (cv.tipo_documento_venta(res), cv.contrato_firmado(res))
+                for i, res in candidatos if cv.tipo_documento_venta(res) is not None}
+    filas = {r[0]: r[1:] for r in _filas(conexion, """
+        SELECT adjunto_id, tipo_documento_venta, contrato_firmado FROM ventas.documento_adjuntos""")}
+    assert filas == esperado == {60: ("CONTRATO", True), 61: ("ADENDA", False)}
+
+
+def test_f099_sandbox_r17_r19_las_filas(conexion) -> None:
+    filas = {r[0]: r[1:] for r in _filas(conexion, """
+        SELECT adjunto_id, documento_id, tipo_documento_codigo, familia, codigo_documento,
+               comparativo_id, grafico_id, cod_repositorio, empresa_repositorio, nombre_fichero,
+               extension, clase_fichero, descripcion, fecha_alta::TEXT, subido_por, posicion,
+               clase_grafico, obra_id, codigo_obra, contrato_id
+        FROM ventas.documento_adjuntos""")}
+    assert filas[60] == (511, 42, "OBRA", "0511", None, 50, "G50-login", 1, "contrato.PDF", "pdf",
+                         "PDF", "Contrato firmado obra", "2025-01-15", "login1", 1, "DG", 511,
+                         "0511", 802)
+    assert filas[61][12] is None and filas[61][9:11] == (None, "SIN_EXTENSION")
+    assert filas[61][7] == 7, "empresa_repositorio entera, tal cual"
+    assert filas[61][-1] is None, "obra con dos contratos: sin contrato"
+
+
+def test_f099_sandbox_r17_los_tipos_son_los_de_compras(conexion) -> None:
+    """Los tipos de las 16 columnas de compras, del mismo `raw` (compras se construye aquí)."""
+    conexion.execute("CREATE SCHEMA IF NOT EXISTS compras")
+    conexion.execute(_fn_de_setup("compras", r"CREATE OR REPLACE FUNCTION compras\.fn_sigrid_date"))
+    conexion.execute("CREATE TABLE IF NOT EXISTS raw.comprv (ide integer, docide integer, comide integer)")
+    _ejecutar_de(conexion, "compras", "14_documento_adjuntos.sql")
+    tipos = """
+        SELECT column_name, data_type FROM information_schema.columns
+        WHERE table_schema = %s AND table_name = 'documento_adjuntos' ORDER BY ordinal_position"""
+    compras = _filas(conexion, tipos, "compras")
+    ventas = _filas(conexion, tipos, "ventas")
+    assert len(compras) == 16
+    assert ventas[:16] == compras
+    assert [c for c, _ in ventas[16:]] == ["clase_grafico", "tipo_documento_venta",
+                                           "contrato_firmado", "obra_id", "codigo_obra",
+                                           "contrato_id"]
+
+
+def test_f099_sandbox_r17_la_guarda_de_huerfanos(conexion) -> None:
+    import psycopg
+
+    conexion.execute("BEGIN")
+    try:
+        conexion.execute("INSERT INTO raw.rcg (ide, con, gra, pos) VALUES (65, 510, 9999, 9)")
+        with pytest.raises(psycopg.errors.RaiseException, match="F-099 R17"):
+            _ejecutar(conexion, "06g_documento_adjuntos.sql")
+    finally:
+        conexion.execute("ROLLBACK")
+
+
+def test_f099_sandbox_06e_06g_idempotentes(conexion) -> None:
     antes = _uno(conexion, "SELECT count(*) FROM ventas.partida_contrato")
-    for fichero in ("06e_contratos.sql", "06f_partida_contrato.sql"):
+    for fichero in ("06e_contratos.sql", "06f_partida_contrato.sql", "06g_documento_adjuntos.sql"):
         _ejecutar(conexion, fichero)
     assert _uno(conexion, "SELECT count(*) FROM ventas.partida_contrato") == antes

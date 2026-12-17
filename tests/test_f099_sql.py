@@ -8,6 +8,10 @@ ni base, R23).
 - R1-R9: `06e_contratos.sql`, la ficha (columnas en orden, sin filtro, cliente
   de `ventas.clientes`, sin lo pactado, sin estado, procesos ni memo) y sus cinco
   pestañas, una fila por fila de su `raw`.
+- R11-R14: `06f_partida_contrato.sql`, el contrato de cada partida y la venta.
+- R17-R19: `06g_documento_adjuntos.sql`, el índice de los adjuntos de contrato
+  de la obra con las columnas de `compras.documento_adjuntos` y los literales
+  del dominio.
 """
 
 from __future__ import annotations
@@ -381,3 +385,106 @@ def test_f099_06f_tira_antes_de_crear() -> None:
     assert texto.index("DROP VIEW IF EXISTS ventas.v_venta_contrato CASCADE;") < texto.index("CREATE VIEW ventas.v_venta_contrato")
     assert texto.index("DROP TABLE IF EXISTS ventas.partida_contrato CASCADE;") < texto.index("CREATE TABLE ventas.partida_contrato AS")
     assert "sql/stg" not in texto and "stg.partidas ADD" not in texto, "D3: stg no cambia"
+
+
+# ===========================================================================
+# R16-R19 · 06g_documento_adjuntos.sql: el contrato firmado y sus adendas
+# ===========================================================================
+
+RUTA_06G = DIR_VENTAS / "06g_documento_adjuntos.sql"
+RUTA_COMPRAS_ADJ = DIR_SQL / "compras" / "14_documento_adjuntos.sql"
+
+#: Las de `compras.documento_adjuntos` (F-090 R12), en su orden: contrato con
+#: `abrir_adjunto` de `mcp-bbdd` (F-145 y su F-040).
+COLUMNAS_COMPRAS = (
+    "adjunto_id", "documento_id", "tipo_documento_codigo", "familia",
+    "codigo_documento", "comparativo_id", "grafico_id", "cod_repositorio",
+    "empresa_repositorio", "nombre_fichero", "extension", "clase_fichero",
+    "descripcion", "fecha_alta", "subido_por", "posicion",
+)
+COLUMNAS_VENTA_ADJ = ("clase_grafico", "tipo_documento_venta", "contrato_firmado",
+                      "obra_id", "codigo_obra", "contrato_id")
+
+
+def _bloque(texto: str, inicio: str, fin: str) -> str:
+    i = texto.index(inicio)
+    return texto[i:texto.index(fin, i) + len(fin)]
+
+
+def _final_06g() -> str:
+    cuerpo = _create_as(RUTA_06G, "ventas.documento_adjuntos")
+    return cuerpo[cuerpo.rindex(") SELECT ") + 2:]
+
+
+def test_f099_r17_las_columnas_de_compras_y_las_seis_al_final() -> None:
+    publicados = re.findall(r"\bAS (\w+)(?=,| FROM )", _final_06g())
+    assert tuple(publicados) == COLUMNAS_COMPRAS + COLUMNAS_VENTA_ADJ
+
+
+def test_f099_r17_la_extension_y_la_clase_son_las_de_compras() -> None:
+    compras = _ejecutable(RUTA_COMPRAS_ADJ)
+    ventas = _ejecutable(RUTA_06G)
+    ext = "lower(substring(btrim(g.nom) from '\\.([^.\\s]+)$')) AS extension"
+    assert ext in compras and ext in ventas
+    clase_c = _bloque(compras, "CASE WHEN b.extension IS NULL", "END::TEXT AS clase_fichero")
+    clase_v = _bloque(ventas, "CASE WHEN b.extension IS NULL", "END::TEXT AS clase_fichero")
+    assert clase_c == clase_v
+
+
+def test_f099_r17_empresa_repositorio_entera_y_los_tipos_de_compras() -> None:
+    from etl_sigrid.domain.contratos_venta import FAMILIA_OBRA
+
+    texto = _ejecutable(RUTA_06G)
+    assert "g.emp AS empresa_repositorio" in texto, "ENTERA, tal cual (F-145)"
+    assert f"'{FAMILIA_OBRA}'::TEXT AS familia" in texto
+    assert "NULL::INTEGER AS comparativo_id" in texto
+    assert "ventas.fn_fecha(g.fec) AS fecha_alta" in texto
+
+
+def test_f099_r16_r17_la_obra_y_la_clase_dg_del_dominio() -> None:
+    from etl_sigrid.domain.contratos_venta import CLASE_GRAFICO_CONTRATO, TIPO_OBRA
+
+    texto = _ejecutable(RUTA_06G)
+    base = _create_as(RUTA_06G, "ventas.documento_adjuntos")
+    assert f"JOIN raw.con c ON c.ide = r.con AND c.tip = {TIPO_OBRA}" in base
+    assert "JOIN raw.gra g ON g.ide = r.gra" in base and "LEFT JOIN raw.gra" not in base
+    assert f"JOIN raw.auxgra a ON a.ide = g.gratipide AND btrim(a.cod) = '{CLASE_GRAFICO_CONTRATO}'" in base
+    # la guarda de huérfanos mira los enlaces de la obra, antes de tirar nada
+    guarda = texto[:texto.index("DROP TABLE")]
+    assert f"c.tip = {TIPO_OBRA}" in guarda and "v_total * 0.01" in guarda
+    assert "RAISE EXCEPTION 'F-099" in guarda
+
+
+def test_f099_r18_el_tipo_y_el_firmado_con_los_literales_del_dominio() -> None:
+    from etl_sigrid.domain.contratos_venta import MARCA_ADENDA, PREFIJO_CONTRATO, PREFIJO_FIRMADO
+
+    texto = _ejecutable(RUTA_06G)
+    assert (f"CASE WHEN strpos(upper(btrim(g.res)), '{MARCA_ADENDA}') > 0 THEN 'ADENDA' "
+            f"WHEN starts_with(upper(btrim(g.res)), '{PREFIJO_CONTRATO}') THEN 'CONTRATO' "
+            "END AS tipo_documento_venta") in texto
+    assert (f"COALESCE(starts_with(upper(btrim(g.res)), '{PREFIJO_FIRMADO}'), FALSE) "
+            "AS contrato_firmado") in texto
+    assert "WHERE b.tipo_documento_venta IS NOT NULL" in _final_06g(), "lo demás no entra (R18)"
+
+
+def test_f099_r19_a_la_obra_y_al_contrato_solo_si_es_unico() -> None:
+    final = _final_06g()
+    assert "b.documento_id AS obra_id" in final or "b.obra_id AS obra_id" in final
+    base = _create_as(RUTA_06G, "ventas.documento_adjuntos")
+    assert re.search(r"LEFT JOIN \( SELECT o\.obride, min\(o\.ide\) AS contrato_id FROM raw\.obrctr o "
+                     r"WHERE COALESCE\(o\.obride, 0\) <> 0 GROUP BY o\.obride HAVING count\(\*\) = 1 \) u "
+                     r"ON u\.obride = r\.con", base)
+
+
+def test_f099_r17_compras_no_cambia() -> None:
+    compras = _ejecutable(RUTA_COMPRAS_ADJ)
+    assert "c.tip IN (12, 14, 15, 44, 46)" in compras
+    assert " 42" not in compras
+
+
+def test_f099_06g_tira_antes_de_crear_y_lleva_su_clave() -> None:
+    texto = _ejecutable(RUTA_06G)
+    assert texto.index("DROP TABLE IF EXISTS ventas.documento_adjuntos CASCADE;") < \
+        texto.index("CREATE TABLE ventas.documento_adjuntos AS")
+    assert "ALTER TABLE ventas.documento_adjuntos ADD PRIMARY KEY (adjunto_id);" in texto
+    assert "ruesma_rep" not in texto.lower() or "binario" in _sql(RUTA_06G).lower()
