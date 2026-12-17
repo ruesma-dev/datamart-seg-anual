@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **165 features**, 71 abiertas y 94 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 9 en To do, 61 en Backlog y 94 en Done.
+Resumen: **165 features**, 71 abiertas y 94 terminadas. Por columna: 0 en Review, 0 en Blocked, 1 en In progress, 0 en Spec aprobada, 9 en To do, 61 en Backlog y 94 en Done.
 
 ## Review
 
@@ -15,13 +15,13 @@ _Ninguna feature bloqueada._
 
 ## In progress
 
-_Ninguna feature en implementación._
+| # | Feature | La tiene | Prioridad | Rigor | Rama |
+|---|---|---|---|---|---|
+| F-099 | Los contratos de obra con el cliente (expedientes): importe adjudicado, coeficientes por separado, fechas y las partidas que cuelgan de cada uno | implementer | 6 | estandar | `feature/F-099-expedientes-obra` |
 
 ## Spec aprobada
 
-| # | Feature | Spec aprobada | Prioridad | Rigor | Rama |
-|---|---|---|---|---|---|
-| F-099 | Los contratos de obra con el cliente (expedientes): importe adjudicado, coeficientes por separado, fechas y las partidas que cuelgan de cada uno | pendiente de tu aprobación | 6 | estandar | `feature/F-099-expedientes-obra` |
+_Ninguna feature con la spec lista._
 
 ## To do
 
@@ -230,7 +230,7 @@ Reenfocada por el humano el 2026-12-15 al cerrar F-166. Criterio del humano: el 
 
 ### F-099 · Los contratos de obra con el cliente (expedientes): importe adjudicado, coeficientes por separado, fechas y las partidas que cuelgan de cada uno
 
-estado **spec lista** · prioridad 6 · rigor `estandar` · SDD sí · rama `feature/F-099-expedientes-obra`
+estado **en curso** · spec aprobada el 2026-12-17 · prioridad 6 · rigor `estandar` · SDD sí · rama `feature/F-099-expedientes-obra`
 
 Pedida por **Juan Romero** (Dir. Admon y Control de Costes) por correo el 2026-09-22, «Datamart: publicar los contratos de obra (expedientes) con importe adjudicado y coeficientes». Sus palabras: «Ahora solo estan los contratos de compra a proveedores. De los contratos de obra lo unico que llega son las fechas, agregadas en la cabecera de la obra, y el importe oficial de venta con los coeficientes ya aplicados, pero sin saber cuales.» LO QUE PIDE, por cada expediente: obra, codigo y descripcion del expediente, y cliente; importe adjudicado; los coeficientes que se le aplican (GG, BI, baja, revision de precios u otros) POR SEPARADO; fechas; y que partidas o unidades cuelgan de cada expediente. PARA QUE: «certificar con los criterios del cliente: a veces quiere ciertas unidades con unos coeficientes, otras con coeficientes distintos, y otras sin coeficientes (por ejemplo, por temas de ICIO). Con estos datos podre revisar que cada unidad se certifica con el coeficiente que le corresponde.» ================ LO QUE YA SE SABE, sin medir todavia para esta feature: el contrato de la obra con el cliente es `obrctr`, que YA se ingiere (966 filas, 448 obras, 165 con mas de un contrato; medido el 2026-09-22 en la exploracion de retenciones) y de el `cierre` toma hoy solo fechas agregadas con MAX (`cierre...cabecera`). `stg.presupuesto` publica `importe` (sin coeficientes, venta de gestion) e `importe_oficial` (con coeficientes, venta oficial), segun decidio el humano para el cierre de gestion; lo que no se publica es QUE coeficientes y de que expediente. Hay que localizar en Sigrid (azure-apps/sigrid_tablas.md) donde viven los coeficientes y el enlace partida -> expediente, y si se ingieren. ENLAZA con F-076 (la certificacion al cliente, ambitos VEN y CER_PEC, no modelada) y con F-095 (usa `obrctr` para el plazo de retencion y el inicio de garantia: una sola lectura de `obrctr`, no dos). ================ ENTRADAS DE F-109 (2026-09-25/26): el enlace partida -> contrato/expediente va por `partida_id` (en 812 pares el mismo codigo de partida existe una vez por contrato, en capitulos distintos); `obrparpar.expide` vale -3 o -4 en 5.258 partidas, centinelas sin significado documentado que hay que explicar; y `raw.obrctrexp` (expedientes) NO se ingiere todavia. ================ 2026-10-27: Juan Romero confirma por correo (docs/referencia/06_correos_coeficientes_iva_caja.md) que «todas las partidas tienen alimentado su contrato, y cada contrato tiene sus coeficientes», desglosados (también el de baja en obra pública). MEDIDO ese día: el enlace partida -> contrato es `raw.obrparpar.ctride` (96-100 % del pendiente de venta en 19 de 21 obras) y el desglose está en `raw.obrctr.coestr` (`COEF_RECGG|Gastos Generales|13|| COEF_RECBI|Beneficio Industrial|6||`), que SE SUMAN (1,19). F-150 toma de ahí el coeficiente, el IVA y la retención de cada partida y publica el desglose en `tesoreria.condiciones_contrato_cliente`; a F-099 le queda el resto: los expedientes (`obrctrexp`), importe adjudicado, fechas y la publicación del contrato como objeto propio de consulta. ================ AMPLIACIÓN 2026-11-25 (correo de Juan Romero del 2026-11-24, «Datamart: pendientes de la lista de deseos, por prioridad»). Punto 2 del correo (detalle en su correo del 19/11). Juan pide la FICHA COMPLETA del contrato de venta, no solo importe y coeficientes: importes, histórico de situaciones, datos de adjudicación, condiciones, la pestaña de coeficientes y el resto de pestañas. Y el contrato de cada PARTIDA Y CAPÍTULO, para TODAS las obras y ámbitos, con el desglose de la venta por contrato. ================ AMPLIACIÓN 2026-12-17 (petición del humano: «meter los contratos de venta al igual que se ha hecho con los de compras»; correo de Juan Romero «CAPTURA CONTRATOS VENTA» del 2026-12-17, una captura de Sigrid de la obra 0713). ALCANCE: el CONTRATO DE OBRA (`obrctr`, la pestaña «Contratos» de la obra) con el modelo de los contratos de compra hasta donde Sigrid lo permite: la ficha completa, el historial de situaciones (`obrctrsit`), expedientes (`obrctrexp`), anualidades (`obrctranu`) y prórrogas (`obrctrpro`); como «líneas», las partidas y capítulos de cada contrato (`obrparpar.ctride`) y la venta por contrato (`stg.presupuesto`, `dvf.ctride`, `cer.ctride`); y el ADJUNTO del contrato: los documentos de la carpeta «DOCUMENTOS GENERALES» de la obra (clase `DG`) cuya descripción empieza por «CONTRATO» (el contrato firmado y otros) o contiene «ADENDA», en `ventas.documento_adjuntos` (mismas columnas que `compras.documento_adjuntos`), enlazados a la obra y, si la obra tiene un solo contrato, a ese contrato. Lo que el contrato de obra NO tiene, porque no es un documento de `con`: estado de documento, procesos (`rac`) y memo; su estado es la situación. Los demás documentos de la obra van a F-179.
 

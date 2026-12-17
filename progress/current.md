@@ -9,7 +9,7 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-17 · F-099 `spec_ready` · los contratos de obra con el cliente
+## 2026-12-17 · F-099 `in_progress` · los contratos de obra con el cliente
 
 - Spec en `specs/F-099-expedientes-obra/` (spec-author, reescrita con las decisiones del humano del
   2026-12-17); mediciones en `progress/spec_F-099.md` §6. Rama `feature/F-099-expedientes-obra`.
@@ -20,7 +20,9 @@
   «DOCUMENTOS GENERALES» de la obra en `ventas.documento_adjuntos` (D6).
 - D1-D9 decididas (design §13); rigor `estandar`, todo en `ventas`. `abrir_adjunto` del índice es
   la F-040 de `mcp-bbdd`, ya hecha. Los demás documentos de la obra: F-179 (`todo`, prioridad 7).
-- Falta la aprobación del humano al resumen de la spec para pasar a `in_progress`.
+- **Spec aprobada por el humano el 2026-12-17** («3 adendas ya, 4 si también eso ok a lo demás»: adendas
+  en F-099; prevención, calidad y medioambiente y propietarios en F-179). `in_progress`: implementer
+  lanzado (effort medium, rigor estándar). T13 sigue MANUAL (humano).
 
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 
