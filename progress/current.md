@@ -9,7 +9,7 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-16 · F-176 `in_progress` · el historial de procesos de los efectos (petición de Juan Romero)
+## 2026-12-17 · F-176 `human_review` · el historial de procesos de los efectos (petición de Juan Romero)
 
 - Spec en `specs/F-176-historial-efectos/` (rama `feature/F-176-historial-efectos`); mediciones en
   `progress/spec_F-176.md`. Dos tablas en `build_tesoreria` (`03b`, `03c`, detrás de la cartera):
@@ -25,8 +25,13 @@
   `raw`), `rows_processed` del test de F-037 a 7 × 12 (la spec decía «9 × 10»: son 11 tablas + la carga),
   `PRESUPUESTO_MAX` de F-147 a 39.917 con su motivo, inventario de F-006 a 357. Diccionario v92 SIN
   PUBLICAR. `azure-apps`: commit aparte, sin push.
-- **Pendiente del líder**: T12 (campaña de mutación sobre `domain/efecto_procesos.py`) y T14 (la puerta
-  con `.env`). **Pendiente del humano**: T10 y T11 (MANUAL, abajo).
+- **Review**: pasada 1 CHANGES_REQUESTED (3 tests ajenos en rojo y papeleo), pasada 2 APROBADA, pasada 3
+  (evidencias) APROBADA condicionada a la decisión del humano sobre la mutación.
+- **T14 (líder)**: puerta con `.env` sobre `9c9ff64`, 15228 passed, cobertura 14/14, EXIT=0 (el primer
+  intento cayó en `test_f059_r9`, reloj).
+- **T12 (líder)**: 3/3 muertos, pero campaña NO VÁLIDA (base rota al final en `test_f019_plugin.py`, reloj);
+  los 3 (4 con el no elegido) reproducidos en verde por el líder y por el reviewer. **Pendiente del humano**:
+  aceptar esa evidencia o repetir la campaña (~7 h), y T10/T11 (MANUAL, abajo, tras el merge).
 - **Diccionario v92 (SIN PUBLICAR): 357 objetos, 3193 columnas y 180 de consumo** (+2 objetos, las dos
   `efecto_procesos`; +45 columnas, 22 de la general y 23 de la completa; +2 de consumo).
 

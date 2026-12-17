@@ -70,15 +70,15 @@ Cada uno tiene líneas en alcance y el generador no ha sacado de ellas ni un mut
 
 ### `etl_sigrid/application/steps/build_tesoreria_step.py` — 28 líneas en alcance, 0 mutantes
 
-#### Declaración (PENDIENTE del implementer)
+#### Declaración (líder, 2026-12-17)
 
-> Por qué no hay nada que mutar, o qué test lo cubre: PENDIENTE.
+> Docstring, comentarios y dos `_SubStep(...)` de literales: sin operador que mutar. Control del reviewer: 31 mutantes sobre el fichero entero (el generador funciona). Lo cubren `test_f037_paso` (lista exacta de `SUB_PASOS`) y el test de R8 de `test_f176_sql`.
 
 ### `main.py` — 5 líneas en alcance, 0 mutantes
 
-#### Declaración (PENDIENTE del implementer)
+#### Declaración (líder, 2026-12-17)
 
-> Por qué no hay nada que mutar, o qué test lo cubre: PENDIENTE.
+> Texto de la ayuda de `build-tesoreria` (cadenas de `click`): sin operador que mutar. Control del reviewer: 1348 mutantes sobre el fichero entero.
 
 
 ## Nota del líder (2026-12-17)

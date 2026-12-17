@@ -199,10 +199,10 @@ estado actual: 237.931 + 17.223 de 255.430 (99,9 %). General 529.855, completa 5
 | Tests de la feature | 150 (17 dominio + 62 SQL + 71 diccionario): **149 passed, 1 skipped in 15.32s** |
 | Tests ajenos afectados (bloque de 19 ficheros) | 2249 passed, 374 skipped; 1 fallo de entorno preexistente (`test_f024_r19`, rojo también en la base) |
 | Cobertura de las líneas cambiadas | **100,0 % (14/14)**, umbral 90 % del nivel `critico` (medida dirigida, no la de `init.sh`) |
-| Mutantes generados / supervivientes | **PENDIENTE de la pasada de campaña (T12, la lanza el líder)**: `python -m harness.mutacion --feature F-176` sobre `domain/efecto_procesos.py` |
+| Mutantes generados / supervivientes | 4 generados, 3 candidatos, **3 muertos, 0 supervivientes**, 1 worker; campaña **NO VÁLIDA** por base ajena (`test_f019_plugin.py`, reloj); RM4 4/4 en verde (`progress/mutacion_F-176.md`) |
 | Tiempo de la suite | los tres ficheros de F-176, 15,32 s; el bloque de 19 ficheros, 1.336,77 s (22 min 17 s) |
 | Capa e2e | N/A: ETL sin interfaz; ningún requisito `(capa: e2e)` |
-| `bash harness/init.sh` | **No ejecutado** (sin `.env` en el worktree): T14, del líder |
+| `bash harness/init.sh` | Líder, con `.env`, sobre `9c9ff64`: **15228 passed**, 2763 skipped, cobertura 14/14, EXIT=0 |
 
 ## Pasada 2 (2026-12-16, tras `review_F-176.md` CHANGES_REQUESTED)
 

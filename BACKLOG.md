@@ -9,7 +9,7 @@ Resumen: **164 features**, 71 abiertas y 93 terminadas. Por columna: 1 en Review
 
 | # | Feature | La tiene | Prioridad | Rigor | Rama |
 |---|---|---|---|---|---|
-| F-176 | El historial de procesos de los efectos de pago y de cobro: quién aprobó, emitió, remesó o pagó cada efecto y cuándo, en `tesoreria` (y los de personal en `tesoreria_restringida`) | reviewer | 1 | critico | `feature/F-176-historial-efectos` |
+| F-176 | El historial de procesos de los efectos de pago y de cobro: quién aprobó, emitió, remesó o pagó cada efecto y cuándo, en `tesoreria` (y los de personal en `tesoreria_restringida`) | humano | 1 | critico | `feature/F-176-historial-efectos` |
 
 ## Blocked
 
@@ -205,7 +205,7 @@ _Ninguna feature con la spec lista._
 
 ### F-176 · El historial de procesos de los efectos de pago y de cobro: quién aprobó, emitió, remesó o pagó cada efecto y cuándo, en `tesoreria` (y los de personal en `tesoreria_restringida`)
 
-estado **en QA / revisión** · spec aprobada el 2026-12-16 · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-176-historial-efectos`
+estado **en revisión humana** · spec aprobada el 2026-12-16 · prioridad 1 · rigor `critico` · SDD sí · rama `feature/F-176-historial-efectos`
 
 Pedida por Juan Romero (Dir. Admón y Control de Costes), correo «Datamart: publicar el historial de estados de los efectos (pagos y cobros)» del 2026-12-16. PETICIÓN: hoy `compras.documento_procesos` (F-085, desde `raw.rac`) da el recorrido de una factura paso a paso, pero de su efecto `tesoreria.efectos` solo publica el estado actual: no se ve cuándo pasó de Pendiente a Aprobado y a Emitido, ni quién lo hizo. Juan pide, para los efectos de pago (`con.tip` 25) y de cobro (24), por cada paso: proceso, estado de origen y de destino, usuario, fecha y hora, y asiento si lo genera; enlace con `tesoreria.efectos` por `efecto_id`; los pasos de los efectos de personal (nóminas, embargos y cuotas) solo en la parte restringida, como la cartera. LO QUE YA SE SABE (líder, 2026-12-16, del código y de `progress/spec_F-085.md` §1): el dato está en `raw.rac`, que se ingiere entera desde F-085 (D2 de F-085 dejó fuera el efecto solo por alcance). En octubre: tipo 25, 552.050 pasos de 233.527 efectos; tipo 24, 18.288 pasos; 138.932 pasos de efectos con `conproide` = 0 (proceso fuera del catálogo `conpro`, el nombre viene en `rac.res`). El efecto ES un documento de `raw.con` (`tip` 25/24) y `tesoreria.efectos.efecto_id` = `con.ide` = `rac.conide`: el enlace es directo. Sin ingesta nueva ni `dbo.log`. DECIDIDO POR EL HUMANO (2026-12-16): va a `tesoreria`, no a `compras.documento_procesos` (el perfil restringido lee `compras` y no `tesoreria`): `tesoreria.efecto_procesos` (los efectos de la cartera general) y `tesoreria_restringida.efecto_procesos` (nómina, embargo y cuota, con el mismo criterio de separación que `tesoreria.efectos` / `tesoreria_restringida`), con el formato de `compras.documento_procesos`. A MEDIR EN LA SPEC: procesos y transiciones de estado de cada tipo, cobertura (efectos de la cartera con pasos), traducción del estado por la pareja tipo-estado (`raw.conest` 25/24), cuántos pasos son de efectos de personal y cómo se separan, coste en la nocturna y el ejemplo de Juan (efecto FR26/11674_01). Relacionadas: F-085 y F-132 (historial de documentos), F-133 (albaranes, pending), F-037 (cartera), F-083 (estado de la factura frente al del efecto).
 

@@ -2904,7 +2904,7 @@
         "Los pasos de los efectos de personal (nómina, embargo y cuota) solo en `tesoreria_restringida`, con el mismo criterio que la cartera y una guarda que lo impida en adelante",
         "El ejemplo de Juan (FR26/11674_01) se reconstruye paso a paso; ficha del diccionario al día y `azure-apps/datamart_seg_anual.md` actualizado"
       ],
-      "status": "in_review",
+      "status": "human_review",
       "sdd": true,
       "rigor": "critico",
       "priority": 1,
