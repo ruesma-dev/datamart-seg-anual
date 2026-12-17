@@ -847,3 +847,11 @@ ALTER TABLE tesoreria.devengo_pendiente_obra_mes ADD COLUMN IF NOT EXISTS import
 -- retencion del hueco. Solo VENTA.
 ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS retencion_descuento_facturada NUMERIC(18,2);
 ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS retencion_pendiente_facturar_descuento NUMERIC(18,2);
+
+-- F-099 (R3): del contrato con el cliente, el coeficiente de costes indirectos
+-- (`obrctr.coeind`, el unico coeficiente de la ficha que no es OBSOLETO; 0 es
+-- NULL) y el CODIGO del recargo de retencion (`retide`: `RET5`, `RETESP`...).
+-- Al final y con ALTER, sin mover ninguna columna: `ventas.contratos` no repite
+-- lo pactado, lo lee de aqui por la misma clave (R2).
+ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS coeficiente_costes_indirectos NUMERIC(12,6);
+ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS retencion_codigo VARCHAR(24);

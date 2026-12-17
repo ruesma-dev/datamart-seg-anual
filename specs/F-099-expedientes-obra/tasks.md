@@ -20,7 +20,7 @@ Rama `feature/F-099-expedientes-obra`. Un commit por tarea (`F-099 Tn: ...`), `g
 
 - [x] T2: `etl_sigrid/domain/contratos_venta.py` con las constantes y las cuatro funciones de design §4; `tests/test_f099_dominio.py` (R5, R12, R13, R18) en RED primero  |  Verificación: `pytest tests/test_f099_dominio.py`
 - [x] T3: `config/tables_sigrid.yaml`, filas de design §3 con su cifra de §6 (`obrctr`: `tex` dentro, `obs` fuera); `TIPO_OBRA` en `TIPOS_INGESTA_GRAFICOS` de `domain/documento_adjuntos.py` (R16); `tests/test_f099_ingesta.py` y los tests del filtro de gráficos (F-090, F-156)  |  Verificación: `pytest tests/test_f099_ingesta.py tests/test_f090_ingesta_sql.py`
-- [ ] T4: `tesoreria/00_setup.sql` y `06_condiciones_contrato_cliente.sql`: las dos columnas AL FINAL (R3)  |  Verificación: `pytest tests/test_f099_sql.py -k r3`
+- [x] T4: `tesoreria/00_setup.sql` y `06_condiciones_contrato_cliente.sql`: las dos columnas AL FINAL (R3)  |  Verificación: `pytest tests/test_f099_sql.py -k r3`
 - [ ] T5: `sql/ventas/06e_contratos.sql`: la ficha y sus cinco tablas hijas (R1, R2, R4-R9)  |  Verificación: `pytest tests/test_f099_sql.py -k "r1 or r2 or r4 or r5 or r6 or r7 or r8 or r9"`
 - [ ] T6: `sql/ventas/06f_partida_contrato.sql`: `ventas.partida_contrato` y `ventas.v_venta_contrato` (R11-R14); `tests/test_f099_sandbox.py` parte de partidas contra el oráculo de T2  |  Verificación: `pytest tests/test_f099_sql.py -k "r11 or r12 or r13 or r14"` y, con `F099_SANDBOX_DSN`, `pytest tests/test_f099_sandbox.py`
 - [ ] T7: `sql/ventas/06g_documento_adjuntos.sql` (R17-R19); sandbox de adjuntos  |  Verificación: `pytest tests/test_f099_sql.py -k "r17 or r18 or r19"`
