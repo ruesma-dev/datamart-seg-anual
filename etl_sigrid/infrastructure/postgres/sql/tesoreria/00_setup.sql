@@ -854,4 +854,4 @@ ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS retencion_pend
 -- Al final y con ALTER, sin mover ninguna columna: `ventas.contratos` no repite
 -- lo pactado, lo lee de aqui por la misma clave (R2).
 ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS coeficiente_costes_indirectos NUMERIC(12,6);
-ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS retencion_codigo VARCHAR(24);
+ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS retencion_codigo VARCHAR(48);

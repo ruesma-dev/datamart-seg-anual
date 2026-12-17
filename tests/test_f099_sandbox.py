@@ -396,6 +396,19 @@ def test_f099_sandbox_r14_la_venta_por_contrato(conexion) -> None:
     assert _red(D("0.06") * D("1.19")) == D("0.07"), "sumado antes, saldría otro"
 
 
+def test_f099_sandbox_r14_el_mismo_codigo_de_contrato_en_los_tres(conexion) -> None:
+    # Hallazgo 2 de la review: el fixture ' PPAL ' sale igual, sin blancos, en los tres objetos.
+    codigos = _filas(conexion, """
+        SELECT DISTINCT 'contratos', codigo_contrato FROM ventas.contratos WHERE contrato_id = 800
+        UNION ALL SELECT DISTINCT 'partida_contrato', codigo_contrato
+        FROM ventas.partida_contrato WHERE contrato_id = 800
+        UNION ALL SELECT DISTINCT 'v_venta_contrato', codigo_contrato
+        FROM ventas.v_venta_contrato WHERE contrato_id = 800
+        ORDER BY 1""")
+    assert codigos == [("contratos", "PPAL"), ("partida_contrato", "PPAL"),
+                       ("v_venta_contrato", "PPAL")]
+
+
 def test_f099_sandbox_r14_cuadra_con_stg_presupuesto(conexion) -> None:
     assert _uno(conexion, "SELECT sum(importe), sum(importe_oficial) FROM ventas.v_venta_contrato") == \
         _uno(conexion, "SELECT sum(importe), sum(importe_oficial) FROM stg.presupuesto")

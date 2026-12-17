@@ -165,7 +165,7 @@ SELECT
     p.obra_id                                               AS obra_id,
     ob.cod                                                  AS codigo_obra,
     pc.contrato_id                                          AS contrato_id,
-    k.cod                                                   AS codigo_contrato,
+    NULLIF(BTRIM(k.cod), '')                                AS codigo_contrato,
     p.ambito_id                                             AS ambito_id,
     p.fase_num                                              AS fase_num,
     count(DISTINCT p.partida_id)                            AS num_partidas,

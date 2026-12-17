@@ -65,7 +65,8 @@ def test_f099_r3_las_dos_columnas_con_alter_al_final_de_la_tabla() -> None:
     assert tuple(nombres[-2:]) == NUEVAS_TESORERIA, nombres
     tipos = dict(alters)
     assert tipos["coeficiente_costes_indirectos"].startswith("NUMERIC")
-    assert tipos["retencion_codigo"].startswith("VARCHAR")
+    # Hallazgo 3 de la review: la longitud de con.cod, de donde sale.
+    assert tipos["retencion_codigo"] == "VARCHAR(48)"
 
 
 def test_f099_r3_el_insert_las_escribe_al_final() -> None:
@@ -364,6 +365,9 @@ def test_f099_r14_la_vista_por_obra_contrato_ambito_y_fase() -> None:
     assert tuple(publicados) == COLUMNAS_VENTA_CONTRATO
     assert "FROM stg.presupuesto p LEFT JOIN ventas.partida_contrato pc ON pc.partida_id = p.partida_id" in vista
     assert "GROUP BY p.obra_id, ob.cod, pc.contrato_id, k.cod, p.ambito_id, p.fase_num" in vista
+    # Hallazgo 2 de la review: el codigo, limpio como en contratos y partida_contrato
+    assert "NULLIF(BTRIM(k.cod), '') AS codigo_contrato" in vista
+    assert "k.cod AS codigo_contrato" not in vista
     # el coeficiente se aplica y se redondea POR PARTIDA, antes de sumar (criterio F-160)
     assert "SUM((p.importe * pc.coeficiente_certificacion)::NUMERIC(18, 2))" in vista
     assert "ROUND(" not in vista.upper()
