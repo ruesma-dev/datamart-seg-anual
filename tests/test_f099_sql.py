@@ -269,3 +269,115 @@ def test_f099_06e_tira_antes_de_crear_y_con_cascade() -> None:
         assert drop in texto, tabla
         assert texto.index(drop) < texto.index(f"CREATE TABLE ventas.{tabla} AS")
     assert "ventas_restringida" not in texto, "nada nuevo a ventas_restringida (D2)"
+
+
+# ===========================================================================
+# R11-R14 · 06f_partida_contrato.sql: las «líneas» del contrato
+# ===========================================================================
+
+RUTA_06F = DIR_VENTAS / "06f_partida_contrato.sql"
+
+COLUMNAS_PARTIDA_CONTRATO = (
+    "partida_id", "obra_id", "codigo_obra", "codigo_partida", "es_capitulo", "contrato_id",
+    "codigo_contrato", "contrato_capitulo_id", "codigo_contrato_capitulo", "expediente_id",
+    "expediente_centinela", "coeficiente_certificacion",
+)
+
+COLUMNAS_VENTA_CONTRATO = (
+    "obra_id", "codigo_obra", "contrato_id", "codigo_contrato", "ambito_id", "fase_num",
+    "num_partidas", "importe", "importe_oficial", "importe_con_coeficiente_contrato",
+    "diferencia_oficial",
+)
+
+
+def test_f099_r11_la_guarda_de_entrada_antes_de_tirar_nada() -> None:
+    texto = _ejecutable(RUTA_06F)
+    i_guarda = texto.index("RAISE EXCEPTION 'F-099")
+    i_drop = texto.index("DROP ")
+    assert i_guarda < i_drop
+    cabeza = texto[:i_drop]
+    for objeto in ("stg.partidas", "stg.presupuesto", "raw.obrparpar", "raw.obrctr"):
+        assert f"'{objeto}'" in cabeza, objeto
+    assert "to_regprocedure('tesoreria.fn_coeficientes(text)')" in cabeza
+
+
+def test_f099_r11_una_fila_por_fila_de_stg_partidas() -> None:
+    cuerpo = _create_as(RUTA_06F, "ventas.partida_contrato")
+    assert "FROM _pc_base b" in cuerpo
+    texto = _ejecutable(RUTA_06F)
+    base = texto[texto.index("CREATE TEMP TABLE _pc_base"):texto.index("ANALYZE _pc_base;")]
+    assert "FROM stg.partidas p LEFT JOIN raw.obrparpar op ON op.ide = p.partida_id" in base
+    assert " WHERE " not in base, "todas las partidas y capítulos (R11)"
+    assert "ALTER TABLE ventas.partida_contrato ADD PRIMARY KEY (partida_id);" in texto
+    publicados = re.findall(r"\bAS (\w+)(?=,| FROM )", cuerpo)
+    assert tuple(publicados) == COLUMNAS_PARTIDA_CONTRATO
+
+
+def test_f099_r11_el_contrato_es_el_propio_sin_herencia() -> None:
+    texto = _ejecutable(RUTA_06F)
+    assert "NULLIF(op.ctride, 0) AS contrato_id" in texto
+    cuerpo = _create_as(RUTA_06F, "ventas.partida_contrato")
+    assert "b.contrato_id AS contrato_id" in cuerpo
+    assert "COALESCE(b.contrato_id" not in cuerpo, "D11 de F-160: sin herencia del capítulo"
+    assert "cc.contrato_capitulo_id AS contrato_capitulo_id" in cuerpo
+
+
+def test_f099_r11_el_coeficiente_una_vez_por_contrato_con_la_funcion_de_f160() -> None:
+    texto = _ejecutable(RUTA_06F)
+    assert texto.count("ventas.fn_coeficiente_certificacion(") == 1
+    assert "ventas.fn_coeficiente_certificacion(o.coestr)::NUMERIC(12, 6) AS coeficiente_certificacion FROM raw.obrctr o" in texto
+    assert "tesoreria.fn_coeficientes(" not in texto.replace("to_regprocedure('tesoreria.fn_coeficientes(text)')", "")
+
+
+def test_f099_r12_el_centinela_va_aparte() -> None:
+    from etl_sigrid.domain.contratos_venta import CENTINELAS_EXPEDIENTE
+
+    texto = _ejecutable(RUTA_06F)
+    assert "CASE WHEN op.expide > 0 THEN op.expide END AS expediente_id" in texto
+    assert "CASE WHEN op.expide < 0 THEN op.expide END AS expediente_centinela" in texto
+    assert all(c < 0 for c in CENTINELAS_EXPEDIENTE), "los centinelas medidos caen en `< 0`"
+
+
+def test_f099_r13_el_recursivo_con_visitados_y_el_tope_del_dominio() -> None:
+    from etl_sigrid.domain.contratos_venta import PROFUNDIDAD_MAXIMA
+
+    texto = _ejecutable(RUTA_06F)
+    rec = texto[texto.index("WITH RECURSIVE sube"):texto.index("ANALYZE _pc_capitulo;")]
+    assert "ARRAY[b.partida_id]" in rec, "arranca con la propia partida como visitada"
+    assert "c.contrato_id IS NULL" in rec, "sube solo mientras no encuentra contrato"
+    assert "NOT (c.capitulo_padre_id = ANY (s.visitados || s.actual))" in rec, "corta ciclos"
+    assert f"s.nivel < {PROFUNDIDAD_MAXIMA}" in rec, "el tope del dominio"
+    assert f"s.nivel <= {PROFUNDIDAD_MAXIMA}" in rec
+    assert "NOT (s.actual = ANY (s.visitados))" in rec
+
+
+def test_f099_r14_la_vista_por_obra_contrato_ambito_y_fase() -> None:
+    texto = _ejecutable(RUTA_06F)
+    m = re.search(r"CREATE VIEW ventas\.v_venta_contrato AS (SELECT .*?);", texto)
+    assert m, "falta la vista"
+    vista = m.group(1)
+    publicados = re.findall(r"\bAS (\w+)(?=,| FROM )", vista)
+    assert tuple(publicados) == COLUMNAS_VENTA_CONTRATO
+    assert "FROM stg.presupuesto p LEFT JOIN ventas.partida_contrato pc ON pc.partida_id = p.partida_id" in vista
+    assert "GROUP BY p.obra_id, ob.cod, pc.contrato_id, k.cod, p.ambito_id, p.fase_num" in vista
+    # el coeficiente se aplica y se redondea POR PARTIDA, antes de sumar (criterio F-160)
+    assert "SUM((p.importe * pc.coeficiente_certificacion)::NUMERIC(18, 2))" in vista
+    assert "ROUND(" not in vista.upper()
+    # sin contrato: su fila, con contrato_id NULL (el LEFT JOIN no la quita)
+    assert " WHERE " not in vista
+
+
+def test_f099_r14_las_columnas_no_se_suman_entre_si() -> None:
+    """`importe` y `importe_oficial` van separadas (R-VENTA-COEFICIENTES): ninguna
+    expresión las suma; la única resta es la diferencia, con su nombre."""
+    texto = _ejecutable(RUTA_06F)
+    vista = re.search(r"CREATE VIEW ventas\.v_venta_contrato AS (SELECT .*?);", texto).group(1)
+    assert "SUM(p.importe) + " not in vista and "+ SUM(p.importe_oficial)" not in vista
+    assert vista.count(" - ") == 1
+
+
+def test_f099_06f_tira_antes_de_crear() -> None:
+    texto = _ejecutable(RUTA_06F)
+    assert texto.index("DROP VIEW IF EXISTS ventas.v_venta_contrato CASCADE;") < texto.index("CREATE VIEW ventas.v_venta_contrato")
+    assert texto.index("DROP TABLE IF EXISTS ventas.partida_contrato CASCADE;") < texto.index("CREATE TABLE ventas.partida_contrato AS")
+    assert "sql/stg" not in texto and "stg.partidas ADD" not in texto, "D3: stg no cambia"

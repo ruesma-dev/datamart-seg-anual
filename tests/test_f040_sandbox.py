@@ -54,7 +54,8 @@ CREATE TABLE raw.cli (ide integer, tipcif varchar(2), cifpai varchar(2), cif var
                       dircpo varchar(16), dir varchar(255), tel varchar(24),
                       tel2 varchar(24), ele varchar(128));
 CREATE TABLE raw.obr (ide integer, cenide integer, entide integer);
-CREATE TABLE raw.obrctr (ide integer, obride integer, cliide integer);
+CREATE TABLE raw.obrctr (ide integer, obride integer, cliide integer, cod varchar(24),
+                         res varchar(48));
 CREATE TABLE raw.dvf (ide integer, cla integer, entide integer, cenide integer,
                       ctride integer, fecdoc integer, totbas double precision,
                       totiva double precision, totdoc double precision, obride integer,
@@ -92,6 +93,39 @@ CREATE TABLE raw.cerprodes (ide integer, docproide integer, can double precision
 CREATE TABLE raw.cob (ide integer, conide integer, tot double precision);
 -- F-169: las agrupaciones y divisiones de efectos (`04b`); vacia en este caso
 CREATE TABLE raw.cypcyp (ide integer, oriide integer, deside integer, tip smallint, fec integer);
+-- F-099: lo que pide la guarda de entrada (R10) y leen `06e`-`06g`, con los tipos
+-- de la ingesta; vacias en este caso (su sandbox es `tests/test_f099_sandbox.py`)
+CREATE TABLE raw.obrparpar (ide integer, obride integer, tip integer, cod varchar(24),
+                            ctride integer, expide integer);
+CREATE TABLE raw.obrctrsit (ide integer, ctride integer, fec integer, sitide integer, tex text,
+                            esmaster integer, master integer, impadj double precision,
+                            impiva double precision, imptot double precision,
+                            impadjsie double precision, impivasie double precision,
+                            imptotsie double precision);
+CREATE TABLE raw.obrctrexp (ide integer, ctride integer, pos integer, cod varchar(24),
+                            res varchar(48), tipide integer, sitide integer,
+                            tot double precision, totsie double precision, entref varchar(24),
+                            fecpreenv integer, fecreaenv integer, fecpreapt integer,
+                            fecreaapt integer, fecpreape integer, fecreaape integer,
+                            fecden integer, fecctr integer, codctr varchar(24), tex text,
+                            fecaprtec integer, fecapreco integer, fecultsit integer,
+                            impini double precision);
+CREATE TABLE raw.obrctrexpsit (ide integer, expide integer, fec integer, sitide integer,
+                               imptot double precision, tex text, esmaster integer,
+                               master integer, tot double precision, totsie double precision);
+CREATE TABLE raw.obrctranu (ide integer, ctride integer, pos integer, ano integer,
+                            parpre varchar(24), totadj double precision,
+                            totamp double precision, totcer double precision, tex text);
+CREATE TABLE raw.obrctrpro (ide integer, ctride integer, pos integer, fec integer,
+                            dur double precision, ctpide integer, cteide integer, tex text);
+CREATE TABLE raw.auxobrcon (ide integer, cod varchar(16), res varchar(48));
+CREATE TABLE raw.auxobrcts (ide integer, cod varchar(16), res varchar(48));
+CREATE TABLE raw.auxobrexp (ide integer, cod varchar(16), res varchar(48));
+CREATE TABLE raw.auxobrctp (ide integer, cod varchar(16), res varchar(48));
+CREATE TABLE raw.rcg (ide integer, con integer, gra integer, pos integer);
+CREATE TABLE raw.gra (ide integer, cod varchar(128), emp integer, res varchar(48),
+                      usu varchar(128), fec integer, nom varchar(255), gratipide integer);
+CREATE TABLE raw.auxgra (ide integer, cod varchar(24), res varchar(48));
 CREATE TABLE maestro.centros_coste (centro_coste_id integer, obra_id integer,
                                     codigo_obra varchar(24));
 CREATE TABLE tesoreria.efectos (efecto_id integer, sentido varchar(5), documento_id integer,
@@ -133,7 +167,9 @@ INSERT INTO raw.con (ide, tip, cod, res, emp, est, fecbaj) VALUES
   (8005, 60, 'RET5', 'Retencion 5%', 1, 0, 0),
   (8003, 60, 'ret02', 'Retencion alquiler', 1, 0, 0);
 INSERT INTO raw.obr (ide, cenide, entide) VALUES (500, 900, 1), (501, 902, 2);
-INSERT INTO raw.obrctr (ide, obride, cliide) VALUES (700, 500, 1);
+-- F-099 (R15): `contrato_nombre` sale de `raw.obrctr.res`, no de `raw.con`
+INSERT INTO raw.obrctr (ide, obride, cliide, cod, res) VALUES
+  (700, 500, 1, 'CONT_PPAL', 'CONTRATO PRINCIPAL');
 INSERT INTO maestro.centros_coste VALUES (900, 500, '0500'), (901, NULL, NULL), (902, 501, '0501');
 -- Facturas: 1001 por centro (obra 500); 1002 de persona, sin centro, por cabecera
 -- (501); 1003 rectificativa con centro de estructura y cabecera 500 (sin obra:
