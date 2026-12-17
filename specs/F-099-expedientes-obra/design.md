@@ -1,4 +1,4 @@
-<!-- specs/F-099-contratos-venta/design.md -->
+<!-- specs/F-099-expedientes-obra/design.md -->
 # F-099 · Diseño · Los contratos de obra con el cliente y los pedidos de venta
 
 **Rigor: `critico`** (propuesta del spec-author; D2; el backlog dice `estandar`). Disparador de

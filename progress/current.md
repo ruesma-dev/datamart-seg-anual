@@ -11,7 +11,7 @@
 
 ## 2026-12-17 · F-099 `spec_ready` · los contratos de obra con el cliente y los pedidos de venta
 
-- Spec en `specs/F-099-contratos-venta/` (spec-author); mediciones y porqués en
+- Spec en `specs/F-099-expedientes-obra/` (spec-author); mediciones y porqués en
   `progress/spec_F-099.md`. Rama `feature/F-099-expedientes-obra`.
 - **Corrección para el humano**: el pedido de venta NO es `con.tip` 11 (11 = factura de venta,
   `dvf`); el «11» de `sigrid_tablas.md` es el tipo de tabla. Su `con.tip` lo miden T1a/T1b.

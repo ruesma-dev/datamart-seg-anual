@@ -1,4 +1,4 @@
-<!-- specs/F-099-contratos-venta/tasks.md -->
+<!-- specs/F-099-expedientes-obra/tasks.md -->
 # F-099 · Tareas
 
 Rama `feature/F-099-expedientes-obra`. Un commit por tarea (`F-099 Tn: ...`), `git add` de ficheros concretos. Rigor propuesto **crítico** (D2): fase RED de cada test nuevo con su traza en `progress/impl_F-099.md`, mutación exigida sobre `domain/contratos_venta.py` y las verificaciones MANUAL con su comando y su resultado real. Ningún agente escribe en ninguna base. Las tareas van con la opción (a) de D1-D9; si el humano elige otra, el líder enmienda la spec antes de T2. **Con D1 (a), T14-T21 pasan a la feature nueva (F-178) y F-099 termina en T22-T23.**

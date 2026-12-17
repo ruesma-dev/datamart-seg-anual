@@ -1,7 +1,7 @@
 <!-- progress/spec_F-099.md -->
 # F-099 · Lo que ha medido el spec-author (2026-12-17)
 
-Spec: `specs/F-099-contratos-venta/`. Medido SOLO en el código, en `config/` y en la documentación
+Spec: `specs/F-099-expedientes-obra/`. Medido SOLO en el código, en `config/` y en la documentación
 del ecosistema (`azure-apps/sigrid_tablas.md`, `azure-apps/sigrid_conocimiento/modelo.yaml`), y con
 las cifras ya medidas por otras features. **Nada contra Postgres ni contra Sigrid**: lo que exige
 base queda en T1a-T1o de `tasks.md`, con su consulta exacta, y sus resultados van a §6.
