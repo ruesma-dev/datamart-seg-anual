@@ -115,3 +115,5 @@ resto son SQL, literales de `SUB_PASOS`, docstrings y la ayuda de `main.py`. Res
   o repetir la campaña (unas 7 h, con el riesgo de que los tests de tiempo de F-019 vuelvan a caer).
   Propuesta de automejora: que los tests de `test_f019_plugin.py` y `test_f059_r9` no dependan del
   reloj de una máquina cargada.
+
+**Aceptación del humano (2026-12-17):** OK a la PARADA 2, que acepta esta evidencia (3/3 reproducidos en verde + 33/33 del SQL) sin repetir la campaña.

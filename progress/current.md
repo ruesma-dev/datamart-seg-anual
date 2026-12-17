@@ -9,29 +9,11 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-17 · F-176 `human_review` · el historial de procesos de los efectos (petición de Juan Romero)
+## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 
-- Spec en `specs/F-176-historial-efectos/` (rama `feature/F-176-historial-efectos`); mediciones en
-  `progress/spec_F-176.md`. Dos tablas en `build_tesoreria` (`03b`, `03c`, detrás de la cartera):
-  `tesoreria_restringida.efecto_procesos` (completa, con `restringido`) y `tesoreria.efecto_procesos`
-  (la general, por JOIN a `tesoreria.efectos`, con guarda `DO`). Sin ingesta nueva.
-- **Spec APROBADA por el humano el 2026-12-16** («ok a ambos»): D1-D7 en (a); rigor `critico`.
-- **T1a-T1h hechas por el líder** (solo lectura, con permiso del humano): ninguna condición de parada.
-  563.398 pasos de pago y 18.543 de cobro; 52.086 de efectos restringidos (9,2 % de los de pago); 0
-  pasos sin efecto en la cartera; último paso = estado actual en el 99,9 %. El ejemplo de Juan tiene 2
-  pasos (APR el 27-11, EMI el 11-12). Detalle en `progress/spec_F-176.md` §6.
-- **Implementación (implementer, 2026-12-16)**: T2-T9 y T13 hechas, un commit por tarea; informe en
-  `progress/impl_F-176.md`. Pasa a `in_review`. Decisiones: tipos explícitos (TEXT para los textos de
-  `raw`), `rows_processed` del test de F-037 a 7 × 12 (la spec decía «9 × 10»: son 11 tablas + la carga),
-  `PRESUPUESTO_MAX` de F-147 a 39.917 con su motivo, inventario de F-006 a 357. Diccionario v92 SIN
-  PUBLICAR. `azure-apps`: commit aparte, sin push.
-- **Review**: pasada 1 CHANGES_REQUESTED (3 tests ajenos en rojo y papeleo), pasada 2 APROBADA, pasada 3
-  (evidencias) APROBADA condicionada a la decisión del humano sobre la mutación.
-- **T14 (líder)**: puerta con `.env` sobre `9c9ff64`, 15228 passed, cobertura 14/14, EXIT=0 (el primer
-  intento cayó en `test_f059_r9`, reloj).
-- **T12 (líder)**: 3/3 muertos, pero campaña NO VÁLIDA (base rota al final en `test_f019_plugin.py`, reloj);
-  los 3 (4 con el no elegido) reproducidos en verde por el líder y por el reviewer. **Pendiente del humano**:
-  aceptar esa evidencia o repetir la campaña (~7 h), y T10/T11 (MANUAL, abajo, tras el merge).
+- Cerrada con el OK del humano el 2026-12-17 (que acepta la evidencia de mutación sin repetir la
+  campaña); resumen en `progress/history.md`. Quedan T10 y T11 MANUAL (abajo) y, con la imagen nueva,
+  publicar el diccionario v92 y reiniciar `mcp-bbdd`. `azure-apps`: `72ec797`, sin push.
 - **Diccionario v92 (SIN PUBLICAR): 357 objetos, 3193 columnas y 180 de consumo** (+2 objetos, las dos
   `efecto_procesos`; +45 columnas, 22 de la general y 23 de la completa; +2 de consumo).
 
