@@ -23,6 +23,13 @@
 - **Spec aprobada por el humano el 2026-12-17** («3 adendas ya, 4 si también eso ok a lo demás»: adendas
   en F-099; prevención, calidad y medioambiente y propietarios en F-179). `in_progress`: implementer
   lanzado (effort medium, rigor estándar). T13 sigue MANUAL (humano).
+- **Implementer (2026-12-17): T2-T12 hechas**, un commit por tarea (T11+T12 juntas); informe en
+  `progress/impl_F-099.md`. Desviaciones anotadas allí: las pestañas publican `observaciones`;
+  `PRESUPUESTO_MAX` sube a 40.575 con su motivo (recortado de +1.213 a +658; decide el líder);
+  `test_f169_r30_architecture` arrastraba el censo 102. `azure-apps` `e7b90e7`, sin push. Quedan
+  T13 (humano), T14 y T15 (líder).
+- **Diccionario v93 (SIN PUBLICAR): 375 objetos, 3410 columnas y 189 de consumo** (+18 objetos: nueve
+  de `raw` y nueve de `ventas`; +9 de consumo).
 
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 
