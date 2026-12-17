@@ -26,7 +26,7 @@ Módulos adicionales: `compras`, `maestro`, `retenciones`, `personal`,
 ejecutado en orden dentro de cada capa.
 
 **`ventas` (F-040, fase 1, 2026-11-09) es el lado de ingresos**, construido
-por `build_ventas` (`sql/ventas/`, ocho ficheros; doce con F-104, F-160 y F-169) desde siete tablas nuevas de
+por `build_ventas` (`sql/ventas/`, ocho ficheros; dieciséis con F-104, F-160, F-169 y F-099) desde siete tablas nuevas de
 `raw` y `dvf` ampliada: los clientes (`cli`, `con` 4) con su nombre, las
 facturas de venta (`dvf`, `con` 11) con sus líneas y recargos, las
 certificaciones de obra (`cer`, `con` 54; `obrcer` está vacía) con los suyos, el
@@ -89,6 +89,29 @@ sub-paso `contraste` antes de borrar nada. `07_guardas.sql` comprueba cuatro
 igualdades (producido = venta REAL de mart, documentos = certificaciones, obra
 = suma de contratos, «ImpOri + coe» partida a partida). La vista antigua de
 contraste, solo de las obras de la caja, la retiró F-175 (D6).
+
+**Los contratos de obra con el cliente (F-099, 2026-12-17)**: el contrato de
+venta es `obrctr`, la pestaña «Contratos» de la obra, y **no es un `con`**: no
+tiene estado de documento, procesos ni memo; su estado es la SITUACIÓN. **No hay
+pedido de venta**: `dvp` tiene 0 filas en Sigrid, Ruesma no lo usa (D1).
+`06e_contratos.sql` publica `ventas.contratos` (la ficha, una fila por
+`obrctr`, sin lo pactado, que sigue en `tesoreria.condiciones_contrato_cliente`
+con la misma clave y gana `coeficiente_costes_indirectos` y `retencion_codigo`)
+y sus cinco pestañas: `ventas.contrato_situaciones`,
+`ventas.contrato_expedientes`, `ventas.expediente_situaciones`,
+`ventas.contrato_anualidades` y `ventas.contrato_prorrogas`.
+`06f_partida_contrato.sql` publica `ventas.partida_contrato` (una fila por
+`stg.partidas`: el contrato PROPIO, el del capítulo antecesor, informativo, el
+expediente y el coeficiente del propio; lee `stg` por POSICIÓN, con su guarda)
+y la vista `ventas.v_venta_contrato` (la venta de `stg.presupuesto` por obra,
+contrato, ámbito y fase, sin y con coeficientes, redondeada por partida).
+`06g_documento_adjuntos.sql` publica `ventas.documento_adjuntos`: el contrato
+firmado y las adendas, que cuelgan de la OBRA (`con` 42, clase de gráfico DG),
+con las mismas columnas que `compras.documento_adjuntos`; el fichero lo abre
+`abrir_adjunto` de `mcp-bbdd` (su F-040). `contrato_nombre` de facturas y
+certificaciones sale de `raw.obrctr.res` (antes, de `raw.con`, y era NULL). La
+guarda de entrada (R10) tumba el paso si falta una de sus tablas de `raw`, y
+`07_guardas.sql` cuadra en filas la ficha y sus pestañas con `raw` (R20).
 
 **`postventa` (F-156, 2026-11-04) es la postventa de las viviendas
 entregadas**, construida por `build_postventa` desde trece tablas nuevas de `raw`
@@ -446,8 +469,9 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   venta con coeficientes, lo que se factura, se publica aparte
   (`final_importe_con_coeficientes` y las columnas `_con_coeficientes` de la
   cabecera) y nunca se mezcla (regla dura `R-VENTA-COEFICIENTES`). El
-  coeficiente es del CONTRATO, no de la obra, y no vive en ninguna tabla: el
-  desglose por contrato es F-099.
+  coeficiente es del CONTRATO, no de la obra: el de cada partida está en
+  `ventas.partida_contrato` y la venta por contrato, en
+  `ventas.v_venta_contrato` (F-099).
 - **UN CAPÍTULO PUEDE NO TENER CÓDIGO, Y ESO NO PUEDE CORTAR EL ÁRBOL
   (F-052).** En `raw.obrparpar` hay capítulos cuyo `cod` es la **cadena vacía**
   —no NULL: `length(cod) = 0`—, típicamente porque alguien montó el árbol por

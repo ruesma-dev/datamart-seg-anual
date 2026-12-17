@@ -2366,11 +2366,29 @@ objetos:
         nulo_significa: >-
           El contrato no tiene recargo de retencion o es de otra clase: la
           receta lo trata con H11 y lo declara.
+      coeficiente_costes_indirectos:
+        significado: >-
+          El coeficiente de costes indirectos del contrato (`obrctr.coeind`),
+          tal cual lo guarda Sigrid. F-099: la ficha del contrato
+          (`ventas.contratos`) no lo repite.
+        agregacion: no_sumable
+        nulo_significa: El contrato no lo tiene (0 en Sigrid).
+      retencion_codigo:
+        significado: >-
+          El codigo del recargo de retencion del contrato (`obrctr.retide`),
+          p. ej. `RET5` o `RETESP`: el que da `retencion_mecanismo`. F-099.
+        nulo_significa: El contrato no tiene recargo de retencion.
     relaciones:
       - de: obra_id
         a: maestro.obras.obra_id
         cardinalidad: "N:1"
         porque: La ficha de la obra.
+      - de: contrato_cliente_id
+        a: ventas.contratos.contrato_id
+        cardinalidad: "1:1"
+        porque: >-
+          La ficha del contrato de obra (F-099): situacion, importes,
+          fechas, expedientes y adjuntos. Misma clave.
     ejemplos_preguntas:
       - A cuantos dias nos paga el cliente de la obra X
       - Que retencion nos hace el cliente de la obra X y cuando la devuelve

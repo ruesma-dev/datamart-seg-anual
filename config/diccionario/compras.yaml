@@ -4805,6 +4805,10 @@ objetos:
       (la factura en PDF, el contrato firmado, el concurso en Excel), no lo que
       se registro en Sigrid a partir de el.
 
+      **Solo compras**: el contrato firmado con el CLIENTE y sus adendas, que
+      cuelgan de la obra, estan en `ventas.documento_adjuntos` (F-099), con
+      estas mismas columnas.
+
       **COBERTURA, medida el 2026-10-09 (documentos con al menos un adjunto)**:
       facturas 62,8 % en total, pero **96,1 % desde 2019** (93-99 % cada año) y
       practicamente cero antes de 2017 (4 de 40.121 hasta 2016): adjuntar la
