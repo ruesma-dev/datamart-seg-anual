@@ -6,6 +6,12 @@ del ecosistema (`azure-apps/sigrid_tablas.md`, `azure-apps/sigrid_conocimiento/m
 las cifras ya medidas por otras features. **Nada contra Postgres ni contra Sigrid**: lo que exige
 base queda en T1a-T1o de `tasks.md`, con su consulta exacta, y sus resultados van a §6.
 
+> **Desenlace (2026-12-17, tras las mediciones de §6).** El pedido de venta (`dvp`) tiene **0 filas
+> en Sigrid** (y `dvppro` 0): Ruesma no lo usa. El humano decidió (D1) que no hay Fase B ni
+> feature del pedido: «el modelo de compras» se aplica al contrato de obra `obrctr` hasta donde
+> Sigrid lo permite, con el adjunto del contrato y sus adendas (D6). §1-§2 quedan como registro de
+> por qué se miró el pedido.
+
 ## 1. Corrección: el pedido de venta NO es `con.tip` 11
 
 - La nota de la ampliación del 2026-12-17 (y el encargo) dicen «pedido de venta = `con` con `tip`
@@ -75,4 +81,89 @@ columna publicada, no su nombre ni su tipo.
 
 ## 6. Resultados de T1a-T1o
 
-_(pendiente: los anota el líder con los resultados de las consultas, solo agregados)_
+Medido por el líder el 2026-12-17, en solo lectura: Azure (`sigrid_dm`, `raw` de la nocturna) y
+Sigrid por `sigrid-api`. Solo agregados; ningún nombre de persona ni de cliente.
+
+**T1a (Azure).** `raw.cerpro`: `docoritip` 0 en las 6.458 líneas. `raw.dvfpro` por `docoritip`:
+
+| `docoritip` | Líneas |
+|---|---|
+| 0 | 24.558 |
+| 54 | 4.423 |
+| 11 | 505 |
+| 10 | 1 |
+
+Ninguna línea apunta a un pedido de venta.
+
+**T1b (Sigrid, 18:22 UTC).** `dvp` 0 filas, `dvppro` 0 filas: condición de PARADA. **T1c-T1h no
+aplican** (medían el pedido). Recuentos de Sigrid a la misma hora:
+
+| Tabla | Filas |
+|---|---|
+| `obrctr` | 982 |
+| `obrctrexp` | 75 |
+| `obrctrsit` | 750 |
+| `obrctrges` | 0 |
+| `obrctranu` | 3 |
+| `obrctrpro` | 8 |
+
+En `raw` (Azure): `obrctr` 980, `rcg` 222.623, `gra` 222.207, `auxgra` 48. Las tablas hijas de
+`obrctr` no están en `raw`.
+
+**T1i (Sigrid).** Enlaces `rcg` de obras (`con.tip` 42) por clase de gráfico (`gra.gratipide` →
+`auxgra.cod`), muy por debajo del tope de 100.000:
+
+| Clase | Documentos | Obras |
+|---|---|---|
+| DG (DOCUMENTOS GENERALES) | 2.266 | 123 |
+| CER (CERTIFICACIONES) | 968 | 59 |
+| PN (PRECIOS NUEVOS) | 663 | 47 |
+| sin clase | 650 | 108 |
+| PREV (DOC PREVENCIÓN) | 369 | 48 |
+| PV005 | 168 | 12 |
+| CMA (CALIDAD Y MEDIOAMBIENTE) | 84 | 45 |
+| PRO (PROPIETARIOS) | 84 | 4 |
+| PV004 | 2 | 1 |
+
+Dentro de DG, por la descripción (`gra.res`):
+
+| Grupo | Documentos | Obras | En F-099 |
+|---|---|---|---|
+| «CONTRATO FIRMADO…» | 45 | 45 | sí |
+| otros «CONTRATO…» | 82 | 61 | sí |
+| con «ADENDA» | 21 | 15 | sí |
+| «PRESUPUESTO DE CONTRATO» | 4 | 4 | no |
+| otros con «CONTRATO» | 53 | 31 | no |
+
+**T1j (Azure).** `contrato_nombre` sale vacío en TODAS las facturas (4.734) y certificaciones
+(6.373) con contrato: ningún `ide` de esos contratos es un `con`, y de los `obrctr` solo uno casa
+con un `con` (de tipo 1). D9: se corrige leyendo `obrctr.res`.
+
+**T1k (Azure).** `obrctr.cla`: 0 en 977, 1 en 2, 2 en 1. Contratos por obra:
+
+| Contratos en la obra | Obras |
+|---|---|
+| 1 | 286 |
+| 2 | 71 |
+| 3 | 34 |
+| 4 | 23 |
+| 5 | 10 |
+| 6 a 10 | 22 |
+| 12 a 36 | 6 (máximo 36) |
+
+**T1l (Azure).** `raw.obrparpar`:
+
+| `tip` | Filas | Con contrato | Con expediente | Centinela (-3/-4) |
+|---|---|---|---|---|
+| 0 (capítulos) | 46.764 | 26.791 | 508 | 654 |
+| 1 (partidas) | 354.731 | 182.613 | 3.046 | 4.604 |
+
+Ningún contrato huérfano ni de otra obra. `stg.partidas`: 401.481 filas, todas con su fila en
+`raw.obrparpar`.
+
+**T1m (Sigrid, 19:22 UTC).** Texto más largo de `obrctr`: 682 bytes (`tex`); `coestr`, 177; 0 filas
+pasan del tope de 16.000 (D8: se aplica por convención). Datos personales: `entper` en 3
+contratos, `dpttex` en 1 y `entref` en 1; el humano dice que no hay confidencialidad (D2).
+
+**T1n y T1o: no medidos.** Las columnas de `obrctr` ya las da `describir_tabla` de Sigrid; la obra
+0713 se comprueba en T13.

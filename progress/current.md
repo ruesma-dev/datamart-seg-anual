@@ -9,22 +9,18 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-17 · F-099 `spec_ready` · los contratos de obra con el cliente y los pedidos de venta
+## 2026-12-17 · F-099 `spec_ready` · los contratos de obra con el cliente
 
-- Spec en `specs/F-099-expedientes-obra/` (spec-author); mediciones y porqués en
-  `progress/spec_F-099.md`. Rama `feature/F-099-expedientes-obra`.
-- **Corrección para el humano**: el pedido de venta NO es `con.tip` 11 (11 = factura de venta,
-  `dvf`); el «11» de `sigrid_tablas.md` es el tipo de tabla. Su `con.tip` lo miden T1a/T1b.
-- **Dos objetos**: el contrato de obra (`obrctr`, ficha y lo que apuntan partidas, certificaciones y
-  facturas) y el pedido de venta (`dvp`, el documento al que se aplica el modelo de compras).
-- **Decisiones abiertas D1-D9** (tabla de `design.md` §13), todas con (a) recomendada: D1 el corte
-  (F-099 = mediciones + Fase A; el pedido a una feature nueva F-178), D2 rigor `critico` (datos
-  personales), D3 `ventas.partida_contrato` en vez de columnas en `stg.partidas`, D4 gestiones a la
-  restringida, D5 objetos del pedido en `ventas` y no en `compras`, D6 adjuntos de la obra solo de
-  «DOCUMENTOS GENERALES», D7 `abrir_adjunto` sobre ventas en `mcp-bbdd`, D8 el comentario del
-  contrato, D9 corregir `contrato_nombre` si T1j lo confirma.
-- **Mediciones MANUAL T1a-T1o** (solo lectura, Azure `raw` y Sigrid por `sigrid-api`), con permiso
-  del humano, ANTES de T2; condiciones de parada en `tasks.md`.
+- Spec en `specs/F-099-expedientes-obra/` (spec-author, reescrita con las decisiones del humano del
+  2026-12-17); mediciones en `progress/spec_F-099.md` §6. Rama `feature/F-099-expedientes-obra`.
+- **Hallazgo**: el pedido de venta (`dvp`, `dvppro`) tiene 0 filas en Sigrid; Ruesma no lo usa, y
+  `con.tip` 11 es la factura de venta. D1: no hay feature del pedido; el modelo de compras se
+  aplica al contrato de obra `obrctr` (ficha, situaciones, expedientes, anualidades, prórrogas,
+  partidas y capítulos, venta por contrato) y a su adjunto: «CONTRATO…» y adendas de la carpeta
+  «DOCUMENTOS GENERALES» de la obra en `ventas.documento_adjuntos` (D6).
+- D1-D9 decididas (design §13); rigor `estandar`, todo en `ventas`. `abrir_adjunto` del índice es
+  la F-040 de `mcp-bbdd`, ya hecha. Los demás documentos de la obra: F-179 (`todo`, prioridad 7).
+- Falta la aprobación del humano al resumen de la spec para pasar a `in_progress`.
 
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 
