@@ -194,16 +194,17 @@ No medí `obrctrexpsit` ni los catálogos: la cuenta la da T13.
   documentos de la obra (F-179).
 
 ## Correcciones de la review (hallazgos 2 y 3 de `review_F-099.md`; el 1, del humano)
-
 - **H2**: `v_venta_contrato` publica `NULLIF(BTRIM(k.cod), '') AS codigo_contrato`, como `contratos` y
   `partida_contrato` (el `GROUP BY k.cod` vale igual). Test de texto en `test_f099_sql.py` y de sandbox
   `test_f099_sandbox_r14_el_mismo_codigo_de_contrato_en_los_tres` (fixture `' PPAL '`, contrato 800).
   RED con el 06f anterior: `At index 2 diff: ('v_venta_contrato', ' PPAL ') != ('v_venta_contrato', 'PPAL')`.
-- **H3**: `retencion_codigo VARCHAR(48)` (la de `con.cod`); `test_f099_sql.py` afirma ahora `VARCHAR(48)`.
-  La ficha no cita longitud. `ADD COLUMN IF NOT EXISTS` no la cambia en una base ya construida con 24:
-  la local de T13 aún no lo está.
+- **H3**: `retencion_codigo VARCHAR(48)` (la de `con.cod`), afirmado en `test_f099_sql.py`; la ficha no
+  cita longitud. `ADD COLUMN IF NOT EXISTS` no la cambia en una base ya construida con 24 (la de T13 aún no).
 - Resultado: `test_f099_*` con sandbox, 85 passed en 18,4 s; tesorería (f037, f140, f150, f175, f176) +
   sandboxes F-040, F-160 y F-169: 3.771 passed, 3 skipped en 336,9 s.
+- **Puerta en rojo sobre `1f5ed89`**: `test_f085_r25` y `test_f138` afirmaban «Son 102 tablas»; pasan a 111
+  (+9 de F-099). Barrido de censos sin más hallazgos. Todos los `test_f*_diccionario.py` y `test_f*_pipeline.py`
+  (34 ficheros, sin `-x`): 1.018 passed, 11 skipped, 0 failed en 309,0 s; ingesta y censo: 1.066 passed en 38,7 s.
 
 ## Evidencias
 
