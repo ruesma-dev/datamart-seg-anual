@@ -3,8 +3,7 @@
 
 ## Hecho
 
-T2-T12 de `specs/F-099-expedientes-obra/tasks.md`, un commit por tarea en
-`feature/F-099-expedientes-obra` (T11 y T12 juntos en un commit; ver «Decisiones»). El contrato
+T2-T12 de `specs/F-099-expedientes-obra/tasks.md`, un commit por tarea (T11 y T12 juntos). El contrato
 de venta (`obrctr`) entra en `ventas` como en compras: la ficha `ventas.contratos` con sus cinco
 pestañas, el contrato de cada partida (`ventas.partida_contrato`), la venta por contrato
 (`ventas.v_venta_contrato`) y el contrato firmado y sus adendas (`ventas.documento_adjuntos`).
@@ -26,7 +25,7 @@ Documento del ecosistema actualizado en `azure-apps` (commit aparte, sin push).
 | T9 | `922cd53` | guarda de entrada R10 y recuentos R20 en `07_guardas.sql` |
 | T10 | `de9c625` | `SUB_PASOS` de `build_ventas` (06e, 06f, 06g antes de la guarda) y listas de tests |
 | T11+T12 | `ace02b1` | fichas, v93, ARCHITECTURE, CLAUDE.md, `tests/test_f099_diccionario.py` |
-| azure-apps | `e7b90e7` | `datamart_seg_anual.md`: sección F-099 y censo 111 (en `C:\Users\pgris\PycharmProjects\azure-apps`, rama `main`, SIN push) |
+| azure-apps | `e7b90e7`, `eeb11d8` | `datamart_seg_anual.md` (F-099, censo 111) y `sigrid_conocimiento/datamart_modelo.yaml` regenerado (rama `main`, SIN push) |
 
 ## Ficheros
 
@@ -107,16 +106,14 @@ Todas con `C:/Users/pgris/PycharmProjects/datamart-seg-anual/.venv/Scripts/pytho
 
 ## Sandboxes SQL (PostgreSQL 16.4 DESECHABLE, no el del `.env`)
 
-Un clúster local de usar y tirar (`initdb` en el scratchpad, puerto 55499, parado al terminar).
-`F099_SANDBOX_DSN=postgresql://sandbox@localhost:55499/postgres`:
+Un clúster de usar y tirar (`initdb` en el scratchpad, parado al terminar), por `F099_SANDBOX_DSN`:
 `tests/test_f099_sandbox.py` **18 passed** (la ficha y sus pestañas contra `raw`, el cliente de
 `ventas.clientes`, R2 sin columnas pactadas, `partida_contrato` igual al oráculo partida a partida
 con ciclo y cadena de 52 niveles, el coeficiente propio, la venta con redondeo POR PARTIDA, el
 cuadre con `stg.presupuesto`, los adjuntos contra el oráculo, los TIPOS de las 16 columnas iguales
 a los de `compras.documento_adjuntos` construida en la misma base, la guarda de huérfanos, R10 con
 dos tablas renombradas, R20 con un recuento roto, e idempotencia de `06e`-`06g`).
-Con el mismo DSN, las sandboxes de F-040, F-160, F-169 y F-104 siguen en verde:
-**2.253 passed en 122,6 s** (las cinco juntas, tras T10).
+Con el mismo DSN, F-040, F-160, F-169, F-104 y F-099 juntas, tras T10: **2.253 passed en 122,6 s**.
 
 ## Salida de los tests
 
@@ -130,9 +127,8 @@ F-160, F-166, F-168, F-169, F-175 y F-176), sin DSN de sandbox:
 ```
 
 - **21 de `test_f006_comandos.py` y 1 de `test_f006_reglas.py`** (`r9_la_regla_de_frescura_cita_el_pipeline_real`):
-  `ValidationError: 2 validation errors for SigridApiSettings (base_url, function_key: Field
-  required)`. Invocan la CLI, que carga `Settings` del `.env`: el worktree no lo tiene. **De
-  entorno, no de F-099**; los ve la puerta del líder.
+  `SigridApiSettings (base_url, function_key: Field required)`: la CLI carga el `.env`, que el
+  worktree no tiene. **De entorno, no de F-099**; los ve la puerta del líder.
 - **7 eran míos y están corregidos** (rerun en verde): el inventario de 375 objetos en
   `specs/F-006-mcp-azure/design_detalle.md` (enmienda F-099) y en `progress/current.md` (375
   objetos, 3410 columnas, 189 de consumo); el punto 3 de `R-SIGRID-CON` con los campos derivados de
@@ -184,11 +180,10 @@ No medí `obrctrexpsit` ni los catálogos: la cuenta la da T13.
 ## Pendiente (líder)
 
 - **T14**: campaña de mutación INFORMATIVA (`python -m harness.mutacion --feature F-099`).
-- **T15**: la puerta completa (`bash harness/init.sh`), fuera del worktree (no tiene `.env`).
-- Decidir sobre el tope de contexto (decisión 6).
+- **T15**: la puerta completa, fuera del worktree (no tiene `.env`). Decidir el tope de contexto (decisión 6).
 - Al desplegar: la primera noche `ingest_raw` crea las nueve tablas antes de `build_ventas`; un
   `build-ventas` a mano antes falla con sus nombres (R10). Publicar el diccionario v93 con la imagen
-  ya en el job y reiniciar `mcp-bbdd`. Push de la rama y de `azure-apps` (`e7b90e7`): el humano.
+  ya en el job y reiniciar `mcp-bbdd`. Push de la rama y de `azure-apps` (`e7b90e7`, `eeb11d8`): el humano.
 - Fuera de alcance (spec): el pedido de venta (no existe), las gestiones (`obrctrges`, 0 filas), el
   literal de `clase` (`CLASES_CONTRATO` vacío hasta que el humano lo confirme), los demás
   documentos de la obra (F-179).
@@ -196,15 +191,20 @@ No medí `obrctrexpsit` ni los catálogos: la cuenta la da T13.
 ## Correcciones de la review (hallazgos 2 y 3 de `review_F-099.md`; el 1, del humano)
 - **H2**: `v_venta_contrato` publica `NULLIF(BTRIM(k.cod), '') AS codigo_contrato`, como `contratos` y
   `partida_contrato` (el `GROUP BY k.cod` vale igual). Test de texto en `test_f099_sql.py` y de sandbox
-  `test_f099_sandbox_r14_el_mismo_codigo_de_contrato_en_los_tres` (fixture `' PPAL '`, contrato 800).
-  RED con el 06f anterior: `At index 2 diff: ('v_venta_contrato', ' PPAL ') != ('v_venta_contrato', 'PPAL')`.
+  `..._r14_el_mismo_codigo_de_contrato_en_los_tres` (`' PPAL '`); RED: `(' PPAL ') != ('PPAL')`.
 - **H3**: `retencion_codigo VARCHAR(48)` (la de `con.cod`), afirmado en `test_f099_sql.py`; la ficha no
   cita longitud. `ADD COLUMN IF NOT EXISTS` no la cambia en una base ya construida con 24 (la de T13 aún no).
-- Resultado: `test_f099_*` con sandbox, 85 passed en 18,4 s; tesorería (f037, f140, f150, f175, f176) +
-  sandboxes F-040, F-160 y F-169: 3.771 passed, 3 skipped en 336,9 s.
+- Resultado: `test_f099_*` con sandbox, 85 passed; tesorería + sandboxes F-040/160/169: 3.771 passed, 3 skipped.
 - **Puerta en rojo sobre `1f5ed89`**: `test_f085_r25` y `test_f138` afirmaban «Son 102 tablas»; pasan a 111
   (+9 de F-099). Barrido de censos sin más hallazgos. Todos los `test_f*_diccionario.py` y `test_f*_pipeline.py`
   (34 ficheros, sin `-x`): 1.018 passed, 11 skipped, 0 failed en 309,0 s; ingesta y censo: 1.066 passed en 38,7 s.
+- **Puerta en rojo sobre `93abd72`** (F-109 R4): la ficha de `ventas.contratos.codigo_contrato` decía «unico dentro
+  de la obra»; ahora: no se repite en su obra (Azure, 2026-12-18: 982 pares, 0 repetidos ni vacíos), sí entre
+  obras, y se cruza por `contrato_id`. Las demás fichas nuevas, sin casos. Todos los tests que leen
+  `config/diccionario/` (todos los `_diccionario`, `f147*` y 61 más, sin `-x`): `f006_cobertura` 45 passed en
+  1.062 s; el resto, 6.485 passed, 452 skipped, 28 failed en 2.190 s: 27 de entorno sin `.env`
+  (`SigridApiSettings`: 21 `f006_comandos`, `f006_r9`, 5 `f108`) y `f173_azure_apps_no_diverge` (real, del
+  R-SIGRID-CON de F-099): `datamart_modelo.yaml` regenerado, commit aparte `eeb11d8` en azure-apps, 31 passed.
 
 ## Evidencias
 
