@@ -9,7 +9,7 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-17 · F-099 `in_progress` · los contratos de obra con el cliente
+## 2026-12-17 · F-099 `in_review` · los contratos de obra con el cliente
 
 - Spec en `specs/F-099-expedientes-obra/` (spec-author, reescrita con las decisiones del humano del
   2026-12-17); mediciones en `progress/spec_F-099.md` §6. Rama `feature/F-099-expedientes-obra`.
@@ -25,11 +25,21 @@
   lanzado (effort medium, rigor estándar). T13 sigue MANUAL (humano).
 - **Implementer (2026-12-17): T2-T12 hechas**, un commit por tarea (T11+T12 juntas); informe en
   `progress/impl_F-099.md`. Desviaciones anotadas allí: las pestañas publican `observaciones`;
-  `PRESUPUESTO_MAX` sube a 40.575 con su motivo (recortado de +1.213 a +658; decide el líder);
+  `PRESUPUESTO_MAX` sube a 40.575 con su motivo (recortado de +1.213 a +658; lo decide el humano);
   `test_f169_r30_architecture` arrastraba el censo 102. `azure-apps` `e7b90e7`, sin push. Quedan
   T13 (humano), T14 y T15 (líder).
 - **Diccionario v93 (SIN PUBLICAR): 375 objetos, 3410 columnas y 189 de consumo** (+18 objetos: nueve
   de `raw` y nueve de `ventas`; +9 de consumo).
+- **Review pasada 1 (2026-12-17): APROBADO** (`progress/review_F-099.md`), hallazgos 2 y 3 corregidos en `1f5ed89`.
+- **Puerta T15 VERDE sobre `c7cf953`** (2026-12-18, en `tmp/puerta-F-099`): 15516 passed, 2800 skipped,
+  cobertura 100 % (54/54). Las tres anteriores, rojas: un timeout de `test_cache_suites_init_sh` (pasa
+  aislado, 34 passed), los censos «102 tablas» de f085/f138 (`93abd72`) y la ficha de `codigo_contrato`
+  contra F-109 R4 (`c7cf953`).
+- **Hallazgo 1 de la review (R21, `PRESUPUESTO_MAX`): OK del humano el 2026-12-18** («Si sube el tope y
+  déjale un poco más»): el tope queda en **41.500** (medida v93 40.575, +925 de holgura), en un commit
+  posterior a la puerta que solo toca la constante del test y su comentario (f147 + f099 + f168
+  diccionario: 54 passed).
+- T14 (mutación informativa) en curso en el checkout principal; T13 (humano) espera a que acabe.
 
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 

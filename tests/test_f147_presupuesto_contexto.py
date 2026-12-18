@@ -39,6 +39,9 @@ from tests.test_f006_formato import _dicc, _ficha, _regla
 #: fórmula de R17. Solo baja (trinquete: R19 falla si sobra más de
 #: `HOLGURA_TRINQUETE`). Historia, de la más reciente a la más antigua:
 #:
+#: * 41.500 · 2026-12-18, F-099, HOLGURA pedida por el humano («si sube el tope
+#:   y dejale un poco mas»): la medida de la v93 es 40.575; el tope queda +925
+#:   (2,3 %) por encima para que la proxima ficha recomendada no lo rompa.
 #: * 40.575 · 2026-12-17, F-099 (diccionario v93 en el arbol), SUBIDO con
 #:   motivo: los contratos de obra con el cliente (D1-D9 del humano).
 #:   Enrutado 22.083 (+658: nueve fichas recomendadas nuevas de `ventas`,
@@ -173,7 +176,7 @@ from tests.test_f006_formato import _dicc, _ficha, _regla
 #:   todas las preguntas): 78.057.
 #: * 29.787 · 2026-10-22, F-147 T5: PROVISIONAL, la medida de T2 sobre la v58
 #:   (sin resúmenes todavía: reglas 2.233, enrutado 13.886, bloques 13.668).
-PRESUPUESTO_MAX = 40_575
+PRESUPUESTO_MAX = 41_500
 
 
 def _medir(dicc) -> PresupuestoContexto:
