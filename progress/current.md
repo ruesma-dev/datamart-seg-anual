@@ -45,6 +45,10 @@
   ficha). T13 escribió en el PostgreSQL compartido de Azure: el humano lanzó el script, no arrancó
   y lo relanzó el líder (detalle y efectos hasta desplegar, en ese informe).
 - **Review pasada 2 (2026-12-19): APROBADO**, condicionado a la puerta sobre `79fe09c`; tres menores corregidos.
+- **Puerta T15 sobre `79fe09c` ROJA (2026-12-19)**: 7140 passed, 1 failed, `test_f059_r7_el_arranque_va_antes...TIMEOUT`
+  (pytest `-x` para ahí; el 37 % de cobertura es de esa pasada parcial). Es una carrera del test: 2 s para que un
+  proceso arranque, lance un nieto y escriba `nieto.pid`. Repetidos r7 y r9 con el equipo cargado por otras
+  sesiones: 3 fallos en 12 ejecuciones. F-099 no toca `harness/`. Pendiente: que el humano decida si se corrige el test.
 
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 
