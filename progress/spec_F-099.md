@@ -131,7 +131,7 @@ Dentro de DG, por la descripción (`gra.res`):
 |---|---|---|---|
 | «CONTRATO FIRMADO…» | 45 | 45 | sí |
 | otros «CONTRATO…» | 82 | 61 | sí |
-| con «ADENDA» | 21 | 15 | sí |
+| con «ADENDA» (corregido en T13: 21 en 15 obras eran las que además dicen «CONTRATO») | 31 | 19 | sí |
 | «PRESUPUESTO DE CONTRATO» | 4 | 4 | no |
 | otros con «CONTRATO» | 53 | 31 | no |
 

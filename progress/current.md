@@ -39,7 +39,10 @@
   déjale un poco más»): el tope queda en **41.500** (medida v93 40.575, +925 de holgura), en un commit
   posterior a la puerta que solo toca la constante del test y su comentario (f147 + f099 + f168
   diccionario: 54 passed).
-- T14 (mutación, informativa) hecha el 2026-12-18: la oficial abortó por base roja en tests de reloj (`test_f059` r7/r9, 98 passed solos); reproducida a mano con la misma semilla: 16 mutantes, 13 muertos, 3 supervivientes equivalentes (`progress/mutacion_F-099.md`). Siguiente: T13 (humano) desde el checkout principal.
+- T14 (mutación, informativa) hecha el 2026-12-18: la oficial abortó por base roja en tests de reloj (`test_f059` r7/r9, 98 passed solos); reproducida a mano con la misma semilla: 16 mutantes, 13 muertos, 3 supervivientes equivalentes (`progress/mutacion_F-099.md`).
+- **T13 hecha el 2026-12-19** (`progress/verificacion_F-099.md`): ingesta real, `build-tesoreria` y `build-ventas`
+  SUCCESS, todo cuadra; las adendas son 31 y no 21 (la medida de la spec era parcial: corregida, también en la
+  ficha). Siguiente: reviewer de evidencias y PARADA 2.
 
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 

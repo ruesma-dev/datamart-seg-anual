@@ -17,7 +17,7 @@ obra (con 42) ─1:N─► CONTRATO DE OBRA (obrctr: 982 en Sigrid, 980 en raw; 
    │                   ├─1:N─► anualidades obrctranu (3)     prórrogas obrctrpro (8)
    │                   ◄────── partida / capítulo (obrparpar.ctride: 182.613 / 26.791)
    │                   ◄────── certificación (cer.ctride) y factura de venta (dvf.ctride)
-   └─ rcg (clase DG) ─► «CONTRATO…» (127 docs, ~106 obras) y «…ADENDA…» (21 docs, 15 obras)
+   └─ rcg (clase DG) ─► «CONTRATO…» (127 docs, ~106 obras) y «…ADENDA…» (31 docs, 19 obras)
 ```
 
 - **El pedido de venta (`dvp`) tiene 0 filas en Sigrid** y `dvppro` también (2026-12-17 18:22

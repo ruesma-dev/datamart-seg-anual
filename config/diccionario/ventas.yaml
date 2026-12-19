@@ -3325,8 +3325,8 @@ objetos:
     descripcion: >-
       **EL CONTRATO FIRMADO Y LAS ADENDAS DE CADA OBRA** (F-099): el indice de los ficheros
       adjuntos de la obra en Sigrid (pestana «Graficos asociados», `raw.rcg` + `raw.gra`) de la
-      clase de grafico DG cuya descripcion empieza por «CONTRATO» o contiene «ADENDA» (127 y 21
-      medidos el 2026-12-17). En Sigrid el contrato no tiene adjuntos propios: cuelgan de la
+      clase de grafico DG cuya descripcion empieza por «CONTRATO» o contiene «ADENDA» (127 y 31
+      medidos el 2026-12-19). En Sigrid el contrato no tiene adjuntos propios: cuelgan de la
       obra.
 
       **Mismas columnas, tipos y orden que `compras.documento_adjuntos`** (familia OBRA) y al

@@ -163,7 +163,7 @@ debe acabar en SUCCESS, con las guardas R10 y R20 pasadas. Después, en `BEGIN R
 ```sql
 SELECT (SELECT count(*) FROM ventas.contratos) AS contratos, (SELECT count(*) FROM raw.obrctr) AS obrctr;
 SELECT tipo_documento_venta, contrato_firmado, count(*), count(DISTINCT obra_id), count(contrato_id)
-FROM ventas.documento_adjuntos GROUP BY 1, 2;          -- esperado (§6): 127 CONTRATO, 45 firmados, 21 ADENDA
+FROM ventas.documento_adjuntos GROUP BY 1, 2;          -- esperado (§6): 127 CONTRATO, 45 firmados, 31 ADENDA
 SELECT * FROM ventas.contratos WHERE codigo_obra = '0713';
 SELECT contrato_id, count(*) FROM ventas.partida_contrato WHERE codigo_obra = '0713' GROUP BY 1;
 SELECT * FROM ventas.documento_adjuntos WHERE codigo_obra = '0713';
