@@ -1,7 +1,9 @@
 # F-099 · Verificación T13 contra el Postgres del `.env` (2026-12-19)
 
-Autorizada por el humano, que lanzó el script; no llegó a arrancar (Git Bash convirtió `/c` en ruta)
-y lo relanzó el líder tal cual. Código: `d39893e`. De 14:26 a 14:54 UTC, sin ningún paso fallido.
+**Escribió en el PostgreSQL compartido de Azure** (al que apunta el `.env`), no en uno local como dice
+`tasks.md`. El humano lanzó el script `t13_f099.cmd` desde el chat; no llegó a arrancar (Git Bash convirtió
+`/c` en ruta) y el líder lo relanzó sin cambios, por decisión propia, dando por autorizada esa acción por
+haberla lanzado el humano; no hubo un OK escrito al relanzamiento. Código: `d39893e`. De 14:26 a 14:54 UTC, sin ningún paso fallido.
 Las consultas, en transacción de solo lectura.
 
 ## Ejecución
@@ -37,3 +39,13 @@ a la medida. Corregido en la ficha `ventas.documento_adjuntos`, `design.md`, `ta
 
 `contrato_id` del adjunto solo sale si la obra tiene un único contrato (45 de 158): la 0713, con dos, lo
 lleva nulo, como está diseñado.
+
+## Efecto en Azure hasta el despliegue
+
+La nocturna con la imagen desplegada (F-176) no conoce F-099. Deducido del SQL de `main` y de las
+dependencias leídas en Azure el 2026-12-19:
+
+- **No la bloquea**: `ventas.v_venta_contrato` es la única vista nueva y lee `raw.con`, `raw.obrctr`,
+  `stg.presupuesto` y `ventas.partida_contrato`; la imagen no borra ninguna (las vacía y las rellena).
+- `contrato_nombre` vuelve a salir vacío en facturas y certificaciones.
+- Las tablas nuevas de `ventas` se quedan con la foto del 2026-12-19 y sin ficha publicada (v92).

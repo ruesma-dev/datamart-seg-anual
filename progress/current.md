@@ -42,7 +42,9 @@
 - T14 (mutación, informativa) hecha el 2026-12-18: la oficial abortó por base roja en tests de reloj (`test_f059` r7/r9, 98 passed solos); reproducida a mano con la misma semilla: 16 mutantes, 13 muertos, 3 supervivientes equivalentes (`progress/mutacion_F-099.md`).
 - **T13 hecha el 2026-12-19** (`progress/verificacion_F-099.md`): ingesta real, `build-tesoreria` y `build-ventas`
   SUCCESS, todo cuadra; las adendas son 31 y no 21 (la medida de la spec era parcial: corregida, también en la
-  ficha). Siguiente: reviewer de evidencias y PARADA 2.
+  ficha). T13 escribió en el PostgreSQL compartido de Azure: el humano lanzó el script, no arrancó
+  y lo relanzó el líder (detalle y efectos hasta desplegar, en ese informe).
+- **Review pasada 2 (2026-12-19): APROBADO**, condicionado a la puerta sobre `79fe09c`; tres menores corregidos.
 
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 

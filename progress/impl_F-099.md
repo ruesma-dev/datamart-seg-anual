@@ -214,7 +214,7 @@ No medí `obrctrexpsit` ni los catálogos: la cuenta la da T13.
 | Rerun tras corregir (`test_f099_*`, `test_f147`, `test_f006_reglas`) | 222 passed, 18 skipped, 1 failed (`r9_la_regla_de_frescura`, de entorno) en 309,9 s; y los 4 ficheros de censo/orden: 118 passed, 1 skipped en 19,1 s |
 | Sandboxes SQL (PostgreSQL 16.4 desechable) | F-099: 18 passed en ~10 s; F-040 + F-160 + F-169 + F-104 + F-099: 2.253 passed en 122,6 s |
 | Tests propios de F-099 | dominio 37, ingesta 38, SQL 45, diccionario 21, sandbox 18 |
-| Cobertura de las líneas cambiadas | PENDIENTE de la puerta: la línea `PUERTA COBERTURA` la da `bash harness/init.sh` (T15, líder; el worktree no tiene `.env`) |
-| Mutantes | PENDIENTE: campaña informativa en la pasada de campaña (T14, líder) |
+| Cobertura de las líneas cambiadas | 100 % (54/54), puerta T15 sobre `c7cf953` (líder) |
+| Mutantes | 16 evaluados, 13 muertos, 3 supervivientes equivalentes (T14, líder; `progress/mutacion_F-099.md`) |
 | Capa e2e | N/A: la spec no marca requisitos `(capa: e2e)`; todos son `unit` |
 
