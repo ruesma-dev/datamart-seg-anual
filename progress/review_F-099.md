@@ -1,30 +1,22 @@
 <!-- progress/review_F-099.md -->
-Revisión completa (pasada 1) · HEAD `ac708c5` · `git diff main...HEAD` · worktree `.claude/worktrees/f099`
+Revisión de evidencias desde 37d5e8b (pasada 2) · HEAD `79fe09c` · worktree `.claude/worktrees/f099`
+Pasada 1: revisión completa, HEAD `ac708c5`, `git diff main...HEAD`
 
 # F-099 · Review · los contratos de obra con el cliente
 
-**Veredicto: APROBADO**, condicionado a la puerta del líder (T15) y con **una decisión del humano
-pendiente antes de `done`**: la subida de `PRESUPUESTO_MAX` (hallazgo 1), que va contra la letra de
-R21. Ningún hallazgo es de código que deba volver al implementer; el 2 y el 3 son mejoras baratas.
+**Veredicto: APPROVED (pasada 2)**, condicionado a que la puerta completa salga verde sobre `79fe09c`.
+Pasada 1: APROBADO, condicionado a T15 y al OK del humano al hallazgo 1 (ya dado). Abajo, «Pasada 2».
 
 **Rigor `estandar`** (declarado en `features.json`; sin `harness/rigor.local.json`, ni en el diff):
 fase RED de los centrales, cobertura del umbral global, mutación INFORMATIVA (20 mutantes con semilla),
 e2e informativa. Sin RM1-RM7 ni análisis de supervivientes (carril `estandar`).
 
-**Lo que no ejecuté, por orden del líder**: `ARNES_SIN_CACHE=1 bash harness/init.sh` (sin `.env` en el
-worktree; es T15, la está pasando el líder sobre `tmp/puerta-F-099`), la campaña (T14) y T13 (humano).
+## Lo que ejecuté en la pasada 1
 
-## Lo que ejecuté yo
+Los 34 ficheros de test del diff: **1.427 passed, 2.243 skipped, 0 failed**. Sandbox propia (PostgreSQL 16
+desechable): F-099 **18 passed**; F-040, F-160 y F-169 **2.223 passed**. Ni puerta, ni campaña, ni T13.
 
-- Los 34 ficheros de test que toca el diff (los cinco `test_f099_*` y los ajustados de F-040, F-066,
-  F-074, F-085, F-090, F-097, F-138, F-140, F-147, F-150, F-156, F-160, F-166, F-168, F-169, F-175),
-  con el `.venv` del checkout principal: **1.427 passed, 2.243 skipped (sandboxes sin DSN), 0 failed**
-  en 154 s.
-- **Sandbox SQL propia** (PostgreSQL 16 desechable en mi scratchpad, puerto 55498, parado al acabar):
-  `tests/test_f099_sandbox.py` **18 passed** en 42 s; y las de F-040, F-160 y F-169 con el mismo DSN:
-  **2.223 passed**, 0 failed, en 385 s.
-
-## Checkpoints
+## Checkpoints (pasada 1; lo pendiente se resuelve en «Pasada 2»)
 
 - C1 `[ ]→pendiente T15`: no la lancé (orden del líder). Mi parte (34 ficheros + sandboxes) en verde.
   El impl declara 22 rojos de `test_f006_comandos`/`r9_frescura` por falta de `.env`: los decide la puerta.
@@ -70,46 +62,20 @@ worktree; es T15, la está pasando el líder sobre `tmp/puerta-F-099`), la campa
 | R22 | `diccionario::r22_architecture`, `r22_mapa_de_claude_md`, `r22_azure_apps` |
 | R23 | todos los `test_f099_*` salvo la sandbox, que salta sin `F099_SANDBOX_DSN` |
 
-## Los puntos que pidió el líder
+## Los puntos que pidió el líder (pasada 1)
 
-- **`ventas.documento_adjuntos` (R17-R19) `[x]`.** `06g`: `JOIN raw.con ... tip = 42` + `JOIN raw.auxgra
-  ... btrim(a.cod) = 'DG'`; `tipo_documento_venta` = ADENDA si `strpos(upper(btrim(res)),'ADENDA') > 0`,
-  si no CONTRATO si `starts_with(..., 'CONTRATO')`, y `WHERE tipo_documento_venta IS NOT NULL`: entra
-  EXACTAMENTE DG + «empieza por CONTRATO o contiene ADENDA». `documento_id` = `obra_id` = `r.con`;
-  `contrato_id` por `LEFT JOIN` a las obras con `count(*) = 1` en `raw.obrctr`. El oráculo
-  (`strip(" ").upper()`) es el mismo que `upper(btrim())`, y la sandbox los compara fila a fila.
-- **`contrato_nombre` (R15) `[x]`.** `02_facturas.sql`: `LEFT JOIN raw.obrctr kc` (antes `raw.con`) y
-  `kc.res`; `03_certificaciones.sql`: `oc.res` del `raw.obrctr oc` que ya existía, quitado el `raw.con
-  kc`. Mismo nombre y posición.
-- **Datos personales `[x]`.** Barrido del diff añadido (NIF/NIE/CIF, correos, nueves cifras): cero
-  coincidencias. Los fixtures de la sandbox son sintéticos («Persona de contacto», «REF-1»). §6 de
-  `spec_F-099.md` solo trae agregados. El único nombre propio es el del peticionario de negocio, como en
-  todas las specs del repositorio; ningún nombre, NIF ni código de persona sacado de Sigrid.
-- **Decisiones 1-9 del implementer.** 1 `[x]`: el primer antecesor con contrato gana; igual en oráculo,
-  SQL y sandbox. 2: ver hallazgo 4. 3 `[x]`: R1 pide «todas las fechas de Fechas y plazos» y R2 veta el
-  INICIO de garantía; `fecfingar` y `fecdevret` no están en `tesoreria`, así que no hay dos copias.
-  4 `[x]`: `DG` es lo que se lee. 5 `[x]`: R14 no limita ámbitos; T13 agrupa por ámbito. 6: hallazgo 1.
-  7, 8, 9 `[x]`: justificados y verificados por los tests que corrí.
+- **R17-R19 `[x]`**: entra EXACTAMENTE DG + «empieza por CONTRATO o contiene ADENDA»; ADENDA decide antes;
+  `contrato_id` solo con un contrato en la obra; el oráculo y el SQL, iguales fila a fila.
+- **R15 `[x]`**: `contrato_nombre` sale de `raw.obrctr.res`, mismo nombre y posición en las dos tablas.
+- **Datos personales `[x]`**: barrido del diff sin coincidencias; fixtures sintéticos; §6 solo agregados.
+- **Decisiones 1-9 del implementer**: 1, 3, 4, 5, 7, 8 y 9 `[x]`; la 2, hallazgo 4; la 6, hallazgo 1.
 
-## Hallazgos
+## Hallazgos de la pasada 1
 
-1. **MAYOR (decisión del humano, no del código) · R21.** `tests/test_f147_presupuesto_contexto.py:176`
-   sube `PRESUPUESTO_MAX` de 39.917 a 40.575 (+658), y R21 dice que el tope «se respeta». Mi criterio:
-   es la práctica del repositorio (más de una docena de subidas «con motivo» en la historia del test; F-168 y F-176 lo
-   hicieron igual) y el motivo es sólido (nueve fichas recomendadas; recortado de +1.213 a +658 antes de
-   subir), pero **va contra la letra de una spec que aprobó el humano**: no lo puede dar por bueno el
-   líder ni yo. Precedente exacto: F-168, «aceptado por el humano frente a R25» (`history.md`). Que
-   conste su OK en `progress/` antes de `done`; si no lo da, la salida es dejar sin recomendar las cinco
-   pestañas (se llega a ellas desde `ventas.contratos`) y volver a medir.
-2. **MENOR · coherencia.** `06f_partida_contrato.sql`, vista `v_venta_contrato`: `k.cod AS
-   codigo_contrato` va SIN `BTRIM`, mientras `ventas.contratos` y `ventas.partida_contrato` publican
-   `NULLIF(BTRIM(o.cod), '')`. El fixture de la sandbox (`' PPAL '`) es justo ese caso: el mismo
-   contrato sale con dos códigos distintos en objetos de la misma feature. (`06c_contraste` de F-160
-   tampoco recorta, así que no es regresión.) Arreglo de una línea; no bloquea.
-3. **MENOR · robustez.** `tesoreria/00_setup.sql`: `retencion_codigo VARCHAR(24)`, y `raw.con.cod` es
-   «Texto de 48» en `sigrid_tablas.md`. Un recargo de código largo tumbaría `build_tesoreria` («value
-   too long»). Los códigos medidos son cortos (RET5, RETESP) y la tabla ya usa `VARCHAR(24)` para otros
-   códigos de `con`; `TEXT` o `VARCHAR(48)` lo quita de en medio. No bloquea.
+1. **MAYOR (decisión del humano) · R21 · CERRADO.** `PRESUPUESTO_MAX` subía de 39.917 a 40.575 contra la
+   letra de R21. OK del humano el 2026-12-18 en `current.md`, con holgura: 41.500.
+2. **MENOR · CERRADO (`1f5ed89`).** `v_venta_contrato.codigo_contrato` iba sin `BTRIM`.
+3. **MENOR · CERRADO (`1f5ed89`).** `retencion_codigo VARCHAR(24)` frente a los 48 de `raw.con.cod`.
 4. **OBSERVACIÓN · decisión 2 (`observaciones` en las cinco pestañas).** La acepto: R7-R9 enumeran
    contenido sin cerrar la lista, y design §3 ingiere el `tex` de las cinco «para R7-R9»; traerlo y no
    publicarlo no tendría sentido. Pero T1m midió datos personales solo en `obrctr`, no en el `tex` de las
@@ -119,14 +85,32 @@ worktree; es T15, la está pasando el líder sobre `tmp/puerta-F-099`), la campa
    clase PRO (propietarios, 84 documentos en 4 obras): nombre de fichero y descripción, solo metadatos.
    Es D6 y design §3, aprobados; lo apunto porque el comentario de `rcg` en `tables_sigrid.yaml` recuerda
    que «el MCP lee `raw`». Para F-179 más que para aquí.
-6. **OBSERVACIÓN · T13.** Las sandboxes usan los tipos de `sigrid_tablas.md` (los comprobé para
-   `pagdia`, `forrev`, `codctr`, `parpre`, `entper`: texto; `intmor`, `plaini`, `dur`: real), pero solo
-   la ingesta real los confirma: T13 sigue siendo la única prueba contra Sigrid, y cronometra el
-   recursivo de `06f` sobre 401.481 filas.
+6. **OBSERVACIÓN · T13 · CERRADO.** Los tipos reales solo los confirmaba la ingesta: hecho, sin fallos.
 
-## Para el líder
+## Pasada 2 · evidencias
 
-- Antes de `done`: puerta T15 en verde (cobertura incluida), campaña T14 (informativa), T13 del humano
-  y su OK explícito al hallazgo 1. Los hallazgos 2 y 3 se pueden arreglar sin nueva pasada completa
-  (revisión incremental de una línea cada uno) o dejarse anotados.
-- Sandboxes vecinas (F-040, F-160, F-169) con mi DSN: **2.223 passed** en 385 s, 0 failed.
+**Ejecutado**: f099 (sin sandbox), f147, f085, f138, f040_sql y f109: **330 passed, 2 skipped**. La puerta no.
+
+- **Cambios `[x]`.** H2 y H3 bien y con test; `GROUP BY k.cod` no altera filas (agrupa por `contrato_id`).
+  Censos 102 -> 111 (+9). La ficha de `codigo_contrato` ya manda cruzar por `contrato_id`. 41.500 deja
+  925 de holgura, bajo los 1.000 del trinquete. Desde `c7cf953` no cambia ni Python ni SQL de producción.
+- **T13 / R18 `[x]`.** El log confirma las doce ingestas, los dos build en SUCCESS, los tiempos y las filas
+  (982; 403.489; 158 = 127 + 31). Las consultas no están en el log: esas cifras las acepto del informe; las
+  de la 0700 coinciden con F-160 §8.2. **31 adendas es lo correcto**: R18 pide «contiene ADENDA», sin
+  exigir «CONTRATO», y así lo hacen dominio, SQL y sandbox; lo errado era la medida previa.
+- **T14: vale como informativa.** Recalculado: 35 mutantes, 16 candidatos, todos existen. El aborto oficial
+  consta (base roja en `test_f059`). Juez estrecho: no infla los muertos. **Los 3 supervivientes son
+  equivalentes**: cero diferencias en 40.000 árboles al azar, también con padre 0. El #10 exige un contrato
+  0, que `06f` convierte en NULL (`NULLIF(ctride, 0)`); el #4, solo mientras `CLASES_CONTRATO` esté vacío.
+- **Checkpoints**: C3 ter y C4 `[x]`; C4 bis: cobertura `[x]` 100 % (54/54, log sobre `c7cf953`), mutación
+  informativa hecha, e2e `N/A` (ningún requisito e2e); C3 quater `[x]`, también `eeb11d8` (un solo fichero,
+  el modelo generado desde aquí, commit aparte sin push de agente); C5 `[x]` salvo T15; C1 `[ ]` hasta esa puerta.
+
+**Hallazgos nuevos: 3 menores, ninguno bloquea.**
+7. **MENOR.** `harness/features.json:1591` (nota D6 de F-099) sigue diciendo «ADENDA» (21): son 31.
+8. **MENOR.** `impl_F-099.md`, «Evidencias»: cobertura y mutantes siguen en PENDIENTE; poner 100 % (54/54)
+   y 16 / 13 / 3.
+9. **MENOR · rastro.** `tasks.md` dice «Postgres LOCAL/dev» y T13 escribió en el servidor compartido de
+   Azure. La autorización solo consta en `verificacion_F-099.md`, sin cita: anotarla en `current.md` y
+   decirlo en la PARADA 2. Hasta desplegar, la nocturna con la imagen anterior no refresca los objetos
+   nuevos y vuelve a dejar vacío `contrato_nombre` (deducido del código; no consulté Azure).
