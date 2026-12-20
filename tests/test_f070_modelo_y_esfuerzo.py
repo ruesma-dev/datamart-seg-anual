@@ -13,10 +13,15 @@ from pathlib import Path
 
 import pytest
 
+from harness.modelos import MODELOS_DE_SERIE, modelos_validos
+
 RAIZ = Path(__file__).resolve().parents[1]
 AGENTES = RAIZ / ".claude" / "agents"
 LEADER = AGENTES / "leader.md"
 SETTINGS = RAIZ / ".claude" / "settings.json"
+# F-086: el modelo de serie solo se exige en el taller; un proyecto puede cambiarlo
+# con harness/modelos.local.json (y la sección «Modelos por rol» de init.sh lo vigila).
+ES_EL_TALLER = (RAIZ.parent / "politica_ficheros.json").is_file()
 
 MODELO = "claude-opus-5-5"
 ALIAS = ("inherit", "opus", "sonnet", "haiku", "fable")
@@ -84,10 +89,13 @@ def test_f070_r14_los_cinco_agentes_declaran_el_id_completo() -> None:
     agentes = sorted(p.stem for p in AGENTES.glob("*.md"))
 
     assert agentes == sorted(ESFUERZO_POR_AGENTE)
+    validos = modelos_validos(RAIZ)
     for nombre in agentes:
         modelo = _frontmatter(AGENTES / f"{nombre}.md").get("model")
-        assert modelo == MODELO, (nombre, modelo)
+        assert modelo in validos, (nombre, modelo)
         assert modelo not in ALIAS
+        if ES_EL_TALLER:
+            assert modelo == MODELOS_DE_SERIE[nombre], (nombre, modelo)
 
 
 @pytest.mark.parametrize("agente,esfuerzo", sorted(ESFUERZO_POR_AGENTE.items()))

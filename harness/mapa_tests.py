@@ -374,9 +374,13 @@ def medir(ejecutor: object, rutas: list[str], timeout_s: int) -> MapaTests | Deg
         )
         entorno[VARIABLE_ORDEN] = str(orden_json)
         ruta = getattr(ejecutor, "ruta", None)
+        # F-080 (R10): el mapa tampoco recoge los tests del arnés excluidos. Con
+        # `getattr` y `()` por defecto: un doble de antes sigue midiendo igual.
+        exclusion = getattr(ejecutor, "argumentos_de_exclusion", None)
         orden = [
             ejecutable, "-m", "coverage", "run", f"--rcfile={rc}", "-m", "pytest",
             *ejecutor.argumentos_linea_base(),  # type: ignore[attr-defined]
+            *(exclusion() if exclusion is not None else ()),
             "-p", "arnes_contextos",
             *([ruta] if ruta else []),
         ]

@@ -29,11 +29,14 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import json
 import math
 import os
 import random
 import re
+import secrets
+import shlex
 import shutil
 import signal
 import subprocess
@@ -56,6 +59,11 @@ from harness.alcance import (
     alcance_de_feature,
     alcance_de_ficheros,
     rama_base_configurada,
+)
+from harness.manifiesto import (
+    Exclusion,
+    argumentos_ignore,
+    calcular_exclusion,
 )
 from harness.mapa_tests import (
     PODAR,
@@ -110,6 +118,11 @@ INDETERMINADO = "indeterminado"
 NO_COMPILA = "no compila"
 CODIGO_TIMEOUT = "timeout"
 CODIGO_ND = "n/d"
+#: F-081 (R19, D6 a): el fichero en disco no era el mutado justo antes o justo
+#: después del juicio, así que ese juicio no habla del mutante.
+CODIGO_FICHERO_ALTERADO = "fichero alterado"
+#: Líneas finales de la salida de pytest que guarda la evidencia (R20).
+LINEAS_DE_COLA = 40
 
 #: Código del superviviente PODADO (F-019, R8): ningún proceso medido ejecuta
 #: su sentencia, así que ni se escribió ni se corrió ninguna suite.
@@ -197,8 +210,26 @@ ARGUMENTOS_LINEA_BASE: tuple[str, ...] = (
 #: ignora: es estado de una ejecución, no algo que se versione.
 RUTA_CENTINELA = Path(".arnes_cache/mutacion_en_curso.json")
 
-#: Líneas del resumen de pytest que nombran un test caído.
-_LINEA_FALLIDA = re.compile(r"^(?:FAILED|ERROR)\s+(\S+)", re.MULTILINE)
+#: Líneas del resumen de pytest que nombran un test caído. F-069: un nodeid
+#: parametrizado puede llevar espacios dentro de los corchetes (`test_a[x y]`)
+#: y tiene que volver INTACTO a pytest en el reintento; los corchetes acaban
+#: en el primer `]` seguido de fin de línea o del ` - ` con que pytest separa
+#: el mensaje. Límite aceptado: un id que contenga él mismo `] - ` se corta ahí.
+_LINEA_FALLIDA = re.compile(
+    r"^(?:FAILED|ERROR)\s+([^\s\[]+(?:\[.*?\](?=\r?$| - ))?)", re.MULTILINE
+)
+
+#: F-069 (D1): con qué se reejecutan los tests caídos de una línea base roja.
+#: `-rA` resume TODOS los resultados y `--tb=long` trae la traza entera, que
+#: es justo lo que el `--tb=no` de la línea base tira.
+ARGUMENTOS_TRAZA: tuple[str, ...] = ("-rA", "--tb=long")
+
+#: Momentos de una campaña en que se corre una línea base (F-069): nombran
+#: cada entrada de la traza y la fila de tests frágiles del informe.
+MOMENTO_APERTURA = "apertura"
+MOMENTO_CIERRE = "cierre"
+MOMENTO_INDETERMINADO = "comprobación de un indeterminado"
+PREFIJO_REPASO = "repaso en serie, "
 
 #: Con qué empiezan las líneas de eco de la línea base. La campaña paralela las
 #: reconoce por aquí para NO contarlas en su `[i/n]` de progreso.
@@ -284,6 +315,9 @@ class Mutante:
     operador: str
     longitud: int = 0
     sustituto: str = ""
+    # F-081 (R3): identidad estable para el sorteo y las pistas; no entra en la
+    # igualdad ni en el hash, así que dos mutantes iguales lo siguen siendo.
+    huella: str = field(default="", compare=False)
 
     def descripcion(self) -> str:
         return f"{self.fichero}:{self.linea} [{self.operador}] {self.original} -> {self.mutado}"
@@ -597,7 +631,81 @@ def generar_mutantes(fuente: str, lineas: set[int], fichero: str) -> list[Mutant
                 )
             )
 
-    return sorted(mutantes, key=lambda m: (m.fichero, m.linea, m.col, m.operador))
+    ordenados = sorted(mutantes, key=lambda m: (m.fichero, m.linea, m.col, m.operador))
+    return _con_huellas(ordenados, brutas)
+
+
+def _sangria(bruta: str) -> int:
+    """Bytes de la sangría de una línea: espacios y tabuladores iniciales."""
+    return len(bruta.encode("utf-8")) - len(bruta.lstrip(" \t").encode("utf-8"))
+
+
+def huella_de(
+    fichero: str,
+    linea_texto: str,
+    col: int,
+    operador: str,
+    original: str,
+    mutado: str,
+    ordinal: int,
+) -> str:
+    """SHA-256 de los datos que identifican un mutante sin su número de línea (R3).
+
+    `col` ya viene relativa a la sangría y `ordinal` distingue mutantes con los
+    mismos datos en el mismo fichero (líneas repetidas), en orden de línea.
+    """
+    datos = [fichero, linea_texto.strip(), col, operador, original, mutado, ordinal]
+    return hashlib.sha256(json.dumps(datos, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _con_huellas(mutantes: list[Mutante], brutas: list[str]) -> list[Mutante]:
+    """Devuelve los mutantes (ya en orden de línea) con su huella rellena."""
+    vistos: Counter[tuple[str, str, int, str, str, str]] = Counter()
+    resultado: list[Mutante] = []
+    for mutante in mutantes:
+        bruta = brutas[mutante.linea - 1]
+        datos = (
+            mutante.fichero,
+            bruta.strip(),
+            mutante.col - _sangria(bruta),
+            mutante.operador,
+            mutante.original,
+            mutante.mutado,
+        )
+        ordinal = vistos[datos]
+        vistos[datos] += 1
+        resultado.append(_con_huella(mutante, huella_de(*datos, ordinal)))
+    return resultado
+
+
+def _con_huella(mutante: Mutante, huella: str) -> Mutante:
+    """Copia del mutante con otra huella (es `frozen`)."""
+    return Mutante(
+        fichero=mutante.fichero,
+        linea=mutante.linea,
+        col=mutante.col,
+        original=mutante.original,
+        mutado=mutante.mutado,
+        operador=mutante.operador,
+        longitud=mutante.longitud,
+        sustituto=mutante.sustituto,
+        huella=huella,
+    )
+
+
+def huella_efectiva(mutante: Mutante) -> str:
+    """La huella del mutante, o una derivada de sus datos si no la trae (dobles)."""
+    if mutante.huella:
+        return mutante.huella
+    datos = [
+        mutante.fichero,
+        mutante.linea,
+        mutante.col,
+        mutante.operador,
+        mutante.original,
+        mutante.mutado,
+    ]
+    return hashlib.sha256(json.dumps(datos, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
 def aplicar_mutante(fuente: str, mutante: Mutante) -> str:
@@ -620,29 +728,69 @@ def clave_de_orden(mutante: Mutante) -> tuple[str, int, int, str]:
     return (mutante.fichero, mutante.linea, mutante.col, mutante.operador)
 
 
-def reducir_por_linea(mutantes: list[Mutante], rng: random.Random) -> list[Mutante]:
-    """Deja UN mutante por (fichero, línea), elegido con `rng` (R1).
+SORTEO_HUELLA = "huella"
+SORTEO_RNG = "rng"
+SORTEOS = (SORTEO_HUELLA, SORTEO_RNG)
+
+#: Cómo se juzgó cada mutante (F-081, R9): viaja en el estado v2.
+COMO_SUITE = "suite"
+COMO_SUBCONJUNTO = "subconjunto"
+COMO_ASESINO = "asesino"
+COMO_REUTILIZADO = "reutilizado"
+COMO_PODADO = "podado"
+COMO_NO_COMPILA = "no_compila"
+
+
+def prioridad(sal: str, huella: str) -> int:
+    """Prioridad de un candidato en el sorteo `huella`: 8 bytes de SHA-256 (R4)."""
+    resumen = hashlib.sha256(f"{sal}:{huella}".encode()).digest()
+    return int.from_bytes(resumen[:8], "big")
+
+
+def reducir_por_linea(
+    mutantes: list[Mutante],
+    rng: random.Random | None,
+    clave: Callable[[Mutante], object] | None = None,
+) -> list[Mutante]:
+    """Deja UN mutante por (fichero, línea), elegido con `rng` o por `clave` (R1).
 
     Si un mutante de una línea muere, los demás de esa línea suelen morir con
     él: evaluarlos todos cuesta suites enteras y casi no añade señal. Los grupos
     salen en el orden de la lista recibida, así que con una lista ordenada el
-    resultado también lo está.
+    resultado también lo está. Con `clave` (F-081) se queda el de menor clave,
+    sin depender del orden de la lista.
     """
     grupos: dict[tuple[str, int], list[Mutante]] = {}
     for mutante in mutantes:
         grupos.setdefault((mutante.fichero, mutante.linea), []).append(mutante)
+    if clave is not None:
+        return [min(grupo, key=clave) for grupo in grupos.values()]
+    assert rng is not None
     return [rng.choice(grupo) for grupo in grupos.values()]
 
 
 def seleccionar(
-    mutantes: list[Mutante], regla: ReglaMuestreo, semilla: int | None
+    mutantes: list[Mutante],
+    regla: ReglaMuestreo,
+    semilla: int | None,
+    sorteo: str = SORTEO_HUELLA,
 ) -> tuple[list[Mutante], int, int | None]:
     """Sede ÚNICA del sorteo, en serie y en paralelo: `(elegidos, C, tope)` (R8).
 
-    Un solo `random.Random(semilla)`: primero reduce por línea si la regla lo
-    pide y después, si los candidatos pasan del tope, sortea. Sin reducción la
-    secuencia es idéntica a la de antes de F-058 (R26).
+    Con `sorteo="huella"` (F-081, por defecto) cada candidato tiene la prioridad
+    `SHA-256(sal, huella)`: por línea gana la menor y, sobre el tope, quedan los
+    `tope` de menor prioridad. Así un mutante sigue elegido mientras exista su
+    huella, aunque cambien las líneas de alrededor. Sin semilla la sal es
+    aleatoria (R7).
+
+    Con `sorteo="rng"`, el de F-058 intacto: un solo `random.Random(semilla)`,
+    primero reduce por línea si la regla lo pide y después, si los candidatos
+    pasan del tope, sortea. Solo reconstruye la muestra de estados que lo usan.
     """
+    if sorteo == SORTEO_HUELLA:
+        return _seleccionar_por_huella(mutantes, regla, semilla)
+    if sorteo != SORTEO_RNG:
+        raise ValueError(f"sorteo desconocido: {sorteo!r}")
     rng = random.Random(semilla)
     candidatos = reducir_por_linea(mutantes, rng) if regla.por_linea else list(mutantes)
     limite = regla.tope(len(candidatos))
@@ -653,6 +801,25 @@ def seleccionar(
         len(candidatos),
         limite,
     )
+
+
+def _seleccionar_por_huella(
+    mutantes: list[Mutante], regla: ReglaMuestreo, semilla: int | None
+) -> tuple[list[Mutante], int, int | None]:
+    """El sorteo `huella` de `seleccionar` (R4, R5, R7)."""
+    sal = str(semilla) if semilla is not None else secrets.token_hex(8)
+
+    def clave(mutante: Mutante) -> tuple[int, tuple[str, int, int, str]]:
+        return (prioridad(sal, huella_efectiva(mutante)), clave_de_orden(mutante))
+
+    candidatos = (
+        reducir_por_linea(mutantes, None, clave=clave) if regla.por_linea else list(mutantes)
+    )
+    limite = regla.tope(len(candidatos))
+    elegidos = candidatos
+    if limite is not None and len(candidatos) > limite:
+        elegidos = sorted(candidatos, key=clave)[:limite]
+    return (sorted(elegidos, key=clave_de_orden), len(candidatos), limite)
 
 
 # --- Ejecución de la suite --------------------------------------------------
@@ -723,6 +890,9 @@ class ResultadoSuite:
     codigo: int
     salida: str = ""
     expirado: bool = False
+    #: F-069: la orden exacta que se lanzó, para la traza de una base roja.
+    #: Fuera de la comparación: dos ejecuciones con el mismo hecho son iguales.
+    orden: tuple[str, ...] = field(default=(), compare=False)
 
     @property
     def verde(self) -> bool:
@@ -765,8 +935,57 @@ class CampaniaAbortada(RuntimeError):
     """
 
 
+@dataclass(frozen=True)
+class TrazaBase:
+    """Una línea base que salió roja y lo que dijo su reintento (F-069, D1–D4).
+
+    `base` es la ejecución roja tal cual (orden, código y salida corta);
+    `reintento`, la de SOLO sus caídos con `-rA --tb=long`, en el mismo sitio y
+    con el mismo entorno. `None` cuando no se reintenta: sin nodeid que
+    reejecutar (error de recogida, D4) o con un ejecutor que no sabe hacerlo.
+
+    `confirmacion` (adenda a D2): si todos los caídos pasaron sueltos, la base
+    ENTERA reejecutada una vez, con la misma orden y en el mismo sitio. Pasar
+    suelto no prueba que la suite vuelva a estar verde: un test que cae solo
+    dentro de la suite (otro le ensucia el estado) pasa suelto siempre, y con
+    él la campaña valía con muertos falsos. `None` si no hubo que confirmar.
+    """
+
+    momento: str
+    etiqueta: str
+    base: ResultadoSuite
+    reintento: ResultadoSuite | None = None
+    confirmacion: ResultadoSuite | None = None
+
+    @property
+    def caidos(self) -> list[str]:
+        return self.base.fallidos()
+
+    @property
+    def fragil(self) -> bool:
+        """¿Pasaron sueltos y la base entera salió verde al confirmarlo? (D2 y adenda).
+
+        Solo entonces son frágiles y la campaña sigue. Sin confirmación —el
+        ejecutor no sabe correr la base— no se dan por frágiles.
+        """
+        return (
+            self.reintento is not None
+            and self.reintento.verde
+            and self.confirmacion is not None
+            and self.confirmacion.base_utilizable
+        )
+
+
 class BaseRota(CampaniaAbortada):
-    """La suite falla SIN mutar nada: ningún veredicto de esta campaña valdría."""
+    """La suite falla SIN mutar nada: ningún veredicto de esta campaña valdría.
+
+    `trazas` (F-069): las bases rojas vistas hasta el aborto, para que `main`
+    escriba su traza antes de salir con 3. Vacía si la base expiró.
+    """
+
+    def __init__(self, mensaje: str = "", trazas: list[TrazaBase] | None = None) -> None:
+        super().__init__(mensaje)
+        self.trazas: list[TrazaBase] = list(trazas or [])
 
 
 class ArbolSucio(CampaniaAbortada):
@@ -869,21 +1088,52 @@ class EjecutorPytest:
         argumentos: list[str] | None = None,
         ejecutable: str | None = None,
         ruta: str | None = None,
+        excluidos: tuple[str, ...] = (),
     ) -> None:
         self.raiz = raiz
         self.argumentos = argumentos or ["-x", "-q", "--tb=no", "-p", "no:cacheprovider"]
         self.ejecutable = ejecutable or sys.executable
         self.ruta = ruta
+        #: F-080: tests del arnés que esta suite NO recoge (rutas relativas a
+        #: `raiz`). Vacío = la suite de siempre, con las órdenes de siempre.
+        self.excluidos = tuple(excluidos)
+        #: F-081 (R8): lo que devolvió el último `juzgar`/`juzgar_subconjunto`,
+        #: para que la campaña lea de su resumen `-rf` qué tests cayeron.
+        self.ultimo_juicio: ResultadoSuite | None = None
 
-    def identidad(self) -> tuple[str, str, str]:
+    def argumentos_de_juicio(self) -> tuple[str, ...]:
+        """Los `argumentos` del juicio de un mutante, con `-rf` (F-081, R8).
+
+        `-rf` hace que pytest nombre cada test caído en su resumen corto: de ahí
+        salen los asesinos de un muerto. Si los argumentos ya traen un `-r…`
+        (`-ra`, `-r fE`…), mandan los suyos y no se añade nada.
+        """
+        propios = tuple(self.argumentos)
+        if any(a.startswith("-r") and not a.startswith("--") for a in propios):
+            return propios
+        return (*propios, "-rf")
+
+    def argumentos_de_exclusion(self) -> tuple[str, ...]:
+        """`--ignore=<ruta>` de cada test del arnés excluido (F-080, D6).
+
+        Van en toda suite ENTERA —línea base, mapa, juicio sin selección,
+        revalidación—, nunca con nodeids: los nodeids ya acotan (R16).
+        """
+        return argumentos_ignore(self.excluidos)
+
+    def identidad(self) -> tuple[str, ...]:
         """Con qué intérprete, desde dónde y sobre qué ruta juzga. Dos
         ejecutores con la misma identidad ejecutan exactamente la misma suite:
         la línea base de uno vale por la del otro y no se corre dos veces.
 
         La ruta entra en la identidad porque dos ejecutores que comparten raíz e
         intérprete pero acotan distinto NO corren la misma suite: darles la
-        misma línea base sería medir una y dar por buena la otra."""
-        return (str(Path(self.raiz).resolve()), self.ejecutable, self.ruta or "")
+        misma línea base sería medir una y dar por buena la otra.
+
+        Por lo mismo entran los excluidos (F-080, R17), pero solo si los hay: sin
+        ellos la identidad es exactamente la de antes."""
+        propia = (str(Path(self.raiz).resolve()), self.ejecutable, self.ruta or "")
+        return (*propia, *self.argumentos_de_exclusion())
 
     def correr(
         self,
@@ -903,11 +1153,15 @@ class EjecutorPytest:
         pedidos = list(argumentos or self.argumentos)
         if ids:
             pedidos.extend(ids)
-        elif self.ruta is not None:
-            pedidos.append(self.ruta)
+        else:
+            # F-080: sin nodeids es la suite entera, y no recoge los tests del arnés.
+            pedidos.extend(self.argumentos_de_exclusion())
+            if self.ruta is not None:
+                pedidos.append(self.ruta)
+        orden = (self.ejecutable, "-m", "pytest", *pedidos)
         try:
             proceso = subprocess.run(
-                [self.ejecutable, "-m", "pytest", *pedidos],
+                list(orden),
                 cwd=self.raiz,
                 capture_output=True,
                 timeout=timeout_s,
@@ -915,11 +1169,44 @@ class EjecutorPytest:
                 env=self.entorno(),
             )
         except subprocess.TimeoutExpired:
-            return ResultadoSuite(codigo=-1, salida="", expirado=True)
+            return ResultadoSuite(codigo=-1, salida="", expirado=True, orden=orden)
         salida = (proceso.stdout or b"").decode("utf-8", "replace") + (
             proceso.stderr or b""
         ).decode("utf-8", "replace")
-        return ResultadoSuite(codigo=proceso.returncode, salida=salida)
+        return ResultadoSuite(codigo=proceso.returncode, salida=salida, orden=orden)
+
+    def argumentos_de_traza(self) -> tuple[str, ...]:
+        """Los de la línea base, con `-rA --tb=long` en vez del informe corto (F-069).
+
+        Heredan lo demás de la base (`-p`, `-k`, `-m`, `-o`…): el reintento
+        tiene que correr los caídos como los corrió ella. Se quitan `-q`, el
+        `--tb` y los `-r…`, que callaban justo lo que la traza busca; `--tb` y
+        `-r` con el valor aparte (`-r fE`), junto con su valor.
+        """
+        pedidos: list[str] = []
+        saltar = False
+        for argumento in self.argumentos_linea_base():
+            if saltar:
+                saltar = False
+                continue
+            if argumento in ("--tb", "-r"):
+                saltar = True
+                continue
+            if argumento in ("-q", "--quiet") or argumento.startswith("--tb="):
+                continue
+            if argumento.startswith("-r") and not argumento.startswith("--"):
+                continue
+            pedidos.append(argumento)
+        return (*pedidos, *ARGUMENTOS_TRAZA)
+
+    def reejecutar_caidos(self, ids: tuple[str, ...], timeout_s: int) -> ResultadoSuite:
+        """Reejecuta SOLO `ids` con salida larga: la traza y el reintento (F-069).
+
+        Mismo intérprete, mismo directorio y mismo `entorno()` que la línea
+        base, porque pasa por `correr`. Cada nodeid va como un argumento
+        aparte de la orden, sin shell: corchetes y espacios llegan intactos.
+        """
+        return self.correr(timeout_s, self.argumentos_de_traza(), ids=tuple(ids))
 
     def entorno(self) -> dict[str, str]:
         """Entorno de TODA suite que lanza este ejecutor: mapa, base, subconjunto
@@ -1005,7 +1292,8 @@ class EjecutorPytest:
         quien llama mirando la línea base. El código viaja con el veredicto
         para que el informe diga el hecho y no solo su lectura.
         """
-        return _leer_veredicto(self.correr(timeout_s))
+        self.ultimo_juicio = self.correr(timeout_s, self.argumentos_de_juicio())
+        return _leer_veredicto(self.ultimo_juicio)
 
     def juzgar_subconjunto(self, ids: tuple[str, ...], timeout_s: int) -> tuple[str, str]:
         """`(veredicto, código)` del mutante aplicado con SOLO esos tests (R9).
@@ -1013,7 +1301,8 @@ class EjecutorPytest:
         Mismo criterio que `juzgar`; quien llama decide qué hacer con él: solo
         el MUERTO es definitivo, el resto se revalida con la suite entera (R15).
         """
-        return _leer_veredicto(self.correr(timeout_s, ids=ids))
+        self.ultimo_juicio = self.correr(timeout_s, self.argumentos_de_juicio(), ids=ids)
+        return _leer_veredicto(self.ultimo_juicio)
 
     def subconjunto_verde(self, ids: tuple[str, ...], timeout_s: int) -> bool:
         """¿Esos tests salen con código 0 SIN mutar nada? (R13)
@@ -1137,7 +1426,95 @@ def timeout_de_linea_base(suelo: int, workers: int = 1) -> int:
     return suelo * FACTOR_HOLGURA_BASE * max(1, workers)
 
 
-def mensaje_base_rota(etiqueta: str, resultado: ResultadoSuite) -> str:
+def que_dijo_el_reintento(traza: TrazaBase) -> str:
+    """Una frase con el desenlace del reintento de una base roja (F-069).
+
+    Sin reintento distingue por qué (O1 de la review): un código que no es el
+    de tests caídos (recogida, uso), un código 1 sin nombrar ningún test, o un
+    ejecutor que no sabe reejecutar caídos. Con reintento verde, dice qué dijo
+    la base entera al confirmarlo (adenda a D2).
+    """
+    if traza.reintento is None:
+        if traza.base.codigo != PYTEST_FALLOS:
+            return (
+                f"ninguno, no se reintenta: pytest salió con código {traza.base.codigo} "
+                "(error de recogida o de uso), sin nodeid de test que reejecutar; "
+                "la traza guarda la salida completa de esa ejecución"
+            )
+        if not traza.caidos:
+            return (
+                "ninguno, no se reintenta: pytest salió con código 1 sin nombrar "
+                "ningún test caído; la traza guarda la salida completa de esa ejecución"
+            )
+        return (
+            "ninguno, no se reintenta: el ejecutor de la campaña no tiene "
+            "`reejecutar_caidos` (un doble o un ejecutor propio que no lo hereda); "
+            "la traza guarda la salida de la base"
+        )
+    if traza.reintento.expirado:
+        return "el reintento agotó el reloj de la base"
+    if not traza.reintento.verde:
+        return (
+            f"alguno volvió a caer al reintento (código {traza.reintento.codigo}); "
+            "la traza trae su salida larga"
+        )
+    if traza.fragil:
+        return (
+            "todos pasaron al reintento y la base entera salió verde al "
+            "reejecutarla: tests frágiles, la campaña sigue"
+        )
+    if traza.confirmacion is None:
+        return (
+            "todos pasaron sueltos, pero el ejecutor no sabe reejecutar la base "
+            "entera para confirmarlo: no se dan por frágiles"
+        )
+    if traza.confirmacion.expirado:
+        return (
+            "todos pasaron sueltos, pero la reejecución de la base entera agotó "
+            "el reloj: no se confirma que sean frágiles"
+        )
+    caidos = ", ".join(traza.confirmacion.fallidos()) or "sin nombrar tests"
+    return (
+        "todos pasaron sueltos, pero la base entera volvió a salir roja al "
+        f"reejecutarla (código {traza.confirmacion.codigo}: {caidos}): no se "
+        "confirma que sean frágiles; el fallo puede depender del orden o estado "
+        "compartido de la suite, sin que eso quede demostrado"
+    )
+
+
+def reintentar_base_roja(
+    momento: str,
+    etiqueta: str,
+    ejecutor: object,
+    resultado: ResultadoSuite,
+    timeout_s: int,
+) -> TrazaBase:
+    """Reejecuta SOLO los caídos de una base roja, que es traza y reintento (F-069).
+
+    D1: con `-rA --tb=long`, en el mismo sitio y con el mismo entorno, antes de
+    que nadie retire el worktree (quien llama aún lo tiene vivo). D2: es el
+    ÚNICO reintento, con el mismo reloj que la base que falló. D4: sin nodeid
+    —error de recogida, o código 1 sin nombres— no se reintenta. Un ejecutor
+    sin `reejecutar_caidos` (un doble de antes) tampoco: sigue como hasta hoy.
+
+    Adenda a D2: si TODOS pasan sueltos, la base entera se reejecuta UNA vez
+    con `linea_base` —la misma orden, el mismo sitio y el mismo reloj— para
+    confirmarlo. Si alguno vuelve a caer suelto no hay nada que confirmar.
+    """
+    caidos = tuple(resultado.fallidos())
+    reejecutar = getattr(ejecutor, "reejecutar_caidos", None)
+    if reejecutar is None or resultado.codigo != PYTEST_FALLOS or not caidos:
+        return TrazaBase(momento, etiqueta, resultado)
+    reintento = reejecutar(caidos, timeout_s)
+    correr_base = getattr(ejecutor, "linea_base", None)
+    if not reintento.verde or correr_base is None:
+        return TrazaBase(momento, etiqueta, resultado, reintento)
+    return TrazaBase(momento, etiqueta, resultado, reintento, correr_base(timeout_s))
+
+
+def mensaje_base_rota(
+    etiqueta: str, resultado: ResultadoSuite, traza: TrazaBase | None = None
+) -> str:
     """Mensaje accionable: qué falla, dónde, por qué suele fallar y qué hacer."""
     fallidos = resultado.fallidos()
     detalle = (
@@ -1147,6 +1524,8 @@ def mensaje_base_rota(etiqueta: str, resultado: ResultadoSuite) -> str:
     )
     causas = "\n".join(f"    - {causa}" for causa in CAUSAS_CONOCIDAS)
     siempre = "\n".join(f"    - {causa}" for causa in CAUSAS_EN_CUALQUIER_MODO)
+    # F-069: qué dijo el reintento; sin traza (llamadas de antes), nada.
+    reintento = f"  Reintento de los caídos: {que_dijo_el_reintento(traza)}.\n\n" if traza else ""
     return (
         f"LÍNEA BASE EN ROJO en {etiqueta}: la suite falla SIN mutar nada.\n"
         "Campaña abortada sin escribir informe: sobre una base roja TODO "
@@ -1155,6 +1534,7 @@ def mensaje_base_rota(etiqueta: str, resultado: ResultadoSuite) -> str:
         "  Tests que fallan sin mutar:\n"
         f"{detalle}\n"
         "\n"
+        f"{reintento}"
         "  Causas conocidas SOLO del modo paralelo (cada worker corre en un\n"
         "  `git worktree` desechable creado desde HEAD):\n"
         f"{causas}\n"
@@ -1200,8 +1580,14 @@ def comprobar_linea_base(
     timeout_s: int,
     eco: Callable[[str], None] | None = None,
     workers: int | None = None,
+    trazas: list[TrazaBase] | None = None,
 ) -> dict[str, float]:
     """Corre la suite sin mutar en cada sitio donde se va a juzgar.
+
+    F-069: una base roja reejecuta sus caídos (`reintentar_base_roja`) y lo
+    anota en `trazas`. Si todos pasan sueltos y la base entera sale verde al
+    reejecutarla, son frágiles y se sigue (lo decide `TrazaBase.fragil`); si
+    no, aborta con `BaseRota` llevando las trazas para que `main` las escriba.
 
     `implicados` son los pares `(etiqueta, ejecutor)` que van a dictar los
     veredictos. Un ejecutor sin `linea_base` —un doble de test— se salta con
@@ -1217,6 +1603,7 @@ def comprobar_linea_base(
     se lee como medición.
     """
     tiempos: dict[str, float] = {}
+    registro = trazas if trazas is not None else []
     for etiqueta, ejecutor in implicados:
         correr_base = getattr(ejecutor, "linea_base", None)
         if correr_base is None:
@@ -1228,10 +1615,24 @@ def comprobar_linea_base(
         tiempos[etiqueta] = time.monotonic() - arranque
         if resultado.expirado:
             raise BaseRota(
-                mensaje_base_expirada_al_arrancar(etiqueta, timeout_s, workers)
+                mensaje_base_expirada_al_arrancar(etiqueta, timeout_s, workers),
+                trazas=registro,
             )
         if not resultado.base_utilizable:
-            raise BaseRota(mensaje_base_rota(etiqueta, resultado))
+            traza = reintentar_base_roja(
+                MOMENTO_APERTURA, etiqueta, ejecutor, resultado, timeout_s
+            )
+            registro.append(traza)
+            if not traza.fragil:
+                raise BaseRota(mensaje_base_rota(etiqueta, resultado, traza), trazas=registro)
+            if eco is not None:
+                eco(
+                    f"{MARCA_LINEA_BASE}{etiqueta}: en rojo, y {len(traza.caidos)} "
+                    f"caído(s) en verde al reintento, con la base entera en verde "
+                    f"al confirmarlo: tests frágiles, se sigue "
+                    f"({tiempos[etiqueta]:.1f} s)"
+                )
+            continue
         if eco is not None:
             estado = "sin tests que recoger" if resultado.sin_tests else "en verde"
             eco(
@@ -1285,6 +1686,7 @@ def ejecutor_para(
     servicios: list[Servicio],
     raiz: str = ".",
     raiz_venvs: str | None = None,
+    excluidos: tuple[str, ...] = (),
 ) -> EjecutorPytest:
     """Ejecutor con el que se juzga un mutante, según a qué servicio pertenece.
 
@@ -1298,10 +1700,14 @@ def ejecutor_para(
     —que no trae venvs, porque no están versionados— con el intérprete del
     árbol principal. Sin él, ambas cosas son `raiz` y el comportamiento es
     exactamente el de siempre.
+
+    `excluidos` (F-080) son los tests del arnés que la campaña deja fuera. Solo
+    los recibe el ejecutor de la RAÍZ: el arnés instala sus tests en `tests/`
+    de la raíz, y la suite de un servicio no los tiene (R12).
     """
     servicio = servicio_de_ruta(fichero, servicios)
     if servicio is None or servicio.lenguaje != "python":
-        return EjecutorPytest(raiz=raiz, ruta=_ruta_raiz(raiz))
+        return EjecutorPytest(raiz=raiz, ruta=_ruta_raiz(raiz), excluidos=excluidos)
     return EjecutorPytest(
         raiz=str(Path(raiz) / servicio.ruta),
         ejecutable=interprete(servicio, raiz_venvs or raiz),
@@ -1622,8 +2028,9 @@ def mutantes_por_fichero(alcance: Alcance, mutantes: list[Mutante]) -> dict[str,
 
 #: Identidad de un mapa: (directorio del ejecutor RELATIVO al árbol, intérprete,
 #: ruta acotada). Relativa para que el mapa medido en `wk_0` valga en los demás
-#: worktrees y en el repaso (R5, R29).
-ClaveMapa = tuple[str, str, str]
+#: worktrees y en el repaso (R5, R29). Con tests del arnés excluidos (F-080,
+#: R17) lleva además sus `--ignore`: otra suite, otro mapa.
+ClaveMapa = tuple[str, ...]
 
 
 def clave_de_mapa(ejecutor: object, raiz: str) -> ClaveMapa:
@@ -1639,7 +2046,9 @@ def clave_de_mapa(ejecutor: object, raiz: str) -> ClaveMapa:
         except ValueError:  # Windows: otra unidad
             relativa = Path(str(propia)).resolve().as_posix()
     ruta = getattr(ejecutor, "ruta", None)
-    return (relativa, str(getattr(ejecutor, "ejecutable", "")), str(ruta or ""))
+    exclusion = getattr(ejecutor, "argumentos_de_exclusion", None)
+    excluidos = tuple(exclusion()) if exclusion is not None else ()
+    return (relativa, str(getattr(ejecutor, "ejecutable", "")), str(ruta or ""), *excluidos)
 
 
 def etiqueta_de_clave(clave: ClaveMapa) -> str:
@@ -1807,6 +2216,28 @@ class InformeMutacion:
     regla: ReglaMuestreo | None = None
     #: Mutantes que quedaron tras la reducción a uno por línea, antes de sortear.
     candidatos: int | None = None
+    #: Sorteo con que se eligió la muestra (F-081): `huella`, `rng` o `None`
+    #: sin regla de muestreo.
+    sorteo: str | None = None
+    #: F-081 (R8, R9), por `clave_de_orden`: tests que nombró el juicio que
+    #: mató a cada muerto (vacío si no nombró ninguno), segundos de su juicio
+    #: y cómo se juzgó cada evaluado (`COMO_*`).
+    asesinos: dict[tuple, tuple[str, ...]] = field(default_factory=dict)
+    segundos_de: dict[tuple, float | None] = field(default_factory=dict)
+    como: dict[tuple, str] = field(default_factory=dict)
+    #: F-081 (R13–R18), incremental con cambios de producción: mutantes con
+    #: pista (P), muertos por su asesino (V), asesinos que no mataron (N) y
+    #: mutantes cuya pista se descartó por salir roja sin mutar (D); P = V+N+D.
+    con_pista: int = 0
+    muertos_por_asesino: int = 0
+    asesino_no_mato: int = 0
+    asesinos_descartados: int = 0
+    #: Segundos del juicio de cada muerto en el estado anterior, por huella, y
+    #: SHA de ese estado. Solo en ese modo; fuera de él, `None` y vacío.
+    segundos_previos: dict[str, float] = field(default_factory=dict)
+    general_desde: str | None = None
+    #: F-081 (R20, D6 a): evidencia de cada no muerto, por `clave_de_orden`.
+    evidencias: dict[tuple, dict] = field(default_factory=dict)
     #: Muertos de la campaña anterior que se dan por buenos sin reevaluarlos
     #: (`--incremental`). Cuentan como muertos en el informe y en el estado.
     reutilizados: list[Mutante] = field(default_factory=list)
@@ -1856,6 +2287,20 @@ class InformeMutacion:
     #: ¿`mutacion.seleccion_de_tests` la encendía? Lo sabe el CLI, no la campaña:
     #: el comando de la cabecera tiene que reproducir el modo (F-019, R19).
     seleccion_por_rigor: bool = False
+    #: F-080: qué tests del arnés dejó fuera la campaña, o por qué ninguno. Lo
+    #: calcula el CLI una vez, así que es el mismo en serie y en paralelo (R19).
+    #: `None` = informe sin esa información (dobles, informes de antes).
+    tests_del_arnes: Exclusion | None = None
+    #: F-069: cada línea base que salió roja y lo que dijo su reintento, en
+    #: orden. Vacía con la base verde: entonces ni traza ni fila nueva.
+    trazas_base: list[TrazaBase] = field(default_factory=list)
+    #: Dónde se escribió la traza (`<informe>_base_roja.md`). Lo fija `main`.
+    ruta_traza_base: str | None = None
+
+    @property
+    def fragiles(self) -> list[TrazaBase]:
+        """Bases rojas cuyos caídos pasaron todos al reintento (F-069, D2)."""
+        return [traza for traza in self.trazas_base if traza.fragil]
 
     @property
     def segundos_por_mutante(self) -> float | None:
@@ -1907,8 +2352,16 @@ def ejecutar_campania(
     regla: ReglaMuestreo | None = None,
     seleccion: bool | None = None,
     mapas: dict[ClaveMapa, MapaTests | Degradado] | None = None,
+    pistas: dict[str, tuple[str, ...]] | None = None,
+    worker: str = "serie",
 ) -> InformeMutacion:
     """Muta el alcance, mutante a mutante, y cuenta cuántos sobreviven.
+
+    Pistas (F-081, R13–R15): `huella -> asesinos` de los muertos de la campaña
+    anterior. Un mutante con pista corre primero esos tests, validados verdes
+    SIN mutar una vez por conjunto; si caen con el mutante es MUERTO medido
+    hoy, y si no, se juzga como sin pista con el mutante aún aplicado. Una
+    pista nunca da un veredicto que el juicio de siempre no daría.
 
     Selección de tests (F-019). Con `seleccion=True` y sin `mapas`, mide un
     mapa por ejecutor implicado ANTES de la línea base (R1); con `mapas` (la
@@ -1978,6 +2431,7 @@ def ejecutar_campania(
             list(mutantes), regla, semilla
         )
         informe.regla = regla
+        informe.sorteo = SORTEO_HUELLA
         informe.muestreado = len(mutantes) < informe.candidatos
     elif max_mutantes is not None and len(mutantes) > max_mutantes:
         sorteo = random.Random(semilla)
@@ -2006,7 +2460,7 @@ def ejecutar_campania(
         informe.seleccion = SELECCION_ACTIVA
     if comprobar_base and mutantes:
         informe.segundos_linea_base = comprobar_linea_base(
-            implicados, timeout_base_s, eco, workers=workers
+            implicados, timeout_base_s, eco, workers=workers, trazas=informe.trazas_base
         )
         # Aquí es donde la campaña deja de adivinar: la suite limpia ya se ha
         # corrido en el sitio donde se va a juzgar y con los W workers
@@ -2048,8 +2502,20 @@ def ejecutar_campania(
             if centinela is not None:
                 centinela.soltar(ruta)
 
-    #: R13: veredicto de cada subconjunto distinto corrido SIN mutar.
+    #: R13: veredicto de cada subconjunto distinto corrido SIN mutar. F-081
+    #: comparte la caché con las pistas (R13): un conjunto se valida una vez.
     subconjuntos_validados: dict[tuple[str, ...], bool] = {}
+    #: Subconjuntos que ya contó F-019: su fila de descartados no cambia aunque
+    #: una pista haya validado antes el mismo conjunto.
+    vistos_por_seleccion: set[tuple[str, ...]] = set()
+
+    def validado(ids_: tuple[str, ...], quien: object) -> bool:
+        """¿Ese conjunto sale verde SIN mutar? Una sola ejecución por conjunto."""
+        if ids_ not in subconjuntos_validados:
+            subconjuntos_validados[ids_] = bool(
+                quien.subconjunto_verde(ids_, timeout_s)  # type: ignore[attr-defined]
+            )
+        return subconjuntos_validados[ids_]
 
     try:
         with restauracion_ante_senales(restaurar_todo):
@@ -2066,6 +2532,14 @@ def ejecutar_campania(
                     # ningún test lo juzgara. Ni se escribe ni se corre.
                     informe.indeterminados.append(mutante)
                     informe.codigos[clave_de_orden(mutante)] = NO_COMPILA
+                    informe.como[clave_de_orden(mutante)] = COMO_NO_COMPILA
+                    informe.segundos_de[clave_de_orden(mutante)] = 0.0
+                    informe.evidencias[clave_de_orden(mutante)] = _evidencia_sin_juicio(
+                        NO_COMPILA,
+                        ejecutor if ejecutor_de is None else ejecutor_de(mutante.fichero),
+                        worker,
+                        _hash_de_texto(mutada),
+                    )
                     if eco is not None:
                         eco(
                             f"[{indice}/{len(mutantes)}] {INDETERMINADO:13} "
@@ -2085,6 +2559,11 @@ def ejecutar_campania(
                     informe.supervivientes.append(mutante)
                     informe.podados.append(mutante)
                     informe.codigos[clave_de_orden(mutante)] = SIN_EJECUTAR
+                    informe.como[clave_de_orden(mutante)] = COMO_PODADO
+                    informe.segundos_de[clave_de_orden(mutante)] = 0.0
+                    informe.evidencias[clave_de_orden(mutante)] = _evidencia_sin_juicio(
+                        SIN_EJECUTAR, elegido, worker, _hash_de_texto(mutada)
+                    )
                     if eco is not None:
                         eco(
                             f"[{indice}/{len(mutantes)}] {SUPERVIVIENTE:13} "
@@ -2095,50 +2574,106 @@ def ejecutar_campania(
                 if clase == SUBCONJUNTO:
                     # R13: SIN mutar y antes de aplicar nada, una vez por
                     # subconjunto distinto en esta campaña.
-                    if ids not in subconjuntos_validados:
-                        subconjuntos_validados[ids] = bool(
-                            elegido.subconjunto_verde(ids, timeout_s)  # type: ignore[attr-defined]
-                        )
-                        if not subconjuntos_validados[ids]:
+                    usar_subconjunto = validado(ids, elegido)
+                    if ids not in vistos_por_seleccion:
+                        vistos_por_seleccion.add(ids)
+                        if not usar_subconjunto:
                             informe.subconjuntos_descartados += 1
-                    usar_subconjunto = subconjuntos_validados[ids]
+
+                # F-081 (R13): la pista, validada SIN mutar y antes de aplicar.
+                # Antes aún (R15): un asesino que la suite de hoy no recoge
+                # descarta la pista sin correrla.
+                pista = _pista_de(pistas, mutante, elegido)
+                if pista is not None:
+                    informe.con_pista += 1
+                    if _fuera_de_la_suite(elegido, pista) or not validado(pista, elegido):
+                        informe.asesinos_descartados += 1
+                        pista = None
 
                 ruta = base / mutante.fichero
                 revalidado = False
+                como = COMO_SUITE
+                asesinos: tuple[str, ...] = ()
+                arranque_juicio = time.monotonic()
+                # F-081 (R19): cada juicio con el mutante aplicado, vigilado.
+                vigia = _Vigia(ruta, _hash_de_texto(mutada))
                 try:
                     anotar_restos(_escribir(ruta, mutada))
                     if centinela is not None:
                         centinela.aplicar(ruta, mutante, fuente)
                     veredicto = codigo = None
-                    if usar_subconjunto:
-                        informe.tamanos_subconjunto.append(len(ids))
-                        del_subconjunto, codigo = elegido.juzgar_subconjunto(  # type: ignore[attr-defined]
-                            ids, timeout_s
+                    if pista is not None:
+                        # R14: solo sus asesinos, con el mutante aplicado.
+                        _olvidar_juicio(elegido)
+                        del_asesino, codigo = vigia.juicio(
+                            lambda quien=elegido, conjunto=pista: quien.juzgar_subconjunto(  # type: ignore[attr-defined]
+                                conjunto, timeout_s
+                            )
                         )
-                        if del_subconjunto == MUERTO:
+                        if vigia.alterado:
+                            # R17: el asesino no lo mató (ni lo juzgó): cuenta en
+                            # N y la fila cuadra, P = V + N + D. No pasa a la
+                            # suite: R19 lo deja INDETERMINADO.
+                            veredicto, codigo = INDETERMINADO, CODIGO_FICHERO_ALTERADO
+                            como = COMO_ASESINO
+                            informe.asesino_no_mato += 1
+                        elif del_asesino == MUERTO:
+                            veredicto = MUERTO
+                            como = COMO_ASESINO
+                            asesinos = _asesinos_de(elegido)
+                            informe.muertos_por_asesino += 1
+                        else:
+                            # Cualquier otra cosa: el juicio de siempre, con el
+                            # mutante AÚN aplicado. Vale ese veredicto (R15).
+                            informe.asesino_no_mato += 1
+                            codigo = None
+                    if veredicto is None and usar_subconjunto:
+                        informe.tamanos_subconjunto.append(len(ids))
+                        _olvidar_juicio(elegido)
+                        del_subconjunto, codigo = vigia.juicio(
+                            lambda quien=elegido, conjunto=ids: quien.juzgar_subconjunto(  # type: ignore[attr-defined]
+                                conjunto, timeout_s
+                            )
+                        )
+                        if vigia.alterado:
+                            veredicto, codigo = INDETERMINADO, CODIGO_FICHERO_ALTERADO
+                            como = COMO_SUBCONJUNTO
+                        elif del_subconjunto == MUERTO:
                             # R14: un test que pasa sin el mutante (R13) cae
                             # con él, y ese test también está en la suite.
                             veredicto = MUERTO
+                            como = COMO_SUBCONJUNTO
+                            asesinos = _asesinos_de(elegido)
                         else:
                             # R15: cualquier otra cosa se revalida, con el
                             # mutante AÚN aplicado, con la suite entera.
                             revalidado = True
                     if veredicto is None:
                         arranque_suite = time.monotonic()
-                        veredicto, codigo = _juzgar(elegido, timeout_s)
+                        _olvidar_juicio(elegido)
+                        veredicto, codigo = vigia.juicio(
+                            lambda quien=elegido: _juzgar(quien, timeout_s)
+                        )
                         informe.segundos_suite_entera += time.monotonic() - arranque_suite
                         informe.juzgados_suite_entera += 1
+                        if vigia.alterado:
+                            veredicto, codigo = INDETERMINADO, CODIGO_FICHERO_ALTERADO
+                        asesinos = _asesinos_de(elegido)
                 finally:
                     anotar_restos(_escribir(ruta, fuente))
                     if centinela is not None:
                         centinela.soltar(ruta)
+                informe.segundos_de[clave_de_orden(mutante)] = time.monotonic() - arranque_juicio
+                informe.como[clave_de_orden(mutante)] = como
 
-                if veredicto == INDETERMINADO:
+                if veredicto == INDETERMINADO and not vigia.alterado:
                     # La suite ni llegó a juzgar. Puede ser el mutante (rompió
                     # la recolección, dejó la suite sin tests) o puede ser la
                     # base. Cuesta una ejecución más averiguarlo, y es la
                     # diferencia entre un número y una invención.
-                    veredicto = _resolver_indeterminado(elegido, timeout_s)
+                    veredicto = _resolver_indeterminado(
+                        elegido, timeout_s, informe.trazas_base
+                    )
 
                 if revalidado:
                     informe.revalidados += 1
@@ -2155,10 +2690,23 @@ def ejecutar_campania(
                     informe.indeterminados.append(mutante)
                 else:
                     informe.muertos += 1
+                    # F-081 (R8): quién lo mató, según el resumen `-rf`.
+                    informe.asesinos[clave_de_orden(mutante)] = asesinos
                 if veredicto != MUERTO:
                     # R8: el hecho viaja con el veredicto. De BASE_ROTA se
                     # guarda el código del mutante; el de la base, en el aviso.
                     informe.codigos[clave_de_orden(mutante)] = codigo
+                    # F-081 (R20): y la evidencia para cruzarlo después.
+                    informe.evidencias[clave_de_orden(mutante)] = {
+                        "codigo": codigo,
+                        "segundos": round(informe.segundos_de[clave_de_orden(mutante)], 3),
+                        "ejecutor": _etiqueta_de(elegido),
+                        "worker": worker,
+                        "hash_mutado": vigia.hash_mutado,
+                        "hash_antes": vigia.antes,
+                        "hash_despues": vigia.despues,
+                        "cola": _cola_de(elegido),
+                    }
 
                 if eco is not None:
                     sufijo = f" (código {codigo})" if veredicto != MUERTO else ""
@@ -2183,7 +2731,9 @@ def ejecutar_campania(
         # F-019 (R20, §8): anclada además a la apertura medida, que ya vio la
         # carga real de los W workers.
         informe.aviso_base = _base_rota_al_final(
-            implicados, timeout_de_base_de_cierre(timeout_base_s, informe.segundos_linea_base)
+            implicados,
+            timeout_de_base_de_cierre(timeout_base_s, informe.segundos_linea_base),
+            informe.trazas_base,
         )
     if informe.base_rota and informe.aviso_base is None:
         informe.aviso_base = (
@@ -2220,18 +2770,167 @@ def _clase_del_mutante(
     return (clase, ids)
 
 
-def _resolver_indeterminado(ejecutor: object, timeout_s: int) -> str:
+def _resolver_indeterminado(
+    ejecutor: object, timeout_s: int, trazas: list[TrazaBase] | None = None
+) -> str:
     """¿La suite se rompió por el mutante o ya estaba rota?
 
     Se corre la línea base ahí mismo. Utilizable (verde o sin tests): la base
     está bien y el mutante sigue `INDETERMINADO`; hasta F-023 eso era una
     muerte, y un mutante que rompe la importación no lo caza ningún test.
     Rota: no se sabe nada de este mutante, `BASE_ROTA`, como siempre.
+
+    F-069: también es una línea base, así que una roja reintenta sus caídos y
+    deja traza en `trazas`. Frágil —todos pasan sueltos y la base entera sale
+    verde al reejecutarla— es una base sana: el mutante sigue `INDETERMINADO`. Expirada no es roja: `BASE_ROTA` sin traza.
     """
     correr_base = getattr(ejecutor, "linea_base", None)
     if correr_base is None:
         return BASE_ROTA
-    return INDETERMINADO if correr_base(timeout_s).base_utilizable else BASE_ROTA
+    resultado = correr_base(timeout_s)
+    if resultado.base_utilizable:
+        return INDETERMINADO
+    if resultado.expirado:
+        return BASE_ROTA
+    traza = reintentar_base_roja(
+        MOMENTO_INDETERMINADO, _etiqueta_de(ejecutor), ejecutor, resultado, timeout_s
+    )
+    if trazas is not None:
+        trazas.append(traza)
+    return INDETERMINADO if traza.fragil else BASE_ROTA
+
+
+def _hash_de_texto(texto: str) -> str:
+    """SHA-256 del texto tal y como `_escribir` lo deja en disco (UTF-8)."""
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
+
+
+def _hash_de_fichero(ruta: Path) -> str | None:
+    """SHA-256 del fichero en disco, o `None` si no se puede leer."""
+    try:
+        return hashlib.sha256(ruta.read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+class _Vigia:
+    """Mira el fichero mutado justo antes y justo después de cada juicio (R19).
+
+    Si en alguno de los dos momentos el disco no tiene el texto mutado, el
+    juicio habló de otro código —otro proceso, un `checkout`, una restauración
+    a destiempo— y no vale ni como muerto ni como superviviente.
+    """
+
+    def __init__(self, ruta: Path, hash_mutado: str) -> None:
+        self.ruta = ruta
+        self.hash_mutado = hash_mutado
+        self.antes: str | None = None
+        self.despues: str | None = None
+        self.alterado = False
+
+    def juicio(self, llamada: Callable[[], tuple[str, str]]) -> tuple[str, str]:
+        self.antes = _hash_de_fichero(self.ruta)
+        try:
+            return llamada()
+        finally:
+            self.despues = _hash_de_fichero(self.ruta)
+            if self.antes != self.hash_mutado or self.despues != self.hash_mutado:
+                self.alterado = True
+
+
+def _cola_de(ejecutor: object) -> list[str]:
+    """Las últimas `LINEAS_DE_COLA` líneas del último juicio, o ninguna."""
+    resultado = getattr(ejecutor, "ultimo_juicio", None)
+    if not isinstance(resultado, ResultadoSuite):
+        return []
+    return resultado.salida.splitlines()[-LINEAS_DE_COLA:]
+
+
+def _evidencia_sin_juicio(
+    codigo: str, ejecutor: object, worker: str, hash_mutado: str
+) -> dict:
+    """Evidencia de un no muerto que no se llegó a juzgar (no compila, podado)."""
+    return {
+        "codigo": codigo,
+        "segundos": 0.0,
+        "ejecutor": _etiqueta_de(ejecutor),
+        "worker": worker,
+        "hash_mutado": hash_mutado,
+        "hash_antes": None,
+        "hash_despues": None,
+        "cola": [],
+    }
+
+
+def _pista_de(
+    pistas: dict[str, tuple[str, ...]] | None, mutante: Mutante, ejecutor: object
+) -> tuple[str, ...] | None:
+    """Los asesinos anteriores del mutante, si los hay y su ejecutor sabe correrlos.
+
+    Un ejecutor sin subconjuntos (dobles, subclases de proyecto) no puede
+    verificar la pista: el mutante se juzga como siempre y no cuenta como «con
+    pista» (R15).
+    """
+    if not pistas:
+        return None
+    asesinos = pistas.get(huella_efectiva(mutante))
+    if not asesinos:
+        return None
+    if not (hasattr(ejecutor, "juzgar_subconjunto") and hasattr(ejecutor, "subconjunto_verde")):
+        return None
+    return tuple(asesinos)
+
+
+def _fuera_de_la_suite(ejecutor: object, asesinos: tuple[str, ...]) -> bool:
+    """¿Algún asesino cae fuera de lo que la suite de HOY recoge? (F-081, R15).
+
+    pytest corre un nodeid explícito aunque su fichero esté en `--ignore` o
+    fuera de la ruta acotada: una pista de otra campaña a un test excluido
+    (F-080) o de fuera de la ruta daría un MUERTO que la suite de hoy no daría.
+    Se mira contra los `excluidos` y la `ruta` del ejecutor, relativos a su
+    `raiz`; un ejecutor que no los declara (dobles, subclases) recoge todo.
+    """
+    raiz = getattr(ejecutor, "raiz", None)
+    excluidos = tuple(getattr(ejecutor, "excluidos", ()) or ())
+    ruta = getattr(ejecutor, "ruta", None)
+    if raiz is None or not (excluidos or ruta):
+        return False
+
+    def absoluta(relativa: str) -> Path:
+        limpia = str(relativa).replace("\\", "/")
+        return Path(os.path.normcase(os.path.normpath(Path(raiz).resolve() / limpia)))
+
+    fuera = [absoluta(e) for e in excluidos]
+    dentro = absoluta(ruta) if ruta else None
+    for nodeid in asesinos:
+        fichero = absoluta(nodeid.split("::", 1)[0])
+        if dentro is not None and not fichero.is_relative_to(dentro):
+            return True
+        if any(fichero.is_relative_to(excluido) for excluido in fuera):
+            return True
+    return False
+
+
+def _olvidar_juicio(ejecutor: object) -> None:
+    """Borra el resultado del juicio anterior: no se lee el de otro mutante."""
+    if hasattr(ejecutor, "ultimo_juicio"):
+        try:
+            ejecutor.ultimo_juicio = None  # type: ignore[attr-defined]
+        except AttributeError:
+            pass
+
+
+def _asesinos_de(ejecutor: object) -> tuple[str, ...]:
+    """Los tests que el último juicio nombra como caídos (R8), o ninguno.
+
+    Un ejecutor que no deja su resultado (dobles, subclases de proyecto) da un
+    muerto sin asesinos: sigue siendo muerto, solo que sin pista para la
+    campaña siguiente.
+    """
+    resultado = getattr(ejecutor, "ultimo_juicio", None)
+    if not isinstance(resultado, ResultadoSuite):
+        return ()
+    return tuple(resultado.fallidos())
 
 
 def _juzgar(ejecutor: object, timeout_s: int) -> tuple[str, str]:
@@ -2278,13 +2977,23 @@ def mensaje_base_expirada_al_final(etiqueta: str, timeout_s: int) -> str:
     )
 
 
-def _base_rota_al_final(implicados: list[tuple[str, object]], timeout_s: int) -> str | None:
+def _base_rota_al_final(
+    implicados: list[tuple[str, object]],
+    timeout_s: int,
+    trazas: list[TrazaBase] | None = None,
+) -> str | None:
     """Reejecuta la línea base al cerrar. Devuelve el motivo si dejó de estar verde.
 
     Distingue las dos formas de no estar verde, porque tienen arreglos opuestos:
     EXPIRAR es un problema de reloj (R11) y FALLAR es un problema de suite
     (R12). La consecuencia sí es la misma en los dos casos: el informe queda
     marcado como no fiable y la ejecución sale con 3 (R13).
+
+    F-069: una base de cierre roja reintenta sus caídos y lo anota en
+    `trazas`. Si todos pasan sueltos y la base entera sale verde al
+    reejecutarla, son frágiles y el cierre sigue con el siguiente implicado; si
+    alguno vuelve a caer, la confirmación no sale verde o no hay nodeid, el
+    motivo de siempre.
     """
     for etiqueta, ejecutor in implicados:
         correr_base = getattr(ejecutor, "linea_base", None)
@@ -2294,10 +3003,18 @@ def _base_rota_al_final(implicados: list[tuple[str, object]], timeout_s: int) ->
         if resultado.expirado:
             return mensaje_base_expirada_al_final(etiqueta, timeout_s)
         if not resultado.base_utilizable:
+            traza = reintentar_base_roja(
+                MOMENTO_CIERRE, etiqueta, ejecutor, resultado, timeout_s
+            )
+            if trazas is not None:
+                trazas.append(traza)
+            if traza.fragil:
+                continue
             fallidos = ", ".join(resultado.fallidos()) or f"código {resultado.codigo}"
             return (
                 f"La línea base estaba VERDE al empezar y ROJA al terminar en "
-                f"{etiqueta} ({fallidos}). La base se rompió durante la campaña, "
+                f"{etiqueta} ({fallidos}); reintento de los caídos: {que_dijo_el_reintento(traza)}. "
+                "La base se rompió durante la campaña, "
                 "así que los mutantes contados como «muertos» pueden no estarlo: "
                 "estos números NO valen para cerrar una feature. Arregla la suite "
                 "y repite la campaña."
@@ -2508,6 +3225,8 @@ FILAS_DE_RELOJ: tuple[str, ...] = (
     # subconjunto rojo cuenta una vez por worker que lo prueba).
     "| Medición del mapa (s)",
     "| Tiempo ahorrado por la poda",
+    # F-081: cuánto ahorró verificar cada muerto con su asesino; es reloj.
+    "| Tiempo ahorrado por la verificación",
     "| Media por mutante juzgado con la suite entera (s)",
     "| Subconjuntos descartados",
 )
@@ -2559,6 +3278,10 @@ def comando_de(informe: InformeMutacion) -> str:
         comando += " --con-seleccion"
     elif informe.seleccion == SELECCION_DESACTIVADA and informe.seleccion_por_rigor:
         comando += " --sin-seleccion"
+    # F-080 (R15): la exclusión está encendida por defecto; si la orden la
+    # apagó, la cabecera lo repite o reproduciría otra suite.
+    if informe.tests_del_arnes is not None and informe.tests_del_arnes.apagada:
+        comando += " --con-tests-del-arnes"
     return comando
 
 
@@ -2581,6 +3304,31 @@ def fila_del_repaso(informe: InformeMutacion) -> str:
             "midió a cada mutante a solas |"
         )
     return "| Timeouts repasados en serie | 0: ningún mutante agotó el reloj |"
+
+
+def fila_de_tests_fragiles(informe: InformeMutacion) -> str | None:
+    """Fila «Tests frágiles en la línea base» (F-069, D2), o `None` si no los hubo.
+
+    Solo sale cuando alguna base cayó, todos sus caídos pasaron al reintento y
+    la base entera salió verde al confirmarlo: con la base verde el informe es
+    el de siempre, byte a byte.
+    """
+    fragiles = informe.fragiles
+    if not fragiles:
+        return None
+    caidos = sum(len(traza.caidos) for traza in fragiles)
+    detalle = "; ".join(
+        f"cayeron en la base de {traza.momento} (`{traza.etiqueta}`), pasaron al "
+        "reintento y la base entera salió verde al confirmarlo: "
+        + ", ".join(f"`{caido}`" for caido in traza.caidos)
+        for traza in fragiles
+    )
+    traza = (
+        f" Traza: `{informe.ruta_traza_base}`." if informe.ruta_traza_base else ""
+    )
+    # Un `|` dentro de un nodeid parametrizado partiría la tabla.
+    celda = f"{caidos} — {detalle}.{traza}".replace("|", "\\|")
+    return f"| Tests frágiles en la línea base | {celda} |"
 
 
 def filas_de_muestreo(informe: InformeMutacion) -> list[str]:
@@ -2806,6 +3554,118 @@ COMO_SE_JUZGO = (
 )
 
 
+#: Frase de «Cómo se juzgó» cuando la campaña dejó fuera tests del arnés (R20).
+COMO_SE_JUZGO_SIN_TESTS_DEL_ARNES = (
+    "- La **línea base** se midió **sin los tests del arnés** que lista «Tests "
+    "del arnés», con `--ignore`, igual que el mapa y cada juicio con la suite "
+    "entera: su tiempo es el medido así, y el **timeout** por mutante se deriva "
+    "de esa línea base. Esos tests no ejecutan código del proyecto y no pueden "
+    "matar sus mutantes; `--con-tests-del-arnes` los vuelve a correr."
+)
+
+
+#: Frase de «Cómo se juzgó» del incremental con cambios de producción (F-081,
+#: R18).
+COMO_SE_JUZGO_CON_PISTAS = (
+    "- **Incremental con cambios de producción**: se juzgan todos los elegidos de "
+    "HEAD. Un muerto de la campaña anterior con su misma huella trae sus **tests "
+    "asesinos**: se corren primero SIN mutar (deben salir verdes) y después con "
+    "el mutante aplicado; si caen, es un muerto medido hoy, sin la suite entera. "
+    "Si no caen, el mutante se juzga como cualquier otro, con el mutante aún "
+    "aplicado, y vale ese veredicto. Lo no muerto se mide siempre: ningún "
+    "veredicto se hereda sin ejecución."
+)
+
+
+def fila_modo_general(informe: InformeMutacion) -> str:
+    """Fila «Modo» del incremental con cambios de producción (F-081, R17)."""
+    sin_pista = informe.evaluados - informe.con_pista
+    return (
+        f"| Modo | incremental con cambios de producción desde `{informe.general_desde}` "
+        f"— {informe.con_pista} con pista: {informe.muertos_por_asesino} muertos por su "
+        f"asesino, {informe.asesino_no_mato} que el asesino no mató, "
+        f"{informe.asesinos_descartados} asesinos descartados; {sin_pista} sin pista |"
+    )
+
+
+def fila_ahorro_verificacion(informe: InformeMutacion) -> str:
+    """Fila «Tiempo ahorrado por la verificación» (F-081, R18): `n/d` si falta algo."""
+    no_muertos = {
+        clave_de_orden(m)
+        for m in (*informe.supervivientes, *informe.timeouts, *informe.base_rota,
+                  *informe.indeterminados)
+    }
+    verificados = [
+        m for m in informe.mutantes_evaluados
+        if informe.como.get(clave_de_orden(m)) == COMO_ASESINO
+        and clave_de_orden(m) not in no_muertos
+    ]
+    ahorro: float | None = 0.0
+    for mutante in verificados:
+        previo = informe.segundos_previos.get(huella_efectiva(mutante))
+        actual = informe.segundos_de.get(clave_de_orden(mutante))
+        if previo is None or actual is None:
+            ahorro = None
+            break
+        ahorro += previo - actual
+    valor = "n/d" if ahorro is None else f"{ahorro:.1f}"
+    return (
+        "| Tiempo ahorrado por la verificación (s) — derivado: segundos previos − "
+        f"segundos de la verificación, de los {len(verificados)} | {valor} |"
+    )
+
+
+def seccion_como_se_juzgo(informe: InformeMutacion) -> list[str]:
+    """«Cómo se juzgó»: la de la selección (F-019), R20 de F-080 y R18 de F-081."""
+    if informe.seleccion is None:
+        como: list[str] = []
+    elif informe.seleccion == SELECCION_DESACTIVADA:
+        como = list(COMO_SE_JUZGO_SIN_SELECCION)
+    else:
+        como = list(COMO_SE_JUZGO)
+    exclusion = informe.tests_del_arnes
+    if exclusion is not None and exclusion.excluidos:
+        como = (como[:-1] if como else ["## Cómo se juzgó", ""]) + [
+            COMO_SE_JUZGO_SIN_TESTS_DEL_ARNES, "",
+        ]
+    if informe.general_desde is not None:
+        como = (como[:-1] if como else ["## Cómo se juzgó", ""]) + [
+            COMO_SE_JUZGO_CON_PISTAS, "",
+        ]
+    return ["", *como] if como else []
+
+
+def seccion_tests_del_arnes(informe: InformeMutacion) -> list[str]:
+    """Qué tests del arnés se dejaron fuera y cuáles del manifiesto no (R19)."""
+    exclusion = informe.tests_del_arnes
+    if exclusion is None or not (exclusion.excluidos or exclusion.no_excluidos):
+        return []
+    lineas = ["## Tests del arnés", ""]
+    if exclusion.excluidos:
+        lineas += [
+            (
+                f"Excluidos de esta campaña ({len(exclusion.excluidos)}): están en el "
+                f"manifiesto de la v{exclusion.version_arnes}, su contenido es el de "
+                "esa versión y no importan nada del alcance. `--con-tests-del-arnes` "
+                "los vuelve a correr."
+            ),
+            "",
+            *(f"- `{ruta}`" for ruta in exclusion.excluidos),
+            "",
+        ]
+    else:
+        lineas += [f"No se excluye ninguno: {exclusion.motivo}.", ""]
+    if exclusion.no_excluidos:
+        lineas += [
+            "Del manifiesto, pero corren con la suite:",
+            "",
+            *(f"- `{ruta}` — {motivo}"
+              for ruta, motivo in sorted(exclusion.no_excluidos.items())),
+            "",
+        ]
+    return lineas
+
+
 def escribir_informe(informe: InformeMutacion, ruta: Path) -> None:
     """Escribe el informe de la campaña en Markdown.
 
@@ -2885,6 +3745,10 @@ def escribir_informe(informe: InformeMutacion, ruta: Path) -> None:
         f"| Sin veredicto (base rota) | {len(informe.base_rota)} |",
         f"| Tiempo total | {informe.segundos:.1f} s |",
     ]
+    # F-069 (D2): solo si alguna base cayó y sus caídos pasaron al reintento.
+    fragiles = fila_de_tests_fragiles(informe)
+    if fragiles is not None:
+        lineas.insert(len(lineas) - 1, fragiles)
     # RM1: sin el commit medido, un informe sigue pareciendo válido después de
     # que la rama crezca mil líneas. RM2: con la línea base y la media por
     # mutante juntas, una campaña imposiblemente rápida se ve leyendo. Las tres
@@ -2940,10 +3804,16 @@ def escribir_informe(informe: InformeMutacion, ruta: Path) -> None:
             f"{informe.evaluados - informe.control} reevaluados, "
             f"{informe.control} de control |"
         )
+    if informe.general_desde is not None:
+        lineas.append(fila_modo_general(informe))
+        lineas.append(fila_ahorro_verificacion(informe))
     lineas += filas_de_seleccion(informe)
-    if informe.seleccion is not None:
-        apagada = informe.seleccion == SELECCION_DESACTIVADA
-        lineas += ["", *(COMO_SE_JUZGO_SIN_SELECCION if apagada else COMO_SE_JUZGO)]
+    if informe.tests_del_arnes is not None:
+        # F-080 (R19): la misma en serie y en paralelo, porque la calcula el CLI.
+        lineas.append(
+            f"| Tests del arnés excluidos | {valor_de_exclusion(informe.tests_del_arnes)} |"
+        )
+    lineas += seccion_como_se_juzgo(informe)
 
     lineas += ["", "## Supervivientes", ""]
     if not informe.supervivientes:
@@ -3042,6 +3912,8 @@ def escribir_informe(informe: InformeMutacion, ruta: Path) -> None:
         lineas += [f"- `{resto}`" for resto in informe.pyc_no_borrados]
         lineas.append("")
 
+    lineas += seccion_tests_del_arnes(informe)
+
     # F-026: al final, tras todo lo que dice cómo se juzgó lo que SÍ se mutó.
     lineas += seccion_sin_mutantes(informe, declaraciones)
 
@@ -3057,8 +3929,11 @@ def escribir_informe(informe: InformeMutacion, ruta: Path) -> None:
 # repetición más común: cerrar supervivientes con tests nuevos y volver a medir.
 # Una línea añadida que neutralice un test la vigila la muestra de control.
 
-#: Versión del formato del estado: otra versión es un estado que no se entiende.
-VERSION_ESTADO = 1
+#: Versión del formato del estado que se escribe (F-081: 2, con huella,
+#: segundos, asesinos y cómo se juzgó cada mutante). Se leen las de
+#: `VERSIONES_LEIDAS`; otra versión es un estado que no se entiende.
+VERSION_ESTADO = 2
+VERSIONES_LEIDAS = (1, 2)
 
 #: Marca del criterio de muerte con que se juzgó el estado (F-023, decisión
 #: B+): muerto = código 1. Un estado sin ella es heredado y `--incremental` lo
@@ -3071,6 +3946,13 @@ CRITERIO_ESTADO = "codigo_1"
 DELTA_VIGENTE = "vigente"
 DELTA_SOLO_TESTS = "solo_tests"
 DELTA_CODIGO = "codigo"
+#: F-081 (R12): la producción cambió y el estado permite verificar cada muerto
+#: anterior con su test asesino: incremental con cambios de producción.
+DELTA_GENERAL = "general"
+
+#: Rutas que nunca ensucian el árbol para `--incremental` (R11): el estado de
+#: una ejecución del arnés, igual que en la campaña paralela.
+_RUTAS_DEL_ARNES = (".arnes_cache/",)
 
 #: Ficheros de papeleo exactos que no cambian el veredicto de ningún mutante.
 _PAPELEO_EXACTO = ("BACKLOG.md", "harness/features.json")
@@ -3079,6 +3961,117 @@ _PAPELEO_EXACTO = ("BACKLOG.md", "harness/features.json")
 def ruta_de_estado(informe_md: Path) -> Path:
     """El estado vive junto al informe: `mutacion_F-XXX.md` → `.json`."""
     return informe_md.with_suffix(".json")
+
+
+# --- Traza de la línea base roja (F-069) -------------------------------------
+
+
+#: Párrafo con que empieza toda traza: qué se hizo y qué significa cada desenlace.
+DESCRIPCION_TRAZA = (
+    "Cada base roja reejecutó SOLO sus tests caídos con `-rA --tb=long`, en el "
+    "mismo directorio, con el mismo intérprete y con el mismo entorno (el del "
+    "proceso más `PYTHONDONTWRITEBYTECODE=1`, el `PYTHONPYCACHEPREFIX` de la "
+    "campaña y `ARNES_FACTOR_TIMEOUT_TESTS`), antes de retirar el worktree. Es "
+    "el único reintento. Si todos pasan sueltos, la base entera se reejecuta "
+    "una vez, con la misma orden y en el mismo sitio, para confirmarlo: verde, "
+    "son frágiles y la campaña sigue; roja, no se confirma que sean frágiles "
+    "(puede depender del orden o estado compartido de la suite) y la campaña "
+    "no vale. Si alguno vuelve a caer suelto, la campaña no vale. Sin nodeid (error de recogida) no se reintenta y aquí "
+    "va la salida completa de la base. Ojo: con `-rA` esta traza lleva la "
+    "salida capturada de los tests (`print`, `logging`), también de los que "
+    "pasan, y puede traer datos sensibles: revísala antes de commitearla."
+)
+
+
+def ruta_de_traza(informe_md: Path) -> Path:
+    """La traza vive junto al informe: `mutacion_F-XXX.md` → `mutacion_F-XXX_base_roja.md`."""
+    return informe_md.with_name(f"{informe_md.stem}_base_roja.md")
+
+
+def _bloque(texto: str) -> list[str]:
+    """`texto` en un bloque de código con una valla que no aparece dentro."""
+    valla = "```"
+    while valla in texto:
+        valla += "`"
+    return [valla, texto.replace("\r\n", "\n").rstrip("\n") or "(sin salida)", valla]
+
+
+def _orden_legible(resultado: ResultadoSuite) -> str:
+    """La orden tal y como se lanzó, copiable en una shell POSIX."""
+    if not resultado.orden:
+        return "(el ejecutor no declara su orden)"
+    return shlex.join(resultado.orden)
+
+
+def escribir_traza(
+    feature: str, trazas: list[TrazaBase], ruta: Path, informe_md: Path | None
+) -> None:
+    """Escribe la traza de las bases rojas de una campaña (F-069, D1, D4).
+
+    Solo se llama con alguna base roja: con la base verde no se escribe nada.
+    `informe_md` es `None` cuando la apertura abortó y no hay informe.
+    """
+    informe = (
+        f"Informe: `{informe_md.as_posix()}`."
+        if informe_md is not None
+        else "Sin informe: la línea base de apertura abortó la campaña (salida 3)."
+    )
+    lineas = [
+        f"<!-- {ruta.as_posix()} -->",
+        f"# {feature} · Traza de la línea base roja",
+        "",
+        (
+            f"Escrita por `python -m harness.mutacion` el "
+            f"{datetime.now().strftime('%Y-%m-%d %H:%M')}. {informe}"
+        ),
+        "",
+        DESCRIPCION_TRAZA,
+        "",
+    ]
+    for numero, traza in enumerate(trazas, start=1):
+        caidos = ", ".join(f"`{caido}`" for caido in traza.caidos) or "ninguno con nodeid"
+        lineas += [
+            f"## {numero}. Base de {traza.momento} · `{traza.etiqueta}`",
+            "",
+            f"- Desenlace: {que_dijo_el_reintento(traza)}.",
+            f"- Tests caídos en la base: {caidos}.",
+            f"- Código de salida de la base: {traza.base.codigo}.",
+            "",
+            "### Orden de la base",
+            "",
+            *_bloque(_orden_legible(traza.base)),
+            "",
+        ]
+        if traza.reintento is None:
+            lineas += ["### Salida completa de la base", "", *_bloque(traza.base.salida), ""]
+            continue
+        lineas += [
+            "### Salida de la base (`--tb=no`)",
+            "",
+            *_bloque(traza.base.salida),
+            "",
+            "### Orden del reintento (`-rA --tb=long`)",
+            "",
+            *_bloque(_orden_legible(traza.reintento)),
+            "",
+            f"### Salida del reintento (código {traza.reintento.codigo})",
+            "",
+            *_bloque(traza.reintento.salida),
+            "",
+        ]
+        if traza.confirmacion is None:
+            continue
+        estado = "expiró" if traza.confirmacion.expirado else f"código {traza.confirmacion.codigo}"
+        lineas += [
+            f"### Confirmación con la base entera ({estado})",
+            "",
+            *_bloque(_orden_legible(traza.confirmacion)),
+            "",
+            *_bloque(traza.confirmacion.salida),
+            "",
+        ]
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text("\n".join(lineas), encoding="utf-8")
 
 
 def _clave_de_estado(mutante: Mutante) -> tuple:
@@ -3114,6 +4107,8 @@ def escribir_estado(informe: InformeMutacion, ruta: Path) -> bool:
     datos = {
         "version": VERSION_ESTADO,
         "criterio": CRITERIO_ESTADO,
+        # Sin regla de muestreo no hubo sorteo: `null`, no un `huella` que no hubo.
+        "sorteo": informe.sorteo,
         "fiable": True,
         "feature": informe.feature,
         "sha": informe.sha_head,
@@ -3122,18 +4117,33 @@ def escribir_estado(informe: InformeMutacion, ruta: Path) -> bool:
         "semilla": informe.semilla,
         "generados": informe.generados,
         "candidatos": informe.candidatos,
-        "evaluados": [
-            {"fichero": m.fichero, "linea": m.linea, "col": m.col,
-             "operador": m.operador, "original": m.original, "mutado": m.mutado,
-             "veredicto": veredicto}
-            for m, veredicto in _veredictos(informe)
-        ],
+        "evaluados": [_entrada_de_estado(informe, m, veredicto)
+                      for m, veredicto in _veredictos(informe)],
     }
     ruta.parent.mkdir(parents=True, exist_ok=True)
     ruta.write_text(
         json.dumps(datos, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
     )
     return True
+
+
+def _entrada_de_estado(informe: InformeMutacion, mutante: Mutante, veredicto: str) -> dict:
+    """Un evaluado del estado v2: los campos de la v1 más los de F-081 (R9)."""
+    clave = clave_de_orden(mutante)
+    segundos = informe.segundos_de.get(clave)
+    entrada: dict[str, object] = {
+        "fichero": mutante.fichero, "linea": mutante.linea, "col": mutante.col,
+        "operador": mutante.operador, "original": mutante.original,
+        "mutado": mutante.mutado, "veredicto": veredicto,
+        "huella": huella_efectiva(mutante),
+        "segundos": None if segundos is None else round(float(segundos), 3),
+        "como": informe.como.get(clave, COMO_SUITE),
+    }
+    if veredicto == MUERTO:
+        entrada["asesinos"] = list(informe.asesinos.get(clave, ()))
+    elif clave in informe.evidencias:
+        entrada["evidencia"] = informe.evidencias[clave]
+    return entrada
 
 
 def leer_estado(ruta: Path) -> dict | None:
@@ -3161,6 +4171,42 @@ def _es_test(ruta: str) -> bool:
         or (nombre.startswith("test_") and nombre.endswith(".py"))
         or nombre == "conftest.py"
     )
+
+
+def arbol_sucio(raiz: str) -> list[str]:
+    """Ficheros del árbol con cambios sin commitear que no son papeleo (R11, D8).
+
+    Versionados con cambios y no versionados que git no ignora, en el orden de
+    `git status`. Un renombrado cuenta por su destino. Si git no responde, lista
+    vacía: el delta, que también pregunta a git, ya manda a la campaña completa.
+    """
+    try:
+        proceso = subprocess.run(
+            ["git", "-C", str(raiz), "-c", "core.quotepath=off", "status",
+             "--porcelain", "-z", "--untracked-files=all"],
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return []
+    if proceso.returncode != 0:
+        return []
+    trozos = (proceso.stdout or b"").decode("utf-8", "replace").split("\0")
+    sucios: list[str] = []
+    saltar = False
+    for trozo in trozos:
+        if saltar:
+            saltar = False
+            continue
+        if len(trozo) < 4:
+            continue
+        estado, ruta = trozo[:2], trozo[3:]
+        if "R" in estado or "C" in estado:
+            saltar = True  # el siguiente trozo es el origen del renombrado
+        if _es_papeleo(ruta) or ruta.startswith(_RUTAS_DEL_ARNES):
+            continue
+        sucios.append(ruta)
+    return sucios
 
 
 def clasificar_delta(raiz: str, sha: str) -> str:
@@ -3211,6 +4257,71 @@ class PlanIncremental:
     #: alguno: `componer_incremental` pone los ceros con el alcance del informe.
     #: `None` en un plan construido sin él.
     por_fichero: dict[str, int] | None = None
+    #: F-081 (R10): sorteo con que el estado eligió su muestra, y su entrada de
+    #: cada evaluado por `_clave_de_estado` (asesinos y segundos de los
+    #: reutilizados).
+    sorteo: str = SORTEO_RNG
+    previos: dict[tuple, dict] = field(default_factory=dict)
+
+
+@dataclass
+class PlanGeneral:
+    """Plan del incremental con cambios de producción (F-081, R12)."""
+
+    desde: str
+    #: huella -> asesinos de cada muerto del estado que los tiene.
+    pistas: dict[str, tuple[str, ...]]
+    #: huella -> segundos del juicio de cada muerto del estado.
+    segundos_previos: dict[str, float]
+
+
+def plan_general(
+    estado: dict,
+    raiz: str,
+    regla: ReglaMuestreo | None,
+    semilla: int | None,
+    nivel: str | None,
+) -> PlanGeneral | str:
+    """El plan del modo nuevo, o el MOTIVO por el que no cabe (R12)."""
+    version = estado.get("version")
+    if version == 1:
+        return "estado de versión 1: sin huellas ni asesinos"
+    if version != VERSION_ESTADO or type(version) is not int:
+        return f"el estado es de otra versión ({version!r})"
+    if estado.get("fiable") is not True:
+        return "el estado no es de una campaña fiable"
+    # Sin regla no hay muestra que reproducir y el estado dice `sorteo: null`.
+    if estado.get("regla") is not None and estado.get("sorteo") != SORTEO_HUELLA:
+        return f"el estado no se sorteó por huella (sorteo {estado.get('sorteo')!r})"
+    if estado.get("nivel") != nivel:
+        return f"el nivel cambió ({estado.get('nivel')!r} → {nivel!r})"
+    if estado.get("regla") != (regla.como_dict() if regla is not None else None):
+        return "la regla de muestreo cambió"
+    if estado.get("semilla") != semilla:
+        return f"la semilla cambió ({estado.get('semilla')!r} → {semilla!r})"
+    if regla is not None and semilla is None:
+        return "sin semilla fija la muestra no es reproducible"
+    sha = str(estado.get("sha"))
+    codigo, _ = _git_en(raiz, "merge-base", "--is-ancestor", sha, "HEAD")
+    if codigo != 0:
+        return f"{sha} no es antepasado de HEAD"
+    pistas: dict[str, tuple[str, ...]] = {}
+    segundos_previos: dict[str, float] = {}
+    for entrada in estado.get("evaluados", []):
+        if not isinstance(entrada, dict) or entrada.get("veredicto") != MUERTO:
+            continue
+        huella = entrada.get("huella")
+        if not isinstance(huella, str) or not huella:
+            continue
+        asesinos = entrada.get("asesinos")
+        if isinstance(asesinos, list) and asesinos and all(
+            isinstance(a, str) and a for a in asesinos
+        ):
+            pistas[huella] = tuple(asesinos)
+        segundos = entrada.get("segundos")
+        if isinstance(segundos, (int, float)) and not isinstance(segundos, bool):
+            segundos_previos[huella] = float(segundos)
+    return PlanGeneral(desde=sha, pistas=pistas, segundos_previos=segundos_previos)
 
 
 def plan_incremental(
@@ -3227,8 +4338,15 @@ def plan_incremental(
     sobre los mutantes de HEAD dé exactamente los evaluados del estado: si la
     muestra no es la misma, sus veredictos hablan de otros mutantes.
     """
-    if estado.get("version") != VERSION_ESTADO:
-        return f"el estado es de otra versión ({estado.get('version')!r})"
+    version = estado.get("version")
+    if type(version) is not int or version not in VERSIONES_LEIDAS:
+        return f"el estado es de otra versión ({version!r})"
+    # F-081 (R10): un v1 se sorteó con `rng`; un v2 dice con qué.
+    sorteo = SORTEO_RNG if version == 1 else estado.get("sorteo", SORTEO_RNG)
+    # Sin regla no hubo sorteo: `null` vale (la regla se compara más abajo).
+    sin_sorteo = sorteo is None and estado.get("regla") is None
+    if sorteo not in SORTEOS and not sin_sorteo:
+        return f"el estado declara un sorteo desconocido ({sorteo!r})"
     if estado.get("fiable") is not True:
         return "el estado no es de una campaña fiable"
     if estado.get("nivel") != nivel:
@@ -3241,16 +4359,19 @@ def plan_incremental(
         return "sin semilla fija la muestra no es reproducible"
 
     if regla is not None:
-        elegidos, candidatos, limite = seleccionar(mutantes_en_head, regla, semilla)
+        elegidos, candidatos, limite = seleccionar(
+            mutantes_en_head, regla, semilla, sorteo=sorteo
+        )
     else:
         elegidos, candidatos, limite = list(mutantes_en_head), len(mutantes_en_head), None
     por_clave = {_clave_de_estado(m): m for m in elegidos}
-    veredictos = {
+    previos = {
         (e.get("fichero"), e.get("linea"), e.get("col"), e.get("operador"),
-         e.get("original"), e.get("mutado")): e.get("veredicto")
+         e.get("original"), e.get("mutado")): e
         for e in estado.get("evaluados", [])
         if isinstance(e, dict)
     }
+    veredictos = {clave: e.get("veredicto") for clave, e in previos.items()}
     if set(por_clave) != set(veredictos) or len(elegidos) != len(veredictos):
         return "la muestra que sale en HEAD no es la del estado"
     if any(
@@ -3276,6 +4397,8 @@ def plan_incremental(
         candidatos=candidatos,
         limite=limite,
         por_fichero=dict(Counter(m.fichero for m in mutantes_en_head)),
+        sorteo=sorteo,
+        previos=previos,
     )
 
 
@@ -3336,6 +4459,20 @@ def componer_incremental(
     informe.candidatos = plan.candidatos
     informe.max_mutantes = plan.limite
     informe.reutilizados = list(plan.reutilizados)
+    informe.sorteo = plan.sorteo
+    for mutante in plan.reutilizados:
+        # F-081 (R10): el reutilizado conserva lo que el estado sabía de él.
+        previa = plan.previos.get(_clave_de_estado(mutante), {})
+        clave = clave_de_orden(mutante)
+        informe.como[clave] = COMO_REUTILIZADO
+        asesinos = previa.get("asesinos")
+        informe.asesinos[clave] = (
+            tuple(str(a) for a in asesinos) if isinstance(asesinos, list) else ()
+        )
+        segundos = previa.get("segundos")
+        informe.segundos_de[clave] = (
+            float(segundos) if isinstance(segundos, (int, float)) else None
+        )
     informe.incremental_desde = plan.desde
     informe.control = len(plan.control)
     informe.muestreado = informe.juzgados < plan.candidatos
@@ -3457,6 +4594,16 @@ def _analizar_argumentos(argv: list[str] | None) -> argparse.Namespace:
         help=(
             "Juzga cada mutante con la suite ENTERA, como la 1.9.0, aunque "
             "'mutacion.seleccion_de_tests' la encienda (F-019)."
+        ),
+    )
+    analizador.add_argument(
+        "--con-tests-del-arnes",
+        action="store_true",
+        help=(
+            "Corre también los tests del propio arnés (F-080). Por defecto, si "
+            "harness/ARNES_MANIFIESTO.json existe, la campaña deja fuera los "
+            "tests que el instalador puso y siguen iguales: no ejecutan código "
+            "del proyecto y no pueden matar sus mutantes."
         ),
     )
     analizador.add_argument(
@@ -3747,25 +4894,39 @@ def decidir_incremental(
     regla: ReglaMuestreo | None,
     semilla: int | None,
     nivel: str | None,
-) -> tuple[str, PlanIncremental | None, str]:
+) -> tuple[str, PlanIncremental | PlanGeneral | None, str]:
     """`(decisión, plan, motivo)` de una repetición con `--incremental`.
 
     La decisión es `vigente` (no hay nada que medir), `solo_tests` con su plan,
-    o `codigo` sin plan: campaña completa, y el motivo dice por qué (R17).
+    `general` con un `PlanGeneral` (F-081: la producción cambió y cada muerto
+    anterior se verifica con su asesino), o `codigo` sin plan: campaña
+    completa, y el motivo dice por qué (R17). Un árbol de trabajo sucio manda
+    a la completa antes de mirar nada más (F-081, R11).
     """
     if estado is None:
         return (DELTA_CODIGO, None, "no hay estado de una campaña anterior legible")
+    sucios = arbol_sucio(raiz)
+    if sucios:
+        return (
+            DELTA_CODIGO,
+            None,
+            f"árbol de trabajo sucio: {len(sucios)} ficheros ({sucios[0]})",
+        )
     sha = estado.get("sha")
     if not isinstance(sha, str) or not sha:
         return (DELTA_CODIGO, None, "el estado no declara el SHA medido")
     delta = clasificar_delta(raiz, sha)
     if delta == DELTA_CODIGO:
+        general = plan_general(estado, raiz, regla, semilla, nivel)
+        if isinstance(general, PlanGeneral):
+            return (DELTA_GENERAL, general, "")
         return (
             DELTA_CODIGO,
             None,
             (
                 f"el delta desde {sha} toca producción, borra líneas de tests o "
-                "no parte de HEAD"
+                "no parte de HEAD, y no cabe el incremental con cambios de "
+                f"producción: {general}"
             ),
         )
     try:
@@ -3801,6 +4962,27 @@ def decidir_incremental(
 #: Código con el que sale una campaña que NO ha juzgado nada. Distinto del 1
 #: de «hay supervivientes» a propósito: aquello es un resultado, esto no.
 NADA_JUZGADO = 3
+
+
+def valor_de_exclusion(exclusion: Exclusion) -> str:
+    """Valor de la fila «Tests del arnés excluidos» (R19) y del anuncio (R14)."""
+    if exclusion.excluidos:
+        return (
+            f"{len(exclusion.excluidos)} ficheros (manifiesto "
+            f"v{exclusion.version_arnes})"
+        )
+    return f"ninguno — {exclusion.motivo}"
+
+
+def anuncio_de_exclusion(exclusion: Exclusion) -> str:
+    """Lo que la campaña dice por pantalla antes de medir nada (R14, R15)."""
+    if exclusion.excluidos:
+        return (
+            f"Tests del arnés: {valor_de_exclusion(exclusion)} fuera de la línea "
+            "base, el mapa y la suite entera (--con-tests-del-arnes los vuelve a "
+            "correr)."
+        )
+    return f"Tests del arnés: se corren todos; {valor_de_exclusion(exclusion)}."
 
 
 def mensaje_alcance_vacio(alcance: Alcance) -> str:
@@ -3947,8 +5129,16 @@ def _main(argv: list[str] | None = None, ejecutor: object | None = None) -> int:
         print(mensaje_alcance_vacio(alcance), file=sys.stderr)
         return NADA_JUZGADO
 
+    # F-080: los tests del arnés que se dejan fuera, calculados UNA vez y en el
+    # árbol principal (R17): serie, workers, mapa e informe usan este mismo.
+    exclusion = calcular_exclusion(
+        opciones.raiz, alcance.ficheros(), opciones.con_tests_del_arnes
+    )
+    excluidos = exclusion.excluidos
+    print(anuncio_de_exclusion(exclusion))
+
     def factoria(fichero: str) -> object:
-        return ejecutor_para(fichero, servicios, opciones.raiz)
+        return ejecutor_para(fichero, servicios, opciones.raiz, excluidos=excluidos)
 
     nivel_max, nivel_semilla, nivel = _muestreo_configurado(opciones.feature)
     max_mutantes, semilla = resolver_muestreo(
@@ -3970,6 +5160,7 @@ def _main(argv: list[str] | None = None, ejecutor: object | None = None) -> int:
 
     destino = Path(opciones.salida or f"progress/mutacion_{opciones.feature}.md")
     plan: PlanIncremental | None = None
+    general: PlanGeneral | None = None
     if opciones.incremental:
         decision, plan, motivo = decidir_incremental(
             leer_estado(ruta_de_estado(destino)), opciones.raiz, alcance, regla,
@@ -3978,7 +5169,15 @@ def _main(argv: list[str] | None = None, ejecutor: object | None = None) -> int:
         if decision == DELTA_VIGENTE:
             print(f"Campaña vigente: {motivo}. No se ejecuta nada.")
             return 0
-        if plan is None:
+        if isinstance(plan, PlanGeneral):
+            general, plan = plan, None
+            print(
+                f"Campaña incremental con cambios de producción desde {general.desde}: "
+                f"se juzgan todos los elegidos; {len(general.pistas)} muertos "
+                "anteriores traen su test asesino, que se corre primero con el "
+                "mutante aplicado. Ningún veredicto se hereda sin ejecución."
+            )
+        elif plan is None:
             print(f"Campaña completa: {motivo}.")
         else:
             if motivo:
@@ -4043,6 +5242,9 @@ def _main(argv: list[str] | None = None, ejecutor: object | None = None) -> int:
             if dados is None
             else {"max_mutantes": None, "regla": None, "mutantes": dados}
         )
+        if general is not None and dados is None:
+            # F-081 (R12): la campaña de siempre, con las pistas del estado.
+            eleccion["pistas"] = general.pistas
         if paralela:
             # Import perezoso: `harness.mutacion_paralela` se apoya en este
             # módulo, y al revés solo aquí. Sin ciclo que gestionar.
@@ -4062,11 +5264,12 @@ def _main(argv: list[str] | None = None, ejecutor: object | None = None) -> int:
                 timeout_fijado=timeout_fijado,
                 ficheros=no_versionados,
                 seleccion=con_seleccion,
+                excluidos=excluidos,
                 **eleccion,
             )
         return ejecutar_campania(
             alcance,
-            ejecutor or EjecutorPytest(raiz=opciones.raiz),
+            ejecutor or EjecutorPytest(raiz=opciones.raiz, excluidos=excluidos),
             timeout_s=timeout_s,
             raiz=opciones.raiz,
             semilla=semilla,
@@ -4084,6 +5287,9 @@ def _main(argv: list[str] | None = None, ejecutor: object | None = None) -> int:
     try:
         if plan is None:
             informe = campania(None)
+            if general is not None:
+                informe.general_desde = general.desde
+                informe.segundos_previos = dict(general.segundos_previos)
         else:
             informe = campania(plan.reevaluar + plan.control)
             # R18 de F-058 y R31 de F-023: un muerto del control que ya no lo
@@ -4106,8 +5312,15 @@ def _main(argv: list[str] | None = None, ejecutor: object | None = None) -> int:
                 informe = componer_incremental(informe, plan)
     except CampaniaAbortada as error:
         # Sin informe a propósito: un fichero en `progress/` con un cero que
-        # nadie ha medido es peor que no tener fichero.
-        print(str(error), file=sys.stderr)
+        # nadie ha medido es peor que no tener fichero. La traza de la base
+        # roja SÍ se escribe (F-069): es justo lo que hace falta para arreglarla.
+        mensaje = str(error)
+        trazas = getattr(error, "trazas", None)
+        if trazas:
+            ruta_traza = ruta_de_traza(destino)
+            escribir_traza(opciones.feature, trazas, ruta_traza, None)
+            mensaje += f"\n\n  Traza de la base roja: {ruta_traza.as_posix()}"
+        print(mensaje, file=sys.stderr)
         return 3
     except ValueError as error:
         print(str(error), file=sys.stderr)
@@ -4128,6 +5341,17 @@ def _main(argv: list[str] | None = None, ejecutor: object | None = None) -> int:
     # base que valga, y sin ella el comando de la cabecera mide otro alcance.
     informe.base = None if opciones.ficheros else opciones.base
     informe.seleccion_por_rigor = seleccion_configurada
+    informe.tests_del_arnes = exclusion
+    # F-069: con alguna base roja, su traza junto al informe; el aviso «CAMPAÑA
+    # NO VÁLIDA» la cita si alguna no se recuperó. Base verde: nada que escribir.
+    if informe.trazas_base:
+        ruta_traza = ruta_de_traza(destino)
+        escribir_traza(opciones.feature, informe.trazas_base, ruta_traza, destino)
+        informe.ruta_traza_base = ruta_traza.as_posix()
+        print(f"Traza de la base roja: {informe.ruta_traza_base}")
+        persistentes = len(informe.trazas_base) > len(informe.fragiles)
+        if informe.aviso_base and persistentes:
+            informe.aviso_base += f" Traza de la base roja: `{informe.ruta_traza_base}`."
     escribir_informe(informe, destino)
     # R14: el estado que permite repetir con `--incremental`. Solo si es fiable.
     if escribir_estado(informe, ruta_de_estado(destino)):

@@ -228,12 +228,14 @@ def test_f019_r28_el_podado_se_guarda_como_superviviente_sin_subir_version(
     assert escribir_estado(_informe(), ruta)
 
     datos = json.loads(ruta.read_text(encoding="utf-8"))
-    assert datos["version"] == VERSION_ESTADO == 1
+    # F-019 no subió la versión; F-081 (R9) la sube a 2 y añade `sorteo`. El
+    # podado sigue guardándose como superviviente, con `como: podado`.
+    assert datos["version"] == VERSION_ESTADO == 2
     veredictos = {(e["linea"]): e["veredicto"] for e in datos["evaluados"]}
     assert veredictos[11] == SUPERVIVIENTE
-    assert set(datos) == {"version", "criterio", "fiable", "feature", "sha", "nivel",
+    assert set(datos) == {"version", "criterio", "sorteo", "fiable", "feature", "sha", "nivel",
                           "regla", "semilla", "generados", "candidatos", "evaluados"}, (
-        "el formato del estado no cambia"
+        "el formato del estado solo cambia en lo que añade F-081"
     )
 
 

@@ -20,6 +20,7 @@ import pytest
 
 from harness import e2e
 from harness.servicios import BloqueE2E, Servicio
+from harness.tiempos import escalar_timeout
 
 PY = Path(sys.executable).as_posix()
 
@@ -42,14 +43,36 @@ if len(sys.argv) > 2:
 sys.exit(codigo)
 """
 
-#: Lanza un nieto durmiente, anota su PID y duerme: para probar el árbol.
-CON_NIETO = """\
+#: Topes (en reposo, se escalan con `escalar_timeout`) de los sondeos del nieto.
+TOPE_NIETO_APARECE_S = 30
+TOPE_NIETO_MUERE_S = 10
+#: Margen de vida del nieto por encima del tope de `_muere`: cubre el plazo del
+#: comando y la parada del árbol, que van antes del sondeo.
+MARGEN_VIDA_NIETO_S = 60
+
+
+def _vida_nieto_s() -> int:
+    """Lo que duerme el nieto: SIEMPRE más que el tope de `_muere` (F-075, H1).
+
+    Con un factor alto (campañas de 8 workers), un tope de sondeo mayor que la
+    vida del nieto dejaría que un nieto NO matado muriera solo durante el
+    sondeo, y el test pasaría sin demostrar nada. Por eso la vida se deriva del
+    tope al escribir el script, con el mismo factor.
+    """
+    return escalar_timeout(TOPE_NIETO_MUERE_S) + MARGEN_VIDA_NIETO_S
+
+
+def _con_nieto() -> str:
+    """Script que lanza un nieto durmiente, anota su PID y duerme: para probar el árbol."""
+    vida = _vida_nieto_s()
+    return f"""\
 import subprocess, sys, time
 from pathlib import Path
-nieto = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+nieto = subprocess.Popen([sys.executable, "-c", "import time; time.sleep({vida})"])
 Path("nieto.pid").write_text(str(nieto.pid))
-time.sleep(60)
+time.sleep({vida})
 """
+
 
 JUNIT = """<?xml version="1.0" encoding="utf-8"?>
 <testsuites><testsuite name="pytest" tests="4">
@@ -73,6 +96,46 @@ def _vivo(pid: int) -> bool:
     return True
 
 
+def _esperar_nieto(ruta_pid: Path, proceso: subprocess.Popen) -> int:
+    """Espera a que `con_nieto.py` anote el PID de su nieto y lo devuelve.
+
+    Con el puesto cargado, el intérprete puede tardar segundos en llegar a
+    escribir `nieto.pid`: leerlo sin esperar es una carrera del test, no un
+    defecto de `parar_arbol` (F-075). Si el proceso muere antes de anotarlo o se
+    agota el tope, el test falla aquí: nunca se da por bueno «sin fichero».
+    """
+    limite = time.monotonic() + escalar_timeout(TOPE_NIETO_APARECE_S)
+    while time.monotonic() < limite:
+        try:
+            return int(ruta_pid.read_text())
+        except (FileNotFoundError, ValueError):
+            pass
+        if proceso.poll() is not None:
+            break
+        time.sleep(0.05)
+    e2e.parar_arbol(proceso)
+    raise AssertionError(f"{ruta_pid.name} no apareció (proceso {proceso.pid})")
+
+
+def _muere(pid: int) -> bool:
+    """Sondea hasta que `pid` desaparece o se agota el tope escalado."""
+    limite = time.monotonic() + escalar_timeout(TOPE_NIETO_MUERE_S)
+    while _vivo(pid):
+        if time.monotonic() >= limite:
+            return False
+        time.sleep(0.1)
+    return True
+
+
+@pytest.mark.parametrize("factor", ["1", "8"])
+def test_f059_r7_el_nieto_vive_mas_que_el_sondeo_de_su_muerte(monkeypatch, factor) -> None:
+    """Con cualquier factor, un nieto no matado sigue vivo cuando `_muere` se rinde."""
+    monkeypatch.setenv("ARNES_FACTOR_TIMEOUT_TESTS", factor)
+
+    assert _vida_nieto_s() > escalar_timeout(TOPE_NIETO_MUERE_S)
+    assert _con_nieto().count(f"time.sleep({_vida_nieto_s()})") == 2
+
+
 def _resultado(resultado: str) -> e2e.ResultadoServicio:
     return e2e.ResultadoServicio(
         servicio="s", runner="pytest-playwright", comando="c", url_base="http://x",
@@ -86,7 +149,7 @@ def _proyecto(tmp_path: Path, bloques: dict[str, dict | None], spec: str | None 
     for nombre, bloque in bloques.items():
         (tmp_path / nombre).mkdir()
         (tmp_path / nombre / "juguete.py").write_text(JUGUETE, encoding="utf-8")
-        (tmp_path / nombre / "con_nieto.py").write_text(CON_NIETO, encoding="utf-8")
+        (tmp_path / nombre / "con_nieto.py").write_text(_con_nieto(), encoding="utf-8")
         (tmp_path / nombre / "junit_falso.xml").write_text(JUNIT, encoding="utf-8")
         entrada = {"nombre": nombre, "ruta": nombre, "lenguaje": "python"}
         if bloque is not None:
@@ -171,15 +234,21 @@ def test_f059_r9_verde_y_rojo_por_la_salida(tmp_path: Path, args, esperado) -> N
 def test_f059_r9_timeout_mata_el_arbol_y_no_es_rojo(tmp_path: Path) -> None:
     raiz = _proyecto(tmp_path, {"svc": {}})
     servicio = _servicio(raiz, comando=f'"{PY}" con_nieto.py', timeout_s=3)
+    nietos: list[int] = []
+    listo: list[float] = []
 
-    inicio = time.monotonic()
-    resultado = e2e.ejecutar_servicio(servicio, "F-900", raiz=str(raiz))
+    def lanzar(*args, **kwargs):
+        # El plazo de `timeout_s` empieza al volver de aquí: con el nieto ya vivo.
+        proceso = subprocess.Popen(*args, **kwargs)
+        nietos.append(_esperar_nieto(raiz / "svc" / "nieto.pid", proceso))
+        listo.append(time.monotonic())
+        return proceso
+
+    resultado = e2e.ejecutar_servicio(servicio, "F-900", raiz=str(raiz), lanzar=lanzar)
 
     assert resultado.resultado == "TIMEOUT"
-    assert time.monotonic() - inicio < 30
-    nieto = int((raiz / "svc" / "nieto.pid").read_text())
-    time.sleep(0.5)
-    assert not _vivo(nieto)
+    assert time.monotonic() - listo[0] < escalar_timeout(30)
+    assert len(nietos) == 1 and _muere(nietos[0])
 
 
 def test_f059_r9_un_arranque_que_muere_es_no_arranca_sin_esperar(tmp_path: Path) -> None:
@@ -297,17 +366,25 @@ def test_f059_r7_el_arranque_va_antes_y_se_para_al_terminar(
         sondeadas.append(url)
         return len(sondeadas) > 1
 
+    registrar = _registrando(lanzados)
+    nietos: list[int] = []
+
+    def lanzar(*args, **kwargs):
+        proceso = registrar(*args, **kwargs)
+        if len(lanzados) == 1:  # el arranque: se devuelve con el nieto ya vivo
+            nietos.append(_esperar_nieto(raiz / "svc" / "nieto.pid", proceso))
+        return proceso
+
     resultado = e2e.ejecutar_servicio(
         _servicio(raiz, comando=comando, arranque=arranque, timeout_s=timeout_s),
-        "F-900", raiz=str(raiz), lanzar=_registrando(lanzados), sonda=sonda,
+        "F-900", raiz=str(raiz), lanzar=lanzar, sonda=sonda,
         dormir=lambda s: time.sleep(0.5))
 
     assert resultado.resultado == esperado
     assert [orden for orden, _ in lanzados] == [arranque, comando]
     assert sondeadas == ["http://localhost:8000"] * 2
     assert all(proceso.poll() is not None for _, proceso in lanzados)
-    time.sleep(0.5)
-    assert not _vivo(int((raiz / "svc" / "nieto.pid").read_text()))
+    assert len(nietos) == 1 and _muere(nietos[0])
 
 
 def test_f059_r7_tras_una_excepcion_el_arranque_tambien_se_para(tmp_path: Path) -> None:
@@ -324,7 +401,7 @@ def test_f059_r7_tras_una_excepcion_el_arranque_tambien_se_para(tmp_path: Path) 
 
 
 def test_f059_r7_parar_arbol_mata_hijo_y_nieto(tmp_path: Path) -> None:
-    (tmp_path / "con_nieto.py").write_text(CON_NIETO, encoding="utf-8")
+    (tmp_path / "con_nieto.py").write_text(_con_nieto(), encoding="utf-8")
     proceso = subprocess.Popen([sys.executable, "con_nieto.py"], cwd=tmp_path,
                                **e2e._opciones_arbol())
     limite = time.monotonic() + 30
