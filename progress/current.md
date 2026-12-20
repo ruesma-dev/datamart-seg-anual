@@ -9,6 +9,16 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-20 · arnés 1.10.1 -> 1.18.0 en `chore/arnes-1.18.0`
+
+- Chore sin spec (plan aprobado por el humano). Worktree `.claude/worktrees/arnes118`, desde `main`
+  `4a193fc`; commits `911c32c` (genérico del instalador), `1b2f570` (adaptados, fusión a tres bandas
+  sin conflictos) y `71c038f` (`test_f020_r10` descuenta el cuerpo de `ok()`). Sin push.
+- Tests del arnés: 9437 passed, 91 failed (90 de CLI por falta de `.env` en el worktree + el de F-020,
+  ya arreglado), 2537 skipped; `test_f059_r7`/`r9` 5 de 5; muestra del datamart 1047 passed.
+- Pendiente: puerta completa en copia con `.env` (líder); decidir si el spec-author sigue en Opus
+  (`harness/modelos.local.json`) o pasa a Fable, el de serie. Detalle: `progress/impl_arnes-1.18.0.md`.
+
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 
 - Cerrada con el OK del humano el 2026-12-17 (que acepta la evidencia de mutación sin repetir la
