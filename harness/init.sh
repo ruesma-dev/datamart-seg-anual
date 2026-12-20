@@ -51,15 +51,76 @@ SALTAR_SUITES="${ARNES_SALTAR_SUITES:-0}"
 # se ejecutan aunque haya un verde reutilizable, y lo refrescan si salen en verde.
 SIN_CACHE="${ARNES_SIN_CACHE:-0}"
 
+# Salida corta (F-072): con ARNES_SALIDA=corta no se imprimen los [OK] de
+# existencia y validez de la lista cerrada de ok(), ni el detalle de los
+# validadores que salen bien, y cada suite de pytest deja una línea (su log
+# completo, en .arnes_cache/pytest_<nombre>.log). Todo [KO], todo [AVISO], las
+# puertas, la suite con su origen y el veredicto salen igual, y FALLOS y el
+# código de salida no cambian. Vacía o `larga`: la salida de siempre. Es para
+# el líder, el implementer y el hook Stop; el reviewer usa siempre la larga.
+case "${ARNES_SALIDA:-}" in
+    ""|larga) SALIDA_CORTA=0; AVISO_SALIDA="" ;;
+    corta)    SALIDA_CORTA=1; AVISO_SALIDA="" ;;
+    *)        SALIDA_CORTA=0; AVISO_SALIDA="${ARNES_SALIDA}" ;;
+esac
+
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
 ROJO='\033[0;31m'; VERDE='\033[0;32m'; AMARILLO='\033[0;33m'; NC='\033[0m'
 FALLOS=0
+OCULTOS=0   # líneas que la salida corta no imprime (la cuenta la línea SALIDA CORTA:)
 
-ok()   { printf "${VERDE}[OK]${NC} %s\n" "$1"; }
+# La lista de lo ocultable es CERRADA (lista blanca): un [OK] que no case se
+# imprime, así que una comprobación nueva se ve por defecto. Solo existencia y
+# validez; nunca una puerta, una suite ni la rama (lo vigila la suite del arnés).
+ok() {
+    if [ "${SALIDA_CORTA:-0}" = 1 ]; then
+        case "$1" in
+            "Python: "*|"Existe "*|"features.json válido"|"BACKLOG.md al día"\
+            |"harness/rigor.json y niveles declarados: válidos"\
+            |"compileall: sin errores de sintaxis"|"harness/servicios.json válido"\
+            |"modelos por rol: frontmatter válido para la configuración")
+                OCULTOS=$((OCULTOS + 1)); return 0 ;;
+        esac
+    fi
+    printf "${VERDE}[OK]${NC} %s\n" "$1"
+}
 warn() { printf "${AMARILLO}[AVISO]${NC} %s\n" "$1"; }
 ko()   { printf "${ROJO}[KO]${NC} %s\n" "$1"; FALLOS=$((FALLOS + 1)); }
+
+# Detalle de un validador (rigor, servicios) en salida corta: si sale bien se
+# oculta y cuenta sus líneas; si falla, se imprime junto a su [KO]. Solo se
+# llaman con SALIDA_CORTA=1: las secciones que la suite extrae no las conocen.
+_ocultar_detalle() {
+    [ -n "$1" ] && OCULTOS=$((OCULTOS + $(printf '%s\n' "$1" | grep -c .)))
+    return 0
+}
+_imprimir_detalle() {
+    [ -n "$1" ] && printf '%s\n' "${1//$'\r'/}"
+    return 0
+}
+
+# Una suite de pytest en salida corta: `_suite_corta <nombre> <directorio> <cmd…>`
+# ejecuta el comando desde ese directorio con su salida entera en
+# .arnes_cache/pytest_<nombre>.log; en verde imprime la última línea (el resumen
+# de pytest), en rojo las 40 últimas y la ruta del log. Devuelve el código del
+# comando, así que el [OK]/[KO] de la suite no cambia.
+_suite_corta() {
+    local nombre="$1" directorio="$2" log codigo
+    shift 2
+    mkdir -p .arnes_cache
+    log="$PWD/.arnes_cache/pytest_${nombre}.log"
+    ( cd "$directorio" && "$@" ) > "$log" 2>&1
+    codigo=$?
+    if [ "$codigo" -eq 0 ]; then
+        printf '    %s\n' "$(grep -v '^[[:space:]]*$' "$log" | tail -1 | tr -d '\r')"
+    else
+        tail -40 "$log"
+        printf '    log completo: .arnes_cache/pytest_%s.log\n' "$nombre"
+    fi
+    return "$codigo"
+}
 
 # --- 0. Versión del arnés ---------------------------------------------------
 # Lo primero que se imprime: si algo del arnés se comporta raro, lo primero
@@ -75,6 +136,9 @@ if [ -f "harness/VERSION" ]; then
     fi
 else
     warn "Sin harness/VERSION: arnés anterior al versionado. Actualízalo desde arnes-base."
+fi
+if [ -n "$AVISO_SALIDA" ]; then
+    warn "ARNES_SALIDA='$AVISO_SALIDA' no es un valor válido (vacía, larga o corta): sale la salida larga"
 fi
 
 # --- 1. Tipo de proyecto e intérpretes disponibles --------------------------
@@ -339,9 +403,17 @@ fi
 # explícito del humano, y lo comprueba el reviewer. Sin git o sin la rama base,
 # no se avisa.
 if [ -n "$PY" ]; then
-    if $PY -m harness.rigor --validar; then
+    # En salida corta el detalle del validador se guarda y solo sale si falla.
+    if [ "${SALIDA_CORTA:-0}" = 1 ]; then
+        DETALLE_RIGOR=$($PY -m harness.rigor --validar 2>&1)
+    else
+        $PY -m harness.rigor --validar
+    fi
+    if [ $? -eq 0 ]; then
+        [ "${SALIDA_CORTA:-0}" = 1 ] && _ocultar_detalle "$DETALLE_RIGOR"
         ok "harness/rigor.json y niveles declarados: válidos"
     else
+        [ "${SALIDA_CORTA:-0}" = 1 ] && _imprimir_detalle "$DETALLE_RIGOR"
         ko "harness/rigor.json o el campo 'rigor' de alguna feature no son válidos"
     fi
 else
@@ -358,6 +430,32 @@ fi
 # --- 4. Aviso de features bloqueadas (no bloquea, pero se ve) ---------------
 if grep -q '"status"[[:space:]]*:[[:space:]]*"blocked"' harness/features.json 2>/dev/null; then
     warn "Hay features en estado blocked: revisa progress/current.md"
+fi
+
+# --- 4 bis. Modelos por rol: frontmatter de los agentes frente a la configuración -
+# El modelo de cada rol es el de serie (harness/modelos.py) o el que declare
+# harness/modelos.local.json; `--comprobar` mira la línea `model:` del
+# frontmatter de cada agente. Los agentes son `arnes_puro`: un `actualizar` del
+# arnés los devuelve a los de serie, y hay que reaplicar con `--aplicar`. Es un
+# AVISO, nunca un KO (F-086, D2): un desajuste no cambia ninguna puerta.
+# Va tras la 4 y no pegada a la 3b para que los tests que extraen la 3b hasta
+# la 4 (F-063, F-072) no la arrastren.
+if [ -z "$PY" ]; then
+    warn "MODELOS POR ROL: N/A (sin Python)"
+elif [ ! -f "harness/modelos.py" ]; then
+    warn "MODELOS POR ROL: N/A (sin harness/modelos.py)"
+else
+    DETALLE_MODELOS=$($PY -m harness.modelos --comprobar 2>&1)
+    case $? in
+        0) ok "modelos por rol: frontmatter válido para la configuración" ;;
+        3) warn "MODELOS POR ROL: N/A (no hay .claude/agents/)" ;;
+        *)
+            while IFS= read -r LINEA_MODELOS; do
+                LINEA_MODELOS="${LINEA_MODELOS//$'\r'/}"
+                [ -n "$LINEA_MODELOS" ] && warn "MODELOS POR ROL: $LINEA_MODELOS"
+            done <<< "$DETALLE_MODELOS"
+            ;;
+    esac
 fi
 
 # --- 5. .env presente (no se valida contenido, no se imprime) ---------------
@@ -414,7 +512,12 @@ elif [ "$ES_PYTHON" -eq 1 ]; then
             # ella, en un monorepo pytest arrastra los tests de los servicios
             # y los ejecuta con un intérprete que no es el suyo (y dos veces:
             # aquí y en la sección 7 bis).
-            if $PY -m coverage run -m pytest tests -q --tb=short -x; then
+            if [ "${SALIDA_CORTA:-0}" = 1 ]; then
+                _suite_corta raiz . $PY -m coverage run -m pytest tests -q --tb=short -x
+            else
+                $PY -m coverage run -m pytest tests -q --tb=short -x
+            fi
+            if [ $? -eq 0 ]; then
                 ok "pytest en verde (con medición de cobertura)"
             else
                 ko "pytest en rojo (¿pytest instalado en el venv?)"
@@ -423,7 +526,12 @@ elif [ "$ES_PYTHON" -eq 1 ]; then
                 || warn "coverage no pudo escribir coverage.json"
         else
             warn "coverage no instalado: pip install -r requirements-dev.txt"
-            if $PY -m pytest tests -q --tb=short -x; then
+            if [ "${SALIDA_CORTA:-0}" = 1 ]; then
+                _suite_corta raiz . $PY -m pytest tests -q --tb=short -x
+            else
+                $PY -m pytest tests -q --tb=short -x
+            fi
+            if [ $? -eq 0 ]; then
                 ok "pytest en verde"
             else
                 ko "pytest en rojo (¿pytest instalado en el venv?)"
@@ -466,9 +574,16 @@ if [ -f "harness/servicios.json" ]; then
     [ "$SIN_CACHE" = "1" ] && warn "ARNES_SIN_CACHE=1: las suites de los servicios se ejecutan sin caché (y la refrescan si salen en verde)"
     if [ -z "$PY" ]; then
         warn "Sin Python: no se puede leer harness/servicios.json y NADIE está comprobando los servicios"
-    elif ! $PY -m harness.servicios --validar; then
+    # En salida corta el detalle del validador se guarda y solo sale si falla.
+    elif ! if [ "${SALIDA_CORTA:-0}" = 1 ]; then
+               DETALLE_SERVICIOS=$($PY -m harness.servicios --validar 2>&1)
+           else
+               $PY -m harness.servicios --validar
+           fi; then
+        [ "${SALIDA_CORTA:-0}" = 1 ] && _imprimir_detalle "$DETALLE_SERVICIOS"
         ko "harness/servicios.json, o el venv de algún servicio, no son válidos: el arnés no degrada a mono-proyecto en silencio"
     else
+        [ "${SALIDA_CORTA:-0}" = 1 ] && _ocultar_detalle "$DETALLE_SERVICIOS"
         ok "harness/servicios.json válido"
         SERVICIOS=$($PY -m harness.servicios --shell)
         if [ $? -ne 0 ]; then
@@ -522,8 +637,13 @@ EOF_CACHE
                     # portero vuelve a ejecutarlo. El array solo se expande con
                     # elementos: vacío y con `set -u`, bash < 4.4 revienta.
                     if [ "${#SIEMPRE_SRV[@]}" -gt 0 ]; then
-                        ( cd "$RUTA" && "$INTERPRETE" -m pytest -q --tb=short -p no:cacheprovider \
-                            "${SIEMPRE_SRV[@]}" </dev/null )
+                        if [ "${SALIDA_CORTA:-0}" = 1 ]; then
+                            _suite_corta "${NOMBRE}_siempre" "$RUTA" "$INTERPRETE" -m pytest -q \
+                                --tb=short -p no:cacheprovider "${SIEMPRE_SRV[@]}" </dev/null
+                        else
+                            ( cd "$RUTA" && "$INTERPRETE" -m pytest -q --tb=short -p no:cacheprovider \
+                                "${SIEMPRE_SRV[@]}" </dev/null )
+                        fi
                         if [ $? -eq 0 ]; then
                             ok "servicio $NOMBRE ($RUTA): pytest en verde (caché: ni el servicio ni sus dependencias han cambiado desde el verde del $FECHA_VERDE; ejecutar_siempre: ${#SIEMPRE_SRV[@]} rutas en verde)"
                         else
@@ -535,14 +655,23 @@ EOF_CACHE
                     continue
                 fi
                 if "$INTERPRETE" -c "import coverage" >/dev/null 2>&1; then
-                    ( cd "$RUTA" && rm -f coverage.json \
-                      && "$INTERPRETE" -m coverage run -m pytest -q --tb=short -x )
+                    if [ "${SALIDA_CORTA:-0}" = 1 ]; then
+                        ( cd "$RUTA" && rm -f coverage.json ) \
+                          && _suite_corta "$NOMBRE" "$RUTA" "$INTERPRETE" -m coverage run -m pytest -q --tb=short -x
+                    else
+                        ( cd "$RUTA" && rm -f coverage.json \
+                          && "$INTERPRETE" -m coverage run -m pytest -q --tb=short -x )
+                    fi
                     RESULTADO=$?
                     ( cd "$RUTA" && "$INTERPRETE" -m coverage json -q -o coverage.json ) \
                         >/dev/null 2>&1 \
                         || warn "servicio $NOMBRE ($RUTA): coverage no pudo escribir su coverage.json"
                 else
-                    ( cd "$RUTA" && "$INTERPRETE" -m pytest -q --tb=short -x )
+                    if [ "${SALIDA_CORTA:-0}" = 1 ]; then
+                        _suite_corta "$NOMBRE" "$RUTA" "$INTERPRETE" -m pytest -q --tb=short -x
+                    else
+                        ( cd "$RUTA" && "$INTERPRETE" -m pytest -q --tb=short -x )
+                    fi
                     RESULTADO=$?
                 fi
                 if [ "$RESULTADO" -eq 0 ]; then
@@ -771,6 +900,9 @@ if command -v git >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1; th
 fi
 
 # --- Veredicto --------------------------------------------------------------
+if [ "${SALIDA_CORTA:-0}" = 1 ]; then
+    echo "SALIDA CORTA: $OCULTOS comprobaciones [OK] ocultas (la completa: bash harness/init.sh)"
+fi
 echo "----------------------------------------"
 if [ "$FALLOS" -eq 0 ]; then
     printf "${VERDE}ENTORNO LISTO. Puedes trabajar.${NC}\n"
