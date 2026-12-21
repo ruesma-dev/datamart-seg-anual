@@ -62,6 +62,13 @@ def test_f020_r10_seccion_multiservicio_condicionada_a_la_declaracion() -> None:
         )
 
     fuera = guion().replace(seccion, "")
+    # Arnés 1.16.0 (F-072 del taller): la lista cerrada de `[OK]` ocultables de
+    # `ok()` en la salida corta trae la etiqueta «harness/servicios.json
+    # válido». Es el texto de un mensaje, no una dependencia del fichero: se
+    # descuenta SOLO el cuerpo de `ok()`, nada más del portero.
+    cuerpo_ok = re.search(r"\nok\(\) \{\n.*?\n\}\n", fuera, re.S)
+    assert cuerpo_ok, "init.sh sin la función ok() de la salida corta"
+    fuera = fuera.replace(cuerpo_ok.group(0), "\n")
     assert "harness/servicios.json" not in ejecutable(fuera)
     assert "harness/servicios.json" in ejecutable(seccion)
 

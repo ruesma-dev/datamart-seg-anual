@@ -60,14 +60,18 @@ Un CHANGES_REQUESTED en cualquiera de las dos cuenta en los 2 ciclos.
 
 1. Ejecuta `ARNES_SIN_CACHE=1 bash harness/init.sh`: el portero entero y
    **sin caché de suites**, porque no se aprueba sobre un verde que no se ha
-   visto ejecutarse (C1). Si falla → CHANGES_REQUESTED directo.
+   visto ejecutarse (C1). Si falla → CHANGES_REQUESTED directo. Siempre la
+   salida larga: nunca `ARNES_SALIDA=corta`. Si en la salida aparece la línea
+   `SALIDA CORTA:`, el entorno define la variable: contesta `blocked ->
+   progress/current.md` con ese motivo, sin revisar.
 2. Lee `requirements.md` (o los `acceptance`) y verifica trazabilidad: cada
    requisito debe tener al menos un test que lo cubra. Ejecuta la suite de
    tests del proyecto y comprueba que esos tests existen y pasan.
 3. Lee el informe `progress/impl_F-XXX.md` y el diff que te toque según la
    sección anterior (completo en la pasada 1, incremental después) y valida
    contra `design.md`: ¿solo los ficheros previstos? ¿Arquitectura hexagonal
-   respetada (dominio sin infraestructura, cada artefacto en su capa)?
+   respetada (dominio sin infraestructura, cada artefacto en su capa)? Lo que
+   no esté previsto se juzga con la sección «Desviaciones y specs compactadas».
 4. Valida `docs/CONVENTIONS.md`: primera línea con ruta, estilo del lenguaje,
    sin secretos hardcodeados, sin prints de debug.
 5. **Resuelve el nivel de rigor de la feature y valida contra él** (ver la
@@ -93,6 +97,27 @@ Un CHANGES_REQUESTED en cualquiera de las dos cuenta en los 2 ciclos.
 - **`critico`:** como siempre: todo, con RM1–RM7 y la campaña con la regla del
   nivel (uno por línea, muestreada si los candidatos superan el tope; ver el
   punto 4).
+
+## Desviaciones y specs compactadas
+
+- **Cruce con la spec.** Cruza `git diff --name-only <RAMA_BASE>...HEAD` con
+  los ficheros de `design.md` (o con los `acceptance`), fuera del papeleo de la
+  feature (`progress/`, `specs/F-XXX-slug/`, `harness/features.json`,
+  `BACKLOG.md`). Un fichero no previsto, o un requisito hecho de otra forma,
+  sin fila en «Desviaciones» → CHANGES_REQUESTED.
+- **Cada fila.** Una fila con «Test que la fija» vacío, o con un N/A sin
+  motivo, → CHANGES_REQUESTED.
+- **En `critico`**, cada fila necesita la aprobación escrita del humano con
+  fecha en «Aprobación». En las que cambian un resultado observable, aplica la
+  otra lectura en una copia de tu scratchpad (como RM4) sobre el código y
+  exige rojo en el test que la fija: sin aprobación o sin rojo →
+  CHANGES_REQUESTED.
+- **Spec compactada.** Si un commit de spec declara que solo reenvuelve o
+  compacta texto aprobado, compara la secuencia de palabras de cada fichero
+  que nombra con
+  `diff <(git show <antes>:<f> | tr -s '[:space:]' '\n') <(git show <commit>:<f> | tr -s '[:space:]' '\n')`
+  (vacía si no cambia nada) y anota en tu informe «idéntica» o las palabras
+  que cambian: una palabra cambiada sin declarar → CHANGES_REQUESTED.
 
 ## Validación contra el nivel de rigor (obligatoria)
 

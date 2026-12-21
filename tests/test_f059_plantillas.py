@@ -120,10 +120,25 @@ def test_f059_r19_todas_llevan_la_extension_y_hay_las_de_los_dos_runners() -> No
     ]
 
 
+def _aislado(ini: Path, raiz: Path) -> list[str]:
+    """Opciones para que pytest colecte sin salir de `raiz` (F-075).
+
+    Sin ellas, pytest toma como raíz el ancestro común de los argumentos y el
+    `cwd`: con el repositorio en un worktree bajo `%TEMP%` y `cwd=tmp_path`, ese
+    ancestro es el propio `%TEMP%`, que recorre entero; si otra campaña borra a
+    la vez una `mutacion_F-*_`, sale con código 2 (medido en F-075). Un ini vacío propio (`-c`), `--rootdir` y
+    `--confcutdir` lo dejan dentro, sin heredar tampoco la configuración del
+    repositorio anfitrión.
+    """
+    ini.write_text("[pytest]\n", encoding="utf-8")
+    return ["-c", str(ini), "--rootdir", str(raiz), "--confcutdir", str(raiz)]
+
+
 def test_f059_r19_pytest_no_colecta_nada_del_payload(tmp_path: Path) -> None:
     proceso = subprocess.run(
         [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider",
-         str(PLANTILLAS)], cwd=tmp_path, capture_output=True, text=True, timeout=escalar_timeout(120),
+         *_aislado(tmp_path / "pytest.ini", PLANTILLAS), str(PLANTILLAS)],
+        cwd=tmp_path, capture_output=True, text=True, timeout=escalar_timeout(120),
         env={k: v for k, v in os.environ.items() if k != "ARNES_E2E"}, check=False)
 
     assert proceso.returncode == 5, proceso.stdout + proceso.stderr
@@ -142,9 +157,11 @@ def _colectar(raiz: Path, con_variable: bool) -> subprocess.CompletedProcess:
     entorno = {k: v for k, v in os.environ.items() if k != "ARNES_E2E"}
     if con_variable:
         entorno["ARNES_E2E"] = "1"
+    web = raiz / "web"
     return subprocess.run(
-        [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"],
-        cwd=raiz / "web", capture_output=True, text=True, timeout=escalar_timeout(120), env=entorno,
+        [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider",
+         *_aislado(web / "pytest.ini", web)],
+        cwd=web, capture_output=True, text=True, timeout=escalar_timeout(120), env=entorno,
         check=False)
 
 

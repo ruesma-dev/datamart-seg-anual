@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from harness.modelos import MODELOS_DE_SERIE, modelos_validos
 from harness.tiempos import escalar_timeout
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -62,7 +63,10 @@ def test_f059_r23_frontmatter_del_agente() -> None:
     campos = _frontmatter(QA)
 
     assert campos["name"] == "qa-e2e"
-    assert campos["model"] == "claude-opus-5-5"
+    # F-086: el modelo es el configurado (harness/modelos.local.json); el de serie, en el taller.
+    assert campos["model"] in modelos_validos(RAIZ)
+    if (RAIZ.parent / "politica_ficheros.json").is_file():
+        assert campos["model"] == MODELOS_DE_SERIE["qa-e2e"]
     assert campos["effort"] == "medium"
     assert [t.strip() for t in campos["tools"].split(",")] == [
         "Read", "Grep", "Glob", "Write", "Edit", "Bash"]
@@ -132,7 +136,10 @@ def test_f059_r29_el_leader_fija_el_orden_en_in_review() -> None:
     fila = next(li for li in _crudo(LEADER).splitlines() if li.startswith("| `in_review` |"))
 
     assert "reviewer principal → `qa-e2e` (si la capa aplica) → campaña" in fila
-    assert "la línea `CAPA E2E`" in seccion and "no es N/A" in seccion
+    # F-082: «no es N/A» pasa a «no empieza por `CAPA E2E: N/A`» (el aviso
+    # «UI SIN DECLARAR» va al final de un N/A y no hace aplicar la capa).
+    assert "la línea `CAPA E2E`" in seccion
+    assert "no empieza por `CAPA E2E: N/A`" in seccion
     assert "requisitos `(capa: e2e)`" in seccion
     assert seccion.index("**reviewer principal**") < seccion.index("**`qa-e2e`**") < seccion.index(
         "**Pasada de campaña**") < seccion.index("**reviewer de evidencias**")

@@ -1,6 +1,6 @@
 ---
 name: spec-author
-model: claude-opus-5-5
+model: claude-fable-5-2
 effort: high
 description: Redacta la especificación de una feature (requirements, design, tasks) siguiendo specs/SPECS.md. No implementa código.
 ---
@@ -24,7 +24,10 @@ Produces: la carpeta `specs/F-XXX-slug/` con TRES ficheros. NO tocas código.
 
 - `specs/F-XXX-slug/requirements.md` — requisitos en notación EARS. Cada
   requisito debe ser traducible a (al menos) un test y termina con su capa
-  (`(capa: …)`, regla en «Capa del test» de `specs/SPECS.md`).
+  (`(capa: …)`, regla en «Capa del test» de `specs/SPECS.md`). Si la línea
+  `CAPA E2E` de `bash harness/init.sh` trae `UI SIN DECLARAR` y la feature
+  toca esos ficheros, «Decisiones» pregunta al humano si se declara la capa
+  (`e2e`) o se dice por qué no aplica (`e2e_no_aplica`).
 - `specs/F-XXX-slug/design.md` — diseño técnico: ficheros a crear/modificar
   (ruta exacta), clases/funciones, SQL nuevo y en qué capa o esquema del
   proyecto, qué NO se toca, y encaje en la arquitectura descrita en
@@ -62,6 +65,10 @@ grande y hay que proponer partirla.
 - Los tests que propongas deben poder ejecutarse SIN red ni BBDD siempre que
   sea posible (fixtures/mocks). Si una parte exige BBDD, sepárala y márcala
   como verificación manual del humano.
+- Si compactas texto ya aprobado para caber en un tope, no cambies palabras:
+  el mensaje del commit lo declara («solo reenvuelve, sin cambiar palabras») y
+  nombra los ficheros. El reviewer compara la secuencia de palabras antes y
+  después; una palabra cambiada sin declarar es CHANGES_REQUESTED.
 - Al terminar: anota en `progress/current.md` qué spec has escrito y qué
   decisiones abiertas necesita validar el humano. Tu respuesta final al
   líder es UNA sola línea: `done -> specs/F-XXX-slug/` (o

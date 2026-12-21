@@ -38,6 +38,17 @@ SERVICIO_WEB = {"nombre": "web", "ruta": "web", "lenguaje": "python",
                 "e2e": {"url_base": "http://localhost:8000", "rutas_ui": ["ui/**", "*.html"]}}
 
 
+@pytest.fixture(autouse=True)
+def _sin_aviso_de_ui(monkeypatch) -> None:
+    """Estos tests fijan la línea de F-059; el aviso de F-082 va en `test_f082_estado.py`.
+
+    El proyecto de juguete versiona `otro/ui/fuera.html` fuera de todo servicio
+    (para probar que no «toca UI»), y desde F-082 eso añade el sufijo «UI SIN
+    DECLARAR» y el código 3. Aquí se apaga para medir solo la línea de F-059.
+    """
+    monkeypatch.setattr(e2e, "ui_sin_declarar", lambda *_args, **_kwargs: [])
+
+
 def _git(raiz: Path, *args: str) -> None:
     subprocess.run(
         ["git", "-C", str(raiz), "-c", "user.name=Arnes",
@@ -96,7 +107,7 @@ def _estado(raiz: Path, capsys) -> tuple[int, str]:
 
 @pytest.mark.parametrize(("servicios", "rigor", "status", "motivo"), [
     ([SERVICIO_WEB], "estandar", "done", "sin feature en curso"),
-    (None, "estandar", "in_progress", "declara el proyecto como servicio"),
+    (None, "estandar", "in_progress", "declara el bloque e2e en un servicio o en el objeto raíz"),
     ([{"nombre": "web", "ruta": "web", "lenguaje": "python"}], "estandar", "in_progress",
      "ningún servicio declara el bloque e2e"),
     ([SERVICIO_WEB], "express", "in_progress", "nivel express: la capa no aplica"),

@@ -69,8 +69,9 @@ def test_f019_r9_el_subconjunto_va_sin_la_ruta_acotada_y_con_los_argumentos(
 
     ejecutor.juzgar_subconjunto(IDS, 10)
 
+    # F-081 (R8): el juicio lleva `-rf` para nombrar a los asesinos.
     assert ordenes[0] == ["py", "-m", "pytest", "-x", "-q", "--tb=no", "-p",
-                          "no:cacheprovider", *IDS]
+                          "no:cacheprovider", "-rf", *IDS]
 
 
 def test_f019_r9_sin_ids_la_suite_sigue_con_su_ruta(

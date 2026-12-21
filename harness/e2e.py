@@ -36,9 +36,9 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
-from harness.alcance import EjecutorGit, ejecutar_git, rama_base_configurada
+from harness.alcance import EjecutorGit, ejecutar_git, git_en, rama_base_configurada
 from harness.rigor import (
     cargar_features,
     cargar_rigor,
@@ -49,12 +49,15 @@ from harness.rigor import (
 )
 from harness.rutas_sensibles import _casa, ficheros_tocados
 from harness.servicios import (
+    NOMBRE_RAIZ,
     RUTA_SERVICIOS,
     Servicio,
+    cargar_raiz,
     cargar_servicios,
     host_de_url,
     host_prohibido,
     interprete,
+    servicio_de_ruta,
 )
 
 ETIQUETA = "CAPA E2E"
@@ -495,6 +498,90 @@ def codigo_global(resultados: list[ResultadoServicio]) -> int:
     return 0
 
 
+# --- UI sin declarar (F-082) --------------------------------------------------
+
+#: Extensiones de fichero que cuentan como interfaz de usuario (F-082, D5).
+EXTENSIONES_UI: tuple[str, ...] = (
+    ".html", ".htm", ".jinja", ".jinja2", ".j2", ".vue", ".svelte", ".jsx", ".tsx",
+)
+
+#: Directorios que nunca son interfaz, a cualquier profundidad: utillaje del
+#: arnés, papeleo, tests (fixtures HTML) y salidas generadas.
+DIRECTORIOS_SIN_UI: tuple[str, ...] = (
+    "harness", "specs", "progress", "docs", "tests", ".claude", "htmlcov", "node_modules",
+)
+
+#: Cómo se nombra en el aviso al dueño de la UI que no cae en ningún servicio.
+#: No es `NOMBRE_RAIZ`: ese es el nombre del servicio implícito que forma el
+#: bloque `e2e` del objeto raíz.
+DUENO_RAIZ = "raíz"
+
+
+def ficheros_ui_versionados(raiz: str = ".", git: EjecutorGit | None = None) -> list[str]:
+    """Ficheros versionados con extensión de `EXTENSIONES_UI`, ordenados (R2).
+
+    Solo cuenta lo versionado (`git ls-files`): las salidas generadas sin
+    versionar no son interfaz del proyecto. Fuera de un repositorio, o si git
+    falla, lista vacía y sin lanzar (R3): el aviso es un extra del portero.
+    """
+    git = git or git_en(raiz)
+    try:
+        salida = git(["ls-files", "-z"])
+    except (OSError, ValueError):
+        return []
+    ficheros = []
+    for ruta in salida.split("\0"):
+        partes = ruta.split("/")
+        if not ruta or any(parte in DIRECTORIOS_SIN_UI for parte in partes[:-1]):
+            continue
+        if PurePosixPath(ruta).suffix.lower() in EXTENSIONES_UI:
+            ficheros.append(ruta)
+    return sorted(ficheros)
+
+
+def ui_sin_declarar(
+    raiz: str = ".", git: EjecutorGit | None = None
+) -> list[tuple[str, int, str]]:
+    """`(dueño, nº de ficheros, primero)` de cada dueño de UI sin decisión escrita (R4).
+
+    El dueño de un fichero es su servicio (prefijo más largo) o `DUENO_RAIZ`.
+    Un dueño que declara `e2e` o `e2e_no_aplica` no sale. Orden: el de la
+    declaración, y la raíz al final.
+    """
+    servicios = cargar_servicios(raiz=raiz)
+    declaracion = cargar_raiz(raiz=raiz)
+    raiz_decidida = declaracion.e2e is not None or declaracion.e2e_no_aplica is not None
+    grupos: dict[str, list[str]] = {}
+    for fichero in ficheros_ui_versionados(raiz, git):
+        servicio = servicio_de_ruta(fichero, servicios)
+        if servicio is None:
+            if raiz_decidida:
+                continue
+            dueno = DUENO_RAIZ
+        elif servicio.e2e is not None or servicio.e2e_no_aplica is not None:
+            continue
+        else:
+            dueno = servicio.nombre
+        grupos.setdefault(dueno, []).append(fichero)
+    orden = [servicio.nombre for servicio in servicios] + [DUENO_RAIZ]
+    return [(dueno, len(grupos[dueno]), min(grupos[dueno]))
+            for dueno in orden if dueno in grupos]
+
+
+def servicios_con_e2e(raiz: str = ".") -> list[Servicio]:
+    """Servicios que declaran `e2e`, más el implícito de la raíz si la declara (R8).
+
+    El implícito se llama `NOMBRE_RAIZ`, vive en `.`, es `python` y usa el
+    intérprete del arnés (sin `venv`).
+    """
+    con_e2e = [servicio for servicio in cargar_servicios(raiz=raiz) if servicio.e2e]
+    declaracion = cargar_raiz(raiz=raiz)
+    if declaracion.e2e is not None:
+        con_e2e.append(Servicio(nombre=NOMBRE_RAIZ, ruta=".", lenguaje="python",
+                                e2e=declaracion.e2e))
+    return con_e2e
+
+
 # --- Estado para init.sh (R15–R16) ----------------------------------------------
 
 CODIGO_AVISO = 3
@@ -503,14 +590,26 @@ CODIGO_AVISO = 3
 _FILA_GLOBAL = re.compile(r"^\| Resultado global \| ([^|]+?) \|$", re.MULTILINE)
 
 
-def ficheros_de_ui(ficheros: list[str], servicios: list[Servicio]) -> list[str]:
-    """Ficheros del diff que casan con un glob de `rutas_ui` de su servicio (R16)."""
+def ficheros_de_ui(
+    ficheros: list[str], servicios: list[Servicio], todos: list[Servicio] | None = None
+) -> list[str]:
+    """Ficheros del diff que casan con un glob de `rutas_ui` de su servicio (R16).
+
+    Un servicio de ruta `.` (el implícito de la raíz, F-082) solo casa con los
+    ficheros que no caen en ningún servicio declarado de `todos` (por defecto,
+    `servicios`): sus `rutas_ui` no capturan la UI de otro dueño.
+    """
+    declarados = [s for s in (servicios if todos is None else todos)
+                  if s.ruta not in ("", ".")]
     tocados = set()
     for servicio in servicios:
         if servicio.e2e is None:
             continue
-        prefijo = "" if servicio.ruta in ("", ".") else f"{servicio.ruta}/"
+        de_la_raiz = servicio.ruta in ("", ".")
+        prefijo = "" if de_la_raiz else f"{servicio.ruta}/"
         for fichero in ficheros:
+            if de_la_raiz and servicio_de_ruta(fichero, declarados) is not None:
+                continue
             if any(_casa(fichero, prefijo + glob) for glob in servicio.e2e.rutas_ui):
                 tocados.add(fichero.replace("\\", "/"))
     return sorted(tocados)
@@ -521,7 +620,48 @@ def _describir_ui(ficheros: list[str]) -> str:
     return f"toca UI: {ficheros[0]}" + (f" y {resto} más" if resto else "")
 
 
+#: Motivos de los N/A sin declaración (R14): nombran las dos vías.
+SIN_DECLARACION = (f"sin {RUTA_SERVICIOS.as_posix()}: declara el bloque e2e en un "
+                   f"servicio o en el objeto raíz (mono-proyecto, con \"servicios\": []) "
+                   f"para usar la capa e2e")
+SIN_BLOQUE = ("ningún servicio declara el bloque e2e, ni el objeto raíz de "
+              f"{RUTA_SERVICIOS.as_posix()}")
+
+
+def _sufijo_ui(pendientes: list[tuple[str, int, str]]) -> str:
+    """El aviso «UI SIN DECLARAR» que se añade a la línea de la capa (R10)."""
+    duenos = "; ".join(
+        f"{dueno} ({n} fichero{'s' if n != 1 else ''}, p. ej. {primero})"
+        for dueno, n, primero in pendientes
+    )
+    return (f" · UI SIN DECLARAR: {duenos}: declara \"e2e\" o \"e2e_no_aplica\": "
+            f"\"<motivo>\" en {RUTA_SERVICIOS.as_posix()} (GUIA_INSTALACION.md, "
+            f"«Declarar la capa e2e»)")
+
+
 def estado(
+    feature: str, base: str, raiz: str = ".", git: EjecutorGit | None = None
+) -> tuple[int, str]:
+    """`(código, línea)` de la capa, con el aviso de la UI sin declarar (F-082).
+
+    La línea es la de `_estado_capa`. Si hay dueños de UI sin `e2e` ni
+    `e2e_no_aplica` (también sin feature en curso), se añade el sufijo de
+    `_sufijo_ui` y el código pasa a AVISO (3), salvo que ya fuera KO (1). El
+    prefijo no cambia: con nada declarado, la capa sigue siendo N/A.
+    """
+    codigo, linea = _estado_capa(feature, base, raiz, git)
+    try:
+        pendientes = ui_sin_declarar(raiz, git)
+    except (ValueError, OSError):
+        # Declaración rota: el KO lo da `--validar` en la §7 bis de init.sh (y
+        # `_estado_capa` si hay feature). El aviso no añade nada útil.
+        pendientes = []
+    if not pendientes:
+        return (codigo, linea)
+    return (1 if codigo == 1 else CODIGO_AVISO, linea + _sufijo_ui(pendientes))
+
+
+def _estado_capa(
     feature: str, base: str, raiz: str = ".", git: EjecutorGit | None = None
 ) -> tuple[int, str]:
     """`(código, línea)` de la capa para la feature en curso, sin ejecutar nada.
@@ -534,12 +674,12 @@ def estado(
         return (0, (f"{ETIQUETA}: N/A (sin feature en curso: ni la rama actual "
                     f"corresponde a una feature sin cerrar ni hay ninguna activa)"))
     if not (Path(raiz) / RUTA_SERVICIOS).is_file():
-        return (0, (f"{ETIQUETA}: N/A (sin {RUTA_SERVICIOS.as_posix()}: declara el "
-                    f"proyecto como servicio para usar la capa e2e)"))
+        return (0, f"{ETIQUETA}: N/A ({SIN_DECLARACION})")
     try:
-        servicios = [s for s in cargar_servicios(raiz=raiz) if s.e2e is not None]
+        declarados = cargar_servicios(raiz=raiz)
+        servicios = servicios_con_e2e(raiz)
         if not servicios:
-            return (0, f"{ETIQUETA}: N/A (ningún servicio declara el bloque e2e)")
+            return (0, f"{ETIQUETA}: N/A ({SIN_BLOQUE})")
         rigor = cargar_rigor(Path(raiz) / "harness/rigor.json")
         features = cargar_features(Path(raiz) / "harness/features.json")
         ficha = next((f for f in features if f.get("id") == feature), {})
@@ -547,7 +687,8 @@ def estado(
         exigida = exige(nivel, "e2e", rigor)
         if not exigida and not informativa(nivel, "e2e", rigor):
             return (0, f"{ETIQUETA}: N/A (nivel {nivel}: la capa no aplica)")
-        de_ui = ficheros_de_ui(ficheros_tocados(feature, base, None, raiz, git), servicios)
+        de_ui = ficheros_de_ui(ficheros_tocados(feature, base, None, raiz, git), servicios,
+                               declarados)
         requisitos = requisitos_e2e(feature, raiz)
     except (ValueError, SystemExit, OSError) as error:
         return (1, f"{ETIQUETA}: KO ({' '.join(str(error).split())})")
@@ -631,7 +772,7 @@ def copiar_plantillas(servicio: Servicio, raiz: str = ".") -> tuple[list[str], l
 
 def _plantilla(opciones: argparse.Namespace) -> int:
     try:
-        servicios = cargar_servicios(raiz=opciones.raiz)
+        servicios = servicios_con_e2e(opciones.raiz)
     except ValueError as error:
         print(f"{ETIQUETA}: configuración inválida: {error}", file=sys.stderr)
         return CODIGO_CONFIGURACION
@@ -694,7 +835,7 @@ def _ejecutar(opciones: argparse.Namespace) -> int:
               f"IPv6 sin IPv4 embebida): no se lanza nada", file=sys.stderr)
         return CODIGO_CONFIGURACION
     try:
-        servicios = cargar_servicios(raiz=raiz)
+        con_e2e = servicios_con_e2e(raiz)
     except ValueError as error:
         print(f"{ETIQUETA}: configuración inválida: {error}", file=sys.stderr)
         return CODIGO_CONFIGURACION
@@ -704,7 +845,6 @@ def _ejecutar(opciones: argparse.Namespace) -> int:
         print(f"{ETIQUETA}: no hay feature: pásala con --feature F-XXX", file=sys.stderr)
         return CODIGO_CONFIGURACION
 
-    con_e2e = [servicio for servicio in servicios if servicio.e2e is not None]
     if opciones.servicio:
         con_e2e = [s for s in con_e2e if s.nombre == opciones.servicio]
         if not con_e2e:
@@ -714,17 +854,13 @@ def _ejecutar(opciones: argparse.Namespace) -> int:
 
     requisitos = requisitos_e2e(feature, raiz)
     if not con_e2e:
-        motivo = (
-            f"sin {RUTA_SERVICIOS.as_posix()}: declara el proyecto como servicio para "
-            f"usar la capa e2e"
-            if not servicios
-            else "ningún servicio declara el bloque e2e"
-        )
+        motivo = (SIN_BLOQUE if (Path(raiz) / RUTA_SERVICIOS).is_file()
+                  else SIN_DECLARACION)
         if requisitos:
             print(f"{ETIQUETA}: incoherencia: la spec de {feature} marca requisitos "
                   f"(capa: e2e) ({', '.join(requisitos)}) y {motivo}: declara el bloque "
-                  f"e2e del servicio o cambia la capa de esos requisitos",
-                  file=sys.stderr)
+                  f"e2e de un servicio o del objeto raíz, o cambia la capa de esos "
+                  f"requisitos", file=sys.stderr)
             return CODIGO_CONFIGURACION
         print(f"{ETIQUETA}: N/A ({motivo})")
         return 0
