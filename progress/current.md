@@ -67,6 +67,10 @@
   proceso arranque, lance un nieto y escriba `nieto.pid`. Repetidos r7 y r9 con el equipo cargado por otras
   sesiones: 3 fallos en 12 ejecuciones. F-099 no toca `harness/`. El arreglo (arnés 1.10.2, F-075) llega con el arnés 1.18.0, llevado a esta rama
   desde `main` el 2026-12-21; la puerta se repite.
+- **Puerta T15 VERDE sobre `7a1b004`** (2026-12-21, `tmp/puerta-F-099`, arnés 1.18.0): 16093 passed,
+  0 failed, 2857 skipped en 4 h 05 min; cobertura 100 % (54/54, desde `main` `7f228e3`); tamaño dentro
+  de los topes (impl 220/220); carril y e2e N/A. Cumple la condición de la review pasada 2. Falta el OK
+  del humano (PARADA 2).
 
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 
