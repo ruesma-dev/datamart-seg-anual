@@ -41,10 +41,12 @@ D = Decimal
 
 DDL_F160 = """
 CREATE SCHEMA stg; CREATE SCHEMA mart;
-ALTER TABLE raw.obrctr ADD COLUMN cod varchar(24), ADD COLUMN res varchar(128),
-                       ADD COLUMN coestr text;
-CREATE TABLE raw.obrparpar (ide integer, obride integer, tip integer, cod varchar(24),
-                            ctride integer);
+-- F-099: `cod`, `res` y `raw.obrparpar` ya vienen del `RAW_DDL` de F-040
+ALTER TABLE raw.obrctr ADD COLUMN IF NOT EXISTS cod varchar(24),
+                       ADD COLUMN IF NOT EXISTS res varchar(128),
+                       ADD COLUMN IF NOT EXISTS coestr text;
+CREATE TABLE IF NOT EXISTS raw.obrparpar (ide integer, obride integer, tip integer,
+                                          cod varchar(24), ctride integer);
 CREATE TABLE stg.presupuesto (presupuesto_id bigint PRIMARY KEY, obra_id bigint NOT NULL,
                               partida_id bigint NOT NULL, ambito_id integer NOT NULL,
                               fase_num integer NOT NULL, importe numeric(18,2));
@@ -103,7 +105,10 @@ FICHEROS = (
     "06c_contraste.sql", "07_guardas.sql",
 )
 #: `06b` y `06d` (F-169) leen `retenciones`: sus sandboxes son las de F-104 y F-169.
-FUERA_DE_ESTA_SANDBOX = ("06b_retencion_cliente.sql", "06d_conciliacion_retencion.sql")
+#: `06e`-`06g` (F-099), la de F-099.
+FUERA_DE_ESTA_SANDBOX = ("06b_retencion_cliente.sql", "06d_conciliacion_retencion.sql",
+                         "06e_contratos.sql", "06f_partida_contrato.sql",
+                         "06g_documento_adjuntos.sql")
 
 
 def _dir_sql():

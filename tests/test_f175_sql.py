@@ -52,6 +52,10 @@ NUEVAS: dict[str, tuple[str, ...]] = {
 }
 
 
+#: Lo que añaden después features posteriores (F-099, R3), al final de la tabla.
+POSTERIORES: frozenset[str] = frozenset({"coeficiente_costes_indirectos", "retencion_codigo"})
+
+
 @cache
 def _sql(ruta: Path) -> str:
     assert ruta.exists(), f"SQL no encontrado: {ruta}"
@@ -116,6 +120,8 @@ def test_f175_ningun_insert_escribe_lo_retirado(tabla: str, columna: str) -> Non
 def test_f175_setup_las_columnas_nuevas_con_alter_al_final(tabla: str) -> None:
     alters = re.findall(rf"ALTER TABLE {re.escape(tabla)} ADD COLUMN IF NOT EXISTS (\w+) ",
                         _ejecutable(RUTA_SETUP))
+    # F-099 (R3) añade después las suyas a la tabla del cliente: se apartan
+    alters = [a for a in alters if a not in POSTERIORES]
     assert tuple(alters[-len(NUEVAS[tabla]):]) == NUEVAS[tabla]
 
 
@@ -123,6 +129,7 @@ def test_f175_setup_las_columnas_nuevas_con_alter_al_final(tabla: str) -> None:
 def test_f175_los_insert_escriben_lo_nuevo_al_final(tabla: str) -> None:
     ruta = RUTA_CLIENTE if tabla.endswith("cliente") else RUTA_DEVENGO
     columnas, _select = _insert(ruta, tabla)
+    columnas = [c for c in columnas if c not in POSTERIORES]  # F-099 (R3), detrás
     assert tuple(columnas[-len(NUEVAS[tabla]):]) == NUEVAS[tabla]
 
 

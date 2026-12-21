@@ -42,6 +42,8 @@ COLUMNAS_NUEVAS: dict[str, tuple[str, ...]] = {
         "iva_id", "iva_porcentaje",
         # F-175 (R10)
         "retencion_mecanismo",
+        # F-099 (R3)
+        "coeficiente_costes_indirectos", "retencion_codigo",
     ),
     "tesoreria.devengo_pendiente_partida": (
         "contrato_cliente_id", "iva_porcentaje", "fuente_iva", "retencion_porcentaje",

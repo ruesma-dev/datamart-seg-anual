@@ -955,6 +955,11 @@ objetos:
       `mart.v_pbi_dim_partida`, que suele ser mas comoda para una respuesta de
       negocio; aqui esta el arbol entero, con la jerarquia y la ruta, que es lo
       que `mart` no da.
+
+      **El contrato de obra con el cliente de cada partida y capitulo** (F-099)
+      NO esta aqui: esta en `ventas.partida_contrato` (una fila por fila de esta
+      tabla, por `partida_id`), con el contrato propio, el del capitulo y el
+      expediente; la venta por contrato, en `ventas.v_venta_contrato`.
     grano: >-
       Una fila por `partida_id`: una partida de detalle o un capitulo de
       cualquier nivel de una obra.

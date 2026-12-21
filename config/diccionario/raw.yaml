@@ -2,7 +2,7 @@
 #
 # Fichas del esquema `raw`: la copia de Sigrid, tabla a tabla.
 #
-# **A NIVEL DE OBJETO, NO DE COLUMNA** (DA-2 de la spec). Son 102 tablas con
+# **A NIVEL DE OBJETO, NO DE COLUMNA** (DA-2 de la spec). Son 111 tablas con
 # cientos de campos de cuatro letras cuyo diccionario completo —tipos, indices y
 # referencias— vive en `azure-apps/sigrid_tablas.md`. Cada ficha remite alli con
 # el `grep` de su bloque. Lo que SI se documenta aqui es lo que ese documento no
@@ -370,12 +370,15 @@ objetos:
     capa: origen
     consumo_recomendado: false
     motivo_no_consumo: >-
-      Contratos sin unir a `con`, sin proveedor resuelto y sin las retenciones
-      calculadas. Estan en las cabeceras de `cierre` y en `retenciones`.
+      Contratos sin unir a la obra ni al cliente y con los codigos de Sigrid.
+      La ficha publicada es `ventas.contratos` (F-099); lo pactado (cobro,
+      retencion, coeficientes, IVA), `tesoreria.condiciones_contrato_cliente`.
     descripcion: >-
       **Obras: Contratos de obra.** El contrato del cliente con la obra, no
-      las compras. Lo usan las vistas de cabecera de `cierre` y el arranque
-      de `retenciones`.
+      las compras. NO es un `con`: es una fila hija de la obra. Lo usan las
+      vistas de cabecera de `cierre`, el arranque de `retenciones`,
+      `tesoreria.condiciones_contrato_cliente` y, desde F-099,
+      `ventas.contratos` y sus pestañas.
 
       **Que significa cada columna**: esta ficha no las documenta (DA-2), y
       el diccionario completo de campos, tipos e indices esta en
@@ -398,9 +401,241 @@ objetos:
       modificada en Sigrid no vuelve a leerse. Los dos modos existen; el que
       corre de noche es el primero.
 
-      **No se traen** 2 columnas: solo `obs`, `tex`. Preguntar por ellas
-      aqui no devuelve nulo, devuelve "columna inexistente".
+      Se ingiere entera desde F-099: el comentario (`tex`) SI se trae,
+      cortado en Sigrid a 16.000 caracteres (D8; el mas largo medido el
+      2026-12-17 tiene 682 bytes).
     grano: Una fila por contrato de obra, identificada por `ide`.
+    clave_negocio: [ide]
+    paso_etl: ingest_raw
+    refresco: nocturno
+    columnas: {}
+
+  obrctrsit:
+    tipo: tabla
+    capa: origen
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Codigos sin traducir. Publicada en `ventas.contrato_situaciones`.
+    descripcion: >-
+      **Las situaciones del contrato de obra** (F-099). Una fila por cambio de situacion de un contrato (`ctride` -> `obrctr`), con fecha, situacion (`auxobrcts`), si es de master y su numero, y los seis importes. 750 filas en Sigrid el 2026-12-17. No guarda los coeficientes de cada momento.
+
+      Se ingiere entera; su `tex` (observaciones) se corta en Sigrid a
+      16.000 caracteres.
+
+      **Que significa cada columna**: esta ficha no las documenta (DA-2). El
+      diccionario completo de campos, tipos e indices esta en
+      `azure-apps/sigrid_tablas.md`, en el bloque `obrctrsit`, y se localiza con
+      `grep -n "^| obrctrsit " azure-apps/sigrid_tablas.md`. No se copia aqui
+      porque seria una segunda version que acabaria divergiendo.
+
+      **Como se carga.** El job nocturno arranca `run-all --full`, asi que cada
+      noche la tabla se **recarga entera** desde Sigrid. No tiene columna de
+      ultima modificacion comprobada.
+    grano: Un cambio de situacion de un contrato de obra por fila, identificado por `ide`.
+    clave_negocio: [ide]
+    paso_etl: ingest_raw
+    refresco: nocturno
+    columnas: {}
+
+  obrctrexp:
+    tipo: tabla
+    capa: origen
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Codigos sin traducir. Publicada en `ventas.contrato_expedientes`.
+    descripcion: >-
+      **Los expedientes del contrato de obra** (F-099). Un expediente por fila (`ctride` -> `obrctr`): tipo (`auxobrexp`), situacion, importe, referencia del cliente y fechas. 75 filas en Sigrid el 2026-12-17. Sin columnas de coeficiente: los coeficientes son del contrato.
+
+      Se ingiere entera; su `tex` (observaciones) se corta en Sigrid a
+      16.000 caracteres.
+
+      **Que significa cada columna**: esta ficha no las documenta (DA-2). El
+      diccionario completo de campos, tipos e indices esta en
+      `azure-apps/sigrid_tablas.md`, en el bloque `obrctrexp`, y se localiza con
+      `grep -n "^| obrctrexp " azure-apps/sigrid_tablas.md`. No se copia aqui
+      porque seria una segunda version que acabaria divergiendo.
+
+      **Como se carga.** El job nocturno arranca `run-all --full`, asi que cada
+      noche la tabla se **recarga entera** desde Sigrid. No tiene columna de
+      ultima modificacion comprobada.
+    grano: Un expediente de un contrato de obra por fila, identificado por `ide`.
+    clave_negocio: [ide]
+    paso_etl: ingest_raw
+    refresco: nocturno
+    columnas: {}
+
+  obrctrexpsit:
+    tipo: tabla
+    capa: origen
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Codigos sin traducir. Publicada en `ventas.expediente_situaciones`.
+    descripcion: >-
+      **Las situaciones de los expedientes** (F-099). Una fila por cambio de situacion de un expediente (`expide` -> `obrctrexp`), con fecha, situacion, master e importes.
+
+      Se ingiere entera; su `tex` (observaciones) se corta en Sigrid a
+      16.000 caracteres.
+
+      **Que significa cada columna**: esta ficha no las documenta (DA-2). El
+      diccionario completo de campos, tipos e indices esta en
+      `azure-apps/sigrid_tablas.md`, en el bloque `obrctrexpsit`, y se localiza con
+      `grep -n "^| obrctrexpsit " azure-apps/sigrid_tablas.md`. No se copia aqui
+      porque seria una segunda version que acabaria divergiendo.
+
+      **Como se carga.** El job nocturno arranca `run-all --full`, asi que cada
+      noche la tabla se **recarga entera** desde Sigrid. No tiene columna de
+      ultima modificacion comprobada.
+    grano: Un cambio de situacion de un expediente por fila, identificado por `ide`.
+    clave_negocio: [ide]
+    paso_etl: ingest_raw
+    refresco: nocturno
+    columnas: {}
+
+  obrctranu:
+    tipo: tabla
+    capa: origen
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Publicada en `ventas.contrato_anualidades`.
+    descripcion: >-
+      **Las anualidades del contrato de obra** (F-099). Una anualidad por fila (`ctride` -> `obrctr`): año, partida presupuestaria e importes adjudicado, ampliado y certificado. 3 filas en Sigrid el 2026-12-17.
+
+      Se ingiere entera; su `tex` (observaciones) se corta en Sigrid a
+      16.000 caracteres.
+
+      **Que significa cada columna**: esta ficha no las documenta (DA-2). El
+      diccionario completo de campos, tipos e indices esta en
+      `azure-apps/sigrid_tablas.md`, en el bloque `obrctranu`, y se localiza con
+      `grep -n "^| obrctranu " azure-apps/sigrid_tablas.md`. No se copia aqui
+      porque seria una segunda version que acabaria divergiendo.
+
+      **Como se carga.** El job nocturno arranca `run-all --full`, asi que cada
+      noche la tabla se **recarga entera** desde Sigrid. No tiene columna de
+      ultima modificacion comprobada.
+    grano: Una anualidad de un contrato de obra por fila, identificada por `ide`.
+    clave_negocio: [ide]
+    paso_etl: ingest_raw
+    refresco: nocturno
+    columnas: {}
+
+  obrctrpro:
+    tipo: tabla
+    capa: origen
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Codigos sin traducir. Publicada en `ventas.contrato_prorrogas`.
+    descripcion: >-
+      **Las prorrogas del contrato de obra** (F-099). Una prorroga por fila (`ctride` -> `obrctr`): fecha del acta, duracion en meses, tipo (`auxobrctp`) y estado (`cteide`, catalogo no ingerido). 8 filas en Sigrid el 2026-12-17.
+
+      Se ingiere entera; su `tex` (observaciones) se corta en Sigrid a
+      16.000 caracteres.
+
+      **Que significa cada columna**: esta ficha no las documenta (DA-2). El
+      diccionario completo de campos, tipos e indices esta en
+      `azure-apps/sigrid_tablas.md`, en el bloque `obrctrpro`, y se localiza con
+      `grep -n "^| obrctrpro " azure-apps/sigrid_tablas.md`. No se copia aqui
+      porque seria una segunda version que acabaria divergiendo.
+
+      **Como se carga.** El job nocturno arranca `run-all --full`, asi que cada
+      noche la tabla se **recarga entera** desde Sigrid. No tiene columna de
+      ultima modificacion comprobada.
+    grano: Una prorroga de un contrato de obra por fila, identificada por `ide`.
+    clave_negocio: [ide]
+    paso_etl: ingest_raw
+    refresco: nocturno
+    columnas: {}
+
+  auxobrcon:
+    tipo: tabla
+    capa: origen
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Catalogo: el tipo ya traducido esta en `ventas.contratos`.
+    descripcion: >-
+      **Los tipos de contrato de obra** (F-099). Catalogo de `obrctr.tipide`: codigo y nombre.
+
+      **Que significa cada columna**: esta ficha no las documenta (DA-2). El
+      diccionario completo de campos, tipos e indices esta en
+      `azure-apps/sigrid_tablas.md`, en el bloque `auxobrcon`, y se localiza con
+      `grep -n "^| auxobrcon " azure-apps/sigrid_tablas.md`. No se copia aqui
+      porque seria una segunda version que acabaria divergiendo.
+
+      **Como se carga.** El job nocturno arranca `run-all --full`, asi que cada
+      noche la tabla se **recarga entera** desde Sigrid. No tiene columna de
+      ultima modificacion comprobada.
+    grano: Un tipo de contrato de obra por fila, identificado por `ide`.
+    clave_negocio: [ide]
+    paso_etl: ingest_raw
+    refresco: nocturno
+    columnas: {}
+
+  auxobrcts:
+    tipo: tabla
+    capa: origen
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Catalogo: la situacion ya traducida esta en `ventas.contratos` y sus pestañas.
+    descripcion: >-
+      **Las situaciones de contratos y expedientes** (F-099). Catalogo de `sitide` de `obrctr`, `obrctrsit`, `obrctrexp` y `obrctrexpsit`: codigo y nombre de la situacion.
+
+      **Que significa cada columna**: esta ficha no las documenta (DA-2). El
+      diccionario completo de campos, tipos e indices esta en
+      `azure-apps/sigrid_tablas.md`, en el bloque `auxobrcts`, y se localiza con
+      `grep -n "^| auxobrcts " azure-apps/sigrid_tablas.md`. No se copia aqui
+      porque seria una segunda version que acabaria divergiendo.
+
+      **Como se carga.** El job nocturno arranca `run-all --full`, asi que cada
+      noche la tabla se **recarga entera** desde Sigrid. No tiene columna de
+      ultima modificacion comprobada.
+    grano: Una situacion de contrato o expediente por fila, identificada por `ide`.
+    clave_negocio: [ide]
+    paso_etl: ingest_raw
+    refresco: nocturno
+    columnas: {}
+
+  auxobrexp:
+    tipo: tabla
+    capa: origen
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Catalogo: el tipo ya traducido esta en `ventas.contrato_expedientes`.
+    descripcion: >-
+      **Los tipos de expediente** (F-099). Catalogo de `obrctrexp.tipide`: codigo y nombre.
+
+      **Que significa cada columna**: esta ficha no las documenta (DA-2). El
+      diccionario completo de campos, tipos e indices esta en
+      `azure-apps/sigrid_tablas.md`, en el bloque `auxobrexp`, y se localiza con
+      `grep -n "^| auxobrexp " azure-apps/sigrid_tablas.md`. No se copia aqui
+      porque seria una segunda version que acabaria divergiendo.
+
+      **Como se carga.** El job nocturno arranca `run-all --full`, asi que cada
+      noche la tabla se **recarga entera** desde Sigrid. No tiene columna de
+      ultima modificacion comprobada.
+    grano: Un tipo de expediente por fila, identificado por `ide`.
+    clave_negocio: [ide]
+    paso_etl: ingest_raw
+    refresco: nocturno
+    columnas: {}
+
+  auxobrctp:
+    tipo: tabla
+    capa: origen
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Catalogo: el tipo ya traducido esta en `ventas.contrato_prorrogas`.
+    descripcion: >-
+      **Los tipos de prorroga** (F-099). Catalogo de `obrctrpro.ctpide`: codigo y nombre.
+
+      **Que significa cada columna**: esta ficha no las documenta (DA-2). El
+      diccionario completo de campos, tipos e indices esta en
+      `azure-apps/sigrid_tablas.md`, en el bloque `auxobrctp`, y se localiza con
+      `grep -n "^| auxobrctp " azure-apps/sigrid_tablas.md`. No se copia aqui
+      porque seria una segunda version que acabaria divergiendo.
+
+      **Como se carga.** El job nocturno arranca `run-all --full`, asi que cada
+      noche la tabla se **recarga entera** desde Sigrid. No tiene columna de
+      ultima modificacion comprobada.
+    grano: Un tipo de prorroga por fila, identificado por `ide`.
     clave_negocio: [ide]
     paso_etl: ingest_raw
     refresco: nocturno

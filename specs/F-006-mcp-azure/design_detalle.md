@@ -347,6 +347,14 @@ infraestructura.
 > `tesoreria.efectos` y con guarda) y `tesoreria_restringida.efecto_procesos`
 > (la completa, con `restringido`), las dos de `raw.rac`. Sin regla nueva ni
 > ingesta nueva. El inventario pasa a **357 objetos**.
+>
+> **Enmienda del 2026-12-17 (F-099, los contratos de obra con el cliente).**
+> Entran nueve tablas de `raw` (las pestanas del contrato de obra y sus
+> catalogos: `obrctrsit`, `obrctrexp`, `obrctrexpsit`, `obrctranu`,
+> `obrctrpro`, `auxobrcon`, `auxobrcts`, `auxobrexp`, `auxobrctp`) y en
+> `ventas` ocho tablas (`contratos` y sus cinco pestanas, `partida_contrato` y
+> `documento_adjuntos`) y una vista (`v_venta_contrato`). Sin regla nueva
+> (`R-SIGRID-CON`, 111 tablas). El inventario pasa a **375 objetos**.
 
 Punto de partida: `config/diccionario_datos.yaml` del prototipo `mcp-bbdd`
 (1.083 líneas, 34 fichas). Se conserva su espíritu —ficha con `descripcion`,

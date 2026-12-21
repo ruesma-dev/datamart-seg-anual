@@ -967,7 +967,20 @@
 # `restringido`). Las fichas de las dos `efectos` y la de
 # `compras.documento_procesos` apuntan al historial. Sin regla nueva: valen
 # `R-PERFILES` y `R-TESORERIA-ESTADO` tal cual.
-version: 92
+#
+# version 93 (F-099, 2026-12-17): LOS CONTRATOS DE OBRA CON EL CLIENTE. Entran
+# nueve tablas de `raw` (las pestanas del contrato y sus catalogos: 111 en
+# `R-SIGRID-CON`) y en `ventas` la ficha `ventas.contratos` con sus cinco
+# pestanas (`contrato_situaciones`, `contrato_expedientes`,
+# `expediente_situaciones`, `contrato_anualidades`, `contrato_prorrogas`), el
+# contrato de cada partida (`ventas.partida_contrato`), la venta por contrato
+# (`ventas.v_venta_contrato`) y el contrato firmado y sus adendas
+# (`ventas.documento_adjuntos`). `tesoreria.condiciones_contrato_cliente` gana
+# `coeficiente_costes_indirectos` y `retencion_codigo`; `contrato_nombre` de
+# facturas y certificaciones sale de `raw.obrctr`. El contrato no es un `con`:
+# sin estado de documento, procesos ni memo; no hay pedido de venta (0 filas).
+# Sin regla nueva: valen `R-VENTAS-TRES-CIFRAS` y `R-VENTA-COEFICIENTES`.
+version: 93
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
@@ -1647,7 +1660,7 @@ reglas:
       contra su copia literal en el datamart, con los mismos nombres), seis
       cosas.
 
-      **1. `ide` es la clave de las tablas** (de las 102 tablas que lee
+      **1. `ide` es la clave de las tablas** (de las 111 tablas que lee
       datamart-seg-anual, de todas). Se llama igual en todas, es el indice
       primario y es unico. Un campo que acaba en `ide` —`conide`,
       `entide`, `obride`— es una referencia a el.
@@ -1661,7 +1674,7 @@ reglas:
       alta— **y es de donde se toman para esas diez**. Pero **no asumas que un
       campo esta en `con` solo porque exista alli**: hay tablas cuyos campos
       propios se leen **sin pasar por `con`**, y estas son, con
-      el campo exacto: `apa` (`apa.fec`, `apa.res`); `apu` (`apu.fec`, `apu.res`); `auxala` (`auxala.cod`, `auxala.res`); `auxban` (`auxban.res`); `auxcob` (`auxcob.cod`, `auxcob.res`); `auxdel` (`auxdel.cod`, `auxdel.res`); `auxefc` (`auxefc.res`); `auxefp` (`auxefp.res`); `auxemp` (`auxemp.res`); `auxgra` (`auxgra.cod`, `auxgra.res`); `auxhor` (`auxhor.cod`, `auxhor.res`); `auxrestip` (`auxrestip.res`); `auxmun` (`auxmun.res`); `auxnap` (`auxnap.res`); `auxobramb` (`auxobramb.cod`, `auxobramb.res`); `auxobrcla` (`auxobrcla.res`); `auxobrtip` (`auxobrtip.res`); `auxofc` (`auxofc.cod`, `auxofc.res`); `auxpag` (`auxpag.cod`, `auxpag.res`); `auxpro` (`auxpro.res`); `auxpronat` (`auxpronat.cod`, `auxpronat.res`); `auxrcp` (`auxrcp.cod`, `auxrcp.res`); `auxtrcp` (`auxtrcp.cod`, `auxtrcp.res`); `cli` (`cli.cif`, `cli.raz`); `conest` (`conest.cod`, `conest.res`); `conext` (`conext.cod`); `confir` (`confir.cod`, `confir.fec`); `ctrpro` (`ctrpro.res`); `dcapro` (`dcapro.res`); `dcfpro` (`dcfpro.res`); `dcopro` (`dcopro.res`); `dncpro` (`dncpro.fec`, `dncpro.res`); `dvfpro` (`dvfpro.res`); `gra` (`gra.cod`, `gra.fec`, `gra.res`); `obrfas` (`obrfas.res`); `obrfasamb` (`obrfasamb.fec`, `obrfasamb.res`); `hmores` (`hmores.fec`); `log` (`log.cod`, `log.fec`); `obrctr` (`obrctr.cod`, `obrctr.res`); `obrparpar` (`obrparpar.cod`, `obrparpar.res`); `prmtpl` (`prmtpl.cod`, `prmtpl.res`); `prv` (`prv.cif`, `prv.raz`); `rac` (`rac.fec`, `rac.res`); `rcp` (`rcp.fec`); `res` (`res.cif`); `usu` (`usu.cod`, `usu.res`). Ahi el valor bueno es el de la tabla, no el de
+      el campo exacto: `apa` (`apa.fec`, `apa.res`); `apu` (`apu.fec`, `apu.res`); `auxala` (`auxala.cod`, `auxala.res`); `auxban` (`auxban.res`); `auxcob` (`auxcob.cod`, `auxcob.res`); `auxdel` (`auxdel.cod`, `auxdel.res`); `auxefc` (`auxefc.res`); `auxefp` (`auxefp.res`); `auxemp` (`auxemp.res`); `auxgra` (`auxgra.cod`, `auxgra.res`); `auxhor` (`auxhor.cod`, `auxhor.res`); `auxrestip` (`auxrestip.res`); `auxmun` (`auxmun.res`); `auxnap` (`auxnap.res`); `auxobramb` (`auxobramb.cod`, `auxobramb.res`); `auxobrcla` (`auxobrcla.res`); `auxobrcon` (`auxobrcon.cod`, `auxobrcon.res`); `auxobrctp` (`auxobrctp.cod`, `auxobrctp.res`); `auxobrcts` (`auxobrcts.cod`, `auxobrcts.res`); `auxobrexp` (`auxobrexp.cod`, `auxobrexp.res`); `auxobrtip` (`auxobrtip.res`); `auxofc` (`auxofc.cod`, `auxofc.res`); `auxpag` (`auxpag.cod`, `auxpag.res`); `auxpro` (`auxpro.res`); `auxpronat` (`auxpronat.cod`, `auxpronat.res`); `auxrcp` (`auxrcp.cod`, `auxrcp.res`); `auxtrcp` (`auxtrcp.cod`, `auxtrcp.res`); `cli` (`cli.cif`, `cli.raz`); `conest` (`conest.cod`, `conest.res`); `conext` (`conext.cod`); `confir` (`confir.cod`, `confir.fec`); `ctrpro` (`ctrpro.res`); `dcapro` (`dcapro.res`); `dcfpro` (`dcfpro.res`); `dcopro` (`dcopro.res`); `dncpro` (`dncpro.fec`, `dncpro.res`); `dvfpro` (`dvfpro.res`); `gra` (`gra.cod`, `gra.fec`, `gra.res`); `obrfas` (`obrfas.res`); `obrfasamb` (`obrfasamb.fec`, `obrfasamb.res`); `hmores` (`hmores.fec`); `log` (`log.cod`, `log.fec`); `obrctr` (`obrctr.cod`, `obrctr.res`); `obrctrexp` (`obrctrexp.cod`, `obrctrexp.res`); `obrctrexpsit` (`obrctrexpsit.fec`); `obrctrpro` (`obrctrpro.fec`); `obrctrsit` (`obrctrsit.fec`); `obrparpar` (`obrparpar.cod`, `obrparpar.res`); `prmtpl` (`prmtpl.cod`, `prmtpl.res`); `prv` (`prv.cif`, `prv.raz`); `rac` (`rac.fec`, `rac.res`); `rcp` (`rcp.fec`); `res` (`res.cif`); `usu` (`usu.cod`, `usu.res`). Ahi el valor bueno es el de la tabla, no el de
       `con`.
 
       **4. Y hay tablas que no cuelgan de `con` en absoluto**: `auxhor`, `auxobramb`, `cerprodes`, `hmores`, `obrfas`, `obrfasamb`, `obrparpre`, `reshor`

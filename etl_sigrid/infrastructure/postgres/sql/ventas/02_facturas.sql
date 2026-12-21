@@ -37,8 +37,13 @@
 --
 -- Importes de `raw` en `double precision`: se castean a NUMERIC (sin ROUND).
 --
+-- EL CONTRATO (F-099 R15): `contrato_nombre` es `raw.obrctr.res`. Hasta F-099
+-- salia de `raw.con`, donde el contrato de obra no esta (no es un `con`), y
+-- quedaba NULL en todas las facturas con contrato.
+--
 -- Lee de: raw.dvf, raw.dvfpro, raw.dvfrec, raw.con, raw.conest (tipo 11),
---         raw.obr, raw.cerpro, maestro.centros_coste y ventas.clientes.
+--         raw.obr, raw.obrctr, raw.cerpro, maestro.centros_coste y
+--         ventas.clientes.
 -- Escribe en: ventas.facturas, ventas.factura_lineas, ventas.factura_recargos.
 -- ============================================================================
 
@@ -101,7 +106,7 @@ LEFT JOIN maestro.centros_coste cc ON cc.centro_coste_id = NULLIF(f.cenide, 0)
 -- La cabecera solo decide si la factura NO tiene centro de coste (R10).
 LEFT JOIN raw.obr ob ON ob.ide = NULLIF(f.obride, 0) AND COALESCE(f.cenide, 0) = 0
 LEFT JOIN raw.con obc ON obc.ide = ob.ide
-LEFT JOIN raw.con kc ON kc.ide = NULLIF(f.ctride, 0)
+LEFT JOIN raw.obrctr kc ON kc.ide = NULLIF(f.ctride, 0)  -- F-099 R15: el contrato es obrctr, no un con
 LEFT JOIN recargos rc ON rc.factura_id = f.ide
 LEFT JOIN lineas ln ON ln.factura_id = f.ide;
 

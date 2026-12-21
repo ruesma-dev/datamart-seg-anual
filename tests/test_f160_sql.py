@@ -439,8 +439,10 @@ def test_f160_d6_no_toca_el_contraste_de_f040() -> None:
 
 def _guarda_f160() -> str:
     sql = _sql("07_guardas.sql")
-    assert sql.count("DO $$") == 2, "la de F-040 y la de F-160"
-    return sql[sql.rindex("DO $$"):]
+    # F-099 añade detrás su bloque de recuentos (R20): el de F-160 es el segundo
+    assert sql.count("DO $$") == 3, "la de F-040, la de F-160 y la de F-099"
+    inicio = sql.index("DO $$", sql.index("DO $$") + 1)
+    return sql[inicio:sql.index("DO $$", inicio + 1)]
 
 
 def test_f160_r21_las_cinco_igualdades() -> None:

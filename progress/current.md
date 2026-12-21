@@ -22,8 +22,18 @@
   lleva el `datamart_modelo.yaml` de F-099 (`eeb11d8`, 111 tablas) y `main` aún no tiene F-099 (102).
   Comprobado: lo que genera esta rama es idéntico byte a byte a `eeb11d8^`. Se cura al integrar F-099.
   Resto de la puerta: modelos por rol OK, CAPA E2E N/A, cobertura/tamaño/carril N/A (rama sin feature).
-- Pendiente: OK del humano al merge a `main`; decidir si el spec-author sigue en Opus
-  (`harness/modelos.local.json`) o pasa a Fable, el de serie. Detalle: `progress/impl_arnes-1.18.0.md`.
+- **Integrada con el OK del humano (2026-12-21)**: `main` `7f228e3` y `dev` `1d0c457`, sin push. El
+  spec-author queda en Fable, el de serie (el humano no pidió seguir en Opus). Detalle:
+  `progress/impl_arnes-1.18.0.md`.
+
+## 2026-12-21 · F-099 `done` · pendiente del despliegue (humano)
+
+- Cerrada con el OK del humano el 2026-12-21; resumen en `progress/history.md`. Merges a `main` y `dev`.
+- **Pendiente (humano)**: push; imagen nueva del job `caj-datamart-seg-dev`; la nocturna publica el
+  diccionario v93 con esa imagen; reiniciar `mcp-bbdd`. Hasta entonces la imagen vieja deja los objetos
+  de F-099 con la foto del 2026-12-19 y `contrato_nombre` vuelve a salir vacío.
+- **Pendiente (líder)**: tras el despliegue, comprobar la imagen del job y la v93 publicada y avisar a la
+  sesión «Mcp» de que `ventas.documento_adjuntos` ya se puede usar (su M0 de la F-040 de `mcp-bbdd`).
 
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 

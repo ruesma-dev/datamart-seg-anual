@@ -20,7 +20,9 @@
 --   (estados 2, 3 y 4); NULL en las que no cuentan y en las sin contrato.
 --
 -- LA OBRA: la de la cabecera (`cer.obride`, en el 100 %) y, si no, la del
--- centro de coste. El contrato de venta, de `raw.obrctr`.
+-- centro de coste. El contrato de venta, de `raw.obrctr`, y su nombre
+-- (`contrato_nombre`) es `obrctr.res` desde F-099 (R15): antes lo buscaba en
+-- `raw.con`, donde el contrato no esta, y quedaba NULL.
 -- Las lineas y los recargos se agregan ANTES de unir; los recargos se
 -- reparten SOLO por `ventas.fn_clase_recargo` (R11). Importes de `raw` en
 -- `double precision`: se castean a NUMERIC (sin ROUND).
@@ -65,7 +67,7 @@ WITH lineas AS (
         COALESCE(ob.ide, cc.obra_id)                        AS obra_id,
         COALESCE(obc.cod, cc.codigo_obra)                   AS codigo_obra,
         NULLIF(k.ctride, 0)                                 AS contrato_id,
-        kc.res                                              AS contrato_nombre,
+        oc.res                                              AS contrato_nombre,
         NULLIF(k.entide, 0)                                 AS cliente_id,
         vc.nombre                                           AS nombre_cliente,
         c.est                                               AS estado_codigo,
@@ -89,7 +91,6 @@ WITH lineas AS (
     LEFT JOIN raw.con obc ON obc.ide = ob.ide
     LEFT JOIN maestro.centros_coste cc ON cc.centro_coste_id = NULLIF(k.cenide, 0)
     LEFT JOIN raw.obrctr oc ON oc.ide = NULLIF(k.ctride, 0)
-    LEFT JOIN raw.con kc ON kc.ide = oc.ide
     LEFT JOIN ventas.clientes vc ON vc.cliente_id = NULLIF(k.entide, 0)
     LEFT JOIN lineas ln ON ln.certificacion_id = k.ide
 )

@@ -197,8 +197,14 @@ def test_f175_r15_ficha_de_cada_columna_nueva(ficha: str, columna: str) -> None:
 
 
 def test_f175_r15_las_nuevas_van_al_final_de_cada_ficha() -> None:
+    # F-099 (R3) añade dos columnas detrás en la del cliente
+    posteriores = {"condiciones_contrato_cliente": ("coeficiente_costes_indirectos", "retencion_codigo")}
     for ficha, nuevas in NUEVAS.items():
         columnas = list(_fichas()[ficha]["columnas"])
+        detras = posteriores.get(ficha, ())
+        if detras:
+            assert tuple(columnas[-len(detras):]) == detras, ficha
+            columnas = columnas[:-len(detras)]
         assert tuple(columnas[-len(nuevas):]) == nuevas, ficha
 
 

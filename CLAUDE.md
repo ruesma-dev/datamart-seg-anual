@@ -144,7 +144,12 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   `contraste_contrato`, `contraste_obra`, `v_cobertura_contraste` y
   `v_cobertura_coeficientes` (el producido, «Importe Origen», ya en PEC; lo
   comparable, «ImpOri + coe»: el ámbito 5 por el coeficiente del contrato de
-  cada partida); lee `stg` y `mart` de la misma noche por posición. **`tesoreria/` (F-037)** es la cartera de
+  cada partida); lee `stg` y `mart` de la misma noche por posición. Desde F-099,
+  los contratos de obra con el cliente (`obrctr`, que no es un `con`: tiene
+  situación, no estado ni procesos; no hay pedido de venta): `contratos` y sus
+  cinco pestañas, `partida_contrato` (el contrato PROPIO de cada partida de
+  `stg.partidas`), `v_venta_contrato` y `documento_adjuntos` (el contrato firmado
+  y las adendas de la obra). **`tesoreria/` (F-037)** es la cartera de
   cobros y pagos (un efecto de `raw.pag`/`raw.cob` por fila) en dos esquemas,
   como la contabilidad: `tesoreria` (la general) y `tesoreria_restringida` (con
   los pagos de nómina, embargo y cuota; solo el perfil total). BAJA no se suma

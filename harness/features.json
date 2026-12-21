@@ -225,7 +225,7 @@
       ],
       "status": "pending",
       "sdd": true,
-      "priority": 64,
+      "priority": 65,
       "branch": "feature/F-017-cierre-costes-indirectos"
     },
     {
@@ -237,7 +237,7 @@
       ],
       "status": "pending",
       "sdd": true,
-      "priority": 68,
+      "priority": 69,
       "branch": "feature/F-018-validacion-cierre-mensual"
     },
     {
@@ -256,7 +256,7 @@
       ],
       "status": "pending",
       "sdd": false,
-      "priority": 76,
+      "priority": 77,
       "branch": "feature/F-012-auditoria-costes-azure"
     },
     {
@@ -281,7 +281,7 @@
       ],
       "status": "pending",
       "sdd": true,
-      "priority": 77,
+      "priority": 78,
       "branch": "feature/F-013-carga-excels-aux"
     },
     {
@@ -293,7 +293,7 @@
       ],
       "status": "pending",
       "sdd": true,
-      "priority": 78,
+      "priority": 79,
       "branch": "feature/F-010-carga-excels-auxiliares"
     },
     {
@@ -305,7 +305,7 @@
       ],
       "status": "pending",
       "sdd": true,
-      "priority": 79,
+      "priority": 80,
       "branch": "feature/F-007-disparo-manual-web"
     },
     {
@@ -318,7 +318,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 65,
+      "priority": 66,
       "branch": "feature/F-022-desempate-obrfasamb"
     },
     {
@@ -368,7 +368,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 69,
+      "priority": 70,
       "branch": "feature/F-028-puerta-stg-distingue-fallo"
     },
     {
@@ -392,7 +392,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "critico",
-      "priority": 59,
+      "priority": 60,
       "branch": "feature/F-029-mutacion-fiable"
     },
     {
@@ -409,7 +409,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "documental",
-      "priority": 66,
+      "priority": 67,
       "branch": "feature/F-030-reglas-negocio-compartidas"
     },
     {
@@ -427,7 +427,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 61,
+      "priority": 62,
       "branch": "feature/F-031-alerta-no-se-resuelve"
     },
     {
@@ -444,7 +444,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 80,
+      "priority": 81,
       "branch": "feature/F-032-limpieza-secretos-y-puesto"
     },
     {
@@ -461,7 +461,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "documental",
-      "priority": 70,
+      "priority": 71,
       "branch": "feature/F-033-azure-apps-al-dia"
     },
     {
@@ -478,7 +478,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 72,
+      "priority": 73,
       "branch": "feature/F-026-rbac-propagacion"
     },
     {
@@ -534,7 +534,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 33,
+      "priority": 34,
       "branch": "feature/F-036-oficios"
     },
     {
@@ -590,7 +590,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 53,
+      "priority": 54,
       "branch": "feature/F-039-vistas-puente"
     },
     {
@@ -628,7 +628,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "critico",
-      "priority": 50,
+      "priority": 51,
       "branch": "feature/F-041-mutacion-fiable"
     },
     {
@@ -661,7 +661,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 51,
+      "priority": 52,
       "branch": "feature/F-043-secreto-versionado"
     },
     {
@@ -693,7 +693,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 52,
+      "priority": 53,
       "branch": "feature/F-046-contraste-desgloses"
     },
     {
@@ -724,7 +724,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 55,
+      "priority": 56,
       "branch": "feature/F-048-guardian-secretos-poroso"
     },
     {
@@ -740,7 +740,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 57,
+      "priority": 58,
       "branch": "feature/F-049-sello-pendiente-mutacion"
     },
     {
@@ -756,7 +756,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "documental",
-      "priority": 62,
+      "priority": 63,
       "branch": "feature/F-050-fases-duplicadas-sigrid"
     },
     {
@@ -834,7 +834,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 30,
+      "priority": 31,
       "branch": "feature/F-055-mundo-proveedor"
     },
     {
@@ -884,7 +884,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "critico",
-      "priority": 54,
+      "priority": 55,
       "branch": "feature/F-058-estados-financieros"
     },
     {
@@ -897,7 +897,7 @@
         "Resuelto y escrito como se identifica al mismo tercero entre empresas distintas, que tienen subcuentas distintas",
         "Documentado en el diccionario que significa 'posicion' y 'pendiente' aqui, para que el MCP no lo confunda con lo que publica compras"
       ],
-      "priority": 63,
+      "priority": 64,
       "rigor": "estandar",
       "branch": "feature/F-060-posicion-terceros",
       "status": "pending",
@@ -914,7 +914,7 @@
         "Contrastado contra el coste de personal que hoy publica el seguimiento, con las diferencias explicadas",
         "Publicados los movimientos y el saldo de las cuentas analiticas de contrapartida de los recursos (peticion de Juan Romero del 24-09), con lo que queda por repartir a obra, y medido y declarado si el asiento de nominas entra o no en esas cuentas"
       ],
-      "priority": 67,
+      "priority": 68,
       "rigor": "critico",
       "branch": "feature/F-061-coste-personal-obra",
       "status": "pending",
@@ -931,7 +931,7 @@
         "Validado por Administracion contra al menos una declaracion real ya presentada",
         "Documentado que este objeto NO sustituye a la declaracion oficial y para que sirve exactamente"
       ],
-      "priority": 71,
+      "priority": 72,
       "rigor": "estandar",
       "branch": "feature/F-062-impuestos",
       "status": "pending",
@@ -947,7 +947,7 @@
         "Contrastado contra el total que la analitica reparte como GENERALES, con la diferencia cuantificada por ano Y EXPLICADA: que parte es gasto no repartido, que parte es diferencia de criterio y que parte no cuadra",
         "NO se cambia el criterio de reparto en esta feature. Si la diferencia sugiere que deberia cambiarse, se lleva a Negocio como propuesta con el numero delante"
       ],
-      "priority": 73,
+      "priority": 74,
       "rigor": "critico",
       "branch": "feature/F-063-generales-reparto",
       "status": "pending",
@@ -964,7 +964,7 @@
         "Distinguidos los apuntes manuales de los generados por documento, con su volumen",
         "El aviso que se pasa a F-058 dice que parte del gasto NO DEBE atribuirse a obra por ser estructura, y que parte falta por error"
       ],
-      "priority": 75,
+      "priority": 76,
       "rigor": "estandar",
       "branch": "feature/F-064-control-interno-contable",
       "status": "pending",
@@ -984,7 +984,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "documental",
-      "priority": 48,
+      "priority": 49,
       "branch": "feature/F-065-creditos-cpu-tras-la-ventana"
     },
     {
@@ -1060,7 +1060,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 49,
+      "priority": 50,
       "branch": "feature/F-069-mejoras-arnes-review-f066"
     },
     {
@@ -1078,7 +1078,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 41,
+      "priority": 42,
       "branch": "feature/F-070-auditoria-calidad-diccionario"
     },
     {
@@ -1154,7 +1154,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 46,
+      "priority": 47,
       "branch": "feature/F-075-alcance-de-las-puertas"
     },
     {
@@ -1175,7 +1175,7 @@
       "status": "todo",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 7,
+      "priority": 8,
       "branch": "feature/F-076-ambitos-certificacion",
       "notes": "2026-11-16: COMPROMETIDA por el humano («vamos con las 5 que quedan de ventas, ponlas en las primeras prioridades»): prioridad 33 -> 4; el resto del backlog baja 5 puestos. 2026-11-20: Juan Romero la pide otra vez (correo del 2026-11-19, punto 11, ejemplo obra 0721): las LÍNEAS de la certificación por partida, con medición y precio a origen, anterior y del periodo; hoy solo salen totales. El ámbito 5 `VEN` ya está en `stg.presupuesto` por partida; `cerpro.paride` apenas se rellena (5 de 6.362 líneas, F-040), así que la vía es el ámbito y no `cerpro`."
     },
@@ -1191,7 +1191,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 43,
+      "priority": 44,
       "branch": "feature/F-077-flag-reconstruir-todo-sin-test"
     },
     {
@@ -1288,7 +1288,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 44,
+      "priority": 45,
       "branch": "feature/F-082-supervivientes-f025"
     },
     {
@@ -1369,7 +1369,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "critico",
-      "priority": 42,
+      "priority": 43,
       "branch": "feature/F-087-rol-propio-de-power-bi"
     },
     {
@@ -1388,7 +1388,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 45,
+      "priority": 46,
       "branch": "feature/F-088-guardian-de-recuentos-y-la-guarda-que-falta"
     },
     {
@@ -1407,7 +1407,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 38,
+      "priority": 39,
       "branch": "feature/F-089-el-mcp-cachea-el-diccionario"
     },
     {
@@ -1446,7 +1446,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 39,
+      "priority": 40,
       "branch": "feature/F-091-factura-asiento"
     },
     {
@@ -1470,7 +1470,7 @@
       "status": "todo",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 18,
+      "priority": 19,
       "branch": "feature/F-092-productos-y-centro-de-coste"
     },
     {
@@ -1487,7 +1487,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 37,
+      "priority": 38,
       "branch": "feature/F-093-obra-de-cabecera"
     },
     {
@@ -1535,7 +1535,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "critico",
-      "priority": 31,
+      "priority": 32,
       "branch": "feature/F-096-plan-mensual-sin-tope"
     },
     {
@@ -1567,13 +1567,13 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 34,
+      "priority": 35,
       "branch": "feature/F-098-fases-por-ambito-y-controles"
     },
     {
       "id": "F-099",
       "title": "Los contratos de obra con el cliente (expedientes): importe adjudicado, coeficientes por separado, fechas y las partidas que cuelgan de cada uno",
-      "description": "Pedida por **Juan Romero** (Dir. Admon y Control de Costes) por correo el 2026-09-22, «Datamart: publicar los contratos de obra (expedientes) con importe adjudicado y coeficientes». Sus palabras: «Ahora solo estan los contratos de compra a proveedores. De los contratos de obra lo unico que llega son las fechas, agregadas en la cabecera de la obra, y el importe oficial de venta con los coeficientes ya aplicados, pero sin saber cuales.» LO QUE PIDE, por cada expediente: obra, codigo y descripcion del expediente, y cliente; importe adjudicado; los coeficientes que se le aplican (GG, BI, baja, revision de precios u otros) POR SEPARADO; fechas; y que partidas o unidades cuelgan de cada expediente. PARA QUE: «certificar con los criterios del cliente: a veces quiere ciertas unidades con unos coeficientes, otras con coeficientes distintos, y otras sin coeficientes (por ejemplo, por temas de ICIO). Con estos datos podre revisar que cada unidad se certifica con el coeficiente que le corresponde.» ================ LO QUE YA SE SABE, sin medir todavia para esta feature: el contrato de la obra con el cliente es `obrctr`, que YA se ingiere (966 filas, 448 obras, 165 con mas de un contrato; medido el 2026-09-22 en la exploracion de retenciones) y de el `cierre` toma hoy solo fechas agregadas con MAX (`cierre...cabecera`). `stg.presupuesto` publica `importe` (sin coeficientes, venta de gestion) e `importe_oficial` (con coeficientes, venta oficial), segun decidio el humano para el cierre de gestion; lo que no se publica es QUE coeficientes y de que expediente. Hay que localizar en Sigrid (azure-apps/sigrid_tablas.md) donde viven los coeficientes y el enlace partida -> expediente, y si se ingieren. ENLAZA con F-076 (la certificacion al cliente, ambitos VEN y CER_PEC, no modelada) y con F-095 (usa `obrctr` para el plazo de retencion y el inicio de garantia: una sola lectura de `obrctr`, no dos). ================ ENTRADAS DE F-109 (2026-09-25/26): el enlace partida -> contrato/expediente va por `partida_id` (en 812 pares el mismo codigo de partida existe una vez por contrato, en capitulos distintos); `obrparpar.expide` vale -3 o -4 en 5.258 partidas, centinelas sin significado documentado que hay que explicar; y `raw.obrctrexp` (expedientes) NO se ingiere todavia. ================ 2026-10-27: Juan Romero confirma por correo (docs/referencia/06_correos_coeficientes_iva_caja.md) que «todas las partidas tienen alimentado su contrato, y cada contrato tiene sus coeficientes», desglosados (también el de baja en obra pública). MEDIDO ese día: el enlace partida -> contrato es `raw.obrparpar.ctride` (96-100 % del pendiente de venta en 19 de 21 obras) y el desglose está en `raw.obrctr.coestr` (`COEF_RECGG|Gastos Generales|13|| COEF_RECBI|Beneficio Industrial|6||`), que SE SUMAN (1,19). F-150 toma de ahí el coeficiente, el IVA y la retención de cada partida y publica el desglose en `tesoreria.condiciones_contrato_cliente`; a F-099 le queda el resto: los expedientes (`obrctrexp`), importe adjudicado, fechas y la publicación del contrato como objeto propio de consulta. ================ AMPLIACIÓN 2026-11-25 (correo de Juan Romero del 2026-11-24, «Datamart: pendientes de la lista de deseos, por prioridad»). Punto 2 del correo (detalle en su correo del 19/11). Juan pide la FICHA COMPLETA del contrato de venta, no solo importe y coeficientes: importes, histórico de situaciones, datos de adjudicación, condiciones, la pestaña de coeficientes y el resto de pestañas. Y el contrato de cada PARTIDA Y CAPÍTULO, para TODAS las obras y ámbitos, con el desglose de la venta por contrato. ================ AMPLIACIÓN 2026-12-17 (petición del humano: «meter los contratos de venta al igual que se ha hecho con los de compras»; correo de Juan Romero «CAPTURA CONTRATOS VENTA» del 2026-12-17, solo una captura de Sigrid, obra 0713). CÓMO SE LLEGA, según la captura: (1) en la obra, «Consultas disponibles del concepto actual» → «Pedidos de venta (obra en cabecera)» y «(obra en línea detalle)»: el contrato con el cliente se da de alta en Sigrid como PEDIDO DE VENTA, que es un documento de `con` con `tip` 11 (propiedades `dvp`, líneas `dvppro`, analítica `dvpproana`, destinos `dvpprodes`, recargos `dvprec`; `azure-apps/sigrid_tablas.md`). NINGUNA de esas tablas se ingiere hoy; (2) el contrato FIRMADO en PDF está en los «Documentos asociados al concepto» de la OBRA, carpeta «DOCUMENTOS GENERALES» (descripción «CONTRATO FIRMADO»), junto a las adendas, las certificaciones y los precios nuevos (órdenes de cambio). ALCANCE PEDIDO: el contrato de venta con el MISMO modelo que el de compra (`con` tip 44 en `compras`): cabecera, líneas con su partida, texto, historial de procesos (`raw.rac`, como F-085/F-176), estado, adjuntos (como `compras.documento_adjuntos` y `abrir_adjunto`) y su trazabilidad hacia certificaciones y facturas de venta (`docoritip` 11). A MEDIR EN LA SPEC: cuántos pedidos de venta hay y en cuántas obras, si se usan en todas o solo en las recientes, su relación con `obrctr` (contrato de obra) y con `obrparpar.ctride`, y si las certificaciones y facturas de venta apuntan a ellos.",
+      "description": "Pedida por **Juan Romero** (Dir. Admon y Control de Costes) por correo el 2026-09-22, «Datamart: publicar los contratos de obra (expedientes) con importe adjudicado y coeficientes». Sus palabras: «Ahora solo estan los contratos de compra a proveedores. De los contratos de obra lo unico que llega son las fechas, agregadas en la cabecera de la obra, y el importe oficial de venta con los coeficientes ya aplicados, pero sin saber cuales.» LO QUE PIDE, por cada expediente: obra, codigo y descripcion del expediente, y cliente; importe adjudicado; los coeficientes que se le aplican (GG, BI, baja, revision de precios u otros) POR SEPARADO; fechas; y que partidas o unidades cuelgan de cada expediente. PARA QUE: «certificar con los criterios del cliente: a veces quiere ciertas unidades con unos coeficientes, otras con coeficientes distintos, y otras sin coeficientes (por ejemplo, por temas de ICIO). Con estos datos podre revisar que cada unidad se certifica con el coeficiente que le corresponde.» ================ LO QUE YA SE SABE, sin medir todavia para esta feature: el contrato de la obra con el cliente es `obrctr`, que YA se ingiere (966 filas, 448 obras, 165 con mas de un contrato; medido el 2026-09-22 en la exploracion de retenciones) y de el `cierre` toma hoy solo fechas agregadas con MAX (`cierre...cabecera`). `stg.presupuesto` publica `importe` (sin coeficientes, venta de gestion) e `importe_oficial` (con coeficientes, venta oficial), segun decidio el humano para el cierre de gestion; lo que no se publica es QUE coeficientes y de que expediente. Hay que localizar en Sigrid (azure-apps/sigrid_tablas.md) donde viven los coeficientes y el enlace partida -> expediente, y si se ingieren. ENLAZA con F-076 (la certificacion al cliente, ambitos VEN y CER_PEC, no modelada) y con F-095 (usa `obrctr` para el plazo de retencion y el inicio de garantia: una sola lectura de `obrctr`, no dos). ================ ENTRADAS DE F-109 (2026-09-25/26): el enlace partida -> contrato/expediente va por `partida_id` (en 812 pares el mismo codigo de partida existe una vez por contrato, en capitulos distintos); `obrparpar.expide` vale -3 o -4 en 5.258 partidas, centinelas sin significado documentado que hay que explicar; y `raw.obrctrexp` (expedientes) NO se ingiere todavia. ================ 2026-10-27: Juan Romero confirma por correo (docs/referencia/06_correos_coeficientes_iva_caja.md) que «todas las partidas tienen alimentado su contrato, y cada contrato tiene sus coeficientes», desglosados (también el de baja en obra pública). MEDIDO ese día: el enlace partida -> contrato es `raw.obrparpar.ctride` (96-100 % del pendiente de venta en 19 de 21 obras) y el desglose está en `raw.obrctr.coestr` (`COEF_RECGG|Gastos Generales|13|| COEF_RECBI|Beneficio Industrial|6||`), que SE SUMAN (1,19). F-150 toma de ahí el coeficiente, el IVA y la retención de cada partida y publica el desglose en `tesoreria.condiciones_contrato_cliente`; a F-099 le queda el resto: los expedientes (`obrctrexp`), importe adjudicado, fechas y la publicación del contrato como objeto propio de consulta. ================ AMPLIACIÓN 2026-11-25 (correo de Juan Romero del 2026-11-24, «Datamart: pendientes de la lista de deseos, por prioridad»). Punto 2 del correo (detalle en su correo del 19/11). Juan pide la FICHA COMPLETA del contrato de venta, no solo importe y coeficientes: importes, histórico de situaciones, datos de adjudicación, condiciones, la pestaña de coeficientes y el resto de pestañas. Y el contrato de cada PARTIDA Y CAPÍTULO, para TODAS las obras y ámbitos, con el desglose de la venta por contrato. ================ AMPLIACIÓN 2026-12-17 (petición del humano: «meter los contratos de venta al igual que se ha hecho con los de compras»; correo de Juan Romero «CAPTURA CONTRATOS VENTA» del 2026-12-17, una captura de Sigrid de la obra 0713). ALCANCE: el CONTRATO DE OBRA (`obrctr`, la pestaña «Contratos» de la obra) con el modelo de los contratos de compra hasta donde Sigrid lo permite: la ficha completa, el historial de situaciones (`obrctrsit`), expedientes (`obrctrexp`), anualidades (`obrctranu`) y prórrogas (`obrctrpro`); como «líneas», las partidas y capítulos de cada contrato (`obrparpar.ctride`) y la venta por contrato (`stg.presupuesto`, `dvf.ctride`, `cer.ctride`); y el ADJUNTO del contrato: los documentos de la carpeta «DOCUMENTOS GENERALES» de la obra (clase `DG`) cuya descripción empieza por «CONTRATO» (el contrato firmado y otros) o contiene «ADENDA», en `ventas.documento_adjuntos` (mismas columnas que `compras.documento_adjuntos`), enlazados a la obra y, si la obra tiene un solo contrato, a ese contrato. Lo que el contrato de obra NO tiene, porque no es un documento de `con`: estado de documento, procesos (`rac`) y memo; su estado es la situación. Los demás documentos de la obra van a F-179.",
       "acceptance": [
         "Localizados y medidos en Sigrid los expedientes, sus coeficientes y el enlace partida -> expediente, con su cobertura",
         "Publicados los expedientes por obra con cliente, importe adjudicado, fechas y cada coeficiente por separado, con su ficha del diccionario",
@@ -1581,14 +1581,17 @@
         "Se puede responder, para una obra, con que coeficientes deberia certificarse cada unidad",
         "(Ampliación 2026-11-25) La ficha del contrato de venta publica además el histórico de situaciones, los datos de adjudicación, las condiciones y el resto de pestañas de Sigrid, o declara cuáles quedan fuera y por qué",
         "(Ampliación 2026-11-25) El contrato se publica por partida Y por capítulo, en todas las obras y ámbitos, y la venta se puede desglosar por contrato",
-        "(Ampliación 2026-12-17) Los contratos de venta (pedidos de venta, `con` tip 11) publicados con el modelo de los de compra: cabecera, líneas con su partida, texto, historial de procesos, estado y adjuntos, con su ficha en el diccionario"
+        "(Ampliación 2026-12-17) El contrato de obra publicado con el modelo de los contratos de compra hasta donde Sigrid lo permite (ficha, situaciones, expedientes, anualidades, prórrogas, partidas y capítulos, venta por contrato), con lo que no tiene declarado, y su adjunto (el contrato firmado, los demás «CONTRATO…» y las adendas de «DOCUMENTOS GENERALES» de la obra) en `ventas.documento_adjuntos`, con su ficha en el diccionario"
       ],
-      "status": "todo",
+      "status": "done",
       "sdd": true,
       "rigor": "estandar",
       "priority": 6,
       "branch": "feature/F-099-expedientes-obra",
-      "notes": "2026-10-27: la parte de coeficientes por partida pasa a F-150 si el humano confirma su rediseño. 2026-11-16: COMPROMETIDA por el humano («vamos con las 5 que quedan de ventas, ponlas en las primeras prioridades»): prioridad 29 -> 3; el resto del backlog baja 5 puestos. 2026-11-20: Juan Romero AMPLÍA la petición (correo «Datamart: lo que falta de ventas, certificaciones y contratos de venta», 2026-11-19, ejemplo obra 0721). Por cada contrato de obra: (1) importes: adjudicado sin IVA, IVA, con IVA, ejecución material y adjudicado con coeficientes; (2) HISTÓRICO de situaciones e importes con fecha (qué coeficientes o importe tenía en cada momento); (3) datos generales: tipo («01 · Obras»), clase (abierto, cerrado o mixto), situación, persona de contacto, departamento y referencia del cliente; (4) el CÓDIGO del cliente de Sigrid (ej. 1673): hoy solo hay el id interno y el nombre; (5) adjudicación: «diferir IVA al generar certificaciones», interés de mora, fórmula de revisión, días de pago, plazo de entrega del medio de pago, anualidades, financiación del promotor, garantías para el promotor y para la empresa, seguros y observaciones; (6) condiciones: premio, anticipo, penalización, revisión y % de control de calidad y de tasas; (7) pestaña Coeficientes: % de costes indirectos y el CÓDIGO del tipo de retención (RET5, RETESP…), hoy solo nombre y porcentaje; (8) resto de pestañas: Fechas y plazos completa, Anualidades, Expedientes, Gestiones, Prórrogas y Comentario. RELACIÓN PRESUPUESTO-CONTRATO: (9) el contrato de cada partida y capítulo (columna «Cto.» del seguimiento) en `stg.partidas`, para TODAS las obras y ámbitos: hoy solo está en `tesoreria.devengo_pendiente_partida` (21 obras, solo partidas de venta con plan en la última versión master; la 0721 no está); (10) el desglose de la venta por contrato. OJO: la persona de contacto es dato personal (perfil y esquema restringido, como `ventas_restringida`), y la ingesta de `obrctr` hoy excluye `obs` y `tex`. 2026-12-17: el humano pide meter los contratos de venta «al igual que se ha hecho con los de compras» y remite al correo de Juan del mismo día (captura: pedidos de venta `con` tip 11 + contrato firmado en los documentos generales de la obra). Se amplía esta feature en vez de dar de alta otra; prioridad sin cambiar."
+      "notes": "2026-10-27: la parte de coeficientes por partida pasa a F-150 si el humano confirma su rediseño. 2026-11-16: COMPROMETIDA por el humano («vamos con las 5 que quedan de ventas, ponlas en las primeras prioridades»): prioridad 29 -> 3; el resto del backlog baja 5 puestos. 2026-11-20: Juan Romero AMPLÍA la petición (correo «Datamart: lo que falta de ventas, certificaciones y contratos de venta», 2026-11-19, ejemplo obra 0721). Por cada contrato de obra: (1) importes: adjudicado sin IVA, IVA, con IVA, ejecución material y adjudicado con coeficientes; (2) HISTÓRICO de situaciones e importes con fecha (qué coeficientes o importe tenía en cada momento); (3) datos generales: tipo («01 · Obras»), clase (abierto, cerrado o mixto), situación, persona de contacto, departamento y referencia del cliente; (4) el CÓDIGO del cliente de Sigrid (ej. 1673): hoy solo hay el id interno y el nombre; (5) adjudicación: «diferir IVA al generar certificaciones», interés de mora, fórmula de revisión, días de pago, plazo de entrega del medio de pago, anualidades, financiación del promotor, garantías para el promotor y para la empresa, seguros y observaciones; (6) condiciones: premio, anticipo, penalización, revisión y % de control de calidad y de tasas; (7) pestaña Coeficientes: % de costes indirectos y el CÓDIGO del tipo de retención (RET5, RETESP…), hoy solo nombre y porcentaje; (8) resto de pestañas: Fechas y plazos completa, Anualidades, Expedientes, Gestiones, Prórrogas y Comentario. RELACIÓN PRESUPUESTO-CONTRATO: (9) el contrato de cada partida y capítulo (columna «Cto.» del seguimiento) en `stg.partidas`, para TODAS las obras y ámbitos: hoy solo está en `tesoreria.devengo_pendiente_partida` (21 obras, solo partidas de venta con plan en la última versión master; la 0721 no está); (10) el desglose de la venta por contrato. OJO: la persona de contacto es dato personal (perfil y esquema restringido, como `ventas_restringida`), y la ingesta de `obrctr` hoy excluye `obs` y `tex`. 2026-12-17: el humano pide meter los contratos de venta «al igual que se ha hecho con los de compras» y remite al correo de Juan del mismo día (captura de la obra 0713: «pedidos de venta» en las consultas de la obra y el contrato firmado en sus documentos generales). Se amplía esta feature en vez de dar de alta otra; prioridad sin cambiar. 2026-12-17: spec escrita (spec-author) en specs/F-099-expedientes-obra/, mediciones en progress/spec_F-099.md. HALLAZGO: el pedido de venta (`dvp`) tiene 0 filas en Sigrid y `dvppro` también (leído a las 18:22 UTC): Ruesma no lo usa, y ninguna línea de certificación o de factura apunta a un pedido. Además, `con.tip` 11 es la factura de venta, no el pedido (el «11» de sigrid_tablas.md es el tipo de tabla). 2026-12-17: DECISIONES DEL HUMANO D1-D9: D1 no hay pedido ni feature del pedido, el modelo de compras se aplica a `obrctr`; D2 rigor `estandar` («no hay problemas de confidencialidad en esto»): todo a `ventas`, nada nuevo a `ventas_restringida`; D3 `ventas.partida_contrato`; D4 `obrctrges` tiene 0 filas, fuera; D5 sin estado, procesos ni memo (no es un `con`); D6 adjuntos DG «CONTRATO…» (127) y «ADENDA» (31, corregido en T13); D7 ya hecho fuera, F-040 de `mcp-bbdd`; D8 `obrctr.tex` con el tope de 16.000 (máximo 682 bytes); D9 `contrato_nombre` desde `obrctr.res` (hoy vacío en 4.734 facturas y 6.373 certificaciones). Los demás documentos de la obra, F-179.",
+      "spec_aprobada": "2026-12-17",
+      "ok_humano": "2026-12-21",
+      "fecha_cierre": "2026-12-21"
     },
     {
       "id": "F-101",
@@ -1656,7 +1659,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 35,
+      "priority": 36,
       "branch": "feature/F-105-log-sigrid-usuarios"
     },
     {
@@ -1672,7 +1675,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 28,
+      "priority": 29,
       "branch": "feature/F-106-obras-por-empresa",
       "notes": "2026-11-11: enmendada por F-162 (design §8, PARADA 1 del humano): su punto (1) lo entrega F-162; F-106 queda para recursos, partes y compras de otras empresas, incluidos los cinco comandos de main.py que aún filtran por codigo_obra sobre vistas de compras y retenciones (inspect-contrato-consumo, proveedores-obra, albaranes-sin-facturar, retenciones y retenciones-vencidas). Estado sin cambiar."
     },
@@ -1805,7 +1808,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 27,
+      "priority": 28,
       "branch": "feature/F-114-avisos-mcp-rescatados"
     },
     {
@@ -1824,7 +1827,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 83,
+      "priority": 84,
       "branch": "feature/F-117-obras-ciegas-en-master"
     },
     {
@@ -1856,7 +1859,7 @@
       "status": "todo",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 8,
+      "priority": 9,
       "branch": "feature/F-119-cartera-de-obra",
       "notes": "2026-11-16: COMPROMETIDA por el humano («vamos con las 5 que quedan de ventas, ponlas en las primeras prioridades»): prioridad 40 -> 5; el resto del backlog baja 5 puestos."
     },
@@ -1872,7 +1875,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 81,
+      "priority": 82,
       "branch": "feature/F-115-tiemod-inexistente"
     },
     {
@@ -1887,7 +1890,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 82,
+      "priority": 83,
       "branch": "feature/F-116-ingesta-descompuestos-error-por-version"
     },
     {
@@ -1920,7 +1923,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 87,
+      "priority": 88,
       "branch": "feature/F-121-recurso-principal-auxiliar",
       "notes": "2026-12-10: SIN CONSUMIDOR EN EL DATAMART. Juan Romero (referencia 06 §3) y el humano: el campo «Recurso Asociado» se creó para la app de dedicación (`porcentajes`), que vincula los auxiliares (teléfono, gasoil, vehículo) al trabajador y escribe su línea en el parte (`azure-apps/dedicacion.md`, F-044). Se deja al final del backlog; no arrancar sin una pregunta de negocio nueva."
     },
@@ -1936,7 +1939,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 32,
+      "priority": 33,
       "branch": "feature/F-122-lineas-sin-rendimiento"
     },
     {
@@ -1976,7 +1979,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 19,
+      "priority": 20,
       "branch": "feature/F-126-analitica-lineas-compra"
     },
     {
@@ -2039,7 +2042,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "critico",
-      "priority": 17,
+      "priority": 18,
       "branch": "feature/F-129-objetivo-contra-oferta-referencia"
     },
     {
@@ -2055,7 +2058,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 21,
+      "priority": 22,
       "branch": "feature/F-130-condiciones-y-texto-oferta"
     },
     {
@@ -2074,7 +2077,7 @@
       "status": "todo",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 20,
+      "priority": 21,
       "branch": "feature/F-131-cantidades-dpc"
     },
     {
@@ -2110,7 +2113,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 23,
+      "priority": 24,
       "branch": "feature/F-133-procesos-albaranes"
     },
     {
@@ -2129,7 +2132,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 24,
+      "priority": 25,
       "branch": "feature/F-134-empleado-alta-documento"
     },
     {
@@ -2182,7 +2185,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 22,
+      "priority": 23,
       "branch": "feature/F-137-ordenes-infra-patrones-buenos"
     },
     {
@@ -2288,7 +2291,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "estandar",
-      "priority": 85,
+      "priority": 86,
       "branch": "feature/F-143-tipo-contrato-compra"
     },
     {
@@ -2430,7 +2433,7 @@
       "status": "pending",
       "sdd": true,
       "rigor": "critico",
-      "priority": 13,
+      "priority": 14,
       "branch": "feature/F-151-funcion-caja-proyectada",
       "notes": "2026-10-26: registrada por orden del humano. Depende de F-150. 2026-10-27: prioridad 2 -> 4 por orden del humano (tras F-150 van F-040 y F-104)."
     },
@@ -2446,7 +2449,7 @@
       "status": "pending",
       "sdd": false,
       "rigor": "estandar",
-      "priority": 15,
+      "priority": 16,
       "branch": "feature/F-152-forma-pago-ficha-proveedor",
       "notes": "2026-10-27: registrada por orden del humano a partir del correo de Juan Romero, en la prioridad 6, justo detrás de F-040."
     },
@@ -2475,7 +2478,7 @@
         "Spec SDD con los ingredientes que se publican y las hipótesis de la caja de estructura, sin mezclar con la receta de obra de F-150",
         "Fichas en el diccionario de lo que se publique; `bash harness/init.sh` en verde"
       ],
-      "priority": 16,
+      "priority": 17,
       "status": "pending",
       "sdd": true
     },
@@ -2786,7 +2789,7 @@
       ],
       "status": "pending",
       "sdd": false,
-      "priority": 29,
+      "priority": 30,
       "rigor": "estandar",
       "branch": "feature/F-170-texto-ficha-recurso"
     },
@@ -2930,6 +2933,22 @@
       "priority": 4,
       "branch": "feature/F-177-prev-imput-no-pendiente",
       "notes": "2026-12-16: alta del líder a petición del humano, tras D5 de la spec de F-054. Prioridad 4 provisional (tras F-176, F-054 y F-165); el humano la ajusta. Rigor `critico` provisional: cambia cifras publicadas de compras y de la caja."
+    },
+    {
+      "id": "F-179",
+      "title": "Los documentos de la obra (sin el contrato): acta de replanteo, licencia de obra y de grúa, estudio geotécnico, certificaciones y precios nuevos",
+      "description": "Pedida por el humano el 2026-12-17, tras ver la captura de la obra 0713 que mandó Juan Romero (Dir. Admón. y Control de Costes) en el correo «CAPTURA CONTRATOS VENTA»: los «Documentos asociados al concepto» de la OBRA, en sus carpetas de Sigrid (clase de gráfico, `gra.gratipide` → `auxgra`). QUÉ: indexarlos en el MISMO índice `ventas.documento_adjuntos` de F-099 (mismas columnas que `compras.documento_adjuntos`, contrato F-145), cada uno con su carpeta y su tipo, para que `abrir_adjunto` de `mcp-bbdd` (su F-040) los abra. ALCANCE: el acta de replanteo, la licencia de obra y la de grúa y el estudio geotécnico (dentro de «DOCUMENTOS GENERALES», DG: 2.266 documentos en 123 obras en total, de los que F-099 ya publica los 127 «CONTRATO…» y las 21 adendas), las certificaciones («CERTIFICACIONES», CER: 968 documentos, 59 obras), los precios nuevos («PRECIOS NUEVOS», PN: 663, 47), la prevención («DOC PREVENCIÓN», PREV: 369, 48), calidad y medioambiente («CALIDAD Y MEDIOAMBIENTE», CMA: 84, 45) y propietarios («PROPIETARIOS», PRO: 84, 4). Medido en Sigrid el 2026-12-17 por enlaces `rcg` de obras. Quedan por decidir en la spec: los 650 documentos sin carpeta (108 obras) y los de posventa PV004/PV005 (170, que ya son de `postventa`). El CONTRATO y sus adendas no entran aquí: son de F-099. Tras F-099 los enlaces de obra (`con.tip` 42) ya estarán en `raw.rcg`/`raw.gra` (F-099 los ingiere todos y filtra al publicar). A MEDIR EN LA SPEC: cómo se reconoce cada tipo dentro de DG (descripción o nombre del fichero) y si hay datos personales en propietarios o prevención.",
+      "acceptance": [
+        "Localizada y medida en Sigrid la carpeta de los documentos de la obra, con el volumen por carpeta y su coste en la nocturna",
+        "Indexados en `ventas.documento_adjuntos` el acta de replanteo, las licencias de obra y de grúa, el estudio geotécnico, las certificaciones y los precios nuevos de cada obra, con su carpeta y su tipo, y con su ficha en el diccionario",
+        "`abrir_adjunto` de `mcp-bbdd` abre uno de cada tipo sin cambio de columnas del índice"
+      ],
+      "status": "todo",
+      "sdd": true,
+      "rigor": "estandar",
+      "priority": 7,
+      "branch": "feature/F-179-documentos-obra",
+      "notes": "2026-12-17: dada de alta a petición del humano («añade como feature el acta de replanteo, licencia de obra y grúa, estudio geotécnico, certis y precios nuevos»), con el adjunto del contrato de venta firmado fuera (va en F-099). Depende de F-099 (crea `ventas.documento_adjuntos` y mide en T1i la carpeta «DOCUMENTOS GENERALES») y de F-040 de `mcp-bbdd`. Prioridad 7, justo detrás de F-099 (la F-178 del pedido de venta no se da de alta: `dvp` está vacía en Sigrid); el resto del backlog abierto baja un puesto."
     }
   ]
 }
