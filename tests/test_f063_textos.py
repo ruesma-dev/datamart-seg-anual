@@ -6,7 +6,18 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 RAIZ = Path(__file__).resolve().parents[1]
+
+#: Mismo criterio que `test_f023_textos.py`: `politica_ficheros.json` junto al
+#: payload solo existe en el taller. En un proyecto instalado, `RAIZ` es la raíz
+#: del proyecto, y su capa local es estado suyo, que la guía (F-063) le manda
+#: crear: comprobar ahí que no exista daría rojo a todo proyecto que la use.
+es_el_taller = pytest.mark.skipif(
+    not (RAIZ.parent / "politica_ficheros.json").is_file(),
+    reason="solo en el taller: un proyecto instalado puede llevar su capa local",
+)
 
 
 def _texto(relativa: str) -> str:
@@ -21,6 +32,7 @@ def _seccion(texto: str, titulo: str) -> str:
     return " ".join(seccion.replace("**", "").split())
 
 
+@es_el_taller
 def test_f063_r2_el_payload_no_trae_capa_local() -> None:
     """Si la trajera, el modo `instalar` la crearía en el proyecto de destino."""
     assert not (RAIZ / "harness" / "rigor.local.json").exists()

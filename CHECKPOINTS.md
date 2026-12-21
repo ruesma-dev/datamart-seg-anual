@@ -193,6 +193,36 @@ repositorio del ecosistema, es N/A con ese motivo escrito.
 - [ ] Las verificaciones `MANUAL (humano)` están listadas en
       `progress/current.md` con su comando exacto, pendientes de que el
       humano las ejecute.
+- [ ] **Un argumento nuevo que convive con opciones repetibles se prueba con ellas
+      presentes.** Si la orden que lo lee admite opciones que se repiten (p. ej.
+      `action="append"` de `argparse`, o cualquier lista que se acumula), hay
+      al menos un test que pasa el argumento nuevo **junto con** esas opciones
+      repetidas: probarlo solo no caza el caso en que la acumulación pisa o
+      descarta el valor nuevo. Origen: la review de un proyecto instalado, el
+      2026-12-08, donde una opción repetible pisaba el valor nuevo y ningún
+      test la pasaba.
+- [ ] **Adaptar un test de otra feature que vigila «nada cambia salvo X» no lo
+      desactiva.** Cuando una feature tiene que tocar esa guarda, la excepción
+      nueva se acota a lo que la feature justifica: un **rango cerrado de
+      commits**, o los ficheros y fuentes concretos que cambia. **Nunca** se
+      acota a «lo que haya en el árbol de trabajo»: esa forma abierta desactiva
+      la guarda para siempre con la suite en verde, porque todo cambio futuro
+      ya está en el árbol. No se refiere a los **tests de versión**, que se
+      adaptan con «≥ versión» y la fecha fija de su entrada. Origen: la review
+      de un proyecto instalado, el 2026-12-08, donde un test adaptado se fijaba
+      al árbol de trabajo y eso desactivaba la guarda con la suite en verde; y,
+      como caso de una excepción más ancha de lo justificado, el ajuste de
+      `test_f028` (r5) en F-072 del taller del arnés, que descontaba la salida
+      corta en las cuatro fuentes cuando bastaba con dos.
+- [ ] **Una verificación MANUAL sobre algo que ya existe se contrasta antes con
+      su estado actual.** Si la orden se ejecuta sobre un entorno, una
+      instalación o unos datos que ya existen, antes de darla por exacta se
+      comprueba contra lo que hay de verdad: la versión instalada, las carpetas
+      y ficheros que ya están, los requisitos previos que la orden da por
+      cumplidos. Una orden correcta sobre el papel que no se puede ejecutar
+      contra el estado real no es una verificación. Origen: órdenes manuales
+      entregadas al humano que no se podían ejecutar contra el estado real del
+      entorno al que iban.
 - [ ] **Los dobles de test se comparan con el original, y no a ojo.** Un
       `Fake`/`Stub` que imita una clase real y declara un método que esa clase
       **no tiene** produce VERDE FALSO: la suite pasa entera sobre código que no
@@ -268,7 +298,12 @@ una observación.
       justificar en la muestra» cumple; la campaña entera la pide el humano
       (`--max-mutantes 0`). Si el informe es incremental (fila «Modo»),
       comprueba además que el SHA del que reutiliza es antepasado del medido y
-      que la muestra de control salió muerta.
+      que la muestra de control salió muerta. Si es incremental con cambios de
+      producción (fila «Modo» con «con pista»), comprueba que su SHA es
+      antepasado del medido, que P = V + N + D cuadra en esa fila y que nada se
+      reutiliza: ningún veredicto sin ejecución; los V cayeron con su test
+      asesino en esta misma campaña, y los N y los D (pista descartada) se
+      juzgaron como siempre.
       Solo muere el mutante cuya suite sale con código 1 (F-023). Un
       `indeterminado` no es un muerto ni bloquea: consta con su código en la
       tabla «No muertos: código de salida» y el reviewer lo menciona.

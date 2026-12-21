@@ -1,6 +1,6 @@
 {
   "$schema_comment": "Hooks: la verificación la ejecuta el arnés, no el agente, así que no se puede saltar. Adaptado a Git Bash en Windows.",
-  "$adaptar": "No hay hook por edición: lanzar la suite completa tras cada Edit o Write costaba la suite entera por cambio y, sin ruta, ni arrancaba en un monorepo. La verificación por turno la hace el hook Stop, que corre el portero ligero (init.sh sin suites); las suites las corre el portero completo al arrancar y al cerrar la feature. Un proyecto que no sea Python no tiene nada que adaptar aquí: su suite va en COMANDO_TESTS de harness/init.sh (o en harness/servicios.json si es un monorepo). Modelo y esfuerzo (F-070): model fija claude-opus-5-5 para la sesión del líder y effortLevel su esfuerzo (high); un proyecto puede bajar effortLevel, nunca a max (no lo admite). No definas CLAUDE_CODE_EFFORT_LEVEL en env: pisaría el esfuerzo por rol de todos los agentes.",
+  "$adaptar": "No hay hook por edición: lanzar la suite completa tras cada Edit o Write costaba la suite entera por cambio y, sin ruta, ni arrancaba en un monorepo. La verificación por turno la hace el hook Stop, que corre el portero ligero (init.sh sin suites); las suites las corre el portero completo al arrancar y al cerrar la feature. Un proyecto que no sea Python no tiene nada que adaptar aquí: su suite va en COMANDO_TESTS de harness/init.sh (o en harness/servicios.json si es un monorepo). Modelo y esfuerzo (F-070): model fija claude-opus-5-5 para la sesión del líder y effortLevel su esfuerzo (high); un proyecto puede bajar effortLevel, nunca a max (no lo admite). No definas CLAUDE_CODE_EFFORT_LEVEL en env: pisaría el esfuerzo por rol de todos los agentes. Salida corta (F-072): el hook Stop corre el portero ligero con ARNES_SALIDA=corta para que su tail -20 enseñe los [KO] y no los [OK]; el líder y el implementer la usan con la línea de allow. No definas `ARNES_SALIDA` en `env`: el reviewer necesita la salida larga.",
   "model": "claude-opus-5-5",
   "effortLevel": "high",
   "hooks": {
@@ -33,8 +33,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "ARNES_SALTAR_SUITES=1 bash harness/init.sh > /tmp/harness_init.log 2>&1 && echo '[arnes] init.sh OK (portero ligero)' || (echo '[arnes] init.sh FALLO - revisa antes de cerrar:' && tail -20 /tmp/harness_init.log)",
-            "description": "Al terminar cada turno, portero ligero (sin suites: las corre el portero completo en arranque y cierre de feature)."
+            "command": "ARNES_SALIDA=corta ARNES_SALTAR_SUITES=1 bash harness/init.sh > /tmp/harness_init.log 2>&1 && echo '[arnes] init.sh OK (portero ligero)' || (echo '[arnes] init.sh FALLO - revisa antes de cerrar:' && tail -20 /tmp/harness_init.log)",
+            "description": "Al terminar cada turno, portero ligero con la salida corta (sin suites: las corre el portero completo en arranque y cierre de feature)."
           }
         ]
       }
@@ -44,10 +44,12 @@
     "allow": [
       "Bash(bash harness/init.sh)",
       "Bash(ARNES_SIN_CACHE=1 bash harness/init.sh)",
+      "Bash(ARNES_SALIDA=corta bash harness/init.sh)",
       "Bash(python -m pytest*)",
       "Bash(python -m compileall*)",
       "Bash(python -m harness.alcance*)",
       "Bash(python -m harness.cobertura*)",
+      "Bash(python -m harness.consumo*)",
       "Bash(python -m harness.mutacion*)",
       "Bash(python -m harness.rigor*)",
       "Bash(python -m harness.servicios*)",

@@ -3,7 +3,8 @@
 
 Sobre una copia del payload sin `politica_ficheros.json` al lado (como en un
 proyecto), con `CHECKPOINTS.md`, `CLAUDE.md`, `.claude/settings.json` y
-`docs/CONVENTIONS.md` en su versión de antes de F-070 (la de la rama `dev`): un
+`docs/CONVENTIONS.md` en su versión de antes de F-070 (la del commit
+`ANTES_DE_F070` del taller): un
 único rojo por fichero, con la instrucción de qué aceptar, y sus dependientes
 saltados con ese motivo.
 """
@@ -43,11 +44,19 @@ DEPENDIENTES = {
 }
 
 
-def _version_de_dev(relativa: str) -> str | None:
-    """El fichero del payload en `dev` (antes de F-070), o None sin git o sin rama."""
+#: Último commit del taller antes de F-070. Hasta F-081 se leía la rama `dev`,
+#: pero con F-070 ya en `dev` el test solo se saltaba mientras ningún adaptado
+#: cambiara: el primer cambio de `CHECKPOINTS.md` (F-081) lo encendía con la
+#: versión de `dev`, que ya trae F-070, y no salía ningún rojo.
+ANTES_DE_F070 = "093e39e"
+
+
+def _version_antes_de_f070(relativa: str) -> str | None:
+    """El fichero del payload antes de F-070, o None sin git o sin ese commit."""
     try:
         salida = subprocess.run(
-            ["git", "show", f"dev:arnes-base/{relativa}"], cwd=RAIZ, capture_output=True,
+            ["git", "show", f"{ANTES_DE_F070}:arnes-base/{relativa}"], cwd=RAIZ,
+            capture_output=True,
             timeout=escalar_timeout(60), check=False)
     except (OSError, subprocess.SubprocessError):
         return None
@@ -68,11 +77,13 @@ def _casos(ruta: Path) -> dict[str, tuple[str, str]]:
 
 
 def test_f070_r29_r30_con_los_adaptados_viejos_un_rojo_por_fichero(tmp_path: Path) -> None:
-    viejos = {relativa: _version_de_dev(relativa) for relativa in ADAPTADOS}
+    viejos = {relativa: _version_antes_de_f070(relativa) for relativa in ADAPTADOS}
     if any(texto is None for texto in viejos.values()):
-        pytest.skip("sin git o sin rama `dev`: no hay versión anterior a F-070 que poner")
+        pytest.skip(f"sin git o sin el commit `{ANTES_DE_F070}` (último antes de F-070): "
+                    "no hay versión anterior a F-070 que poner")
     if all(texto == (RAIZ / r).read_text(encoding="utf-8") for r, texto in viejos.items()):
-        pytest.skip("`dev` ya trae F-070: no hay versión anterior con la que probar")
+        pytest.skip(f"`{ANTES_DE_F070}` ya trae los adaptados de hoy: no hay versión "
+                    "anterior con la que probar")
     proyecto = tmp_path / "proyecto"
     for carpeta in ("harness", ".claude", "specs"):
         shutil.copytree(RAIZ / carpeta, proyecto / carpeta, ignore=shutil.ignore_patterns(

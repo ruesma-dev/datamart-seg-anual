@@ -13,12 +13,13 @@ description: Escribe y ejecuta los tests e2e (Playwright) de una feature en in_r
 
 Recibes: la feature `F-XXX` (ya en `in_review`, con el APPROVED del reviewer principal),
 su spec `specs/F-XXX-slug/` y el servicio cuyo bloque `e2e` de
-`harness/servicios.json` aplica. Trabajas en la rama `feature/F-XXX-slug`.
+`harness/servicios.json` aplica: el de un servicio, o el implícito `raiz`
+si el bloque es el del objeto raíz (mono-proyecto). Trabajas en la rama `feature/F-XXX-slug`.
 
 ## Precondiciones
 
-1. `bash harness/init.sh` en verde; su línea `CAPA E2E` no es N/A (o la spec
-   marca requisitos `(capa: e2e)`).
+1. `bash harness/init.sh` en verde; su línea `CAPA E2E` no empieza por
+   `CAPA E2E: N/A` (o la spec marca requisitos `(capa: e2e)`).
 2. Estás en la rama de la feature (`git branch --show-current`); si no,
    responde `blocked` al líder.
 3. Leer la spec, el bloque `e2e` del servicio y los tests e2e que ya existan
