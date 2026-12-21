@@ -1583,7 +1583,7 @@
         "(Ampliación 2026-11-25) El contrato se publica por partida Y por capítulo, en todas las obras y ámbitos, y la venta se puede desglosar por contrato",
         "(Ampliación 2026-12-17) El contrato de obra publicado con el modelo de los contratos de compra hasta donde Sigrid lo permite (ficha, situaciones, expedientes, anualidades, prórrogas, partidas y capítulos, venta por contrato), con lo que no tiene declarado, y su adjunto (el contrato firmado, los demás «CONTRATO…» y las adendas de «DOCUMENTOS GENERALES» de la obra) en `ventas.documento_adjuntos`, con su ficha en el diccionario"
       ],
-      "status": "in_review",
+      "status": "human_review",
       "sdd": true,
       "rigor": "estandar",
       "priority": 6,
