@@ -2788,3 +2788,66 @@ Rama `feature/F-176-historial-efectos`, `critico`, `sdd=true` (spec aprobada el 
   `efecto_procesos`; +45 columnas, 22 de la general y 23 de la completa; +2 de consumo).
 
 </details>
+
+
+## F-099 — Los contratos de obra con el cliente · 2026-12-21
+
+Rama `feature/F-099-expedientes-obra`, `estandar`, `sdd=true` (spec aprobada el 2026-12-17, D1-D9 en el design §13). Pedida por Juan Romero (2026-09-22, ampliada el 2026-11-20 y el 2026-12-17). OK a la PARADA 2 el 2026-12-21.
+
+**Qué cambió:** el modelo de los contratos de compra aplicado al contrato de obra (`raw.obrctr`) en `ventas`: ficha completa, situaciones, expedientes, anualidades y prórrogas; `ventas.partida_contrato` (partidas y capítulos de cada contrato) y la venta por contrato; `condiciones_contrato_cliente`; `contrato_nombre` en facturas y certificaciones (D9); y `ventas.documento_adjuntos` con los «CONTRATO…» y las adendas de «DOCUMENTOS GENERALES» de la obra (D6). Nueve tablas nuevas de `raw` ingeridas. Diccionario v93: 375 objetos (+18). `PRESUPUESTO_MAX` a 41.500 con OK del humano.
+
+**Medido / verificado:** T13 en Azure (2026-12-19, ver `progress/verificacion_F-099.md`): 982 contratos = 982 de `raw.obrctr`; adjuntos 127 contratos (45 firmados) y 31 adendas (la spec decía 21: medida parcial, corregida); 0 facturas y 0 certificaciones con contrato sin nombre; obra 0700 cuadra con F-160 §8.2. T13 escribió en el PostgreSQL compartido de Azure: el humano lo lanzó, no arrancó y lo relanzó el líder sin OK escrito. Review APROBADO en dos pasadas (la segunda, de evidencias, condicionada a la puerta). Mutación informativa: 16 mutantes, 13 muertos, 3 equivalentes (campaña oficial abortada por tests de reloj, reproducida a mano). Puerta completa sobre `7a1b004` (con el arnés 1.18.0, que trajo el arreglo de `test_f059_r7`): 16093 passed, cobertura 100 % (54/54).
+
+**Fuera:** el pedido de venta (`dvp`, `dvppro`: 0 filas, no hay F-178); `obrctrges` (0 filas); los demás documentos de la obra, F-179 (`todo`). Despliegue y aviso a `mcp-bbdd`, en `current.md`.
+
+**Ecosistema:** `azure-apps` `e7b90e7` (`datamart_seg_anual.md`) y `eeb11d8` (`sigrid_conocimiento/datamart_modelo.yaml`), sin push.
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-17 · F-099 `in_review` · los contratos de obra con el cliente
+
+- Spec en `specs/F-099-expedientes-obra/` (spec-author, reescrita con las decisiones del humano del
+  2026-12-17); mediciones en `progress/spec_F-099.md` §6. Rama `feature/F-099-expedientes-obra`.
+- **Hallazgo**: el pedido de venta (`dvp`, `dvppro`) tiene 0 filas en Sigrid; Ruesma no lo usa, y
+  `con.tip` 11 es la factura de venta. D1: no hay feature del pedido; el modelo de compras se
+  aplica al contrato de obra `obrctr` (ficha, situaciones, expedientes, anualidades, prórrogas,
+  partidas y capítulos, venta por contrato) y a su adjunto: «CONTRATO…» y adendas de la carpeta
+  «DOCUMENTOS GENERALES» de la obra en `ventas.documento_adjuntos` (D6).
+- D1-D9 decididas (design §13); rigor `estandar`, todo en `ventas`. `abrir_adjunto` del índice es
+  la F-040 de `mcp-bbdd`, ya hecha. Los demás documentos de la obra: F-179 (`todo`, prioridad 7).
+- **Spec aprobada por el humano el 2026-12-17** («3 adendas ya, 4 si también eso ok a lo demás»: adendas
+  en F-099; prevención, calidad y medioambiente y propietarios en F-179). `in_progress`: implementer
+  lanzado (effort medium, rigor estándar). T13 sigue MANUAL (humano).
+- **Implementer (2026-12-17): T2-T12 hechas**, un commit por tarea (T11+T12 juntas); informe en
+  `progress/impl_F-099.md`. Desviaciones anotadas allí: las pestañas publican `observaciones`;
+  `PRESUPUESTO_MAX` sube a 40.575 con su motivo (recortado de +1.213 a +658; lo decide el humano);
+  `test_f169_r30_architecture` arrastraba el censo 102. `azure-apps` `e7b90e7`, sin push. Quedan
+  T13 (humano), T14 y T15 (líder).
+- **Diccionario v93 (SIN PUBLICAR): 375 objetos, 3410 columnas y 189 de consumo** (+18 objetos: nueve
+  de `raw` y nueve de `ventas`; +9 de consumo).
+- **Review pasada 1 (2026-12-17): APROBADO** (`progress/review_F-099.md`), hallazgos 2 y 3 corregidos en `1f5ed89`.
+- **Puerta T15 VERDE sobre `c7cf953`** (2026-12-18, en `tmp/puerta-F-099`): 15516 passed, 2800 skipped,
+  cobertura 100 % (54/54). Las tres anteriores, rojas: un timeout de `test_cache_suites_init_sh` (pasa
+  aislado, 34 passed), los censos «102 tablas» de f085/f138 (`93abd72`) y la ficha de `codigo_contrato`
+  contra F-109 R4 (`c7cf953`).
+- **Hallazgo 1 de la review (R21, `PRESUPUESTO_MAX`): OK del humano el 2026-12-18** («Si sube el tope y
+  déjale un poco más»): el tope queda en **41.500** (medida v93 40.575, +925 de holgura), en un commit
+  posterior a la puerta que solo toca la constante del test y su comentario (f147 + f099 + f168
+  diccionario: 54 passed).
+- T14 (mutación, informativa) hecha el 2026-12-18: la oficial abortó por base roja en tests de reloj (`test_f059` r7/r9, 98 passed solos); reproducida a mano con la misma semilla: 16 mutantes, 13 muertos, 3 supervivientes equivalentes (`progress/mutacion_F-099.md`).
+- **T13 hecha el 2026-12-19** (`progress/verificacion_F-099.md`): ingesta real, `build-tesoreria` y `build-ventas`
+  SUCCESS, todo cuadra; las adendas son 31 y no 21 (la medida de la spec era parcial: corregida, también en la
+  ficha). T13 escribió en el PostgreSQL compartido de Azure: el humano lanzó el script, no arrancó
+  y lo relanzó el líder (detalle y efectos hasta desplegar, en ese informe).
+- **Review pasada 2 (2026-12-19): APROBADO**, condicionado a la puerta sobre `79fe09c`; tres menores corregidos.
+- **Puerta T15 sobre `79fe09c` ROJA (2026-12-19)**: 7140 passed, 1 failed, `test_f059_r7_el_arranque_va_antes...TIMEOUT`
+  (pytest `-x` para ahí; el 37 % de cobertura es de esa pasada parcial). Es una carrera del test: 2 s para que un
+  proceso arranque, lance un nieto y escriba `nieto.pid`. Repetidos r7 y r9 con el equipo cargado por otras
+  sesiones: 3 fallos en 12 ejecuciones. F-099 no toca `harness/`. El arreglo (arnés 1.10.2, F-075) llega con el arnés 1.18.0, llevado a esta rama
+  desde `main` el 2026-12-21; la puerta se repite.
+- **Puerta T15 VERDE sobre `7a1b004`** (2026-12-21, `tmp/puerta-F-099`, arnés 1.18.0): 16093 passed,
+  0 failed, 2857 skipped en 4 h 05 min; cobertura 100 % (54/54, desde `main` `7f228e3`); tamaño dentro
+  de los topes (impl 220/220); carril y e2e N/A. Cumple la condición de la review pasada 2. Falta el OK
+  del humano (PARADA 2).
+
+</details>

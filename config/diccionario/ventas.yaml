@@ -179,10 +179,15 @@ objetos:
         valores: [CENTRO, OBRA]
         nulo_significa: Factura sin obra.
       contrato_id:
-        significado: Contrato de venta con el cliente al que pertenece la factura.
+        significado: >-
+          Contrato de obra con el cliente al que pertenece la factura; su ficha
+          y sus pestañas, en `ventas.contratos` (F-099).
         agregacion: no_sumable
       contrato_nombre:
-        significado: Nombre del contrato de venta.
+        significado: >-
+          Nombre del contrato de obra (`raw.obrctr.res`). Hasta F-099 salia de
+          `raw.con`, donde el contrato no esta, y quedaba NULL.
+        nulo_significa: La factura no tiene contrato.
       base:
         significado: Base imponible de la factura, SIN IVA, en EUR (rectificativas en negativo).
         agregacion: suma
@@ -214,6 +219,10 @@ objetos:
         significado: Numero de lineas de la factura.
         agregacion: suma
     relaciones:
+      - de: contrato_id
+        a: ventas.contratos.contrato_id
+        cardinalidad: "N:1"
+        porque: La ficha del contrato de obra de la factura (F-099).
       - de: cliente_id
         a: ventas.clientes.cliente_id
         cardinalidad: "N:1"
@@ -388,10 +397,15 @@ objetos:
       codigo_obra:
         significado: Codigo de la obra, tal y como se ve en Sigrid.
       contrato_id:
-        significado: Contrato de venta con el cliente que se certifica.
+        significado: >-
+          Contrato de obra con el cliente que se certifica; su ficha y sus
+          pestañas, en `ventas.contratos` (F-099).
         agregacion: no_sumable
       contrato_nombre:
-        significado: Nombre del contrato de venta.
+        significado: >-
+          Nombre del contrato de obra (`raw.obrctr.res`). Hasta F-099 salia de
+          `raw.con`, donde el contrato no esta, y quedaba NULL.
+        nulo_significa: La certificacion no tiene contrato.
       cliente_id:
         significado: Cliente de la certificacion (el de `ventas.clientes`).
         agregacion: no_sumable
@@ -447,6 +461,10 @@ objetos:
         significado: Numero de lineas de la certificacion.
         agregacion: suma
     relaciones:
+      - de: contrato_id
+        a: ventas.contratos.contrato_id
+        cardinalidad: "N:1"
+        porque: La ficha del contrato de obra que se certifica (F-099).
       - de: cliente_id
         a: ventas.clientes.cliente_id
         cardinalidad: "N:1"
@@ -2032,3 +2050,1404 @@ objetos:
     columnas: {}
     relaciones: []
     ejemplos_preguntas: []
+
+  contratos:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **LOS CONTRATOS DE OBRA CON EL CLIENTE** (F-099): la ficha de la pestana «Contratos» de la
+      obra en Sigrid (`raw.obrctr`, 982 el 2026-12-17), una fila por contrato y sin filtro.
+      Identidad, tipo, clase, SITUACION (su estado), cliente, persona de contacto, los importes
+      (ejecucion material, adjudicado, IVA, total, inicial y los tres SIE), la adjudicacion, las
+      seis condiciones, los plazos, todas las fechas de «Fechas y plazos», los cinco textos de
+      adjudicacion, el comentario y cuantas partidas, capitulos, expedientes, certificaciones y
+      facturas tiene. A el apuntan la partida (`ventas.partida_contrato`), la certificacion y la
+      factura de venta (`contrato_id`).
+
+      **El contrato NO es un documento (`con`)**: no tiene estado de documento, procesos ni
+      memo. Su estado es la SITUACION (`situacion`, y la historia en
+      `ventas.contrato_situaciones`) y su texto, el `comentario` y los cinco de adjudicacion.
+      **Lo pactado no esta aqui**: la forma de cobro, la retencion, los plazos de retencion y
+      garantia, el inicio de garantia, los coeficientes y el IVA viven en
+      `tesoreria.condiciones_contrato_cliente`, con la misma clave (`contrato_cliente_id` =
+      `contrato_id`). **No hay pedido de venta**: en Sigrid tiene 0 filas, Ruesma no lo usa. Las
+      gestiones del contrato (`obrctrges`) tambien tienen 0 filas y no se publican.
+
+      Pestanas: `ventas.contrato_situaciones`, `ventas.contrato_expedientes` (y
+      `ventas.expediente_situaciones`), `ventas.contrato_anualidades` y
+      `ventas.contrato_prorrogas`. El contrato firmado y sus adendas, en
+      `ventas.documento_adjuntos`. Lo certificado, lo facturado y lo cobrado no son la misma
+      cifra (`R-VENTAS-TRES-CIFRAS`); los importes de esta ficha son lo PACTADO.
+    grano: >-
+      Una fila por contrato de obra con el cliente (`raw.obrctr`), sin filtro; clave
+      `contrato_id`.
+    clave_negocio: [contrato_id]
+    paso_etl: build_ventas
+    refresco: nocturno
+    columnas:
+      contrato_id:
+        significado: >-
+          Identificador del contrato de obra con el cliente (`obrctr.ide`). Es el `ctride` de
+          partidas, certificaciones y facturas, y el `contrato_cliente_id` de
+          `tesoreria.condiciones_contrato_cliente`.
+        agregacion: no_sumable
+      codigo_contrato:
+        significado: >-
+          Codigo del contrato dentro de su obra (`obrctr.cod`), p. ej. el principal o una orden
+          de cambio. No se repite dentro de su obra (medido en Azure el 2026-12-18: 982 pares
+          obra y codigo, ninguno repetido ni vacio), pero SI se repite entre obras: para cruzar
+          o agrupar se usa `contrato_id`, nunca el codigo.
+        nulo_significa: >-
+          El contrato no tiene codigo en Sigrid.
+      descripcion:
+        significado: >-
+          Nombre del contrato (`obrctr.res`): el que Sigrid ensena en la pestana «Contratos» de
+          la obra.
+        nulo_significa: >-
+          El contrato no tiene nombre en Sigrid.
+      obra_id:
+        significado: >-
+          La obra del contrato (`obrctr.obride`, el `con` tipo 42 de la obra).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Contrato sin obra en Sigrid.
+      codigo_obra:
+        significado: >-
+          Codigo de la obra del contrato. Solo es unico dentro de su empresa
+          (`R-CODIGO-POR-EMPRESA`).
+        nulo_significa: >-
+          Contrato sin obra en Sigrid.
+      empresa_id:
+        significado: >-
+          La empresa de la obra del contrato (`con.emp` de la obra).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Contrato sin obra en Sigrid.
+      posicion:
+        significado: >-
+          Orden del contrato dentro de la pestana «Contratos» de su obra.
+        agregacion: no_sumable
+      tipo_contrato_id:
+        significado: >-
+          Tipo del contrato (`obrctr.tipide`, catalogo `raw.auxobrcon`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin tipo en Sigrid.
+      tipo_contrato_codigo:
+        significado: >-
+          Codigo del tipo de contrato (`auxobrcon.cod`).
+        nulo_significa: >-
+          Sin tipo en Sigrid.
+      tipo_contrato:
+        significado: >-
+          Nombre del tipo de contrato (`auxobrcon.res`).
+        nulo_significa: >-
+          Sin tipo en Sigrid.
+      clase:
+        significado: >-
+          Clase del contrato en Sigrid (`obrctr.cla`: 0, 1 o 2), en codigo.
+        agregacion: no_sumable
+      clase_nombre:
+        significado: >-
+          Nombre de la clase. NULL siempre mientras el significado de cada codigo no este
+          confirmado (`CLASES_CONTRATO` del dominio, vacio).
+        nulo_significa: >-
+          La clase no tiene nombre confirmado: usar `clase`.
+      situacion_id:
+        significado: >-
+          Situacion ACTUAL del contrato (`obrctr.sitide`, catalogo `raw.auxobrcts`). Es su
+          estado: el contrato no tiene estado de documento ni procesos.
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin situacion en Sigrid.
+      situacion_codigo:
+        significado: >-
+          Codigo de la situacion actual (`auxobrcts.cod`).
+        nulo_significa: >-
+          Sin situacion en Sigrid.
+      situacion:
+        significado: >-
+          Nombre de la situacion actual (`auxobrcts.res`). La historia, en
+          `ventas.contrato_situaciones`.
+        nulo_significa: >-
+          Sin situacion en Sigrid.
+      fecha_ultimo_cambio_situacion:
+        significado: >-
+          Fecha del ultimo cambio de situacion del contrato.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      cliente_id:
+        significado: >-
+          El cliente del contrato, el de `ventas.clientes` (nunca `raw.cli`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          El contrato no tiene cliente, o no esta en `ventas.clientes`.
+      codigo_cliente:
+        significado: >-
+          Codigo del cliente, de `ventas.clientes`: NULL si es persona fisica (F-040 R24).
+        nulo_significa: >-
+          Cliente persona fisica, o sin cliente.
+      nombre_cliente:
+        significado: >-
+          Nombre del cliente, de `ventas.clientes` (publico tambien si es persona fisica,
+          `R-VENTAS-RESTRINGIDA`).
+        nulo_significa: >-
+          Sin cliente.
+      persona_contacto:
+        significado: >-
+          Persona de contacto del cliente para el contrato (`obrctr.entper`), tal cual (D2 del
+          humano: sin confidencialidad).
+        nulo_significa: >-
+          Sin persona de contacto en Sigrid.
+      departamento_cliente:
+        significado: >-
+          Departamento del cliente que lleva el contrato (`obrctr.dpttex`).
+        nulo_significa: >-
+          Sin dato en Sigrid.
+      referencia_cliente:
+        significado: >-
+          Referencia que el cliente da al contrato (`obrctr.entref`).
+        nulo_significa: >-
+          Sin dato en Sigrid.
+      importe_ejecucion_material:
+        significado: >-
+          Presupuesto de ejecucion material del contrato (`obrctr.impmat`).
+        unidad: EUR
+        agregacion: suma
+      importe_adjudicado:
+        significado: >-
+          Importe adjudicado del contrato, sin IVA (`obrctr.impadj`): el de su situacion actual.
+        unidad: EUR
+        agregacion: suma
+      importe_iva:
+        significado: >-
+          IVA del importe adjudicado (`obrctr.impiva`).
+        unidad: EUR
+        agregacion: suma
+      importe_total:
+        significado: >-
+          Importe adjudicado con IVA (`obrctr.imptot`).
+        unidad: EUR
+        agregacion: suma
+      importe_inicial:
+        significado: >-
+          Importe inicial del contrato, antes de modificados (`obrctr.impini`).
+        unidad: EUR
+        agregacion: suma
+      importe_adjudicado_sie:
+        significado: >-
+          Importe adjudicado «SIE» de Sigrid (`obrctr.impadjsie`): el segundo juego de importes
+          de la ficha.
+        unidad: EUR
+        agregacion: suma
+      importe_iva_sie:
+        significado: >-
+          IVA del importe «SIE» (`obrctr.impivasie`).
+        unidad: EUR
+        agregacion: suma
+      importe_total_sie:
+        significado: >-
+          Importe «SIE» con IVA (`obrctr.imptotsie`).
+        unidad: EUR
+        agregacion: suma
+      iva_diferido:
+        significado: >-
+          Si el contrato tiene el IVA diferido (`obrctr.ivadif`).
+        agregacion: no_sumable
+      interes_mora:
+        significado: >-
+          Interes de demora pactado (`obrctr.intmor`), en el valor que guarda Sigrid.
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin interes de demora en Sigrid.
+      interes_mora_descripcion:
+        significado: >-
+          Texto del interes de demora (`obrctr.intmorres`).
+        nulo_significa: >-
+          Sin texto en Sigrid.
+      formula_revision:
+        significado: >-
+          Formula de revision de precios (`obrctr.forrev`).
+        nulo_significa: >-
+          Sin formula en Sigrid.
+      revision_precios_fecha_inicial:
+        significado: >-
+          Fecha inicial de la revision de precios (`obrctr.fecrevpre`).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      revision_precios_formula:
+        significado: >-
+          Codigo de la formula de revision de precios (`obrctr.codforrevpre`).
+        nulo_significa: >-
+          Sin formula en Sigrid.
+      dias_pago:
+        significado: >-
+          Dias de pago del contrato, tal cual los escribe Sigrid (`obrctr.pagdia`). La forma de
+          cobro esta en `tesoreria.condiciones_contrato_cliente`.
+        nulo_significa: >-
+          Sin dias de pago en Sigrid.
+      plazo_entrega_medio_pago:
+        significado: >-
+          Plazo de entrega del medio de pago (`obrctr.plaentmp`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin dato en Sigrid.
+      tiene_anualidades:
+        significado: >-
+          Si el contrato se reparte en anualidades (`obrctr.anutiene`); las anualidades, en
+          `ventas.contrato_anualidades`.
+        agregacion: no_sumable
+      condicion_premio:
+        significado: >-
+          Si el contrato tiene condicion de premio (`obrctr.conpre`).
+        agregacion: no_sumable
+      condicion_anticipo:
+        significado: >-
+          Si el contrato tiene condicion de anticipo (`obrctr.conant`).
+        agregacion: no_sumable
+      condicion_penalizacion:
+        significado: >-
+          Si el contrato tiene condicion de penalizacion (`obrctr.conpen`).
+        agregacion: no_sumable
+      condicion_revision:
+        significado: >-
+          Si el contrato tiene condicion de revision de precios (`obrctr.conrev`).
+        agregacion: no_sumable
+      condicion_control_calidad:
+        significado: >-
+          Si el contrato tiene condicion de control de calidad (`obrctr.concca`).
+        agregacion: no_sumable
+      condicion_tasas:
+        significado: >-
+          Si el contrato tiene condicion de tasas (`obrctr.contas`).
+        agregacion: no_sumable
+      porcentaje_control_calidad:
+        significado: >-
+          Porcentaje del control de calidad (`obrctr.conccaint`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin dato en Sigrid.
+      porcentaje_tasas:
+        significado: >-
+          Porcentaje de las tasas (`obrctr.contasint`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin dato en Sigrid.
+      plazo_inicial:
+        significado: >-
+          Plazo inicial de ejecucion del contrato (`obrctr.plaini`), en la unidad de Sigrid
+          (meses).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin plazo en Sigrid.
+      plazo_ampliaciones:
+        significado: >-
+          Plazo de las ampliaciones (`obrctr.plapre`); las prorrogas, en
+          `ventas.contrato_prorrogas`.
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin plazo en Sigrid.
+      fecha_prevista_licitacion:
+        significado: >-
+          Fecha PREVISTA de licitacion («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_real_licitacion:
+        significado: >-
+          Fecha REAL de licitacion («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_prevista_adjudicacion:
+        significado: >-
+          Fecha PREVISTA de adjudicacion («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_real_adjudicacion:
+        significado: >-
+          Fecha REAL de adjudicacion («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_prevista_firma:
+        significado: >-
+          Fecha PREVISTA de firma del contrato («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_real_firma:
+        significado: >-
+          Fecha REAL de firma del contrato («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_prevista_fin_contrato:
+        significado: >-
+          Fecha PREVISTA de fin del contrato («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_real_fin_contrato:
+        significado: >-
+          Fecha REAL de fin del contrato («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_prevista_acta_replanteo:
+        significado: >-
+          Fecha PREVISTA de acta de replanteo («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_real_acta_replanteo:
+        significado: >-
+          Fecha REAL de acta de replanteo («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_prevista_inicio_obra:
+        significado: >-
+          Fecha PREVISTA de inicio de la obra («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_real_inicio_obra:
+        significado: >-
+          Fecha REAL de inicio de la obra («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_prevista_fin_obra:
+        significado: >-
+          Fecha PREVISTA de fin de la obra («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_real_fin_obra:
+        significado: >-
+          Fecha REAL de fin de la obra («Fechas y plazos» del contrato).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_provisional_solicitud:
+        significado: >-
+          Fecha de solicitud de la recepcion provisional del contrato.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_provisional_recepcion:
+        significado: >-
+          Fecha de recepcion de la recepcion provisional del contrato.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_provisional_liquidacion:
+        significado: >-
+          Fecha de liquidacion de la recepcion provisional del contrato.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_provisional_aprobacion:
+        significado: >-
+          Fecha de aprobacion de la recepcion provisional del contrato.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_definitiva_solicitud:
+        significado: >-
+          Fecha de solicitud de la recepcion definitiva del contrato.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_definitiva_recepcion:
+        significado: >-
+          Fecha de recepcion de la recepcion definitiva del contrato.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_definitiva_liquidacion:
+        significado: >-
+          Fecha de liquidacion de la recepcion definitiva del contrato.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_definitiva_aprobacion:
+        significado: >-
+          Fecha de aprobacion de la recepcion definitiva del contrato.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_inicio_plazos:
+        significado: >-
+          Fecha de inicio del computo de plazos del contrato (`obrctr.fecinipla`).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_fin_garantia:
+        significado: >-
+          Fecha de fin de la garantia (`obrctr.fecfingar`). El inicio de garantia y sus plazos,
+          en `tesoreria.condiciones_contrato_cliente`.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_devolucion_retencion:
+        significado: >-
+          Fecha de devolucion de la retencion (`obrctr.fecdevret`).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_aprobacion_tecnica:
+        significado: >-
+          Fecha de aprobacion tecnica del contrato (`obrctr.fecaprtec`).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_aprobacion_economica:
+        significado: >-
+          Fecha de aprobacion economica del contrato (`obrctr.fecapreco`).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      texto_financiacion_promotor:
+        significado: >-
+          Texto de adjudicacion: financiacion del promotor (`obrctr.texfinpro`).
+        nulo_significa: >-
+          Sin texto en Sigrid.
+      texto_garantias_promotor:
+        significado: >-
+          Texto de adjudicacion: garantias del promotor (`obrctr.texgarpro`).
+        nulo_significa: >-
+          Sin texto en Sigrid.
+      texto_garantia_empresa:
+        significado: >-
+          Texto de adjudicacion: garantia de la empresa (`obrctr.texgaremp`).
+        nulo_significa: >-
+          Sin texto en Sigrid.
+      texto_seguros:
+        significado: >-
+          Texto de adjudicacion: seguros (`obrctr.texseg`).
+        nulo_significa: >-
+          Sin texto en Sigrid.
+      texto_observaciones:
+        significado: >-
+          Texto de adjudicacion: observaciones (`obrctr.texobs`).
+        nulo_significa: >-
+          Sin texto en Sigrid.
+      comentario:
+        significado: >-
+          El comentario del contrato (`obrctr.tex`), cortado en la ingesta a 16.000 caracteres
+          (D8). No es un memo de documento: el contrato no lo tiene.
+        nulo_significa: >-
+          Sin comentario en Sigrid.
+      num_partidas:
+        significado: >-
+          Cuantas partidas tienen este contrato como PROPIO (`obrparpar.ctride`, tipo 1).
+        agregacion: suma
+      num_capitulos:
+        significado: >-
+          Cuantos capitulos tienen este contrato como propio (`obrparpar.ctride`, tipo 0).
+        agregacion: suma
+      num_expedientes:
+        significado: >-
+          Cuantos expedientes tiene el contrato (`ventas.contrato_expedientes`).
+        agregacion: suma
+      num_certificaciones:
+        significado: >-
+          Cuantas certificaciones de obra apuntan al contrato (`cer.ctride`), borradores
+          incluidos.
+        agregacion: suma
+      num_facturas:
+        significado: >-
+          Cuantas facturas de venta apuntan al contrato (`dvf.ctride`).
+        agregacion: suma
+    relaciones:
+      - de: obra_id
+        a: maestro.obras.obra_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para la ficha de la obra del contrato.
+      - de: cliente_id
+        a: ventas.clientes.cliente_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para el cliente del contrato, con su regla de persona fisica.
+      - de: contrato_id
+        a: tesoreria.condiciones_contrato_cliente.contrato_cliente_id
+        cardinalidad: "1:1"
+        porque: >-
+          Lo pactado del contrato: forma de cobro, retencion, plazos, coeficientes e IVA.
+    ejemplos_preguntas:
+      - Que contratos de venta tiene la obra X y por cuanto
+      - En que situacion esta el contrato de la obra X
+
+  contrato_situaciones:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **EL HISTORIAL DE SITUACIONES DE CADA CONTRATO DE OBRA** (F-099, `raw.obrctrsit`): una
+      fila por cambio de situacion, con su fecha, la situacion, si es de un master (y su numero)
+      y los seis importes del momento. Es el «estado» del contrato a lo largo del tiempo: el
+      contrato no tiene estado de documento ni procesos. **El historico NO guarda los
+      coeficientes de cada momento**: los coeficientes son del contrato y solo existen los de
+      hoy (`tesoreria.condiciones_contrato_cliente`).
+    grano: >-
+      Una fila por cambio de situacion de un contrato (`raw.obrctrsit`), sin filtro; clave
+      `contrato_situacion_id`.
+    clave_negocio: [contrato_situacion_id]
+    paso_etl: build_ventas
+    refresco: nocturno
+    columnas:
+      contrato_situacion_id:
+        significado: >-
+          Identificador del cambio de situacion (`obrctrsit.ide`).
+        agregacion: no_sumable
+      contrato_id:
+        significado: >-
+          El contrato de la fila (`ventas.contratos`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          La fila no apunta a ningun contrato.
+      codigo_contrato:
+        significado: >-
+          Codigo del contrato de la fila.
+        nulo_significa: >-
+          El contrato no existe en `raw.obrctr`.
+      obra_id:
+        significado: >-
+          La obra del contrato de la fila.
+        agregacion: no_sumable
+        nulo_significa: >-
+          El contrato no existe o no tiene obra.
+      fecha:
+        significado: >-
+          Fecha del cambio de situacion.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      situacion_id:
+        significado: >-
+          La situacion de la fila (catalogo `raw.auxobrcts`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin situacion en Sigrid.
+      situacion_codigo:
+        significado: >-
+          Codigo de la situacion (`auxobrcts.cod`).
+        nulo_significa: >-
+          Sin situacion en Sigrid.
+      situacion:
+        significado: >-
+          Nombre de la situacion (`auxobrcts.res`).
+        nulo_significa: >-
+          Sin situacion en Sigrid.
+      es_master:
+        significado: >-
+          Si el cambio es de un master de venta (`obrctrsit.esmaster`).
+        agregacion: no_sumable
+      numero_master:
+        significado: >-
+          El numero del master del cambio (`obrctrsit.master`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          El cambio no es de un master.
+      importe_adjudicado:
+        significado: >-
+          Importe adjudicado sin IVA en ese cambio.
+        unidad: EUR
+        agregacion: suma
+      importe_iva:
+        significado: >-
+          IVA del importe adjudicado en ese cambio.
+        unidad: EUR
+        agregacion: suma
+      importe_total:
+        significado: >-
+          Importe adjudicado con IVA en ese cambio.
+        unidad: EUR
+        agregacion: suma
+      importe_adjudicado_sie:
+        significado: >-
+          Importe adjudicado «SIE» en ese cambio.
+        unidad: EUR
+        agregacion: suma
+      importe_iva_sie:
+        significado: >-
+          IVA del importe «SIE» en ese cambio.
+        unidad: EUR
+        agregacion: suma
+      importe_total_sie:
+        significado: >-
+          Importe «SIE» con IVA en ese cambio.
+        unidad: EUR
+        agregacion: suma
+      observaciones:
+        significado: >-
+          El texto de la fila en Sigrid (`tex`), cortado en la ingesta a 16.000 caracteres.
+        nulo_significa: >-
+          Sin texto en Sigrid.
+    relaciones:
+      - de: contrato_id
+        a: ventas.contratos.contrato_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para la ficha del contrato: codigo, obra, cliente e importes.
+    ejemplos_preguntas:
+      - Historial de situaciones del contrato de la obra X
+
+  contrato_expedientes:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **LOS EXPEDIENTES DE CADA CONTRATO DE OBRA** (F-099, `raw.obrctrexp`): los modificados,
+      complementarios y demas expedientes, con su tipo (`raw.auxobrexp`), situacion, importes,
+      referencia del cliente y sus fechas (envio, aprobacion tecnica y economica, denegacion,
+      firma del contrato). Una partida puede pertenecer a un expediente:
+      `ventas.partida_contrato.expediente_id`. **El expediente no lleva coeficientes**: son del
+      contrato (`tesoreria.condiciones_contrato_cliente`). Su historial, en
+      `ventas.expediente_situaciones`.
+    grano: >-
+      Una fila por expediente de un contrato (`raw.obrctrexp`), sin filtro; clave
+      `expediente_id`.
+    clave_negocio: [expediente_id]
+    paso_etl: build_ventas
+    refresco: nocturno
+    columnas:
+      expediente_id:
+        significado: >-
+          Identificador del expediente (`obrctrexp.ide`).
+        agregacion: no_sumable
+      contrato_id:
+        significado: >-
+          El contrato de la fila (`ventas.contratos`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          La fila no apunta a ningun contrato.
+      codigo_contrato:
+        significado: >-
+          Codigo del contrato de la fila.
+        nulo_significa: >-
+          El contrato no existe en `raw.obrctr`.
+      obra_id:
+        significado: >-
+          La obra del contrato de la fila.
+        agregacion: no_sumable
+        nulo_significa: >-
+          El contrato no existe o no tiene obra.
+      posicion:
+        significado: >-
+          Orden del expediente dentro de su contrato.
+        agregacion: no_sumable
+      codigo_expediente:
+        significado: >-
+          Codigo del expediente (`obrctrexp.cod`).
+        nulo_significa: >-
+          Sin codigo en Sigrid.
+      descripcion:
+        significado: >-
+          Nombre del expediente (`obrctrexp.res`).
+        nulo_significa: >-
+          Sin nombre en Sigrid.
+      tipo_expediente_id:
+        significado: >-
+          Tipo de expediente (catalogo `raw.auxobrexp`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin tipo en Sigrid.
+      tipo_expediente_codigo:
+        significado: >-
+          Codigo del tipo de expediente (`auxobrexp.cod`).
+        nulo_significa: >-
+          Sin tipo en Sigrid.
+      tipo_expediente:
+        significado: >-
+          Nombre del tipo de expediente (`auxobrexp.res`).
+        nulo_significa: >-
+          Sin tipo en Sigrid.
+      situacion_id:
+        significado: >-
+          La situacion de la fila (catalogo `raw.auxobrcts`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin situacion en Sigrid.
+      situacion_codigo:
+        significado: >-
+          Codigo de la situacion (`auxobrcts.cod`).
+        nulo_significa: >-
+          Sin situacion en Sigrid.
+      situacion:
+        significado: >-
+          Nombre de la situacion (`auxobrcts.res`).
+        nulo_significa: >-
+          Sin situacion en Sigrid.
+      fecha_ultimo_cambio_situacion:
+        significado: >-
+          Fecha del ultimo cambio de situacion del expediente.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      importe_total:
+        significado: >-
+          Importe del expediente (`obrctrexp.tot`).
+        unidad: EUR
+        agregacion: suma
+      importe_total_sie:
+        significado: >-
+          Importe «SIE» del expediente (`obrctrexp.totsie`).
+        unidad: EUR
+        agregacion: suma
+      importe_inicial:
+        significado: >-
+          Importe inicial del expediente (`obrctrexp.impini`).
+        unidad: EUR
+        agregacion: suma
+      referencia_cliente:
+        significado: >-
+          Referencia que el cliente da al expediente (`obrctrexp.entref`).
+        nulo_significa: >-
+          Sin dato en Sigrid.
+      fecha_prevista_envio:
+        significado: >-
+          Fecha prevista de envio del expediente al cliente.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_real_envio:
+        significado: >-
+          Fecha real de envio del expediente al cliente.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_prevista_aprobacion_tecnica:
+        significado: >-
+          Fecha prevista de aprobacion tecnica del expediente.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_real_aprobacion_tecnica:
+        significado: >-
+          Fecha real de aprobacion tecnica del expediente.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_prevista_aprobacion_economica:
+        significado: >-
+          Fecha prevista de aprobacion economica del expediente.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_real_aprobacion_economica:
+        significado: >-
+          Fecha real de aprobacion economica del expediente.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_aprobacion_tecnica:
+        significado: >-
+          Fecha de aprobacion tecnica del expediente (`obrctrexp.fecaprtec`).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_aprobacion_economica:
+        significado: >-
+          Fecha de aprobacion economica del expediente (`obrctrexp.fecapreco`).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_denegacion:
+        significado: >-
+          Fecha de denegacion del expediente.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      fecha_firma_contrato:
+        significado: >-
+          Fecha en que el expediente se firmo como contrato (`obrctrexp.fecctr`).
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      codigo_contrato_convertido:
+        significado: >-
+          Codigo del contrato en que se convirtio el expediente (`obrctrexp.codctr`).
+        nulo_significa: >-
+          El expediente no se convirtio en contrato.
+      observaciones:
+        significado: >-
+          El texto de la fila en Sigrid (`tex`), cortado en la ingesta a 16.000 caracteres.
+        nulo_significa: >-
+          Sin texto en Sigrid.
+    relaciones:
+      - de: contrato_id
+        a: ventas.contratos.contrato_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para la ficha del contrato: codigo, obra, cliente e importes.
+    ejemplos_preguntas:
+      - Que expedientes o modificados tiene la obra X
+
+  expediente_situaciones:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **EL HISTORIAL DE SITUACIONES DE CADA EXPEDIENTE** (F-099, `raw.obrctrexpsit`): una fila
+      por cambio, con su fecha, situacion, si es de un master y los importes del momento. Como
+      el del contrato, no guarda coeficientes. `contrato_id` es el del expediente.
+    grano: >-
+      Una fila por cambio de situacion de un expediente (`raw.obrctrexpsit`), sin filtro;
+      clave `expediente_situacion_id`.
+    clave_negocio: [expediente_situacion_id]
+    paso_etl: build_ventas
+    refresco: nocturno
+    columnas:
+      expediente_situacion_id:
+        significado: >-
+          Identificador del cambio (`obrctrexpsit.ide`).
+        agregacion: no_sumable
+      expediente_id:
+        significado: >-
+          El expediente del cambio (`ventas.contrato_expedientes`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          El cambio no apunta a ningun expediente.
+      contrato_id:
+        significado: >-
+          El contrato del expediente.
+        agregacion: no_sumable
+        nulo_significa: >-
+          El expediente no existe o no tiene contrato.
+      fecha:
+        significado: >-
+          Fecha del cambio de situacion del expediente.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      situacion_id:
+        significado: >-
+          La situacion de la fila (catalogo `raw.auxobrcts`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin situacion en Sigrid.
+      situacion_codigo:
+        significado: >-
+          Codigo de la situacion (`auxobrcts.cod`).
+        nulo_significa: >-
+          Sin situacion en Sigrid.
+      situacion:
+        significado: >-
+          Nombre de la situacion (`auxobrcts.res`).
+        nulo_significa: >-
+          Sin situacion en Sigrid.
+      es_master:
+        significado: >-
+          Si el cambio es de un master (`obrctrexpsit.esmaster`).
+        agregacion: no_sumable
+      numero_master:
+        significado: >-
+          El numero del master del cambio.
+        agregacion: no_sumable
+        nulo_significa: >-
+          El cambio no es de un master.
+      importe_cambio:
+        significado: >-
+          Importe del cambio (`obrctrexpsit.imptot`).
+        unidad: EUR
+        agregacion: suma
+      importe_total:
+        significado: >-
+          Importe del expediente tras el cambio (`obrctrexpsit.tot`).
+        unidad: EUR
+        agregacion: suma
+      importe_total_sie:
+        significado: >-
+          Importe «SIE» del expediente tras el cambio (`obrctrexpsit.totsie`).
+        unidad: EUR
+        agregacion: suma
+      observaciones:
+        significado: >-
+          El texto de la fila en Sigrid (`tex`), cortado en la ingesta a 16.000 caracteres.
+        nulo_significa: >-
+          Sin texto en Sigrid.
+    relaciones:
+      - de: contrato_id
+        a: ventas.contratos.contrato_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para la ficha del contrato: codigo, obra, cliente e importes.
+      - de: expediente_id
+        a: ventas.contrato_expedientes.expediente_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para el codigo, el tipo y las fechas del expediente.
+    ejemplos_preguntas:
+      - Historial de situaciones del expediente E
+
+  contrato_anualidades:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **LAS ANUALIDADES DE CADA CONTRATO DE OBRA** (F-099, `raw.obrctranu`): el reparto por anos
+      del contrato, con su partida presupuestaria del cliente y los importes adjudicado,
+      ampliado y certificado de cada ano. Solo las tienen los contratos con `tiene_anualidades`.
+    grano: >-
+      Una fila por anualidad de un contrato (`raw.obrctranu`), sin filtro; clave
+      `anualidad_id`.
+    clave_negocio: [anualidad_id]
+    paso_etl: build_ventas
+    refresco: nocturno
+    columnas:
+      anualidad_id:
+        significado: >-
+          Identificador de la anualidad (`obrctranu.ide`).
+        agregacion: no_sumable
+      contrato_id:
+        significado: >-
+          El contrato de la fila (`ventas.contratos`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          La fila no apunta a ningun contrato.
+      codigo_contrato:
+        significado: >-
+          Codigo del contrato de la fila.
+        nulo_significa: >-
+          El contrato no existe en `raw.obrctr`.
+      obra_id:
+        significado: >-
+          La obra del contrato de la fila.
+        agregacion: no_sumable
+        nulo_significa: >-
+          El contrato no existe o no tiene obra.
+      posicion:
+        significado: >-
+          Orden de la anualidad dentro de su contrato.
+        agregacion: no_sumable
+      anio:
+        significado: >-
+          El ano de la anualidad.
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin ano en Sigrid.
+      partida_presupuestaria:
+        significado: >-
+          La partida presupuestaria del cliente para ese ano (`obrctranu.parpre`).
+        nulo_significa: >-
+          Sin dato en Sigrid.
+      importe_adjudicado:
+        significado: >-
+          Importe adjudicado de la anualidad.
+        unidad: EUR
+        agregacion: suma
+      importe_ampliado:
+        significado: >-
+          Importe ampliado de la anualidad.
+        unidad: EUR
+        agregacion: suma
+      importe_certificado:
+        significado: >-
+          Importe certificado de la anualidad, tal como lo guarda la ficha del contrato (no se
+          recalcula de las certificaciones).
+        unidad: EUR
+        agregacion: suma
+      observaciones:
+        significado: >-
+          El texto de la fila en Sigrid (`tex`), cortado en la ingesta a 16.000 caracteres.
+        nulo_significa: >-
+          Sin texto en Sigrid.
+    relaciones:
+      - de: contrato_id
+        a: ventas.contratos.contrato_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para la ficha del contrato: codigo, obra, cliente e importes.
+    ejemplos_preguntas:
+      - Anualidades del contrato de la obra X
+
+  contrato_prorrogas:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **LAS PRORROGAS DE CADA CONTRATO DE OBRA** (F-099, `raw.obrctrpro`): cada ampliacion de
+      plazo, con la fecha del acta, la duracion y su tipo (`raw.auxobrctp`). El estado de la
+      prorroga se publica en codigo (`estado_prorroga_id`): su catalogo no se ingiere.
+    grano: >-
+      Una fila por prorroga de un contrato (`raw.obrctrpro`), sin filtro; clave `prorroga_id`.
+    clave_negocio: [prorroga_id]
+    paso_etl: build_ventas
+    refresco: nocturno
+    columnas:
+      prorroga_id:
+        significado: >-
+          Identificador de la prorroga (`obrctrpro.ide`).
+        agregacion: no_sumable
+      contrato_id:
+        significado: >-
+          El contrato de la fila (`ventas.contratos`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          La fila no apunta a ningun contrato.
+      codigo_contrato:
+        significado: >-
+          Codigo del contrato de la fila.
+        nulo_significa: >-
+          El contrato no existe en `raw.obrctr`.
+      obra_id:
+        significado: >-
+          La obra del contrato de la fila.
+        agregacion: no_sumable
+        nulo_significa: >-
+          El contrato no existe o no tiene obra.
+      posicion:
+        significado: >-
+          Orden de la prorroga dentro de su contrato.
+        agregacion: no_sumable
+      fecha_acta:
+        significado: >-
+          Fecha del acta de la prorroga.
+        nulo_significa: >-
+          Sigrid no tiene esa fecha (0 en origen).
+      duracion_meses:
+        significado: >-
+          Duracion de la prorroga (`obrctrpro.dur`), en la unidad de Sigrid (meses).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin duracion en Sigrid.
+      tipo_prorroga_id:
+        significado: >-
+          Tipo de prorroga (catalogo `raw.auxobrctp`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin tipo en Sigrid.
+      tipo_prorroga_codigo:
+        significado: >-
+          Codigo del tipo de prorroga (`auxobrctp.cod`).
+        nulo_significa: >-
+          Sin tipo en Sigrid.
+      tipo_prorroga:
+        significado: >-
+          Nombre del tipo de prorroga (`auxobrctp.res`).
+        nulo_significa: >-
+          Sin tipo en Sigrid.
+      estado_prorroga_id:
+        significado: >-
+          Estado de la prorroga en codigo (`obrctrpro.cteide`, catalogo `auxobrcte`, que no se
+          ingiere).
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin estado en Sigrid.
+      observaciones:
+        significado: >-
+          El texto de la fila en Sigrid (`tex`), cortado en la ingesta a 16.000 caracteres.
+        nulo_significa: >-
+          Sin texto en Sigrid.
+    relaciones:
+      - de: contrato_id
+        a: ventas.contratos.contrato_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para la ficha del contrato: codigo, obra, cliente e importes.
+    ejemplos_preguntas:
+      - Que prorrogas de plazo tiene la obra X
+
+  partida_contrato:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **EL CONTRATO DE CADA PARTIDA Y CAPITULO** (F-099): una fila por fila de `stg.partidas`
+      (partidas y capitulos de todas las obras), con el contrato PROPIO de la partida
+      (`obrparpar.ctride`), el del capitulo antecesor mas cercano que lo tenga, el expediente y
+      el coeficiente de certificacion del contrato propio. `stg.partidas` no gana columnas: se
+      une por `partida_id`.
+
+      **`contrato_id` es el contrato PROPIO, sin herencia del capitulo**: es el que usan el
+      contraste de F-160 y la caja. `contrato_capitulo_id` es INFORMATIVO: sube por
+      `capitulo_padre_id` hasta el primer capitulo con contrato (un ciclo o mas de 50 niveles
+      dan NULL). No se mezclan: una partida sin contrato propio NO es del contrato de su
+      capitulo a efectos de certificacion.
+
+      `coeficiente_certificacion` es el del contrato propio, «ImpOri + coe» de Control de Costes
+      (`ventas.fn_coeficiente_certificacion`): 1 si el contrato no tiene coeficientes, NULL si
+      tiene un codigo que no se entiende (falla cerrado) o la partida no tiene contrato.
+    grano: >-
+      Una fila por partida o capitulo de `stg.partidas`; clave `partida_id`.
+    clave_negocio: [partida_id]
+    paso_etl: build_ventas
+    refresco: nocturno
+    columnas:
+      partida_id:
+        significado: >-
+          La partida o el capitulo (`stg.partidas.partida_id`, que es `obrparpar.ide`).
+        agregacion: no_sumable
+      obra_id:
+        significado: >-
+          La obra de la partida.
+        agregacion: no_sumable
+      codigo_obra:
+        significado: >-
+          Codigo de la obra de la partida.
+        nulo_significa: >-
+          La obra no esta en `raw.con`.
+      codigo_partida:
+        significado: >-
+          Codigo de la partida o del capitulo. No es unico ni dentro de su obra
+          (`R-PARTIDA-CODIGO-NO-UNICO`).
+        nulo_significa: >-
+          Capitulo sin codigo en Sigrid.
+      es_capitulo:
+        significado: >-
+          Si la fila es un capitulo (`obrparpar.tip` 0) y no una partida.
+        agregacion: no_sumable
+      contrato_id:
+        significado: >-
+          El contrato PROPIO de la partida (`obrparpar.ctride`), sin herencia del capitulo.
+        agregacion: no_sumable
+        nulo_significa: >-
+          La partida no tiene contrato propio.
+      codigo_contrato:
+        significado: >-
+          Codigo del contrato propio.
+        nulo_significa: >-
+          La partida no tiene contrato propio.
+      contrato_capitulo_id:
+        significado: >-
+          El contrato del capitulo antecesor mas cercano que lo tenga. INFORMATIVO: no es el
+          contrato de la partida.
+        agregacion: no_sumable
+        nulo_significa: >-
+          Ningun antecesor tiene contrato, hay un ciclo o mas de 50 niveles.
+      codigo_contrato_capitulo:
+        significado: >-
+          Codigo del contrato del capitulo antecesor.
+        nulo_significa: >-
+          Ningun antecesor tiene contrato.
+      expediente_id:
+        significado: >-
+          El expediente de la partida (`obrparpar.expide` positivo,
+          `ventas.contrato_expedientes`).
+        agregacion: no_sumable
+        nulo_significa: >-
+          La partida no tiene expediente (o tiene un centinela).
+      expediente_centinela:
+        significado: >-
+          El valor negativo de `obrparpar.expide` (-3 o -4), tal cual: Sigrid lo usa como marca
+          y no es un expediente.
+        agregacion: no_sumable
+        nulo_significa: >-
+          No hay centinela: hay expediente o nada.
+      coeficiente_certificacion:
+        significado: >-
+          El coeficiente de certificacion del contrato propio («ImpOri + coe»): 1 sin
+          coeficientes.
+        agregacion: no_sumable
+        nulo_significa: >-
+          Sin contrato propio, o con un codigo de coeficiente que no se entiende.
+    relaciones:
+      - de: partida_id
+        a: stg.partidas.partida_id
+        cardinalidad: "1:1"
+        porque: >-
+          Para el arbol, la ruta y el nivel de la partida.
+      - de: contrato_id
+        a: ventas.contratos.contrato_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para la ficha del contrato: codigo, obra, cliente e importes.
+      - de: expediente_id
+        a: ventas.contrato_expedientes.expediente_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para el expediente de la partida.
+    ejemplos_preguntas:
+      - De que contrato es cada partida de la obra X
+
+  v_venta_contrato:
+    tipo: vista
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **LA VENTA PRESUPUESTADA POR CONTRATO** (F-099): `stg.presupuesto` unido a
+      `ventas.partida_contrato`, agrupado por obra, contrato PROPIO, ambito y fase. Tres cifras
+      de venta que NO son la misma (`R-VENTA-COEFICIENTES`): `importe` es la venta SIN
+      coeficientes; `importe_oficial`, la oficial de Sigrid CON los coeficientes del contrato; e
+      `importe_con_coeficiente_contrato`, `importe` por el coeficiente del contrato de cada
+      partida, redondeado POR PARTIDA (criterio de F-160). `diferencia_oficial` es la oficial
+      menos esta ultima.
+
+      Las partidas sin contrato propio van en la fila de `contrato_id` NULL, con las dos ultimas
+      columnas NULL. Filtrar SIEMPRE por obra, ambito y fase: sumar fases o ambitos distintos no
+      tiene sentido. No es lo certificado ni lo facturado (`R-VENTAS-TRES-CIFRAS`).
+    grano: >-
+      Una fila por obra (`obra_id`), contrato propio (`contrato_id`, o NULL), ambito
+      (`ambito_id`) y fase (`fase_num`) de `stg.presupuesto`.
+    clave_negocio: [obra_id, contrato_id, ambito_id, fase_num]
+    paso_etl: build_ventas
+    refresco: nocturno
+    columnas:
+      obra_id:
+        significado: >-
+          La obra de las partidas de la fila.
+        agregacion: no_sumable
+      codigo_obra:
+        significado: >-
+          Codigo de la obra de la fila.
+        nulo_significa: >-
+          La obra no esta en `raw.con`.
+      contrato_id:
+        significado: >-
+          El contrato PROPIO de las partidas de la fila.
+        agregacion: no_sumable
+        nulo_significa: >-
+          Las partidas sin contrato propio.
+      codigo_contrato:
+        significado: >-
+          Codigo del contrato de la fila.
+        nulo_significa: >-
+          Las partidas sin contrato propio.
+      ambito_id:
+        significado: >-
+          El ambito del presupuesto (`stg.presupuesto.ambito_id`).
+        agregacion: no_sumable
+      fase_num:
+        significado: >-
+          La fase del presupuesto (`stg.presupuesto.fase_num`).
+        agregacion: no_sumable
+      num_partidas:
+        significado: >-
+          Cuantas partidas distintas suma la fila (COUNT DISTINCT): no se suma
+          entre filas, una partida puede estar en varias fases.
+        agregacion: no_sumable
+      importe:
+        significado: >-
+          La venta SIN coeficientes (`stg.presupuesto.importe`).
+        unidad: EUR
+        agregacion: suma
+      importe_oficial:
+        significado: >-
+          La venta oficial de Sigrid CON los coeficientes del contrato
+          (`stg.presupuesto.importe_oficial`). No se mezcla con `importe`.
+        unidad: EUR
+        agregacion: suma
+      importe_con_coeficiente_contrato:
+        significado: >-
+          `importe` por el coeficiente del contrato propio de cada partida, redondeado por
+          partida.
+        unidad: EUR
+        agregacion: suma
+        nulo_significa: >-
+          Partidas sin contrato propio, o con un coeficiente que no se entiende.
+      diferencia_oficial:
+        significado: >-
+          `importe_oficial` menos `importe_con_coeficiente_contrato`: lo que la oficial no
+          explica con el coeficiente del contrato.
+        unidad: EUR
+        agregacion: suma
+        nulo_significa: >-
+          Lo mismo que en `importe_con_coeficiente_contrato`.
+    relaciones:
+      - de: contrato_id
+        a: ventas.contratos.contrato_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para la ficha del contrato: codigo, obra, cliente e importes.
+    ejemplos_preguntas:
+      - Venta presupuestada por contrato de la obra X
+
+  documento_adjuntos:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **EL CONTRATO FIRMADO Y LAS ADENDAS DE CADA OBRA** (F-099): el indice de los ficheros
+      adjuntos de la obra en Sigrid (pestana «Graficos asociados», `raw.rcg` + `raw.gra`) de la
+      clase de grafico DG cuya descripcion empieza por «CONTRATO» o contiene «ADENDA» (127 y 31
+      medidos el 2026-12-19). En Sigrid el contrato no tiene adjuntos propios: cuelgan de la
+      obra.
+
+      **Mismas columnas, tipos y orden que `compras.documento_adjuntos`** (familia OBRA) y al
+      final seis propias. El fichero NO esta en el datamart: lo abre `abrir_adjunto` de
+      `mcp-bbdd` (su F-040) con `adjunto_id`, y `sigrid-api` lo sirve con
+      (`empresa_repositorio`, `cod_repositorio`). `contrato_id` solo se rellena cuando la obra
+      tiene un unico contrato; con varios, NULL.
+    grano: >-
+      Una fila por enlace obra-fichero de clase DG que es contrato o adenda; clave
+      `adjunto_id`.
+    clave_negocio: [adjunto_id]
+    paso_etl: build_ventas
+    refresco: nocturno
+    columnas:
+      adjunto_id:
+        significado: >-
+          Identificador del enlace obra-fichero (`rcg.ide`), la clave con la que `abrir_adjunto`
+          de `mcp-bbdd` abre el fichero.
+        agregacion: no_sumable
+      documento_id:
+        significado: >-
+          El documento del enlace: la OBRA (`con` tipo 42). Es igual a `obra_id`.
+        agregacion: no_sumable
+      tipo_documento_codigo:
+        significado: >-
+          El tipo de documento de Sigrid (`con.tip`): siempre 42, la obra.
+        agregacion: no_sumable
+      familia:
+        significado: >-
+          La familia del documento: siempre OBRA (en compras, FACTURA, CONTRATO...).
+        valores: [OBRA]
+      codigo_documento:
+        significado: >-
+          Codigo de la obra del adjunto (`con.cod`).
+      comparativo_id:
+        significado: >-
+          Siempre NULL: existe para tener las mismas columnas que `compras.documento_adjuntos`.
+        agregacion: no_sumable
+        nulo_significa: >-
+          Siempre: el adjunto de obra no es de un comparativo.
+      grafico_id:
+        significado: >-
+          El grafico de Sigrid (`gra.ide`).
+        agregacion: no_sumable
+      cod_repositorio:
+        significado: >-
+          La clave del fichero en la base documental de Sigrid (`gra.cod`), con la que
+          `sigrid-api` lo sirve.
+      empresa_repositorio:
+        significado: >-
+          La empresa del repositorio del fichero (`gra.emp`), ENTERA y tal cual: la usa
+          `abrir_adjunto` (contrato F-145).
+        agregacion: no_sumable
+      nombre_fichero:
+        significado: >-
+          Nombre del fichero adjunto.
+        nulo_significa: >-
+          Sin nombre en Sigrid.
+      extension:
+        significado: >-
+          La extension del fichero, en minusculas (lo que va tras el ultimo punto).
+        nulo_significa: >-
+          El nombre no tiene extension.
+      clase_fichero:
+        significado: >-
+          Clase del fichero por su extension, la misma regla que compras.
+        valores: [PDF, EXCEL, WORD, CORREO, IMAGEN, OTRO, SIN_EXTENSION]
+      descripcion:
+        significado: >-
+          La descripcion del adjunto en Sigrid (`gra.res`): de ella salen el tipo y si es el
+          firmado.
+      fecha_alta:
+        significado: >-
+          Fecha en que se subio el fichero a Sigrid.
+        nulo_significa: >-
+          Sin fecha en Sigrid.
+      subido_por:
+        significado: >-
+          El LOGIN de quien subio el fichero (no su nombre), como en compras.
+        nulo_significa: >-
+          Sin dato en Sigrid.
+      posicion:
+        significado: >-
+          Orden del adjunto en la pestana «Graficos asociados» de la obra.
+        agregacion: no_sumable
+      clase_grafico:
+        significado: >-
+          La clase de grafico de Sigrid (`auxgra.cod`): siempre DG, «DOCUMENTOS GENERALES».
+        valores: [DG]
+      tipo_documento_venta:
+        significado: >-
+          CONTRATO si la descripcion empieza por esa palabra; ADENDA si la contiene (manda sobre
+          CONTRATO).
+        valores: [CONTRATO, ADENDA]
+      contrato_firmado:
+        significado: >-
+          Si la descripcion empieza por «CONTRATO FIRMADO»: el contrato que firmo el cliente.
+        agregacion: no_sumable
+      obra_id:
+        significado: >-
+          La obra del adjunto (igual a `documento_id`).
+        agregacion: no_sumable
+      codigo_obra:
+        significado: >-
+          Codigo de la obra del adjunto.
+      contrato_id:
+        significado: >-
+          El contrato del adjunto, SOLO si la obra tiene un unico contrato en `raw.obrctr`.
+        agregacion: no_sumable
+        nulo_significa: >-
+          La obra tiene varios contratos (o ninguno): Sigrid no dice de cual es el fichero.
+    relaciones:
+      - de: obra_id
+        a: maestro.obras.obra_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para la ficha de la obra del adjunto.
+      - de: contrato_id
+        a: ventas.contratos.contrato_id
+        cardinalidad: "N:1"
+        porque: >-
+          Para la ficha del contrato: codigo, obra, cliente e importes.
+    ejemplos_preguntas:
+      - Contrato firmado y adendas de la obra X

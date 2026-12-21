@@ -29,9 +29,17 @@ Encadena los archivos SQL en orden:
                              partida a partida (`retencion_conciliacion`) y por
                              cuenta, cliente y obra (`retencion_cuenta`,
                              `v_retencion_cliente`, `v_retencion_obra`)
+    06e_contratos.sql      - F-099: los contratos de obra con el cliente
+                             (`contratos`) y sus cinco pestañas
+    06f_partida_contrato.sql - F-099: el contrato de cada partida
+                             (`partida_contrato`) y la venta por contrato
+                             (`v_venta_contrato`)
+    06g_documento_adjuntos.sql - F-099: el contrato firmado y las adendas de
+                             cada obra (`documento_adjuntos`)
     07_guardas.sql         - la guarda R24/R25 (recuentos, base, recargos y
-                             nada personal en `ventas`) y las igualdades del
-                             contraste (F-160, R21)
+                             nada personal en `ventas`), las igualdades del
+                             contraste (F-160, R21) y los recuentos de los
+                             contratos (F-099, R20)
 
 Las tablas solo leen `raw` (y `maestro.centros_coste`, una vista de SQL puro
 sobre `raw`, y lo que este mismo paso acaba de construir). Las VISTAS de
@@ -65,6 +73,11 @@ F-160: `06c_contraste.sql` LEE `stg` (`presupuesto`, `fases`) y `mart`
 la noche anterior; si no existen, su guarda de entrada tumba el sub-paso
 `contraste` con el nombre de lo que falta antes de borrar nada.
 
+F-099: `06f_partida_contrato.sql` lee `stg.partidas` y `stg.presupuesto` igual,
+por POSICION y con su guarda de cabeza; las tablas de `raw` que leen `06e`-`06g`
+(nueve nuevas en la ingesta) las vigila la guarda R10 de `00_guarda_entrada.sql`
+antes de tirar nada.
+
 POR QUÉ ES UN ESQUEMA MÓDULO (patrón de `postventa` y `contabilidad`): **ningún
 paso declara `build_ventas` en su `depends_on`**, así que si falla la nocturna
 continúa y termina, y `R-FRESCURA` avisa de que sus dos esquemas vienen de una
@@ -86,7 +99,7 @@ from etl_sigrid.infrastructure.postgres.client_factory import build_postgres_cli
 
 logger = get_logger(__name__)
 
-#: Donde viven los trece SQL del módulo.
+#: Donde viven los dieciséis SQL del módulo.
 DIR_SQL_VENTAS: Path = (
     Path(__file__).resolve().parents[2] / "infrastructure" / "postgres" / "sql" / "ventas"
 )
@@ -100,7 +113,7 @@ class _SubStep:
     target_table: str | None = None
 
 
-#: Los trece ficheros SQL, EN ORDEN, y de qué tabla se cuentan filas. Es DATO,
+#: Los dieciséis ficheros SQL, EN ORDEN, y de qué tabla se cuentan filas. Es DATO,
 #: como en `build_postventa_step`: sustituirlo en un test es lo que permite
 #: ejercitar el recuento. `guarda_entrada`, `setup`, `vistas` y `guardas` no
 #: cuentan filas.
@@ -131,6 +144,14 @@ SUB_PASOS: tuple[_SubStep, ...] = (
     # F-169: la conciliacion de la retencion de cliente, antes de la guarda
     _SubStep(name="conciliacion_retencion", sql_file="06d_conciliacion_retencion.sql",
              target_schema="ventas", target_table="retencion_conciliacion"),
+    # F-099: los contratos de obra, sus partidas y sus adjuntos, antes de la
+    # guarda (sus recuentos, R20)
+    _SubStep(name="contratos", sql_file="06e_contratos.sql",
+             target_schema="ventas", target_table="contratos"),
+    _SubStep(name="partida_contrato", sql_file="06f_partida_contrato.sql",
+             target_schema="ventas", target_table="partida_contrato"),
+    _SubStep(name="documento_adjuntos_venta", sql_file="06g_documento_adjuntos.sql",
+             target_schema="ventas", target_table="documento_adjuntos"),
     _SubStep(name="guardas", sql_file="07_guardas.sql"),
 )
 
@@ -156,6 +177,7 @@ class BuildVentasStep(PipelineStep):
         # `run-all`; no se declara `build_retenciones` (ver el docstring).
         # F-160: `06c` lee `stg` y `mart` igual; tampoco se declaran.
         # F-169: `04b` y `06d` leen `raw.cypcyp` y `retenciones` igual.
+        # F-099: `06f` lee `stg` igual.
         return ["ingest_raw"]
 
     def run(self) -> StepResult:

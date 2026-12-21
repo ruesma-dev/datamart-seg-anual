@@ -13,8 +13,15 @@
 -- `06d_conciliacion_retencion.sql` se quedan: defensa en profundidad, por si
 -- alguien ejecuta un sub-paso suelto.
 --
+-- F-099 (R10) anade su propia lista, en un segundo bloque: las tablas de
+-- `raw` que leen los contratos de obra (`06e`-`06g`) y el nombre del contrato
+-- de facturas y certificaciones (`02`, `03`). Nueve de ellas entran en la
+-- ingesta con F-099: la primera noche sin ellas, el paso falla aqui con sus
+-- nombres y no a medias. `stg.partidas` y `stg.presupuesto` las vigila la
+-- guarda de cabeza de `06f_partida_contrato.sql`.
+--
 -- Lee de: el catalogo (`to_regclass`): raw.cypcyp,
---         retenciones.apuntes_contables_cliente.
+--         retenciones.apuntes_contables_cliente y las tablas de R10.
 -- Escribe en: nada.
 -- ============================================================================
 
@@ -29,5 +36,30 @@ BEGIN
              THEN 'retenciones.apuntes_contables_cliente' END);
     IF v_falta <> '' THEN
         RAISE EXCEPTION 'F-169 R31: falta %; build_ventas necesita raw.cypcyp (ingest_raw) y retenciones.apuntes_contables_cliente (build_retenciones)', v_falta;
+    END IF;
+END $$;
+
+-- F-099 R10 · las tablas de `raw` de los contratos de obra, ANTES de tirar nada
+DO $$
+DECLARE
+    v_falta TEXT;
+BEGIN
+    v_falta := concat_ws(', ',
+        CASE WHEN to_regclass('raw.obrctr') IS NULL THEN 'raw.obrctr' END,
+        CASE WHEN to_regclass('raw.obrctrsit') IS NULL THEN 'raw.obrctrsit' END,
+        CASE WHEN to_regclass('raw.obrctrexp') IS NULL THEN 'raw.obrctrexp' END,
+        CASE WHEN to_regclass('raw.obrctrexpsit') IS NULL THEN 'raw.obrctrexpsit' END,
+        CASE WHEN to_regclass('raw.obrctranu') IS NULL THEN 'raw.obrctranu' END,
+        CASE WHEN to_regclass('raw.obrctrpro') IS NULL THEN 'raw.obrctrpro' END,
+        CASE WHEN to_regclass('raw.auxobrcon') IS NULL THEN 'raw.auxobrcon' END,
+        CASE WHEN to_regclass('raw.auxobrcts') IS NULL THEN 'raw.auxobrcts' END,
+        CASE WHEN to_regclass('raw.auxobrexp') IS NULL THEN 'raw.auxobrexp' END,
+        CASE WHEN to_regclass('raw.auxobrctp') IS NULL THEN 'raw.auxobrctp' END,
+        CASE WHEN to_regclass('raw.obrparpar') IS NULL THEN 'raw.obrparpar' END,
+        CASE WHEN to_regclass('raw.rcg') IS NULL THEN 'raw.rcg' END,
+        CASE WHEN to_regclass('raw.gra') IS NULL THEN 'raw.gra' END,
+        CASE WHEN to_regclass('raw.auxgra') IS NULL THEN 'raw.auxgra' END);
+    IF v_falta <> '' THEN
+        RAISE EXCEPTION 'F-099 R10: falta %; build_ventas las lee desde F-099 y las trae ingest_raw (config/tables_sigrid.yaml)', v_falta;
     END IF;
 END $$;
