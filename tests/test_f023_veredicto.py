@@ -340,12 +340,13 @@ def _informe_juzgado() -> InformeMutacion:
 
 
 def test_f023_r11_estado_registra_indeterminados_version_1_y_criterio(tmp_path: Path) -> None:
+    # F-081 (R9): la versión del estado pasa a 2; el criterio y los veredictos, igual.
     ruta = tmp_path / "mutacion_F-999.json"
 
     assert mutacion.escribir_estado(_informe_juzgado(), ruta)
 
     estado = mutacion.leer_estado(ruta)
-    assert estado["version"] == 1
+    assert estado["version"] == 2 == mutacion.VERSION_ESTADO
     assert estado["criterio"] == "codigo_1" == mutacion.CRITERIO_ESTADO
     veredictos = {(e["col"], e["operador"]): e["veredicto"] for e in estado["evaluados"]}
     assert veredictos == {(4, "roto"): INDETERMINADO, (11, "booleano"): SUPERVIVIENTE,

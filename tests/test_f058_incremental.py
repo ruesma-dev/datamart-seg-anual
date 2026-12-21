@@ -106,7 +106,7 @@ def test_f058_r14_el_estado_guarda_sha_regla_y_cada_veredicto(tmp_path: Path) ->
     estado = json.loads(ruta.read_text(encoding="utf-8"))
     assert {k: estado[k] for k in ("version", "fiable", "feature", "sha", "nivel",
                                    "semilla", "generados", "candidatos")} == {
-        "version": 1, "fiable": True, "feature": "F-990", "sha": "abc123",
+        "version": 2, "fiable": True, "feature": "F-990", "sha": "abc123",
         "nivel": "critico", "semilla": SEMILLA, "generados": 90, "candidatos": 30}
     assert estado["regla"] == {"por_linea": True, "fraccion": 0.6, "suelo": 5,
                                "techo": 300, "origen": "nivel"}
@@ -119,8 +119,11 @@ def test_f058_r14_el_estado_guarda_sha_regla_y_cada_veredicto(tmp_path: Path) ->
         (m[3].linea, m[3].col, m[3].operador, MUERTO),
         (_generados()[10].linea, _generados()[10].col, _generados()[10].operador, MUERTO),
     ]
+    # F-081 (R9): el estado pasa a la versión 2, con huella, segundos, cómo se
+    # juzgó y, de cada muerto, sus asesinos.
     assert set(estado["evaluados"][0]) == {"fichero", "linea", "col", "operador",
-                                           "original", "mutado", "veredicto"}
+                                           "original", "mutado", "veredicto", "huella",
+                                           "segundos", "como", "asesinos"}
     assert leer_estado(ruta) == estado
 
 
@@ -205,7 +208,8 @@ def test_f058_r17_un_sha_que_no_es_antepasado_es_codigo(repo: Path) -> None:
 
 
 def _estado(supervivientes: int = 2, timeouts: int = 1, **cambios) -> dict:
-    elegidos, candidatos, _ = seleccionar(_generados(), REGLA, SEMILLA)
+    # F-081 (R10): un estado v1 se sorteó con `rng`, y así lo reconstruye el plan.
+    elegidos, candidatos, _ = seleccionar(_generados(), REGLA, SEMILLA, sorteo="rng")
     evaluados = []
     for indice, m in enumerate(elegidos):
         veredicto = (SUPERVIVIENTE if indice < supervivientes else
@@ -222,7 +226,7 @@ def _estado(supervivientes: int = 2, timeouts: int = 1, **cambios) -> dict:
 
 
 def test_f058_r15_reevalua_supervivientes_timeouts_y_un_control(tmp_path: Path) -> None:
-    elegidos, _, _ = seleccionar(_generados(), REGLA, SEMILLA)
+    elegidos, _, _ = seleccionar(_generados(), REGLA, SEMILLA, sorteo="rng")
     plan = plan_incremental(_estado(), REGLA, SEMILLA, "critico", _generados())
 
     assert not isinstance(plan, str), plan
@@ -260,7 +264,7 @@ def test_f058_r15_con_pocos_muertos_el_control_son_todos() -> None:
         ({"semilla": 1}, "semilla"),
         ({"regla": {**REGLA.como_dict(), "techo": 200}}, "regla"),
         ({"fiable": False}, "fiable"),
-        ({"version": 2}, "versión"),
+        ({"version": 3}, "versión"),  # F-081: la 2 ya se lee
     ],
 )
 def test_f058_r17_lo_que_no_cuadra_obliga_a_la_completa(cambios: dict, motivo: str) -> None:
@@ -425,7 +429,7 @@ def test_f058_r16_si_solo_cambio_el_papeleo_la_campania_esta_vigente(
     assert "Campaña vigente" in capsys.readouterr().out
 
 
-def test_f058_r17_si_cambia_la_produccion_hace_la_completa_y_dice_por_que(
+def test_f058_r17_si_cambia_la_produccion_con_estado_v2_pasa_al_modo_general(
     cli, capsys: pytest.CaptureFixture[str]
 ) -> None:
     repo, juez, lanzar, _ = _primera(cli)
@@ -438,7 +442,31 @@ def test_f058_r17_si_cambia_la_produccion_hace_la_completa_y_dice_por_que(
 
     assert len(juez.juzgadas) == 18
     salida = capsys.readouterr().out
+    # F-081 (R12): con un estado v2 la producción cambiada ya no lleva a la
+    # completa, sino al incremental con cambios de producción, que juzga todo
+    # (este doble no corre subconjuntos: ninguna pista se usa).
+    assert "Campaña incremental con cambios de producción" in salida
+
+
+def test_f058_r17_si_cambia_la_produccion_con_estado_v1_hace_la_completa(
+    cli, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo, juez, lanzar, _ = _primera(cli)
+    ruta = repo / "progress" / "mutacion_F-990.json"
+    estado = json.loads(ruta.read_text(encoding="utf-8"))
+    estado["version"] = 1
+    ruta.write_text(json.dumps(estado), encoding="utf-8")
+    _escribir(repo, "app/otro.py", "y = 1\n")
+    _commit(repo)
+    juez.vivas = set()
+    capsys.readouterr()
+
+    assert lanzar("--incremental") == 0
+
+    assert len(juez.juzgadas) == 18
+    salida = capsys.readouterr().out
     assert "Campaña completa" in salida and "toca producción" in salida
+    assert "estado de versión 1: sin huellas ni asesinos" in salida
 
 
 def test_f058_r17_sin_estado_hace_la_completa(cli, capsys) -> None:

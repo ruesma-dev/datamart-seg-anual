@@ -73,7 +73,13 @@ CLAVES_DE_SERVICIO: tuple[str, ...] = (
     "alcance_incluye",
     "ejecutar_siempre",
     "e2e",
+    "e2e_no_aplica",
 )
+
+#: Nombre del servicio implícito que forma el bloque `e2e` del objeto raíz de la
+#: declaración (F-082): un mono-proyecto declara ahí su capa, con
+#: `"servicios": []`. Con ese bloque, ningún servicio declarado puede llamarse así.
+NOMBRE_RAIZ = "raiz"
 
 #: Runners de la capa e2e (F-059). El primero es el valor por defecto.
 RUNNERS_E2E: tuple[str, ...] = ("pytest-playwright", "playwright-test")
@@ -145,6 +151,22 @@ class Servicio:
     ejecutar_siempre: tuple[str, ...] = ()
     #: Capa e2e del servicio (F-059); `None` si no la declara.
     e2e: BloqueE2E | None = None
+    #: Motivo, por escrito, de que el servicio no tenga capa e2e (F-082): calla
+    #: el aviso «UI SIN DECLARAR». Excluye `e2e`.
+    e2e_no_aplica: str | None = None
+
+
+@dataclass(frozen=True)
+class DeclaracionRaiz:
+    """Lo que declara el objeto raíz de `harness/servicios.json` (F-082).
+
+    Vacía sin fichero o sin claves: es lo de siempre. `e2e` forma el servicio
+    implícito `NOMBRE_RAIZ`, de ruta `.`; `e2e_no_aplica` dice por qué la raíz
+    no tiene capa e2e. Nunca las dos.
+    """
+
+    e2e: BloqueE2E | None = None
+    e2e_no_aplica: str | None = None
 
 
 # --- Carga y validación -----------------------------------------------------
@@ -455,6 +477,24 @@ def _e2e(entrada: dict, nombre: str, lenguaje: str) -> BloqueE2E | None:
     )
 
 
+def _no_aplica(entrada: dict, nombre: str) -> str | None:
+    """`e2e_no_aplica` validado (F-082): texto no vacío y nunca junto a `e2e`."""
+    if "e2e_no_aplica" not in entrada:
+        return None
+    valor = entrada["e2e_no_aplica"]
+    if not isinstance(valor, str) or not valor.strip():
+        raise ValueError(
+            f"servicio '{nombre}': el campo 'e2e_no_aplica' debe ser un texto no "
+            f"vacío con el motivo, y es {valor!r}"
+        )
+    if "e2e" in entrada:
+        raise ValueError(
+            f"servicio '{nombre}': declara 'e2e' y 'e2e_no_aplica' a la vez; deja "
+            f"solo uno de los dos"
+        )
+    return valor
+
+
 def _rechazar_clave_parecida(entrada: dict, nombre: str) -> None:
     """Falla ante una clave que parece una de `CLAVES_VIGILADAS` mal escrita.
 
@@ -508,6 +548,7 @@ def _servicio_de_entrada(entrada: object) -> Servicio:
         alcance_incluye=_incluidos(entrada, nombre),
         ejecutar_siempre=_siempre(entrada, nombre, lenguaje),
         e2e=_e2e(entrada, nombre, lenguaje),
+        e2e_no_aplica=_no_aplica(entrada, nombre),
     )
 
 
@@ -565,11 +606,21 @@ def cargar_servicios(
     `ruta` relativa se resuelve bajo `raiz`, para que una campaña lanzada sobre
     un worktree lea la declaración de ESE árbol y no la del directorio actual.
     """
+    datos = _leer_declaracion(ruta, raiz)
+    if datos is None:
+        return []
+    servicios = [_servicio_de_entrada(entrada) for entrada in datos["servicios"]]
+    _comprobar_conjunto(servicios, raiz)
+    return servicios
+
+
+def _leer_declaracion(ruta: Path | str, raiz: str) -> dict | None:
+    """El objeto JSON de la declaración, con su lista 'servicios'; `None` sin fichero."""
     fichero = Path(ruta)
     if not fichero.is_absolute():
         fichero = Path(raiz) / fichero
     if not fichero.is_file():
-        return []
+        return None
 
     try:
         datos = json.loads(fichero.read_text(encoding="utf-8"))
@@ -584,10 +635,33 @@ def cargar_servicios(
             f"{fichero.as_posix()}: falta la lista 'servicios' (un objeto JSON con "
             f"la clave 'servicios')"
         )
+    return datos
 
-    servicios = [_servicio_de_entrada(entrada) for entrada in declarados]
-    _comprobar_conjunto(servicios, raiz)
-    return servicios
+
+def cargar_raiz(ruta: Path | str = RUTA_SERVICIOS, raiz: str = ".") -> DeclaracionRaiz:
+    """Lo que declara el objeto raíz de la declaración; vacía si no hay fichero (F-082).
+
+    El bloque `e2e` de la raíz se valida igual que el de un servicio de lenguaje
+    `python` (sus `rutas_ui` son relativas a la raíz). Con él, el nombre
+    `NOMBRE_RAIZ` queda reservado para su servicio implícito.
+    """
+    datos = _leer_declaracion(ruta, raiz)
+    if datos is None:
+        return DeclaracionRaiz()
+    try:
+        e2e = _e2e(datos, NOMBRE_RAIZ, "python")
+        no_aplica = _no_aplica(datos, NOMBRE_RAIZ)
+    except ValueError as error:
+        raise ValueError(f"objeto raíz de la declaración: {error}") from error
+    if e2e is not None:
+        for entrada in datos["servicios"]:
+            if isinstance(entrada, dict) and entrada.get("nombre") == NOMBRE_RAIZ:
+                raise ValueError(
+                    f"el objeto raíz declara 'e2e' y hay un servicio llamado "
+                    f"'{NOMBRE_RAIZ}': ese nombre está reservado para el servicio "
+                    f"implícito de la raíz; renombra el servicio"
+                )
+    return DeclaracionRaiz(e2e=e2e, e2e_no_aplica=no_aplica)
 
 
 # --- Consultas --------------------------------------------------------------
@@ -678,6 +752,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         servicios = cargar_servicios(opciones.ruta, opciones.raiz)
         lineas = [linea_shell(servicio, opciones.raiz) for servicio in servicios]
+        declaracion = cargar_raiz(opciones.ruta, opciones.raiz)
     except ValueError as error:
         print(str(error), file=sys.stderr)
         return 1
@@ -687,12 +762,22 @@ def main(argv: list[str] | None = None) -> int:
             print(linea)
         return 0
 
-    if not servicios:
+    fichero = Path(opciones.ruta)
+    if not (fichero if fichero.is_absolute() else Path(opciones.raiz) / fichero).is_file():
         print("    sin harness/servicios.json: proyecto único en la raíz")
+        return 0
+    if declaracion.e2e is not None:
+        capa = "; capa e2e de la raíz declarada"
+    elif declaracion.e2e_no_aplica is not None:
+        capa = f"; capa e2e de la raíz: no aplica ({declaracion.e2e_no_aplica})"
+    else:
+        capa = ""
+    if not servicios:
+        print(f"    harness/servicios.json sin servicios: proyecto único en la raíz{capa}")
         return 0
     print(
         f"    {len(servicios)} servicio(s): "
-        f"{', '.join(f'{s.nombre} ({s.lenguaje})' for s in servicios)}"
+        f"{', '.join(f'{s.nombre} ({s.lenguaje})' for s in servicios)}{capa}"
     )
     return 0
 

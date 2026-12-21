@@ -55,7 +55,9 @@ el requisito está mal escrito.
 **Capa del test.** Cada requisito termina con la capa que lo prueba: `(capa:
 unit)`, `(capa: integración)` o `(capa: e2e)`. Sin marca, cuenta como unit: las
 specs anteriores siguen valiendo. `(capa: e2e)` solo vale si el servicio
-declara el bloque `e2e` en `harness/servicios.json`; sus tests los escribe el
+declara el bloque `e2e` en `harness/servicios.json`, o si lo declara **la
+raíz** (el objeto raíz del fichero: es la vía de un mono-proyecto, con
+`"servicios": []`); sus tests los escribe el
 agente `qa-e2e`, no el implementer, y `python -m harness.e2e` los traza por
 nombre (`test_fXXX_rN_*`).
 

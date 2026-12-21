@@ -269,7 +269,8 @@ original NO se versiona: al repositorio entra solo el Markdown.
   NO improvisar workarounds. Marcar la feature `blocked`, anotar el motivo
   en `progress/current.md` y parar.
 - Los agentes ejecutan `bash harness/init.sh` tal cual (o
-  `ARNES_SIN_CACHE=1 bash harness/init.sh`, que también está en la
+  `ARNES_SIN_CACHE=1 bash harness/init.sh` o
+  `ARNES_SALIDA=corta bash harness/init.sh`, que también están en la
   allowlist), sin pipes, tail, otras variables ni decoración (la allowlist de
   permisos cubre el comando limpio).
 - Convenciones de código: `docs/CONVENTIONS.md`. Arquitectura:

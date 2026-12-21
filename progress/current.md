@@ -9,6 +9,23 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-20 · arnés 1.10.1 -> 1.18.0 en `chore/arnes-1.18.0`
+
+- Chore sin spec (plan aprobado por el humano). Worktree `.claude/worktrees/arnes118`, desde `main`
+  `4a193fc`; commits `911c32c` (genérico del instalador), `1b2f570` (adaptados, fusión a tres bandas
+  sin conflictos) y `71c038f` (`test_f020_r10` descuenta el cuerpo de `ok()`). Sin push.
+- Tests del arnés: 9437 passed, 91 failed (90 de CLI por falta de `.env` en el worktree + el de F-020,
+  ya arreglado), 2537 skipped; `test_f059_r7`/`r9` 5 de 5; muestra del datamart 1047 passed.
+- Puerta completa (líder, checkout principal con `.env`, rama `tmp/puerta-arnes118` = `600b295`,
+  2026-12-20 12:27-15:07): 15065 passed, **1 failed**, 2801 skipped en 2 h 40 min. Los 90 de CLI, en
+  verde. El único rojo, `test_f173_azure_apps_no_diverge_de_lo_generado`, NO es del arnés: azure-apps ya
+  lleva el `datamart_modelo.yaml` de F-099 (`eeb11d8`, 111 tablas) y `main` aún no tiene F-099 (102).
+  Comprobado: lo que genera esta rama es idéntico byte a byte a `eeb11d8^`. Se cura al integrar F-099.
+  Resto de la puerta: modelos por rol OK, CAPA E2E N/A, cobertura/tamaño/carril N/A (rama sin feature).
+- **Integrada con el OK del humano (2026-12-21)**: `main` `7f228e3` y `dev` `1d0c457`, sin push. El
+  spec-author queda en Fable, el de serie (el humano no pidió seguir en Opus). Detalle:
+  `progress/impl_arnes-1.18.0.md`.
+
 ## 2026-12-17 · F-099 `in_review` · los contratos de obra con el cliente
 
 - Spec en `specs/F-099-expedientes-obra/` (spec-author, reescrita con las decisiones del humano del
@@ -48,7 +65,8 @@
 - **Puerta T15 sobre `79fe09c` ROJA (2026-12-19)**: 7140 passed, 1 failed, `test_f059_r7_el_arranque_va_antes...TIMEOUT`
   (pytest `-x` para ahí; el 37 % de cobertura es de esa pasada parcial). Es una carrera del test: 2 s para que un
   proceso arranque, lance un nieto y escriba `nieto.pid`. Repetidos r7 y r9 con el equipo cargado por otras
-  sesiones: 3 fallos en 12 ejecuciones. F-099 no toca `harness/`. Pendiente: que el humano decida si se corrige el test.
+  sesiones: 3 fallos en 12 ejecuciones. F-099 no toca `harness/`. El arreglo (arnés 1.10.2, F-075) llega con el arnés 1.18.0, llevado a esta rama
+  desde `main` el 2026-12-21; la puerta se repite.
 
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 

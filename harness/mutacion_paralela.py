@@ -79,18 +79,22 @@ from types import TracebackType
 from harness.alcance import Alcance
 from harness.mutacion import (
     MARCA_LINEA_BASE,
+    PREFIJO_REPASO,
     SELECCION_DEGRADADA,
+    SORTEO_HUELLA,
     TIMEOUT_POR_DEFECTO,
     BaseRota,
     Centinela,
     EjecutorPytest,
     InformeMutacion,
     Mutante,
+    TrazaBase,
     ejecutar_campania,
     ejecutor_para,
     generar_mutantes,
     medir_mapas,
     mutantes_por_fichero,
+    que_dijo_el_reintento,
     restauracion_ante_senales,
     restaurar_desde_centinela,
     seleccionar,
@@ -182,6 +186,16 @@ def fusionar(
     for parcial in parciales:
         informe.codigos.update(parcial.codigos)
         informe.pyc_no_borrados.extend(parcial.pyc_no_borrados)
+        # F-081: lo de cada mutante se une (cae en un solo worker) y los
+        # contadores de pistas se suman.
+        informe.asesinos.update(parcial.asesinos)
+        informe.segundos_de.update(parcial.segundos_de)
+        informe.como.update(parcial.como)
+        informe.evidencias.update(parcial.evidencias)
+        informe.con_pista += parcial.con_pista
+        informe.muertos_por_asesino += parcial.muertos_por_asesino
+        informe.asesino_no_mato += parcial.asesino_no_mato
+        informe.asesinos_descartados += parcial.asesinos_descartados
     # Todos los workers nacen del MISMO `HEAD`, así que el primero que lo sepa
     # habla por todos; y cada uno midió su propia línea base, en su worktree,
     # así que sus tiempos se juntan en vez de pisarse (R10–R12). Sin parciales
@@ -208,6 +222,8 @@ def fusionar(
     avisos = [parcial.aviso_base for parcial in parciales if parcial.aviso_base]
     if avisos:
         informe.aviso_base = avisos[0]
+    # F-069: las bases rojas de cada worker, en el orden de los workers.
+    informe.trazas_base = [traza for parcial in parciales for traza in parcial.trazas_base]
     _fusionar_seleccion(informe, parciales)
     return informe
 
@@ -239,6 +255,11 @@ def _fusionar_seleccion(informe: InformeMutacion, parciales: list[InformeMutacio
         informe.juzgados_suite_entera += parcial.juzgados_suite_entera
 
 
+def del_repaso(trazas: list[TrazaBase]) -> list[TrazaBase]:
+    """Las trazas de una base del repaso, nombradas como tales (F-069, D3)."""
+    return [replace(traza, momento=f"{PREFIJO_REPASO}{traza.momento}") for traza in trazas]
+
+
 def reemplazar_timeouts(
     informe: InformeMutacion, reintento: InformeMutacion
 ) -> InformeMutacion:
@@ -267,6 +288,11 @@ def reemplazar_timeouts(
         clave: codigo for clave, codigo in informe.codigos.items() if clave not in repasados
     }
     codigos.update(reintento.codigos)
+    # F-081: lo de cada repasado lo dice el repaso; el resto, la campaña. Los
+    # contadores de pistas no se tocan: el repaso se juzga sin pistas.
+    def sin_repasados(datos: dict) -> dict:
+        return {clave: valor for clave, valor in datos.items() if clave not in repasados}
+
     corregido = replace(
         informe,
         muertos=informe.muertos + reintento.muertos,
@@ -281,6 +307,10 @@ def reemplazar_timeouts(
             [*informe.indeterminados, *reintento.indeterminados], key=clave_estable
         ),
         codigos=codigos,
+        asesinos={**sin_repasados(informe.asesinos), **reintento.asesinos},
+        segundos_de={**sin_repasados(informe.segundos_de), **reintento.segundos_de},
+        como={**sin_repasados(informe.como), **reintento.como},
+        evidencias={**sin_repasados(informe.evidencias), **reintento.evidencias},
         pyc_no_borrados=[*informe.pyc_no_borrados, *reintento.pyc_no_borrados],
         mutantes_evaluados=list(informe.mutantes_evaluados),
         segundos=informe.segundos + reintento.segundos,
@@ -297,6 +327,8 @@ def reemplazar_timeouts(
         segundos_suite_entera=informe.segundos_suite_entera + reintento.segundos_suite_entera,
         juzgados_suite_entera=informe.juzgados_suite_entera + reintento.juzgados_suite_entera,
         motivos_degradado={**informe.motivos_degradado, **reintento.motivos_degradado},
+        # F-069: las bases rojas del repaso, detrás de las de la campaña.
+        trazas_base=[*informe.trazas_base, *reintento.trazas_base],
     )
     if reintento.seleccion == SELECCION_DEGRADADA:
         corregido.seleccion = SELECCION_DEGRADADA
@@ -306,6 +338,11 @@ def reemplazar_timeouts(
             "suite rota por causas ajenas a la mutación: no cuentan ni como "
             "muertos ni como supervivientes."
         )
+    persistentes = len(reintento.trazas_base) > len(reintento.fragiles)
+    if persistentes and reintento.aviso_base and corregido.aviso_base is None:
+        # F-069 (D2, D3): el cierre del repaso salió rojo y alguno volvió a caer
+        # al reintento. Hasta aquí ese aviso se perdía y la campaña parecía fiable.
+        corregido.aviso_base = reintento.aviso_base
     return corregido
 
 
@@ -526,17 +563,25 @@ def copiar_no_versionados(raiz: str, rutas_worktree: list[str], ficheros: list[s
 # --- Piezas del coordinador --------------------------------------------------
 
 
-def fabrica_de_ejecutores(servicios: list[Servicio], raiz_venvs: str) -> Fabrica:
+def fabrica_de_ejecutores(
+    servicios: list[Servicio], raiz_venvs: str, excluidos: tuple[str, ...] = ()
+) -> Fabrica:
     """Fábrica que juzga cada fichero con la suite de SU servicio en el worker.
 
     La suite se ejecuta DENTRO del worktree del worker (ahí está el código
     mutado) y con el intérprete resuelto contra el árbol principal (ahí están
     los venvs, que no se versionan y por tanto no existen en un worktree).
+
+    `excluidos` (F-080) son los tests del arnés que deja fuera el ejecutor de
+    la raíz, calculados una vez en el árbol principal: los mismos en todos los
+    workers y en el mapa de `wk_0` (R17). Relativos a la raíz, valen igual
+    dentro de cada worktree.
     """
 
     def fabrica(fichero: str, raiz_worker: str) -> object:
         return ejecutor_para(
-            fichero, servicios, raiz=raiz_worker, raiz_venvs=raiz_venvs
+            fichero, servicios, raiz=raiz_worker, raiz_venvs=raiz_venvs,
+            excluidos=excluidos,
         )
 
     return fabrica
@@ -699,8 +744,16 @@ def ejecutar_campania_paralela(
     mutantes: list[Mutante] | None = None,
     ficheros: list[str] | None = None,
     seleccion: bool | None = None,
+    excluidos: tuple[str, ...] = (),
+    pistas: dict[str, tuple[str, ...]] | None = None,
 ) -> InformeMutacion:
     """Evalúa los mutantes del alcance repartidos entre varios worktrees.
+
+    `pistas` (F-081, R16): las del incremental con cambios de producción, a
+    cada worker tal cual; el repaso en serie de los timeouts va sin ellas.
+
+    `excluidos` (F-080): tests del arnés que el ejecutor de la raíz deja fuera,
+    ya calculados por `main` en el árbol principal. Sin ellos, como siempre.
 
     `ficheros` (F-023) son las rutas no versionadas declaradas en
     `mutacion.ficheros_no_versionados`: se copian a cada worktree antes de
@@ -749,7 +802,7 @@ def ejecutar_campania_paralela(
         mutantes, generados, muestreado = generar_y_muestrear(
             alcance, raiz, max_mutantes, semilla
         )
-    fabrica = fabrica or fabrica_de_ejecutores(servicios, raiz_venvs=raiz)
+    fabrica = fabrica or fabrica_de_ejecutores(servicios, raiz_venvs=raiz, excluidos=excluidos)
     efectivo = max(1, min(workers, len(mutantes)))
     total = len(mutantes)
 
@@ -778,6 +831,7 @@ def ejecutar_campania_paralela(
         particion: object,
         eco_propio: Callable[[str], None] | None = None,
         workers_declarados: int | None = None,
+        con_pistas: bool = True,
     ) -> InformeMutacion:
         return ejecutar_campania(
             alcance,
@@ -802,6 +856,8 @@ def ejecutar_campania_paralela(
             # para el repaso; cada uno comprueba su HEAD contra el del mapa (R6).
             seleccion=seleccion,
             mapas=mapas_compartidos,
+            pistas=pistas if con_pistas else None,
+            worker=Path(raiz_worker).name,
         )
 
     def informe_final(parciales: list[InformeMutacion]) -> InformeMutacion:
@@ -819,6 +875,7 @@ def ejecutar_campania_paralela(
         if regla is not None and candidatos is not None:
             informe.regla = regla
             informe.candidatos = candidatos
+            informe.sorteo = SORTEO_HUELLA
         return informe
 
     def repasar(informe: InformeMutacion, raiz_repaso: str) -> InformeMutacion:
@@ -835,8 +892,14 @@ def ejecutar_campania_paralela(
 
         El repaso mide su propia línea base, que es lo que se busca: sin
         contención sale un timeout derivado más ajustado y honesto. Si esa línea
-        base saliera rota, la campaña YA HECHA no se tira por la borda: se
-        devuelve tal cual, con sus timeouts sin aclarar y su aviso.
+        base no está verde, la campaña YA HECHA no se tira por la borda: se
+        devuelve con sus timeouts sin aclarar, tal cual, solo si EXPIRÓ (un
+        problema de reloj, no de la suite). Si salió roja y se recuperó al
+        reintento, con la base entera confirmándolo, no se devuelve nada: son
+        frágiles y el repaso sigue. Si salió roja y no se recupera, la campaña
+        se devuelve marcada NO VÁLIDA, con la traza de esa base (F-069, D2 y
+        D3): una suite rota al acabar deja en duda a los muertos de toda la
+        campaña.
         """
         if not informe.timeouts:
             return informe
@@ -853,15 +916,37 @@ def ejecutar_campania_paralela(
                 pendientes,
                 eco_propio=eco_del_repaso(eco, len(pendientes)),
                 workers_declarados=1,
+                con_pistas=False,
             )
-        except BaseRota:
+        except BaseRota as error:
+            # F-069 (D3): la apertura del repaso también deja traza. Expirada
+            # (sin traza persistente), como siempre: se entrega tal cual. Roja y
+            # sin recuperarse al reintento: la campaña deja de valer (D2).
+            trazas = del_repaso(error.trazas)
+            persistentes = [traza for traza in trazas if not traza.fragil]
             if eco is not None:
                 eco(
                     "Repaso abortado: la línea base del worktree del repaso no "
                     "está verde. La campaña se entrega tal cual, con sus "
                     "timeouts sin aclarar."
+                    + (" Y NO es válida: la base roja no se recuperó al reintento."
+                       if persistentes else "")
                 )
-            return informe
+            if not trazas:
+                return informe
+            corregido = replace(informe, trazas_base=[*informe.trazas_base, *trazas])
+            if persistentes and corregido.aviso_base is None:
+                traza = persistentes[0]
+                caidos = ", ".join(traza.caidos) or f"código {traza.base.codigo}"
+                corregido.aviso_base = (
+                    f"La línea base del repaso en serie salió ROJA en {traza.etiqueta} "
+                    f"({caidos}); reintento de los caídos: "
+                    f"{que_dijo_el_reintento(traza)}. La suite estaba rota al acabar "
+                    "la campaña, así que los mutantes contados como «muertos» pueden "
+                    "no estarlo: estos números NO valen para cerrar una feature."
+                )
+            return corregido
+        reintento.trazas_base = del_repaso(reintento.trazas_base)
         return reemplazar_timeouts(informe, reintento)
 
     # R8: con menos de dos mutantes que evaluar, paralelizar solo cuesta. Se
@@ -891,6 +976,7 @@ def ejecutar_campania_paralela(
                     workers=efectivo,
                     # In situ, la campaña mide su propio mapa en este árbol.
                     seleccion=seleccion,
+                    pistas=pistas,
                 )
             ]
             if mutantes
@@ -974,7 +1060,19 @@ def ejecutar_campania_paralela(
             raise
 
         if fallos:
-            raise fallos[0]
+            primero = fallos[0]
+            if isinstance(primero, BaseRota):
+                # F-069: la traza de TODOS los workers con la base roja, no solo
+                # la del primero que cayó: a menudo la causa es común y verlo en
+                # dos worktrees es ya medio diagnóstico.
+                for otro in fallos[1:]:
+                    primero.trazas.extend(getattr(otro, "trazas", []))
+                # Y las de los workers que terminaron (O4 de la review): un
+                # frágil en otro worktree también es parte del diagnóstico.
+                for parcial in resultados:
+                    if parcial is not None:
+                        primero.trazas.extend(parcial.trazas_base)
+            raise primero
 
         # El repaso va DENTRO del `with`: necesita un worktree vivo, y el árbol
         # principal no se muta nunca en modo paralelo. Salir por aquí retira los

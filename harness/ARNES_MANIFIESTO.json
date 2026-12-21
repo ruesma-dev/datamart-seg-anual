@@ -1,0 +1,623 @@
+{
+    "$doc":  "Lo escribe instalar_arnes.ps1. No lo edites a mano.",
+    "version_manifiesto":  1,
+    "version_arnes":  "1.18.0",
+    "ficheros":  {
+                     ".claude/agents/implementer.md":  {
+                                                           "categoria":  "arnes_puro",
+                                                           "sha256":  "3d8a25cbf4b337d6e432fed44c2c33fcc693ee1b42e6ef0a1569382be19be818"
+                                                       },
+                     ".claude/agents/leader.md":  {
+                                                      "categoria":  "arnes_puro",
+                                                      "sha256":  "1a925ccdad40357d3f3695003b5dbf6c959f13eea5e3a6829ba110bc16ccba55"
+                                                  },
+                     ".claude/agents/qa-e2e.md":  {
+                                                      "categoria":  "arnes_puro",
+                                                      "sha256":  "553d7bbccbb196f21929050e8ea3b5987c31cb1b50e1cebbbb3e2b583245179c"
+                                                  },
+                     ".claude/agents/reviewer.md":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "6ae6d896ec7682742d5ad52c6d5971fa4deb3fe304b0725403393d89e937d308"
+                                                    },
+                     ".claude/agents/spec-author.md":  {
+                                                           "categoria":  "arnes_puro",
+                                                           "sha256":  "184a5fbe6f006411dda8ca103e0b4b31b771e090a648f200d72f2ff49cdc797b"
+                                                       },
+                     ".claude/settings.json":  {
+                                                   "categoria":  "adaptado",
+                                                   "sha256":  "bcfa9f3f0694797bacf81b1c266753fa6c3551013c046bcd19fbd1f4d6cac150"
+                                               },
+                     "BACKLOG.md":  {
+                                        "categoria":  "estado_del_proyecto",
+                                        "sha256":  "216bd9af12bf356ab1a01633876870627fd836e94c2d8e555733765d2a917aba"
+                                    },
+                     "CHECKPOINTS.md":  {
+                                            "categoria":  "adaptado",
+                                            "sha256":  "5d33a683f84b22f542f79f64600cb2ed1b2db09697a3f1655697c5dca7471a27"
+                                        },
+                     "CLAUDE.md":  {
+                                       "categoria":  "adaptado",
+                                       "sha256":  "c3f21ee7a0246164d7106f213aa4934348523de5c1158d723c18170bd4fc1685"
+                                   },
+                     "docs/ARCHITECTURE.md":  {
+                                                  "categoria":  "estado_del_proyecto",
+                                                  "sha256":  "ed4595543860244f5b4211de953a4a06148d4d5acb977c36fc06e734bac9cab9"
+                                              },
+                     "docs/CONVENTIONS.md":  {
+                                                 "categoria":  "adaptado",
+                                                 "sha256":  "97f9b721ccc8cf23d2fa716852d2027f16ac535161a9bc1564b55c682e6bab60"
+                                             },
+                     "docs/referencia/README.md":  {
+                                                       "categoria":  "adaptado",
+                                                       "sha256":  "6cb5ced21bd57c005198534738f2f0bb3cfca2f84c3ebf75a02f0027e479c856"
+                                                   },
+                     "harness/VERSION":  {
+                                             "categoria":  "arnes_puro",
+                                             "sha256":  "88b323d2756547e0fa436def2e6ecd7e98f2c7ee77143237d3eb87b5867ecd69"
+                                         },
+                     "harness/__init__.py":  {
+                                                 "categoria":  "arnes_puro",
+                                                 "sha256":  "9454192af54144786c0881f11420b3a1812b6a13faec174f31c333fa87890f89"
+                                             },
+                     "harness/alcance.py":  {
+                                                "categoria":  "arnes_puro",
+                                                "sha256":  "25392136c1fa2041f06886020c351902f8c3057710aef0a067d3c9855332494e"
+                                            },
+                     "harness/backlog.py":  {
+                                                "categoria":  "arnes_puro",
+                                                "sha256":  "705c23f2569aefa7314eb09a591f0073edf2ac776862cf79777add488183f427"
+                                            },
+                     "harness/cache_suites.py":  {
+                                                     "categoria":  "arnes_puro",
+                                                     "sha256":  "a280e7c20735af2f2017d001ef53d43c7417836161941bca1ae96c4e8e6dce2b"
+                                                 },
+                     "harness/carril.py":  {
+                                               "categoria":  "arnes_puro",
+                                               "sha256":  "bcb4682c8c62be762cd3c7677ef2bc4a81afa7467e32a9546781eca2f1da0d49"
+                                           },
+                     "harness/cobertura.py":  {
+                                                  "categoria":  "arnes_puro",
+                                                  "sha256":  "2ba7813eedc8a4ee06600e2d50cfc4e6eaff42a829ec55c61839fe2dc4894a0e"
+                                              },
+                     "harness/consumo.json":  {
+                                                  "categoria":  "arnes_puro",
+                                                  "sha256":  "59d2e01c9404ca55b9bffd6d5da4de46968f33fa9a4a57d45a0addb0a0b2dab0"
+                                              },
+                     "harness/consumo.py":  {
+                                                "categoria":  "arnes_puro",
+                                                "sha256":  "c32690b8154301df20f320506a57fa302ea35a37df984d2e88da440a8b5823ab"
+                                            },
+                     "harness/e2e.py":  {
+                                            "categoria":  "arnes_puro",
+                                            "sha256":  "8d2e98339315c60320859b04b52d2fc9be1a0c9a7e243cf570df38ea2db44843"
+                                        },
+                     "harness/estados.py":  {
+                                                "categoria":  "arnes_puro",
+                                                "sha256":  "30ac54a4d275293d9b24d51adf0a30d0689acc943eb86220002f08aad999a7ab"
+                                            },
+                     "harness/features.json":  {
+                                                   "categoria":  "estado_del_proyecto",
+                                                   "sha256":  "2f2c17b1d1d5ee5bc24fc6f3339add1fbee49193648a63b70ed829a4d2002240"
+                                               },
+                     "harness/init.sh":  {
+                                             "categoria":  "adaptado",
+                                             "sha256":  "942cf139af1a9664a3251d1fd029f7a32ef5e6ca20683f2d4dd5641d9753d445"
+                                         },
+                     "harness/manifiesto.py":  {
+                                                   "categoria":  "arnes_puro",
+                                                   "sha256":  "dcaa759d23ed10d451bfc5b51ff5d3cf4e5c054f23c06f893546f23ad19c61a1"
+                                               },
+                     "harness/mapa_tests.py":  {
+                                                   "categoria":  "arnes_puro",
+                                                   "sha256":  "326ab8fc9b098e64bf1e3a347fdc21e1120bf0fa1c48bb518b210be81a5aa826"
+                                               },
+                     "harness/modelos.py":  {
+                                                "categoria":  "arnes_puro",
+                                                "sha256":  "b4d10ac252626ce2bc94637fbee4fa65683de262d927d7c22eb20b2fabf61cf8"
+                                            },
+                     "harness/mutacion.py":  {
+                                                 "categoria":  "arnes_puro",
+                                                 "sha256":  "f9ee1de88b22241d747872f279fa02d075fc56dc8b4c25de9e679512a1e8c626"
+                                             },
+                     "harness/mutacion_paralela.py":  {
+                                                          "categoria":  "arnes_puro",
+                                                          "sha256":  "a3f7844a008d3942e6f0eaf8275409b207ddd92fff5657cacd027c03bd299be3"
+                                                      },
+                     "harness/plantillas_e2e/playwright-test/e2e/f000_r1_smoke.spec.ts.plantilla":  {
+                                                                                                        "categoria":  "arnes_puro",
+                                                                                                        "sha256":  "0c67f59d5ede8553d5b0fb3d98d3a7061d41f7dcd001d97977b50b7a2d81c532"
+                                                                                                    },
+                     "harness/plantillas_e2e/playwright-test/playwright.config.ts.plantilla":  {
+                                                                                                   "categoria":  "arnes_puro",
+                                                                                                   "sha256":  "ecd595c139d6991438bc263cc9244fd770685e7c73c8297d8e58348828a79d5a"
+                                                                                               },
+                     "harness/plantillas_e2e/pytest-playwright/tests_e2e/conftest.py.plantilla":  {
+                                                                                                      "categoria":  "arnes_puro",
+                                                                                                      "sha256":  "aafc6b6a3f5497e2017f761148659973850a2ca467e142c5ae70a73b00bb1c80"
+                                                                                                  },
+                     "harness/plantillas_e2e/pytest-playwright/tests_e2e/test_f000_r1_smoke.py.plantilla":  {
+                                                                                                                "categoria":  "arnes_puro",
+                                                                                                                "sha256":  "36119355708cbeced612421ef8666ac871a8e803cd3eb6204c45af67ced6200b"
+                                                                                                            },
+                     "harness/pytest_arnes/arnes_contextos.py":  {
+                                                                     "categoria":  "arnes_puro",
+                                                                     "sha256":  "2abec375604637d5c86b928c2a3c28687b432c46368dbe38719de2685bd017a8"
+                                                                 },
+                     "harness/pytest_arnes/arnes_volcar_mapa.py":  {
+                                                                       "categoria":  "arnes_puro",
+                                                                       "sha256":  "622709dda4fb934b50d53bcbcd56fe1d6ef457253a29c4b9d56f22cd94568f87"
+                                                                   },
+                     "harness/rigor.json":  {
+                                                "categoria":  "arnes_puro",
+                                                "sha256":  "2fad6f0e7695ed69a285cccb69317737bcb39d4c04c0dae95bb565587cc5496c"
+                                            },
+                     "harness/rigor.py":  {
+                                              "categoria":  "arnes_puro",
+                                              "sha256":  "9cd69e1810611a1c4319ea1b63a6d05fbc51251ee9f58534b9421cd243fe5421"
+                                          },
+                     "harness/rutas_sensibles.ejemplo.json":  {
+                                                                  "categoria":  "arnes_puro",
+                                                                  "sha256":  "9392b17db013d43a665cdd1f8c3b89b44e5402eefa4bb672287307329f624955"
+                                                              },
+                     "harness/rutas_sensibles.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "fcb875baefa6a2d1351d72ca8e91193b1e4435d63268448da380a2c491c9d02a"
+                                                    },
+                     "harness/servicios.ejemplo.json":  {
+                                                            "categoria":  "arnes_puro",
+                                                            "sha256":  "794299937ebec602ad096b1b089a812a7180004a137f812ca2e0da59d80e0aca"
+                                                        },
+                     "harness/servicios.py":  {
+                                                  "categoria":  "arnes_puro",
+                                                  "sha256":  "82b91c51b606c7be460c5106c77e77d2e2346a7088a3d996f71768c3d598dbbd"
+                                              },
+                     "harness/tamano.py":  {
+                                               "categoria":  "arnes_puro",
+                                               "sha256":  "f690f2408836ec9ea07a9511222b4ec460b0d4a240780c1186eebd58e7c2b1a5"
+                                           },
+                     "harness/tiempos.py":  {
+                                                "categoria":  "arnes_puro",
+                                                "sha256":  "0f05bff86ac47914d3c0b585791382869b1295dac936c823e9c8dcfc381aec30"
+                                            },
+                     "progress/current.md":  {
+                                                 "categoria":  "estado_del_proyecto",
+                                                 "sha256":  "ab056d42e135b40393d24eeceb6735cd8cff52b81680721c5886d8de3156f5dd"
+                                             },
+                     "progress/history.md":  {
+                                                 "categoria":  "estado_del_proyecto",
+                                                 "sha256":  "3b46ba11ea164a5e9118fd70e35f8777278902374aa4d7436b6f170009be8c75"
+                                             },
+                     "scripts/despierto_hook.sh":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "6e208af9e7f12879d31ebe1974cdf74ce4f9ea76c2eacac567092aa0b0157085"
+                                                   },
+                     "scripts/mantener_despierto.ps1":  {
+                                                            "categoria":  "arnes_puro",
+                                                            "sha256":  "bdbe71d990db1b839b2a6c23519ef00b7a979d16a075fcd935851c9057c1788c"
+                                                        },
+                     "specs/SPECS.md":  {
+                                            "categoria":  "arnes_puro",
+                                            "sha256":  "087ba04e5b4aa397a68fe07634e4f18180ab7b62b37220c964abf70dff8d3a1e"
+                                        },
+                     "tests/f058_rigor_publicado.json":  {
+                                                             "categoria":  "arnes_puro",
+                                                             "sha256":  "609d4de72e66aaf2e58cecc4fa050a507752d4a624f939b1fd0c8fb9a4b24c6c"
+                                                         },
+                     "tests/test_alcance_excluidos.py":  {
+                                                             "categoria":  "arnes_puro",
+                                                             "sha256":  "34301e866a7cd03e2fe8e5fea28f06ad17da07f8740098191cd44d865ae1f608"
+                                                         },
+                     "tests/test_alcance_por_servicio.py":  {
+                                                                "categoria":  "arnes_puro",
+                                                                "sha256":  "fd8d06c10ed41fb0c2feb866ecec0d109e0c1d883d17422f002aae103a283689"
+                                                            },
+                     "tests/test_backlog_md.py":  {
+                                                      "categoria":  "arnes_puro",
+                                                      "sha256":  "5c070dbe4dc0f008198bfb48576c007132f02c66757cc61201c312e40c7cd4a8"
+                                                  },
+                     "tests/test_base_de_la_puerta.py":  {
+                                                             "categoria":  "arnes_puro",
+                                                             "sha256":  "831d9120f422bafc5c74adc3df8883a2afb4db11c16d0c3c9c49da49b033721a"
+                                                         },
+                     "tests/test_cache_suites.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "80b9d97bb56f4865d424c839a695d69b2dc5a75c89fe7d95d26fdef6b40b0833"
+                                                    },
+                     "tests/test_cache_suites_init_sh.py":  {
+                                                                "categoria":  "arnes_puro",
+                                                                "sha256":  "def08ef1d73077c9b09210c435fc10733c482a1342390ba02e80aa20cdc5ddaa"
+                                                            },
+                     "tests/test_documentos_del_arnes.py":  {
+                                                                "categoria":  "arnes_puro",
+                                                                "sha256":  "43d32df9a591e7984d46d6d4b98df45492d4e9f422bd12007d94dcfdf3c4bd37"
+                                                            },
+                     "tests/test_estados.py":  {
+                                                   "categoria":  "arnes_puro",
+                                                   "sha256":  "2e8f70a3b71f90ab0ea859f8c1ea7680e0a44df6eba4a63e6a6116db98eb849b"
+                                               },
+                     "tests/test_f004_settings.py":  {
+                                                         "categoria":  "arnes_puro",
+                                                         "sha256":  "03f5c6d2c6f1a314b260986ac36498fdfd26a4c8a76138ed34cc8fda448ebec6"
+                                                     },
+                     "tests/test_f013_campania.py":  {
+                                                         "categoria":  "arnes_puro",
+                                                         "sha256":  "9467f00fbbe84e07a77f86a0ae8b7251d1c0bed13c23429ca59b731478eee6eb"
+                                                     },
+                     "tests/test_f013_informe.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "584f44b0884b03ffcd7e858211fe3475d94ba010a27d02e2568f4b4da882ca83"
+                                                    },
+                     "tests/test_f013_lectura.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "19b2df7f3a2c5310803bd3a550dfba8465827457cb038a89082a3c608dd8b466"
+                                                    },
+                     "tests/test_f013_precios.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "ede3c61a9dd7e53e8f97de7b0472a38736cd19d9433a65034202fd5b7bbc69fb"
+                                                    },
+                     "tests/test_f013_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "373c2648a20fb95cfcb766786fada775b113fc7d9ea5662454cf901fc9b4d365"
+                                                   },
+                     "tests/test_f019_informe.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "1866654b220f7c3e7e4fdba19a216d974c5429c083ef071a221bd0138c053d8c"
+                                                    },
+                     "tests/test_f019_mapa.py":  {
+                                                     "categoria":  "arnes_puro",
+                                                     "sha256":  "9e7df0afa37c412c4b62ddc080a4dbfdbd94bd9a8b49f9002685907336d0ca70"
+                                                 },
+                     "tests/test_f019_paralelo.py":  {
+                                                         "categoria":  "arnes_puro",
+                                                         "sha256":  "b58ee1bedb294b926b50e19011d51a8fae3680092a391823d1a552197e0c35ac"
+                                                     },
+                     "tests/test_f019_plugin.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "1c62a0d35e823b533fda0c9c6471e83e91a2755d397f8ea9e1890db04b595079"
+                                                   },
+                     "tests/test_f019_plugin_en_proceso.py":  {
+                                                                  "categoria":  "arnes_puro",
+                                                                  "sha256":  "e55952038e091927681421f84cd438e1774a169c537e2e056b2f2540103e119f"
+                                                              },
+                     "tests/test_f019_por_defecto.py":  {
+                                                            "categoria":  "arnes_puro",
+                                                            "sha256":  "00d216c8407992dc655911a68f4f1b9d38ea850cf37bfd27751190018efdbb91"
+                                                        },
+                     "tests/test_f019_prueba_de_verdad.py":  {
+                                                                 "categoria":  "arnes_puro",
+                                                                 "sha256":  "a53f9aae1a9904f87746085d9f6fe7512c794b394405ef68987db73d5683fb2f"
+                                                             },
+                     "tests/test_f019_seleccion.py":  {
+                                                          "categoria":  "arnes_puro",
+                                                          "sha256":  "7379396d2f03521b34d87ed1d17a9c2968c78dd8a696a8b49ec8ace4688d2bb8"
+                                                      },
+                     "tests/test_f019_supervivientes.py":  {
+                                                               "categoria":  "arnes_puro",
+                                                               "sha256":  "06ea0b2a9631bd9034eb2efac8453317154621515eb95397be2330a1edba3bea"
+                                                           },
+                     "tests/test_f019_tiempos.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "f60caa1cbbe52bbacb8a092cfa5f7c8a6a39c58387066097faa9139a77d8bf0c"
+                                                    },
+                     "tests/test_f023_bytecode.py":  {
+                                                         "categoria":  "arnes_puro",
+                                                         "sha256":  "8851b2e7943e821c88824a087faf7989f458e15d07ab2ba9d3697ee9e9dd0372"
+                                                     },
+                     "tests/test_f023_estado.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "9d12495e8a23543e5c705da53b1e8f40321f7b4d1530643b34269b6be9080599"
+                                                   },
+                     "tests/test_f023_no_versionados.py":  {
+                                                               "categoria":  "arnes_puro",
+                                                               "sha256":  "24f3f05d8969266846e83da26d8caf61981f65b988f1af5793125fe18f58569c"
+                                                           },
+                     "tests/test_f023_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "80af13da513171a8f6674f4a59854701511388b30965c809e840fa7ea1d33546"
+                                                   },
+                     "tests/test_f023_veredicto.py":  {
+                                                          "categoria":  "arnes_puro",
+                                                          "sha256":  "dedacc4a28c5924d0d865de347bb75a33e6a1ae86386181cf5f1d1888fd6fc16"
+                                                      },
+                     "tests/test_f026_compila_el_payload.py":  {
+                                                                   "categoria":  "arnes_puro",
+                                                                   "sha256":  "4a0d752f15b6b2b6e026895a9ee2de5642520c4009326fe1fe404b8d8ebecdad"
+                                                               },
+                     "tests/test_f026_informe.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "9a5cbb36d0cfae36a3c3cd50e51398af2e3e5f66189bc2580bf61dafde2bb9f0"
+                                                    },
+                     "tests/test_f026_operadores.py":  {
+                                                           "categoria":  "arnes_puro",
+                                                           "sha256":  "da4403996fc5a6f882f3b539abe5ce32dda1db74d2ad02c71975e6d9fd61326b"
+                                                       },
+                     "tests/test_f026_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "8c1028a1839713d0d6ac21748717893146f885e1cf969322784e322ae7a99e79"
+                                                   },
+                     "tests/test_f028_cache_de_suites.py":  {
+                                                                "categoria":  "arnes_puro",
+                                                                "sha256":  "0e3fec3fcb6b527522a09d280641dac9b50a9286dbd3c448073ebea4f6a4b806"
+                                                            },
+                     "tests/test_f028_reviewer_sin_cache.py":  {
+                                                                   "categoria":  "arnes_puro",
+                                                                   "sha256":  "c317d74a5592730ef504ccac51b70b69e68a47f8ee31abbf96c154ff315b8474"
+                                                               },
+                     "tests/test_f040_carril.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "40afbbaba1a858e777198fe3397eeab6057f1970f7a3434d5f3f011ae8b359f9"
+                                                   },
+                     "tests/test_f040_cobertura.py":  {
+                                                          "categoria":  "arnes_puro",
+                                                          "sha256":  "1606967644485f8d932913cb66fdf1cbff0d5c7feae1f7b24dadcfbd77972316"
+                                                      },
+                     "tests/test_f040_init_sh.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "ecf33957d52496ad94cde323e00f16cb27b17bf4ab4a80a194cee88a30f07d12"
+                                                    },
+                     "tests/test_f040_niveles.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "3496da0d151068e6f023cc72e7fc327861a1ac97cd93253b8ba741a93b9c907a"
+                                                    },
+                     "tests/test_f040_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "4bd72f273a3502c1088e214718b3a29eeae4b641af4f67df9f788a39e6ec59d6"
+                                                   },
+                     "tests/test_f041_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "5f001fd626d74779ccfd74225f7d6600dd3160f569383e722bfbdab85ddd0213"
+                                                   },
+                     "tests/test_f058_cobertura.py":  {
+                                                          "categoria":  "arnes_puro",
+                                                          "sha256":  "a8703bd105b42217949fe374134ab870fe80b252d55bf54a89f47961f40baef5"
+                                                      },
+                     "tests/test_f058_incremental.py":  {
+                                                            "categoria":  "arnes_puro",
+                                                            "sha256":  "37eba008e16462c32b180ef73b8d15011c70f88a9590d29a0fa8ae3d9d588c15"
+                                                        },
+                     "tests/test_f058_informe.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "8805cde6f231bf60879f1a95462ffee715b752b6329ed3eda688686b96dd9f67"
+                                                    },
+                     "tests/test_f058_regla.py":  {
+                                                      "categoria":  "arnes_puro",
+                                                      "sha256":  "65186fc32b94a95de5f2b3b0ce304cdb5637f486c853ddfdede7dcdc00e4f37e"
+                                                  },
+                     "tests/test_f058_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "ce243d87fb80d38da38de0911703dcd8b3b87049209b97c284de660e664db5a5"
+                                                   },
+                     "tests/test_f059_ejecucion.py":  {
+                                                          "categoria":  "arnes_puro",
+                                                          "sha256":  "f53f732e2f300055921428e65e8e3d00fbee9bbad5f5e93fd2b5e04e8a7b2172"
+                                                      },
+                     "tests/test_f059_estado.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "45f15aa99dcb0ab6e6e12897348b8507577062595c437406841a50212791eeac"
+                                                   },
+                     "tests/test_f059_plantillas.py":  {
+                                                           "categoria":  "arnes_puro",
+                                                           "sha256":  "c5564f3b3fab404e8ad153628faf9ebe3c1e2cad9220a6a838e73e7e672661b6"
+                                                       },
+                     "tests/test_f059_rigor.py":  {
+                                                      "categoria":  "arnes_puro",
+                                                      "sha256":  "43b2b87f80a18a2fba4b1812e194e73f69ca36b0c74d3edc6469aea8c95addcf"
+                                                  },
+                     "tests/test_f059_servicios_e2e.py":  {
+                                                              "categoria":  "arnes_puro",
+                                                              "sha256":  "b4a55829235042417242818900ac476ea11bfb04669c7ec123194d5243923aef"
+                                                          },
+                     "tests/test_f059_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "c76d9911233c37ae235ba1f007740f841d2b17dcb87e04aeda803bfb087e72a3"
+                                                   },
+                     "tests/test_f063_capa_local.py":  {
+                                                           "categoria":  "arnes_puro",
+                                                           "sha256":  "74399e3054557802aa55dfd04f6348f6a324ceee7ba40018054cd729c5bb4f42"
+                                                       },
+                     "tests/test_f063_init_sh.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "0468319bd3986495099007ec439915e4280a7897af769649fc753ef65ebf9fcd"
+                                                    },
+                     "tests/test_f063_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "b030e4bca5f245841d7e8177bf49c3ba23b94ac87171214ac5421f42a2531c7f"
+                                                   },
+                     "tests/test_f069_base_roja.py":  {
+                                                          "categoria":  "arnes_puro",
+                                                          "sha256":  "021765fdca77d1d742687e9079f893622de561f2ba16724afd37043d853b3b0d"
+                                                      },
+                     "tests/test_f069_paralela.py":  {
+                                                         "categoria":  "arnes_puro",
+                                                         "sha256":  "68c9f133d6f4c2188343f7b5d1ae37c362328e6c24cc5beeb7292b27f362ca40"
+                                                     },
+                     "tests/test_f069_pytest_real.py":  {
+                                                            "categoria":  "arnes_puro",
+                                                            "sha256":  "7cbd6d9dc601786ed1ddafb5db075c300eef793a47abd98de2eb3858f1d3b6c1"
+                                                        },
+                     "tests/test_f069_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "c2e29518289254e8482c44bd4264821883dc6d7bce92a14d698a0e4fe10d1a2b"
+                                                   },
+                     "tests/test_f070_compatibilidad.py":  {
+                                                               "categoria":  "arnes_puro",
+                                                               "sha256":  "cd59b73cf6fb192d9b23afaa3200e3b526e36835e0767f4505d9139f0824ba12"
+                                                           },
+                     "tests/test_f070_modelo_y_esfuerzo.py":  {
+                                                                  "categoria":  "arnes_puro",
+                                                                  "sha256":  "5e00f6f0ba70f8733dea710bfb8247d91550bfd9ff54733d76c9e3a84fb2ab24"
+                                                              },
+                     "tests/test_f070_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "684dc20e9a74707d453b726e353ecf24cb0d6f573a82a76688aa7ade6f1f74f7"
+                                                   },
+                     "tests/test_f072_salida_corta.py":  {
+                                                             "categoria":  "arnes_puro",
+                                                             "sha256":  "d69db0f30885e09c8ae751720473db5e2e7fa54d767607bbd48d49a38906f67b"
+                                                         },
+                     "tests/test_f072_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "ec495b91034582bc3eaf1d4789362e153ceafbeaf0600d453bd097a0f1182a44"
+                                                   },
+                     "tests/test_f080_exclusion.py":  {
+                                                          "categoria":  "arnes_puro",
+                                                          "sha256":  "616ebe4fc93a2f8abe99606ddd81f337916272504ce79065b92714e434a41ebe"
+                                                      },
+                     "tests/test_f080_manifiesto.py":  {
+                                                           "categoria":  "arnes_puro",
+                                                           "sha256":  "a0f18e5f6a672d9177a167d8cc6d3b8a2ec62232fbf45046e8519da0bee7ac2f"
+                                                       },
+                     "tests/test_f080_prueba_de_verdad.py":  {
+                                                                 "categoria":  "arnes_puro",
+                                                                 "sha256":  "38e3b5bcec827666c71017019970230367b592e9349d2a6efaedff3bf2b4534c"
+                                                             },
+                     "tests/test_f080_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "8f5a01caa63e8f0d73754984c17c3fd4ded4be5ccbdfd64922566c06546f39ea"
+                                                   },
+                     "tests/test_f081_campania.py":  {
+                                                         "categoria":  "arnes_puro",
+                                                         "sha256":  "3d6d18d490747cd370ea2924f1be6387753e83e669164e3d365b3dcbe45d2481"
+                                                     },
+                     "tests/test_f081_estado.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "d1772e4a6a5f3edfe93223e6a713b0e96210d0d4e5c1fe580f91d59dd27be980"
+                                                   },
+                     "tests/test_f081_evidencia.py":  {
+                                                          "categoria":  "arnes_puro",
+                                                          "sha256":  "ff03645a148d0fa4a7013d2addb2e598a4df4ddd7a305bdb9dc0f75353ca9121"
+                                                      },
+                     "tests/test_f081_incremental.py":  {
+                                                            "categoria":  "arnes_puro",
+                                                            "sha256":  "92e98398612d0bd724b90c569aadd8b5582e279b046607a8ef22a9a22a08c9d4"
+                                                        },
+                     "tests/test_f081_informe.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "20661e42c8dffd18ee21ab9b863bcacd1fa5ccad2352ea2e6a35629a6ab65fae"
+                                                    },
+                     "tests/test_f081_prueba_de_verdad.py":  {
+                                                                 "categoria":  "arnes_puro",
+                                                                 "sha256":  "b0a924198c8077a2fa3560ddd31052e911873e68b467041823d2f6ae969b5c93"
+                                                             },
+                     "tests/test_f081_sorteo.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "8cdf2ab2c4b59d9ef112ebf47b9b36786e0e52bfb93086d574571c7011fcf66f"
+                                                   },
+                     "tests/test_f081_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "7c63fbfb8c141bd23b75e81b28de8799036ed4fa560fead69ef03f9d20e55772"
+                                                   },
+                     "tests/test_f082_declaracion.py":  {
+                                                            "categoria":  "arnes_puro",
+                                                            "sha256":  "cf13d0df31e48f860cc32fd54acff0af67a1d423371147f081b93f28ad0f45c6"
+                                                        },
+                     "tests/test_f082_deteccion.py":  {
+                                                          "categoria":  "arnes_puro",
+                                                          "sha256":  "4fe37b0326921c39c9abb6bf46710d1f36d49e76ab597f96194bc4113a01919c"
+                                                      },
+                     "tests/test_f082_estado.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "0e5926c32631d50a33c7c7cf8bcc5acc7a9c086eafd34a1fb82259087ac66dcf"
+                                                   },
+                     "tests/test_f082_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "13e488ae0ac95f1b335483e4270e1b497d018a231b62d76b853173efa4e9e80c"
+                                                   },
+                     "tests/test_f083_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "e1dc88e50897a3df90c0da0b8798cb7adb19a7e31e2e6cde7bcd184533aecf77"
+                                                   },
+                     "tests/test_f086_init_sh.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "8dda630425c901b03d0d26931891c30f43b35bbdb54803cd229baea586e6974a"
+                                                    },
+                     "tests/test_f086_modelos.py":  {
+                                                        "categoria":  "arnes_puro",
+                                                        "sha256":  "01c3ef8447e377729d1c51690b920b14805cc4947c3c8844e0607bb614100243"
+                                                    },
+                     "tests/test_f086_textos.py":  {
+                                                       "categoria":  "arnes_puro",
+                                                       "sha256":  "f4a4837f90cc8905b5bd5cabf5ad693f2c15fc954753677c753e621572944322"
+                                                   },
+                     "tests/test_init_sh_estados.py":  {
+                                                           "categoria":  "arnes_puro",
+                                                           "sha256":  "30f4254717f5a89631f47cefed9da8fc580e5c5208766d6f7c1ff7b8c7f06881"
+                                                       },
+                     "tests/test_mutacion_alcance_por_ficheros.py":  {
+                                                                         "categoria":  "arnes_puro",
+                                                                         "sha256":  "3ebd7f3304292f1f8e325a21c183772ae183758bad4fbc182c85a1aa3abc76c0"
+                                                                     },
+                     "tests/test_mutacion_dimensionado.py":  {
+                                                                 "categoria":  "arnes_puro",
+                                                                 "sha256":  "47db850ea1c3281f1d5a4e6c48ad7769c9f7e380323b235fe125db7395eecd1d"
+                                                             },
+                     "tests/test_mutacion_ejecutor_raiz.py":  {
+                                                                  "categoria":  "arnes_puro",
+                                                                  "sha256":  "55a69627a0e85b46659d561c681cfce7bb2f88b0917a93e6bd8b87af516b05a0"
+                                                              },
+                     "tests/test_mutacion_env_al_worktree.py":  {
+                                                                    "categoria":  "arnes_puro",
+                                                                    "sha256":  "f36a95d957bf367ba24eff2fab5f22a2bb3903aa24da6f5481d3562d6fa29d23"
+                                                                },
+                     "tests/test_mutacion_filas_de_reloj.py":  {
+                                                                   "categoria":  "arnes_puro",
+                                                                   "sha256":  "bc51c151144d3815dbfce9baa1a26eca49dcb42fe2cd38ff7c0d40f4bb18bb5f"
+                                                               },
+                     "tests/test_mutacion_honestidad.py":  {
+                                                               "categoria":  "arnes_puro",
+                                                               "sha256":  "028f7b7d62af536e5b1d462a9362d9614f52630b51eb0c362a4e5376ad0e8660"
+                                                           },
+                     "tests/test_mutacion_huecos.py":  {
+                                                           "categoria":  "arnes_puro",
+                                                           "sha256":  "1796cb65b76289621718b11c82c06e95d3e14e406df7be3a52f71bbe45177f67"
+                                                       },
+                     "tests/test_mutacion_informe.py":  {
+                                                            "categoria":  "arnes_puro",
+                                                            "sha256":  "312e4f935160e86a752869a4c2a3063d251aeddb92d5dc33ef6381aa7e3d863f"
+                                                        },
+                     "tests/test_mutacion_informe_base.py":  {
+                                                                 "categoria":  "arnes_puro",
+                                                                 "sha256":  "95cae6598639990b5c70369c8280099e924ed35078661f5f998306e1e8194772"
+                                                             },
+                     "tests/test_mutacion_informe_repaso.py":  {
+                                                                   "categoria":  "arnes_puro",
+                                                                   "sha256":  "207d247fa5dd997e0875223cef5699fbe03f663b769193512a68f1182027671c"
+                                                               },
+                     "tests/test_mutacion_informe_trazabilidad.py":  {
+                                                                         "categoria":  "arnes_puro",
+                                                                         "sha256":  "906369a413f7a2f91e7a52982947ed3a5211c50ff26a8a8fa25fbee03d99cdf0"
+                                                                     },
+                     "tests/test_mutacion_linea_base.py":  {
+                                                               "categoria":  "arnes_puro",
+                                                               "sha256":  "4aa79927f0d0c4424408577c351103d1b40fac77759d687cacccfcea3b86b2a4"
+                                                           },
+                     "tests/test_mutacion_muestreo_por_nivel.py":  {
+                                                                       "categoria":  "arnes_puro",
+                                                                       "sha256":  "17474e132f959ccd607107c636b63f110c4425d3e48093f37963ab49c28051d3"
+                                                                   },
+                     "tests/test_mutacion_operadores.py":  {
+                                                               "categoria":  "arnes_puro",
+                                                               "sha256":  "dd25383dddce5c5fb428ca9fe86e929ecb59c06a3c3173da042cc54daa733d68"
+                                                           },
+                     "tests/test_mutacion_prueba_de_verdad.py":  {
+                                                                     "categoria":  "arnes_puro",
+                                                                     "sha256":  "ba92cd0310b47ad568f179fd1422bae2158cb75128a7dc8565b83542bbfbb77f"
+                                                                 },
+                     "tests/test_mutacion_repaso_timeouts.py":  {
+                                                                    "categoria":  "arnes_puro",
+                                                                    "sha256":  "e13d18e383ec7b49dff579995fd94c8d70148430c50cd2fc34ea1279bb4ca89d"
+                                                                },
+                     "tests/test_mutacion_sin_bytecode.py":  {
+                                                                 "categoria":  "arnes_puro",
+                                                                 "sha256":  "05c6ed51a3847b689b64d9d1f029d21d1b0346eb158fd8a1eb0ebff208cb7e35"
+                                                             },
+                     "tests/test_servicios_dependencias.py":  {
+                                                                  "categoria":  "arnes_puro",
+                                                                  "sha256":  "ab8ebe80d64887fd4d41cb6a20d11b650c3726be5939c764db96c4606c653513"
+                                                              },
+                     "tests/test_tamano.py":  {
+                                                  "categoria":  "arnes_puro",
+                                                  "sha256":  "e81dd3b3e3ab60bb63c52debddc98f19b8174e69f5a9cf41a42723d081f364a6"
+                                              }
+                 }
+}
