@@ -1,0 +1,29 @@
+{
+  "$doc": "Precios de lista por modelo para python -m harness.consumo, en USD por millón de tokens: entrada, escritura de caché a 5 min y a 1 h, lectura de caché y salida. Copiados de la tabla «Model pricing» de la fuente el día de fecha_precios; contexto_largo solo donde la fuente publica un tramo por longitud del prompt (Haiku 5.5: más de 100.000 tokens, contando entrada, escrituras y lecturas de caché). Opus, Sonnet y Fable 5.x cobran el contexto de 1M entero a precio estándar, así que no llevan tramo. Para precios propios (contrato, descuentos) usa harness/consumo.local.json, con la misma forma: este fichero lo pisa cada actualización del arnés.",
+  "moneda": "USD",
+  "fecha_precios": "2026-12-06",
+  "fuente": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "modelos": {
+    "claude-fable-5-2": {
+      "entrada": 8, "escritura_cache_5m": 10, "escritura_cache_1h": 16,
+      "lectura_cache": 0.20, "salida": 40
+    },
+    "claude-opus-5-5": {
+      "entrada": 4, "escritura_cache_5m": 5, "escritura_cache_1h": 8,
+      "lectura_cache": 0.20, "salida": 20
+    },
+    "claude-sonnet-5-5": {
+      "entrada": 2, "escritura_cache_5m": 2.50, "escritura_cache_1h": 4,
+      "lectura_cache": 0.10, "salida": 10
+    },
+    "claude-haiku-5-5": {
+      "entrada": 0.10, "escritura_cache_5m": 0.125, "escritura_cache_1h": 0.20,
+      "lectura_cache": 0.01, "salida": 0.50,
+      "contexto_largo": {
+        "umbral_tokens": 100000,
+        "entrada": 0.50, "escritura_cache_5m": 0.625, "escritura_cache_1h": 1,
+        "lectura_cache": 0.05, "salida": 2.50
+      }
+    }
+  }
+}

@@ -13,9 +13,14 @@ declarando sus hipótesis (`R-CAJA-HIPOTESIS`).
   PERSONAL (nóminas, embargos, cuotas; criterio en `domain/tesoreria.py`), y
   con solo RECUENTOS de lo que falta, nunca importes.
 
+Desde F-176, el HISTORIAL DE PROCESOS de los efectos (`raw.rac`: quién lanzó
+qué paso, de qué estado a cuál y cuándo) partido igual: completo en
+`tesoreria_restringida.efecto_procesos` y general en `tesoreria.efecto_procesos`,
+heredando la pertenencia de la cartera (reparto en `domain/efecto_procesos.py`).
+
 Encadena los archivos SQL en orden:
     00_setup.sql                     - los dos esquemas, `fn_fecha`, `fn_serie` y
-                                       las tres tablas (`IF NOT EXISTS`: no se
+                                       las tablas (`IF NOT EXISTS`: no se
                                        dropean, de la general cuelga la vista
                                        `compras.vencimientos`)
     01_efectos_completo.sql          - restringida: todos los efectos, con la marca
@@ -23,6 +28,12 @@ Encadena los archivos SQL en orden:
                                        personal recalculado desde `raw` y general +
                                        restringidos = completa)
     03_efectos_restringidos_mes.sql  - general: cuántos faltan, sin importes
+    03b_efecto_procesos_completo.sql - F-176: restringida: los pasos de todos los
+                                       efectos, con la marca leída de `01`
+    03c_efecto_procesos_general.sql  - F-176: general: los pasos de los efectos de
+                                       `tesoreria.efectos` (JOIN), con su guarda
+                                       (0 marcados, 0 fuera de la general y
+                                       general + restringidos = completa)
     04_plazos_forma_pago.sql         - F-140: las formas de pago y cobro con su
                                        fórmula leída (vista)
     05_condiciones_contrato_compra.sql - F-140: lo pactado con el proveedor
@@ -91,7 +102,9 @@ class _SubStep:
 
 
 #: Los sub-pasos, EN ORDEN, y de qué tabla se cuentan filas. La general (02) y
-#: los recuentos (03) van detrás de la completa: leen de ella. `07` lee la
+#: los recuentos (03) van detrás de la completa: leen de ella. El historial de
+#: F-176 (03b, 03c) va detrás de la cartera ya guardada y delante de F-140 (R8):
+#: un fallo de 04-10 no deja un historial de una noche distinta de la cartera. `07` lee la
 #: cartera general (la frontera, D16-A) y `08` lee el corte de `07` y la carga
 #: de hipótesis. Es DATO fuera de `run()` para que un test pueda sustituirla.
 SUB_PASOS: tuple[_SubStep, ...] = (
@@ -113,6 +126,18 @@ SUB_PASOS: tuple[_SubStep, ...] = (
         sql_file="03_efectos_restringidos_mes.sql",
         target_schema="tesoreria",
         target_table="efectos_restringidos_mes",
+    ),
+    _SubStep(
+        name="efecto_procesos_completo",
+        sql_file="03b_efecto_procesos_completo.sql",
+        target_schema="tesoreria_restringida",
+        target_table="efecto_procesos",
+    ),
+    _SubStep(
+        name="efecto_procesos_general",
+        sql_file="03c_efecto_procesos_general.sql",
+        target_schema="tesoreria",
+        target_table="efecto_procesos",
     ),
     _SubStep(name="plazos_forma_pago", sql_file="04_plazos_forma_pago.sql"),
     _SubStep(
@@ -219,7 +244,7 @@ class BuildTesoreriaStep(PipelineStep):
                 else:
                     pg.execute_sql_file(sql_path)
             except Exception as e:  # captura amplia a proposito:
-                # cualquier fallo del SQL -incluida la guarda de 02- o del YAML
+                # cualquier fallo del SQL -incluidas las guardas de 02 y 03c- o del YAML
                 # de hipótesis tiene que salir con el nombre del sub-paso
                 duration = (datetime.utcnow() - t0).total_seconds()
                 logger.error(

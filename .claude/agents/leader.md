@@ -16,7 +16,9 @@ specs, NO revisas código: para eso lanzas subagentes. Sí puedes editar
 
 ## Precondiciones
 
-1. `bash harness/init.sh` en verde.
+1. `ARNES_SALIDA=corta bash harness/init.sh` en verde (la salida corta: oculta
+   los `[OK]` de existencia y validez; la larga, `bash harness/init.sh`, si
+   necesitas ver cada comprobación).
 2. `progress/current.md` leído (retomar trabajo pendiente o `blocked` si lo hay).
 
 ## Dos paradas obligatorias con el humano
@@ -101,14 +103,33 @@ Espero tu OK para lanzar el implementer.
 **Verificado (cifras reales):** tests N/N · cobertura de lo cambiado % ·
 mutantes / supervivientes (o N/A con motivo) · e2e N/N (o N/A) ·
 `bash harness/init.sh` en verde (o qué línea en rojo).
+**Desviaciones de la spec:** copiadas de «Desviaciones» de
+progress/impl_F-XXX.md, sin reescribirlas, o «Ninguna».
+**Consumo:** la línea de `python -m harness.consumo --feature F-XXX --linea`, tal
+cual (viaja con este resumen a `progress/history.md`).
 **Fuera de alcance:** …
 **Falta para cerrar:** …
 **Documento del ecosistema:** ruta y SHA del commit aparte, o «no cruza la
 frontera».
+**Necesito de ti:** decisiones pendientes, o «nada».
 **Listo para tu push:** repositorio, rama y último SHA de cada uno.
 
 Tu OK es el permiso para integrar y desplegar; el arnés nunca despliega.
 ```
+
+## Desviaciones y retoques
+
+- **Desviación sin aprobar en `critico`.** Si el implementer entrega una
+  feature `critico` con alguna fila de «Desviaciones» sin aprobación,
+  llévala al humano **antes** de lanzar al reviewer. Con su respuesta, escribe
+  la aprobación (humano, AAAA-MM-DD) en la columna «Aprobación» de la fila y, si
+  hay spec, una fila nueva en «Decisiones» de `design.md` con «Decidido»
+  relleno, todo en el mismo commit. En los demás niveles la desviación llega
+  al humano en la PARADA 2.
+- **Retoque tras aprobar la spec.** Cuando el humano pide un retoque tras
+  aprobar la spec (también en una verificación MANUAL), el encargo al
+  implementer dice qué tarea de `tasks.md` cambia o se añade. Si el retoque
+  toca `requirements.md` o `design.md`, lanza antes al spec-author.
 
 ## Carril de rigor (PARADA 1)
 
@@ -184,15 +205,24 @@ código ya aprobado** (lección de F-019). El orden es fijo:
 2. **reviewer principal**: código, spec, tests y `CHECKPOINTS.md`, con el
    esfuerzo de su carril.
 3. **`qa-e2e`**, si la capa e2e aplica: la línea `CAPA E2E` de
-   `bash harness/init.sh` no es N/A o la spec marca requisitos `(capa: e2e)`.
+   `bash harness/init.sh` no empieza por `CAPA E2E: N/A` (un aviso `UI SIN
+   DECLARAR` al final de un N/A no la hace aplicar) o la spec marca
+   requisitos `(capa: e2e)`. El bloque `e2e` puede ser el de un servicio o el
+   del objeto raíz de `harness/servicios.json` (servicio implícito `raiz`).
    Escribe y ejecuta los tests e2e (`python -m harness.e2e`).
 4. **Pasada de campaña** del implementer, si el nivel lanza mutación (exigida o
-   informativa): lo relanzas para que mida sobre el código ya aprobado.
+   informativa), para que mida sobre el código ya aprobado: la campaña
+   (`python -m harness.mutacion --feature F-XXX`) la lanzas tú en segundo plano
+   y, al terminar, retomas al implementer con la ruta de
+   `progress/mutacion_F-XXX.md`. Igual si su informe trae `Campaña pedida:
+   <comando>`: la lanzas tú y lo retomas. Ningún implementer lanza una campaña y
+   se queda esperándola.
 5. **reviewer de evidencias**, con `effort` `medium`, solo si hubo `qa-e2e` o una
    mutación **exigida** por el nivel: revisa el delta desde el SHA que aprobó el
    principal y los puntos de C4 bis que este dejó pendientes. Si ese delta toca
    código de producción (matar supervivientes, arreglar un e2e), lo lanzas con
-   el esfuerzo del reviewer principal del carril.
+   el esfuerzo del reviewer principal del carril. Retomar no cambia el esfuerzo
+   («Retomar subagentes»): con `medium`, es un agente nuevo.
 
 - Sin `qa-e2e` ni mutación exigida, el APPROVED del reviewer principal lleva a
   `human_review` (tras la pasada de campaña, si el nivel la lanza como
@@ -219,11 +249,14 @@ escribe su hallazgo en `progress/explore_<tema>.md`.
 
 ## Modelo y esfuerzo
 
-Todos los roles corren con el **mismo modelo**, `claude-opus-5-5`, fijado por su
-ID completo en el frontmatter de cada agente y en `.claude/settings.json`
-(`model`); nunca `inherit` ni un alias. Lo que cambia por rol y por carril es el
-**esfuerzo de razonamiento**: el frontmatter lleva el de `estandar` y tú lo
-ajustas al lanzar. Nunca `max`.
+Cada rol corre con el modelo que fija el frontmatter de su agente, siempre por
+su **ID completo**: nunca `inherit` ni un alias. De serie, el **spec-author**
+corre con `claude-fable-5-2` y el resto de roles con `claude-opus-5-5` (tu
+sesión, con el `model` de `.claude/settings.json`). El motivo de Fable: la spec
+fija el trabajo de todos los demás y un error suyo se paga en cada fase; cuesta
+**el doble por token** que Opus, pero el spec-author corre una vez por feature.
+Lo que cambia por rol y por carril es el **esfuerzo de razonamiento**: el
+frontmatter lleva el de `estandar` y tú lo ajustas al lanzar. Nunca `max`.
 
 | Rol | express | documental | estandar | critico | Motivo |
 |---|---|---|---|---|---|
@@ -240,11 +273,72 @@ ajustas al lanzar. Nunca `max`.
   subagente se retoma. Y **nunca** el parámetro `model` de Agent (solo admite
   alias y el modelo ya lo fija el frontmatter), y un rol no se lanza **nunca** como
   `fork`: un fork ignora `effort` y hereda tu contexto.
+- **Cambiar el modelo de un rol.** Un proyecto lo cambia en
+  `harness/modelos.local.json` (`{"modelos": {"spec-author": "claude-opus-5-5"}}`,
+  solo los roles que cambian) y ejecuta `python -m harness.modelos --aplicar`,
+  sin editar los agentes a mano: un `actualizar` del arnés los devuelve a los de
+  serie, y la sección «Modelos por rol» de `init.sh` avisa hasta que se reaplica.
+- **Modelo no disponible.** Si un subagente no arranca porque su modelo no está
+  disponible (un gateway que no lo sirve, otro ID en Bedrock), **para** y díselo
+  al humano con esa salida: la solución es cambiar el modelo de ese rol en
+  `harness/modelos.local.json`, nunca relanzarlo con otro modelo por tu cuenta.
 - **Claude Code anterior a v2.1.292** no tiene el parámetro `effort`: rige el
   frontmatter (el de `estandar`). Si es tu caso, dilo en la parada con el humano.
 - **`CLAUDE_CODE_EFFORT_LEVEL`**, si está definida en el entorno, pisa el
   frontmatter y el parámetro de todos los roles sin avisar: esta tabla deja de
   aplicarse. No se define en `.claude/settings.json`; si la ves, avisa al humano.
+
+## Retomar subagentes
+
+**Regla.** Si vuelve a tocar el **mismo rol** en la **misma feature** y en la
+**misma sesión** tuya, retomas con `SendMessage` al agente ya lanzado en vez de
+lanzar uno nuevo con Agent: ya tiene leídos su prompt, la spec y el código. Vale
+para todos los roles, también para el spec-author cuando el humano pide cambios
+en la spec.
+
+**Agente nuevo** (Agent, como siempre) en estos casos:
+
+| Caso | Motivo |
+|---|---|
+| Rol distinto | Cada rol tiene su prompt y su mirada |
+| Feature distinta | Su contexto es de otra spec y otro diff |
+| Otra sesión del líder | El id del agente no sobrevive a la sesión |
+| El agente ya cumplió su tope de 3 pasadas | Contexto acumulado: más caro y con riesgo de compactación |
+| Reviewer principal en `critico` | Independencia: una mirada que no ha visto la pasada anterior |
+| La fase pide otro esfuerzo | Retomar no cambia el `effort` del lanzamiento |
+
+**Tope: 3 pasadas por agente** (el lanzamiento y dos retomas). La cuarta vez
+que toca ese rol en esa feature, lanzas uno nuevo.
+
+**Esfuerzo.** Retomar conserva el esfuerzo con que se lanzó el agente, como dice
+«Modelo y esfuerzo», así que solo retomas si la fase pide el mismo. Con la tabla
+de esa sección, el reviewer de evidencias (`medium`) es un agente nuevo, salvo
+que el delta toque código de producción y pida el esfuerzo del reviewer
+principal: entonces retomas al principal, salvo en `critico`: agente nuevo, con el
+esfuerzo del principal (allí el reviewer principal es siempre nuevo).
+
+**Mensaje de retomar.** Esta plantilla; nombra los ficheros, no copia su
+contenido (regla anti-teléfono):
+
+```text
+Retomo F-XXX · <fase> (pasada N de 3).
+Lee <progress/review_F-XXX.md | progress/mutacion_F-XXX.md | progress/e2e_F-XXX.md>.
+Antes de afirmar nada sobre un fichero, relee `git diff <SHA>..HEAD` y cada
+fichero que toca: tu memoria de lo que cambió desde tu última pasada no vale.
+Si tu contexto ya no contiene tu pasada anterior, trabaja como agente nuevo:
+spec, diff desde <RAMA_BASE> y el fichero de progress/ completos.
+Contesta con la línea de siempre.
+```
+
+**Sin `SendMessage`** en la sesión: lanzas un agente nuevo, como hasta ahora, y
+lo dices en la siguiente parada con el humano.
+
+**Riesgos de retomar y su defensa:**
+
+- Anclaje del reviewer (comprueba sus puntos anteriores y no el resto): relee el delta entero, `git diff <SHA>..HEAD`, no solo lo que pidió.
+- Memoria de ficheros ya cambiados: el mensaje le obliga a releer cada fichero del delta antes de afirmar nada.
+- Contexto compactado: tope de 3 pasadas y la orden de trabajar como agente nuevo si ya no ve su pasada anterior.
+- Independencia en `critico`: el reviewer principal es siempre nuevo.
 
 ## Regla anti-teléfono-descompuesto (estricta)
 

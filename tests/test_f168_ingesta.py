@@ -31,9 +31,12 @@ FICHERO_TABLAS = RAIZ / "config" / "tables_sigrid.yaml"
 
 #: Las seis tablas que ingieren su `tex` (R1).
 SEIS = ("obrparpar", "dncpro", "dcopro", "ctrpro", "dcapro", "dcfpro")
+#: F-099 (D8): el contrato de obra y sus cinco hijas también traen su `tex`
+#: recortado al mismo tope (la ficha de `ventas.contratos` y sus pestañas).
+CONTRATO_OBRA = ("obrctr", "obrctrsit", "obrctrexp", "obrctrexpsit", "obrctranu", "obrctrpro")
 
 #: Cabeceras y textos que siguen fuera (R2).
-CABECERAS = ("dco", "ctr", "dca", "dcf", "com", "obrctr")
+CABECERAS = ("dco", "ctr", "dca", "dcf", "com")  # `obrctr` sale con F-099 (D8)
 OTROS_TEXTOS = ("obs", "desesp", "texcom", "dirtex", "emptex", "eiotex", "texobs")
 
 
@@ -116,7 +119,7 @@ def test_f168_r1_las_seis_tablas_ingieren_tex_recortado(tabla: str) -> None:
 
 def test_f168_r2_solo_las_seis_declaran_recorte() -> None:
     con_recorte = {n for n, c in _tablas().items() if c.get("recortar_columnas")}
-    assert con_recorte == set(SEIS)
+    assert con_recorte == set(SEIS) | set(CONTRATO_OBRA)
 
 
 @pytest.mark.parametrize("tabla", CABECERAS)

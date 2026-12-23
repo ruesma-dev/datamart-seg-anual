@@ -138,9 +138,9 @@ def test_f169_r32_ninguna_ficha_nueva_publica_texto_ni_usuario() -> None:
 
 def test_f169_r30_architecture() -> None:
     texto = (RAIZ / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
-    # +1 de F-166 (`auxdel`)
-    assert "### Qué se copia de Sigrid: 102 tablas" in texto
-    assert "declara **102 tablas**" in texto
+    # +1 de F-166 (`auxdel`) y +9 de F-099 (las pestañas del contrato de obra)
+    assert "### Qué se copia de Sigrid: 111 tablas" in texto
+    assert "declara **111 tablas**" in texto
     frontera = _plano(texto[texto.index("**Frontera con F-104**"):][:2500])
     for cosa in ("F-169", "cobro_agrupado_factura", "retencion_conciliacion", "v_retencion_obra"):
         assert cosa in frontera, cosa

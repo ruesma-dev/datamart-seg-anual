@@ -266,7 +266,7 @@ def test_f166_r1_auxdel_va_junto_a_auxemp_con_su_comentario() -> None:
 
 def test_f166_r2_el_censo_sube_a_102_sin_repetir() -> None:
     nombres = [t["source_table"] for t in _tablas()]
-    assert len(nombres) == len(set(nombres)) == 102
+    assert len(nombres) == len(set(nombres)) == 111  # +9 de F-099
 
 
 # ===========================================================================

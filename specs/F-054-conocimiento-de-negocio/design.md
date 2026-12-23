@@ -150,7 +150,7 @@ con `resuelve: NEGOCIO`), S = `sin_dato`. Cifras: `progress/spec_F-054.md`.
 | 1 | `abc` | D | `mart.master_versiones_tipadas` (`tipo_master='ABC'`) | Antes del ABC rige hoy la Planif Inicial, no el master 0 / v1 | F-165 |
 | 2 | `planificacion_inicial` | D | ídem (`'Planif Inicial'`) | Hoy ES vigente (55 obras, 349 obra-meses, F-165 §2); la ficha de `tipo_master` lo dice | F-165 |
 | 3 | `master_version_vigente` | X | `mart.fact_seguimiento_mensual` (`version_master`, `tipo_master`) | «Con fecha anterior a ese mes» frente a D2 (b) de F-165, decidida por el humano: rige desde el mes de su nombre. Y lo de F-165 | NEGOCIO, F-165 |
-| 4 | `cierre_mensual` | D | `cierre.v_pbi_cierre_resumen` | Conceptos y signo coinciden; PREV e IMPUT cuentan como pendiente de facturar (ver 26) | feature nueva (D5) |
+| 4 | `cierre_mensual` | D | `cierre.v_pbi_cierre_resumen` | Conceptos y signo coinciden; PREV e IMPUT cuentan como pendiente de facturar (ver 26) | F-177 (D5) |
 | 5 | `fase_0` | T | `stg.presupuesto` (`fase_num = 0`), `stg.plan_mensual_fase0` | — | — |
 | 6 | `objetivo` | N | `compras.comparativo_objetivo` (`base_regla`) | ObjetivoRev no se separa por nombre; la base ABC/ESTUDIOS sí | — |
 | 7 | `oficina_tecnica` | D | `descompuestos.v_pbi_estudio`, familia `OFICINA_TECNICA` | Referencia v1 de CI y CP: no la sigue hasta F-165 | F-165 |
@@ -172,7 +172,7 @@ con `resuelve: NEGOCIO`), S = `sin_dato`. Cifras: `progress/spec_F-054.md`.
 | 23 | `recurso` | T | `personal.recursos`, `personal.recursos_tipos_hora` | — | — |
 | 24 | `parte` | T | `personal.partes`, `personal.partes_lineas` | — | — |
 | 25 | `contradictorios` | N | `ventas.contraste_*` (motivo `CONTRADICTORIOS`) | Solo clasifica diferencias; no hay registro de PC/OC en trámite | — |
-| 26 | `prevision` | D | `compras.albaranes` (`referencia_proveedor`) | PREV = 239,24 M€ de los 291,35 de `v_pbi_albaranes_sin_facturar`; también en `tesoreria.albaranes_pendientes_neto` y la caja | feature nueva (D5) |
+| 26 | `prevision` | D | `compras.albaranes` (`referencia_proveedor`) | PREV = 239,24 M€ de los 291,35 de `v_pbi_albaranes_sin_facturar`; también en `tesoreria.albaranes_pendientes_neto` y la caja | F-177 (D5) |
 | 27 | `descompuesto_planificado` | T | `descompuestos.lineas` (ORIGEN) | — | — |
 | 28 | `centro_coste` | T | `maestro.centros_coste`, obra de la LÍNEA en `compras` | — | — |
 | 29 | `unidad_compra` | S | — | — | — |
@@ -180,7 +180,7 @@ con `resuelve: NEGOCIO`), S = `sin_dato`. Cifras: `progress/spec_F-054.md`.
 | 31 | `colchon` | S | — | — | — |
 | 32 | `texto_largo_partida` | T | `stg.partida_texto` (F-168) | — | — |
 | 33 | `descripcion_larga_producto` | T | `compras.v_linea_texto` (F-168) | — | — |
-| 34 | `reimputacion` | D | `compras.albaranes` (`referencia_proveedor`) | IMPU = 30,77 M€ de líneas positivas en `v_pbi_albaranes_sin_facturar`; 329 de 3.299 no suman 0 | feature nueva (D5) |
+| 34 | `reimputacion` | D | `compras.albaranes` (`referencia_proveedor`) | IMPU = 30,77 M€ de líneas positivas en `v_pbi_albaranes_sin_facturar`; 329 de 3.299 no suman 0 | F-177 (D5) |
 | 35 | `cuatrimestral_valorada` | D | `tipo_master='Cuatrimestral'` | El tipo coincide; su vigencia, la de F-165 | F-165 |
 | 36 | `alarma_ventana_texto` | T | `compras.documento_alarmas`, `compras.documento_texto` | — | — |
 | 37 | `estados_documento` | T | `maestro.estados_documento`, `estado_codigo` | — | — |
@@ -190,7 +190,7 @@ con `resuelve: NEGOCIO`), S = `sin_dato`. Cifras: `progress/spec_F-054.md`.
 | 41 | `forma_pago_vencimiento` | N | `compras.formas_pago`, `compras.v_control_forma_pago` | El datamart no recalcula vencimientos: publica los de Sigrid | — |
 | — | `analitica_contabilidad` | T | `mart`, `cierre` / `contabilidad` | Del humano (2026-09-03), `pendiente_negocio` (D8) | — |
 
-Resumen: 12 T (+1 del humano), 10 N, 13 D (7 F-165, 3 feature nueva de D5, 3 textos de D4), 2 X y
+Resumen: 12 T (+1 del humano), 10 N, 13 D (7 F-165, 3 de F-177 (D5), 3 textos de D4), 2 X y
 4 S. Los `donde` exactos (columnas y valores) los fija el implementer contra las fichas (R6 falla
 si no existen); la columna «Dónde» de arriba es el punto de partida.
 
@@ -223,13 +223,13 @@ el «Imp. Incurrido» sin los proporcionales calculados (13). Borrador en `progr
 
 | Decisión | Opciones | Recomendado | Decidido |
 |---|---|---|---|
-| D1 Rigor | (a) `estandar`; (b) `critico` (disparadores 4 y 5, aditivos); (c) `documental` (no cabe: hay código) | (a) | |
-| D2 Términos que contradicen el dato o una decisión (13 D + 2 X) | (a) publicarlos con su discrepancia al lado y la IA avisa; los X, además, a Juan; (b) aplazarlos hasta que se resuelvan; (c) devolverlos a Negocio antes de publicar nada | (a) | |
-| D3 Entrega | (a) los 41 (+1) en una sola entrega; (b) lote 1 con los 26 T/N/S y lote 2 con los D/X tras F-165 y la respuesta de Juan | (a): el mecanismo de discrepancias existe para esto y Juan entregó el glosario cerrado | |
-| D4 Textos del diccionario que contradicen el glosario | (a) corregirlos aquí: «coste incurrido documental» de `compras` y P14, `total_incurrido(_mes)` (CP y mes abierto), `n_ofertas_reales`, «lo que se factura» de `importe_oficial` en `R-VENTA-COEFICIENTES` y `cierre`; (b) solo publicar la discrepancia | (a) | |
-| D5 PREV e IMPUT como pendiente de facturar (términos 4, 26 y 34: 270 M€ de 291) | (a) alta de feature nueva (compras + `tesoreria.albaranes_pendientes_neto` + caja de F-150) tras confirmar con Juan la marca; (b) solo el glosario | (a), prioridad alta: toca la caja | |
-| D6 Discrepancia atada a su feature (R5) | (a) el test falla cuando la feature pasa a `done`; (b) sin atadura | (a) | |
-| D7 Dueño y mantenimiento | (a) Control de Costes (Juan Romero) es el dueño; el original es el PDF de su carpeta «Manual Sigrid»; cada versión nueva llega por correo, se convierte con `markitdown` sobre `09` (git guarda la anterior), R21 marca los términos que cambian, se contrastan y se publican (`sdd=false`) y Juan revisa la fila publicada; (b) Negocio edita el YAML | (a) | |
-| D8 «Analítica frente a contabilidad» (del humano, 2026-09-03, no está en el PDF) | (a) publicarlo como término sin número, `pendiente_negocio`, y pedir a Juan que lo valide; (b) dejarlo fuera | (a) | |
-| D9 Dónde vive el texto | (a) copia literal en el YAML, atada a `09` por R21; (b) leerlo de `09` al publicar (una copia, pero `docs/` entra en la imagen: cambia el `Dockerfile`) | (a) | |
-| D10 Crecimiento del contexto (acceptance 3) | (a) la línea + el enrutado de la ficha (~250) más lo que muevan los textos de D4; (b) ficha `consumo_recomendado: false`, solo la línea | (a) | |
+| D1 Rigor | (a) `estandar`; (b) `critico` (disparadores 4 y 5, aditivos); (c) `documental` (no cabe: hay código) | (a) || (a) (humano, 2026-12-23) |
+| D2 Términos que contradicen el dato o una decisión (13 D + 2 X) | (a) publicarlos con su discrepancia al lado y la IA avisa; los X, además, a Juan; (b) aplazarlos hasta que se resuelvan; (c) devolverlos a Negocio antes de publicar nada | (a) || (a) (humano, 2026-12-23) |
+| D3 Entrega | (a) los 41 (+1) en una sola entrega; (b) lote 1 con los 26 T/N/S y lote 2 con los D/X tras F-165 y la respuesta de Juan | (a): el mecanismo de discrepancias existe para esto y Juan entregó el glosario cerrado || (a) (humano, 2026-12-23) |
+| D4 Textos del diccionario que contradicen el glosario | (a) corregirlos aquí: «coste incurrido documental» de `compras` y P14, `total_incurrido(_mes)` (CP y mes abierto), `n_ofertas_reales`, «lo que se factura» de `importe_oficial` en `R-VENTA-COEFICIENTES` y `cierre`; (b) solo publicar la discrepancia | (a) || (a) (humano, 2026-12-23) |
+| D5 PREV e IMPUT como pendiente de facturar (términos 4, 26 y 34: 270 M€ de 291) | (a) alta de feature nueva (compras + `tesoreria.albaranes_pendientes_neto` + caja de F-150) tras confirmar con Juan la marca; (b) solo el glosario | (a), prioridad alta: toca la caja || (a), ya es F-177 (alta del 2026-12-16) (humano, 2026-12-23) |
+| D6 Discrepancia atada a su feature (R5) | (a) el test falla cuando la feature pasa a `done`; (b) sin atadura | (a) || (a) (humano, 2026-12-23) |
+| D7 Dueño y mantenimiento | (a) Control de Costes (Juan Romero) es el dueño; el original es el PDF de su carpeta «Manual Sigrid»; cada versión nueva llega por correo, se convierte con `markitdown` sobre `09` (git guarda la anterior), R21 marca los términos que cambian, se contrastan y se publican (`sdd=false`) y Juan revisa la fila publicada; (b) Negocio edita el YAML | (a) || (a) (humano, 2026-12-23) |
+| D8 «Analítica frente a contabilidad» (del humano, 2026-09-03, no está en el PDF) | (a) publicarlo como término sin número, `pendiente_negocio`, y pedir a Juan que lo valide; (b) dejarlo fuera | (a) || (a) (humano, 2026-12-23) |
+| D9 Dónde vive el texto | (a) copia literal en el YAML, atada a `09` por R21; (b) leerlo de `09` al publicar (una copia, pero `docs/` entra en la imagen: cambia el `Dockerfile`) | (a) || (a) (humano, 2026-12-23) |
+| D10 Crecimiento del contexto (acceptance 3) | (a) la línea + el enrutado de la ficha (~250) más lo que muevan los textos de D4; (b) ficha `consumo_recomendado: false`, solo la línea | (a) || (a) (humano, 2026-12-23) |

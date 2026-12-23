@@ -129,7 +129,9 @@ def test_todo_prefijo_declarado_sigue_apareciendo_en_el_informe(
     """
     ruta = tmp_path / "informe.md"
     # F-019: las filas de la selección solo salen en un informe que la declara.
-    escribir_informe(_informe(seleccion="activa"), ruta)
+    # F-081: y la del ahorro de la verificación, en el incremental con cambios
+    # de producción.
+    escribir_informe(_informe(seleccion="activa", general_desde="abc123"), ruta)
     lineas = ruta.read_text(encoding="utf-8").splitlines()
 
     for prefijo in FILAS_DE_RELOJ:

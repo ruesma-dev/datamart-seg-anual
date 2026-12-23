@@ -572,20 +572,14 @@ def test_f070_r31_la_guia_dice_que_aceptar_en_cada_adaptado() -> None:
 
 
 @es_el_taller
-def test_f070_r32_el_payload_no_gana_ni_pierde_ficheros_fuera_de_tests() -> None:
-    import subprocess
+def test_f070_r32_el_payload_lleva_los_cinco_agentes() -> None:
+    """R32 de F-070, lo que sigue valiendo: el payload trae los cinco agentes.
 
-    salida = subprocess.run(
-        ["git", "diff", "--name-status", "--no-renames", "dev", "--", ".",
-         ":(exclude)tests", ":(exclude)BACKLOG.md", ":(exclude)progress", ":(exclude)coverage.json"],
-        cwd=RAIZ, capture_output=True, text=True, check=False)
-    if salida.returncode != 0:
-        pytest.skip("sin git o sin rama `dev`")
-    estados = {linea.split("\t", 1)[0] for linea in salida.stdout.splitlines() if linea}
-    assert estados <= {"M"}, salida.stdout
+    Las dos comprobaciones contra `dev` (ningún fichero nuevo fuera de `tests/`;
+    `politica_ficheros.json` e `instalar_arnes.ps1` sin cambios) eran el
+    invariante de la rama de F-070 y daban rojo a toda feature posterior que
+    añadiera un módulo o tocara el instalador. Retiradas en F-080 (adenda del
+    humano, 2026-11-29).
+    """
     assert sorted(p.name for p in (RAIZ / ".claude" / "agents").iterdir()) == [
         "implementer.md", "leader.md", "qa-e2e.md", "reviewer.md", "spec-author.md"]
-    fuera = subprocess.run(["git", "diff", "--name-only", "dev", "--", "politica_ficheros.json",
-                            "instalar_arnes.ps1"], cwd=RAIZ.parent, capture_output=True,
-                           text=True, check=False)
-    assert fuera.stdout.strip() == ""

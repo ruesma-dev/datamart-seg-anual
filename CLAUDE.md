@@ -144,11 +144,19 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   `contraste_contrato`, `contraste_obra`, `v_cobertura_contraste` y
   `v_cobertura_coeficientes` (el producido, «Importe Origen», ya en PEC; lo
   comparable, «ImpOri + coe»: el ámbito 5 por el coeficiente del contrato de
-  cada partida); lee `stg` y `mart` de la misma noche por posición. **`tesoreria/` (F-037)** es la cartera de
+  cada partida); lee `stg` y `mart` de la misma noche por posición. Desde F-099,
+  los contratos de obra con el cliente (`obrctr`, que no es un `con`: tiene
+  situación, no estado ni procesos; no hay pedido de venta): `contratos` y sus
+  cinco pestañas, `partida_contrato` (el contrato PROPIO de cada partida de
+  `stg.partidas`), `v_venta_contrato` y `documento_adjuntos` (el contrato firmado
+  y las adendas de la obra). **`tesoreria/` (F-037)** es la cartera de
   cobros y pagos (un efecto de `raw.pag`/`raw.cob` por fila) en dos esquemas,
   como la contabilidad: `tesoreria` (la general) y `tesoreria_restringida` (con
   los pagos de nómina, embargo y cuota; solo el perfil total). BAJA no se suma
-  y `fecha_real` vacía no es pendiente (`R-TESORERIA-ESTADO`). Desde F-140 publica
+  y `fecha_real` vacía no es pendiente (`R-TESORERIA-ESTADO`). Desde F-176, el
+  historial de procesos de cada efecto (`efecto_procesos`, de `raw.rac`: quién,
+  de qué estado a cuál y cuándo) partido igual, la general por JOIN a
+  `tesoreria.efectos` y con su guarda. Desde F-140 publica
   también los INGREDIENTES de la caja futura, no la caja: lo pactado
   (`condiciones_contrato_*`, `plazos_forma_pago`), el devengo pendiente de la
   última versión master descontado por partida (`devengo_*`, lee `stg` y `mart`
@@ -261,7 +269,8 @@ original NO se versiona: al repositorio entra solo el Markdown.
   NO improvisar workarounds. Marcar la feature `blocked`, anotar el motivo
   en `progress/current.md` y parar.
 - Los agentes ejecutan `bash harness/init.sh` tal cual (o
-  `ARNES_SIN_CACHE=1 bash harness/init.sh`, que también está en la
+  `ARNES_SIN_CACHE=1 bash harness/init.sh` o
+  `ARNES_SALIDA=corta bash harness/init.sh`, que también están en la
   allowlist), sin pipes, tail, otras variables ni decoración (la allowlist de
   permisos cubre el comando limpio).
 - Convenciones de código: `docs/CONVENTIONS.md`. Arquitectura:

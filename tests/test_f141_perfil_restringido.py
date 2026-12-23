@@ -1542,7 +1542,9 @@ NO_DISPONIBLES = {
                        "albaranes_pendientes_neto", "saldo_partida_obra",
                        "devengo_pendiente_contrato_mes",
                        # F-150 (N18): la cuota del pago del personal por empresa.
-                       "reparto_pago_personal"],
+                       "reparto_pago_personal",
+                       # F-176: el historial de procesos de los efectos.
+                       "efecto_procesos"],
     "personal.yaml": ["recursos", "partes_lineas", "v_pbi_horas_obra_mes", "partes",
                       "recursos_tipos_hora", "usuarios_sigrid",
                       # F-166: quien es quien en cada obra, con el nombre.

@@ -26,7 +26,7 @@ Módulos adicionales: `compras`, `maestro`, `retenciones`, `personal`,
 ejecutado en orden dentro de cada capa.
 
 **`ventas` (F-040, fase 1, 2026-11-09) es el lado de ingresos**, construido
-por `build_ventas` (`sql/ventas/`, ocho ficheros; doce con F-104, F-160 y F-169) desde siete tablas nuevas de
+por `build_ventas` (`sql/ventas/`, ocho ficheros; dieciséis con F-104, F-160, F-169 y F-099) desde siete tablas nuevas de
 `raw` y `dvf` ampliada: los clientes (`cli`, `con` 4) con su nombre, las
 facturas de venta (`dvf`, `con` 11) con sus líneas y recargos, las
 certificaciones de obra (`cer`, `con` 54; `obrcer` está vacía) con los suyos, el
@@ -89,6 +89,29 @@ sub-paso `contraste` antes de borrar nada. `07_guardas.sql` comprueba cuatro
 igualdades (producido = venta REAL de mart, documentos = certificaciones, obra
 = suma de contratos, «ImpOri + coe» partida a partida). La vista antigua de
 contraste, solo de las obras de la caja, la retiró F-175 (D6).
+
+**Los contratos de obra con el cliente (F-099, 2026-12-17)**: el contrato de
+venta es `obrctr`, la pestaña «Contratos» de la obra, y **no es un `con`**: no
+tiene estado de documento, procesos ni memo; su estado es la SITUACIÓN. **No hay
+pedido de venta**: `dvp` tiene 0 filas en Sigrid, Ruesma no lo usa (D1).
+`06e_contratos.sql` publica `ventas.contratos` (la ficha, una fila por
+`obrctr`, sin lo pactado, que sigue en `tesoreria.condiciones_contrato_cliente`
+con la misma clave y gana `coeficiente_costes_indirectos` y `retencion_codigo`)
+y sus cinco pestañas: `ventas.contrato_situaciones`,
+`ventas.contrato_expedientes`, `ventas.expediente_situaciones`,
+`ventas.contrato_anualidades` y `ventas.contrato_prorrogas`.
+`06f_partida_contrato.sql` publica `ventas.partida_contrato` (una fila por
+`stg.partidas`: el contrato PROPIO, el del capítulo antecesor, informativo, el
+expediente y el coeficiente del propio; lee `stg` por POSICIÓN, con su guarda)
+y la vista `ventas.v_venta_contrato` (la venta de `stg.presupuesto` por obra,
+contrato, ámbito y fase, sin y con coeficientes, redondeada por partida).
+`06g_documento_adjuntos.sql` publica `ventas.documento_adjuntos`: el contrato
+firmado y las adendas, que cuelgan de la OBRA (`con` 42, clase de gráfico DG),
+con las mismas columnas que `compras.documento_adjuntos`; el fichero lo abre
+`abrir_adjunto` de `mcp-bbdd` (su F-040). `contrato_nombre` de facturas y
+certificaciones sale de `raw.obrctr.res` (antes, de `raw.con`, y era NULL). La
+guarda de entrada (R10) tumba el paso si falta una de sus tablas de `raw`, y
+`07_guardas.sql` cuadra en filas la ficha y sus pestañas con `raw` (R20).
 
 **`postventa` (F-156, 2026-11-04) es la postventa de las viviendas
 entregadas**, construida por `build_postventa` desde trece tablas nuevas de `raw`
@@ -211,6 +234,25 @@ solo depende de `ingest_raw`, va delante de `build_compras` en la lista y nadie
 lo declara en su `depends_on`: si falla, su `TRUNCATE` se deshace y compras lee
 la cartera de ayer. Es cartera, no devengo. Reglas duras `R-TESORERIA-ESTADO`
 y `R-PERFILES`.
+
+**El historial de procesos de los efectos (F-176, 2026-12-16), partido igual.**
+Quién lanzó qué paso de cada pago y cobro, de qué estado a cuál y cuándo, una
+fila por paso de `raw.rac` (el registro de `compras.documento_procesos`, F-085;
+el efecto es un documento de `raw.con` y `rac.conide` = `efecto_id`).
+`03b_efecto_procesos_completo.sql` construye `tesoreria_restringida.efecto_procesos`
+(todos los pasos de los efectos de la cartera completa, con la marca
+`restringido` LEÍDA del efecto, no recalculada; un paso sin efecto en la cartera
+no entra) y `03c_efecto_procesos_general.sql`, `tesoreria.efecto_procesos`: los
+pasos de los efectos de `tesoreria.efectos` por JOIN, de modo que la pertenencia
+se hereda de la cartera general, ya guardada en `02` desde `raw`, y el criterio
+de personal no se escribe una tercera vez. Su guarda `DO` cuenta (a) pasos con
+el efecto marcado, (b) pasos fuera de la cartera general y (c) general +
+restringidos = completa; si falla, `RAISE` y queda la tabla de ayer. Las reglas
+de cada paso (hora HHMMSS, login normalizado, orden de la cadena) se COPIAN de
+`compras/12` y un test compara los textos: `compras` se construye después de
+`tesoreria` y no se comparte una función entre los dos. Los dos sub-pasos van
+detrás de la cartera y delante de F-140. El reparto, una vez, en
+`domain/efecto_procesos.py`.
 
 **Los ingredientes de la caja futura (F-140, 2026-10-25), en el mismo esquema.**
 El ETL **no** convierte devengo en caja: publica lo necesario para que lo haga
@@ -427,8 +469,9 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   venta con coeficientes, lo que se factura, se publica aparte
   (`final_importe_con_coeficientes` y las columnas `_con_coeficientes` de la
   cabecera) y nunca se mezcla (regla dura `R-VENTA-COEFICIENTES`). El
-  coeficiente es del CONTRATO, no de la obra, y no vive en ninguna tabla: el
-  desglose por contrato es F-099.
+  coeficiente es del CONTRATO, no de la obra: el de cada partida está en
+  `ventas.partida_contrato` y la venta por contrato, en
+  `ventas.v_venta_contrato` (F-099).
 - **UN CAPÍTULO PUEDE NO TENER CÓDIGO, Y ESO NO PUEDE CORTAR EL ÁRBOL
   (F-052).** En `raw.obrparpar` hay capítulos cuyo `cod` es la **cadena vacía**
   —no NULL: `length(cod) = 0`—, típicamente porque alguien montó el árbol por
@@ -853,9 +896,9 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   Azure. Hoy **lee y valida, no carga** a `aux.*`: las tablas destino y el
   esquema de los libros no están definidos todavía.
 
-### Qué se copia de Sigrid: 102 tablas, y qué NO está ahí (F-066, F-074, F-080, F-102, F-107, F-095, F-085, F-090, F-138, F-140, F-150, F-156, F-040, F-168, F-169, F-166)
+### Qué se copia de Sigrid: 111 tablas, y qué NO está ahí (F-066, F-074, F-080, F-102, F-107, F-095, F-085, F-090, F-138, F-140, F-150, F-156, F-040, F-168, F-169, F-166, F-099)
 
-`config/tables_sigrid.yaml` declara **102 tablas**: eran 31, F-066 las dejó en 56
+`config/tables_sigrid.yaml` declara **111 tablas**: eran 31, F-066 las dejó en 56
 el 2026-09-06, F-074 sumó nueve más el 2026-09-09, F-080 otras tres el
 2026-09-11 —`auxnap`, `auxban` y `rpa`, el bloque de pago del efecto y las
 remesas—, F-102 una el 2026-09-23 —`auxemp`, las 38 empresas del grupo, que da
@@ -920,7 +963,8 @@ publican `stg.partida_texto` (un texto vigente por partida, para todos los
 sola vez, con su igualdad a la partida y a la planificación) y la vista
 `compras.v_linea_texto`; la limpieza y la identidad (`texto_id` = `md5` del
 texto limpio) son UNA, las funciones de `stg/11_texto_largo.sql`. Las
-cabeceras (`dco`, `ctr`, `dca`, `dcf`, `com`, `obrctr`) siguen sin su `tex`:
+cabeceras (`dco`, `ctr`, `dca`, `dcf`, `com`) siguen sin su `tex` (`obrctr` lo
+trae desde F-099, abajo):
 el memo del documento es `con.tex` (F-080), que desde F-168 incluye también
 ofertas (12) y comparativos (46).
 F-169 suma una el 2026-12-11, `cypcyp` (las agrupaciones y divisiones de
@@ -931,6 +975,16 @@ nueve columnas**: los cuatro códigos de persona (`empdelcod`, `empsdecod`,
 `empadmcod`, `empteccod`: en Sigrid el código de una persona es su número de
 afiliación a la Seguridad Social), el contacto (`emails`, `dir`) y la cuenta de
 cotización (`ccopro`, `cconum`, `ccodig`), vacías las nueve al medir.
+F-099 suma nueve el 2026-12-17, las **pestañas del contrato de obra con el
+cliente** (`obrctr`, que no es un `con`): `obrctrsit` (750 situaciones),
+`obrctrexp` (75 expedientes) y `obrctrexpsit` (su historia), `obrctranu` (3
+anualidades), `obrctrpro` (8 prórrogas) y los catálogos `auxobrcon`, `auxobrcts`,
+`auxobrexp` y `auxobrctp`, enteras y con su `tex` recortado a 16.000; `obrctr`
+trae ya su comentario (`tex`, máximo medido 682 bytes, D8). Las gestiones
+(`obrctrges`, 0 filas) y el pedido de venta (`dvp`, 0 filas en Sigrid: Ruesma no
+lo usa) no entran. El `where` de `rcg` y `gra` trae también los enlaces de la
+obra (`con.tip` 42, ~5.254 más, solo metadatos), de los que
+`ventas.documento_adjuntos` indexa el contrato firmado y sus adendas.
 Las 25 que entraron el primer día vienen en tres grupos, y ninguna se supuso: todo lo
 que sigue se midió contra Sigrid ese día por `sigrid-api` en solo lectura.
 

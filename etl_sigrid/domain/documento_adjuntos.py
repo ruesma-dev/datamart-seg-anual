@@ -32,6 +32,7 @@ from __future__ import annotations
 import re
 from typing import Final
 
+from etl_sigrid.domain.contratos_venta import TIPO_OBRA
 from etl_sigrid.domain.postventa import TIPOS_POSTVENTA
 
 #: Las familias de documento (`con.tip`) cuyos adjuntos se indexan y su nombre
@@ -106,8 +107,12 @@ def lista_familias_sql() -> str:
 #: trae además los gráficos de postventa (707 unidad, 708 incidencia, 47 tarea),
 #: que indexa `postventa.documento_adjuntos`. El índice de compras no cambia:
 #: su SQL sigue filtrando por `FAMILIAS_ADJUNTOS`. Personal (43, 306) sigue fuera.
+#: F-099 (R16, D6 del humano, 2026-12-17): y los de la OBRA (42), de donde
+#: `ventas.documento_adjuntos` saca el contrato firmado y sus adendas. Entran
+#: todos los enlaces de la obra (~5.254, solo metadatos) y la publicación filtra
+#: la clase DG; F-179 indexará el resto con el mismo filtro de ingesta.
 TIPOS_INGESTA_GRAFICOS: Final[tuple[int, ...]] = tuple(
-    sorted(set(FAMILIAS_ADJUNTOS) | set(TIPOS_POSTVENTA))
+    sorted(set(FAMILIAS_ADJUNTOS) | set(TIPOS_POSTVENTA) | {TIPO_OBRA})
 )
 
 
@@ -117,12 +122,12 @@ def lista_tipos_ingesta_sql() -> str:
 
 
 def filtro_rcg() -> str:
-    """El `where` exacto de `rcg` en `tables_sigrid.yaml` (R1, R3; F-156 R4)."""
+    """El `where` exacto de `rcg` en `tables_sigrid.yaml` (R1, R3; F-156 R4; F-099 R16)."""
     return f"con IN (SELECT ide FROM dbo.con WHERE tip IN ({lista_tipos_ingesta_sql()}))"
 
 
 def filtro_gra() -> str:
-    """El `where` exacto de `gra` en `tables_sigrid.yaml` (R2, R3; F-156 R4)."""
+    """El `where` exacto de `gra` en `tables_sigrid.yaml` (R2, R3; F-156 R4; F-099 R16)."""
     return (
         "ide IN (SELECT r.gra FROM dbo.rcg r JOIN dbo.con c ON c.ide = r.con "
         f"WHERE c.tip IN ({lista_tipos_ingesta_sql()}))"

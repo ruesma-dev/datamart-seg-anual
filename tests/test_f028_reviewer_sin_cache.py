@@ -199,7 +199,13 @@ def test_f028_r5_los_cuatro_ficheros_escriben_el_comando_igual() -> None:
         "settings.json": "\n".join(_allow()),
     }
 
-    formas = {nombre: set(CON_VARIABLE.findall(texto)) for nombre, texto in fuentes.items()}
+    # F-072 añade a CLAUDE.md y a la allowlist la salida corta, que es otro comando:
+    # se descuenta tal cual SOLO en esos dos. En reviewer.md y en C1 sigue en rojo:
+    # el reviewer usa siempre la salida larga.
+    corta = "ARNES_SALIDA=corta bash harness/init.sh"
+    formas = {nombre: set(CON_VARIABLE.findall(texto))
+              - ({corta} if nombre in ("CLAUDE.md", "settings.json") else set())
+              for nombre, texto in fuentes.items()}
 
     assert formas == {nombre: {COMANDO} for nombre in fuentes}
 

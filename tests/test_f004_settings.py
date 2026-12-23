@@ -15,9 +15,12 @@ from pathlib import Path
 
 import pytest
 
+from harness.modelos import ALIAS, MODELOS_DE_SERIE, modelos_validos
+
 RAIZ = Path(__file__).resolve().parents[1]
 SETTINGS = RAIZ / ".claude" / "settings.json"
 AGENTES = RAIZ / ".claude" / "agents"
+ES_EL_TALLER = (RAIZ.parent / "politica_ficheros.json").is_file()
 
 PERMISOS_DEL_REVIEWER = [
     "Bash(python -m harness.alcance*)",
@@ -61,8 +64,12 @@ def test_f004_el_reviewer_recalcula_sin_pedir_permiso(permiso):
     "leader.md", "spec-author.md", "implementer.md", "reviewer.md", "qa-e2e.md"])
 def test_f004_los_agentes_no_cablean_un_alias_de_modelo(agente):
     # F-004 los dejó en `inherit`; F-070 (humano, 2026-11-12) fija el ID
-    # completo en los cinco. Sigue sin valer un alias.
+    # completo en los cinco. Sigue sin valer un alias. F-086: cada proyecto puede
+    # cambiarlo (harness/modelos.local.json); el de serie, solo en el taller.
     texto = (AGENTES / agente).read_text(encoding="utf-8")
     modelo = re.search(r"^model:\s*(\S+)\s*$", texto, re.MULTILINE)
     assert modelo is not None
-    assert modelo.group(1) == "claude-opus-5-5"
+    assert modelo.group(1) in modelos_validos(RAIZ)
+    assert modelo.group(1).lower() not in ALIAS
+    if ES_EL_TALLER:
+        assert modelo.group(1) == MODELOS_DE_SERIE[agente.removesuffix(".md")]

@@ -112,14 +112,120 @@ tables:
     id_column: ide
     incremental_column: tiemod
     where: null
-    exclude_columns:
-      - tex    # descripción larga del contrato (no usamos)
-      - obs    # observaciones del contrato (texto libre)
+    # F-099 (D8 del humano, 2026-12-17): el comentario del contrato (`tex`,
+    # «Observaciones») ENTRA, recortado en Sigrid al tope de
+    # `domain/texto_largo.py`; el mas largo medido el 2026-12-17 tiene 682
+    # bytes y ninguna fila pasa del tope. Lo publica `ventas.contratos`. `obs`
+    # deja de declararse: la columna no existe en la ficha de Sigrid.
+    recortar_columnas:
+      tex: 16000
+    exclude_columns: []
     # Contratos de obra. Aporta las fechas reales/previstas (fecreaact,
     # fecprefin, fecreaini, fecreafin, fecpreini, etc.) que en Ruesma están
     # mejor mantenidas aquí que en raw.obr. Una obra puede tener varios
     # contratos; en stg se elige el más antiguo (inicio) y el más reciente
-    # con fecprefin (fin). Cruce: obrctr.obride → obr.ide.
+    # con fecprefin (fin). Cruce: obrctr.obride → obr.ide. Desde F-099 es la
+    # ficha de `ventas.contratos` (982 filas en Sigrid el 2026-12-17).
+
+  # --- F-099: las pestañas del contrato de obra con el cliente --------------
+  # `obrctr` es una fila hija de la obra, no un `con`: su historia, sus
+  # expedientes, anualidades y prorrogas viven en tablas 1N propias, que lee
+  # `sql/ventas/06e_contratos.sql`. Enteras cada noche (sin `tiemod`
+  # comprobado) y con su `tex` recortado al tope de `domain/texto_largo.py`.
+  # Las gestiones (`obrctrges`, 0 filas) NO se ingieren (D4), ni el historico de
+  # revision de precios (`obrctrrevpre`), que nadie ha pedido. Cifras medidas
+  # en Sigrid el 2026-12-17 (`progress/spec_F-099.md` §6).
+
+  - source_table: obrctrsit
+    target_table: obrctrsit
+    id_column: ide
+    incremental_column: null   # F-099: sin tiemod comprobado, carga completa
+    where: null
+    recortar_columnas:
+      tex: 16000
+    exclude_columns: []
+    # F-099. LAS SITUACIONES DEL CONTRATO: una fila por cambio, con fecha,
+    # situacion (`auxobrcts`), master y los seis importes. 750 filas el
+    # 2026-12-17. No guarda los coeficientes de cada momento.
+
+  - source_table: obrctrexp
+    target_table: obrctrexp
+    id_column: ide
+    incremental_column: null   # F-099: sin tiemod comprobado, carga completa
+    where: null
+    recortar_columnas:
+      tex: 16000
+    exclude_columns: []
+    # F-099. LOS EXPEDIENTES DEL CONTRATO: tipo (`auxobrexp`), situacion,
+    # importe, referencia del cliente y sus fechas. 75 filas el 2026-12-17.
+    # Sin columnas de coeficiente (F-109): los coeficientes son del contrato.
+
+  - source_table: obrctrexpsit
+    target_table: obrctrexpsit
+    id_column: ide
+    incremental_column: null   # F-099: sin tiemod comprobado, carga completa
+    where: null
+    recortar_columnas:
+      tex: 16000
+    exclude_columns: []
+    # F-099. LAS SITUACIONES DE LOS EXPEDIENTES: su historia, como
+    # `obrctrsit` para el contrato. No medida en §6 (75 expedientes): la
+    # cuenta T13.
+
+  - source_table: obrctranu
+    target_table: obrctranu
+    id_column: ide
+    incremental_column: null   # F-099: sin tiemod comprobado, carga completa
+    where: null
+    recortar_columnas:
+      tex: 16000
+    exclude_columns: []
+    # F-099. LAS ANUALIDADES DEL CONTRATO: año, partida presupuestaria e
+    # importes adjudicado, ampliado y certificado. 3 filas el 2026-12-17.
+
+  - source_table: obrctrpro
+    target_table: obrctrpro
+    id_column: ide
+    incremental_column: null   # F-099: sin tiemod comprobado, carga completa
+    where: null
+    recortar_columnas:
+      tex: 16000
+    exclude_columns: []
+    # F-099. LAS PRORROGAS DEL CONTRATO: fecha del acta, duracion en meses,
+    # tipo (`auxobrctp`) y estado. 8 filas el 2026-12-17.
+
+  - source_table: auxobrcon
+    target_table: auxobrcon
+    id_column: ide
+    incremental_column: null   # F-099: catalogo, carga completa
+    where: null
+    exclude_columns: []
+    # F-099. LOS TIPOS DE CONTRATO (`obrctr.tipide`). Catalogo pequeño, entero.
+
+  - source_table: auxobrcts
+    target_table: auxobrcts
+    id_column: ide
+    incremental_column: null   # F-099: catalogo, carga completa
+    where: null
+    exclude_columns: []
+    # F-099. LAS SITUACIONES de contratos y expedientes (`sitide` de
+    # `obrctr`, `obrctrsit`, `obrctrexp` y `obrctrexpsit`). Catalogo, entero.
+
+  - source_table: auxobrexp
+    target_table: auxobrexp
+    id_column: ide
+    incremental_column: null   # F-099: catalogo, carga completa
+    where: null
+    exclude_columns: []
+    # F-099. LOS TIPOS DE EXPEDIENTE (`obrctrexp.tipide`). Catalogo, entero.
+
+  - source_table: auxobrctp
+    target_table: auxobrctp
+    id_column: ide
+    incremental_column: null   # F-099: catalogo, carga completa
+    where: null
+    exclude_columns: []
+    # F-099. LOS TIPOS DE PRORROGA (`obrctrpro.ctpide`). Catalogo, entero.
 
   - source_table: cen
     target_table: cen
@@ -1620,12 +1726,18 @@ tables:
   # `postventa.documento_adjuntos`. El indice de compras NO cambia: su SQL
   # sigue filtrando las cinco familias. Personal (43, 306) sigue fuera.
   # Los literales son `TIPOS_INGESTA_GRAFICOS` del dominio de adjuntos.
+  #
+  # F-099 (R16, D6 del humano, 2026-12-17): y los enlaces de la OBRA (`con.tip`
+  # 42), todas sus clases de grafico (~5.254 enlaces mas, solo metadatos),
+  # de los que `ventas.documento_adjuntos` publica el contrato firmado y sus
+  # adendas de la clase DG. Filtrar aqui solo esos obligaria a cambiar el
+  # filtro en F-179, que indexara el resto de la obra con este mismo `where`.
 
   - source_table: rcg
     target_table: rcg
     id_column: ide
     incremental_column: null   # medido 2026-10-09: `rcg` no tiene tiemod
-    where: "con IN (SELECT ide FROM dbo.con WHERE tip IN (12, 14, 15, 44, 46, 47, 707, 708))"
+    where: "con IN (SELECT ide FROM dbo.con WHERE tip IN (12, 14, 15, 42, 44, 46, 47, 707, 708))"
     exclude_columns: []
     # EL ENLACE documento <-> grafico: `con` el documento, `gra` el grafico,
     # `pos` la posicion. Medido el 2026-10-09 (F-090): 289.451 filas en total,
@@ -1634,12 +1746,15 @@ tables:
     # nominas: DNI, nominas, embargos) que D2 deja fuera hasta de `raw`, porque
     # el MCP lee `raw`. `fecalt` y `feclee` vacias casi siempre.
     # Coste: 20 paginas de 10.000 filas en 7,2 s por la pasarela.
+    # F-099 (R16): mas los enlaces de la obra (`con.tip` 42), ~5.254 el
+    # 2026-12-17; `ventas.documento_adjuntos` publica sus contratos y adendas
+    # (clase DG) y F-179 indexara el resto con este mismo filtro.
 
   - source_table: gra
     target_table: gra
     id_column: ide
     incremental_column: null   # medido 2026-10-09: `gra` no tiene tiemod
-    where: "ide IN (SELECT r.gra FROM dbo.rcg r JOIN dbo.con c ON c.ide = r.con WHERE c.tip IN (12, 14, 15, 44, 46, 47, 707, 708))"
+    where: "ide IN (SELECT r.gra FROM dbo.rcg r JOIN dbo.con c ON c.ide = r.con WHERE c.tip IN (12, 14, 15, 42, 44, 46, 47, 707, 708))"
     exclude_columns:
       - ima    # BINARIO: el fichero incrustado (71 filas, 12,8 MB); el bueno esta en ruesma_rep
       - pul    # BINARIO: vacia hoy

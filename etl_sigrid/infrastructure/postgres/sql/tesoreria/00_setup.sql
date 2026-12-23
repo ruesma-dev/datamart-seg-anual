@@ -20,10 +20,12 @@
 -- rol estandar nunca recibe; la general, `tesoreria`, no los tiene. El criterio,
 -- en `etl_sigrid/domain/tesoreria.py`.
 --
--- Tres tablas, en este orden (cada fichero la suya):
+-- Cinco tablas, en este orden (cada fichero la suya):
 --   01_efectos_completo.sql          tesoreria_restringida.efectos       todos, con la marca
 --   02_efectos_general.sql           tesoreria.efectos                    sin los de personal
 --   03_efectos_restringidos_mes.sql  tesoreria.efectos_restringidos_mes  cuantos faltan, sin importes
+--   03b_efecto_procesos_completo.sql tesoreria_restringida.efecto_procesos  los pasos de todos (F-176)
+--   03c_efecto_procesos_general.sql  tesoreria.efecto_procesos            los pasos de la general (F-176)
 --
 -- NINGUNA TABLA SE DROPEA (R14): `CREATE TABLE IF NOT EXISTS` aqui y
 -- `TRUNCATE` + `INSERT` en cada build, el patron de `personal`. Un `DROP ...
@@ -229,6 +231,80 @@ CREATE TABLE IF NOT EXISTS tesoreria.efectos_restringidos_mes (
     num_efectos       BIGINT      NOT NULL,
     PRIMARY KEY (empresa_id, sentido, anio, mes, estado_tesoreria)
 );
+
+
+-- ---------------------------------------------------------------------------
+-- F-176 · EL HISTORIAL DE PROCESOS DE LOS EFECTOS (R9, R16)
+--
+-- Una fila por paso de `raw.rac` de un efecto de la cartera: quien lanzo que
+-- proceso, desde que estado, a cual y cuando. Mismo formato que
+-- `compras.documento_procesos` (F-085) con los nombres de la cartera
+-- (`efecto_id`, `sentido`, `codigo_efecto`). Partido como la cartera:
+--   tesoreria_restringida.efecto_procesos  la COMPLETA, con `restringido` (03b)
+--   tesoreria.efecto_procesos              la GENERAL, sin los pasos de nomina,
+--                                          embargo ni cuota (03c, con su guarda)
+-- Mismas columnas y tipos en el mismo orden; la completa lleva `restringido`
+-- al final. Clave `paso_id` (`rac.ide`). Los textos de `raw` van en TEXT: un
+-- VARCHAR mas corto que el de Sigrid tumbaria el INSERT.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS tesoreria_restringida.efecto_procesos (
+    paso_id                INTEGER       PRIMARY KEY,
+    efecto_id              INTEGER       NOT NULL,
+    sentido                VARCHAR(5)    NOT NULL,
+    codigo_efecto          VARCHAR(24),
+    proceso_id             INTEGER,
+    proceso                TEXT,
+    estado_origen_id       INTEGER,
+    estado_origen_codigo   TEXT,
+    estado_origen          TEXT,
+    estado_destino_id      INTEGER,
+    estado_destino_codigo  TEXT,
+    estado_destino         TEXT,
+    usuario                TEXT,
+    nombre_usuario         TEXT,
+    fecha                  DATE,
+    hora                   TIME,
+    momento                TIMESTAMP,
+    asiento_id             INTEGER,
+    orden                  INTEGER       NOT NULL,
+    es_ultimo              BOOLEAN       NOT NULL,
+    encaja_con_anterior    BOOLEAN,
+    dias_desde_anterior    NUMERIC,
+    restringido            BOOLEAN       NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_tesr_epr_efecto  ON tesoreria_restringida.efecto_procesos (efecto_id, orden);
+CREATE INDEX IF NOT EXISTS idx_tesr_epr_usuario ON tesoreria_restringida.efecto_procesos (usuario);
+CREATE INDEX IF NOT EXISTS idx_tesr_epr_fecha   ON tesoreria_restringida.efecto_procesos (fecha);
+
+CREATE TABLE IF NOT EXISTS tesoreria.efecto_procesos (
+    paso_id                INTEGER       PRIMARY KEY,
+    efecto_id              INTEGER       NOT NULL,
+    sentido                VARCHAR(5)    NOT NULL,
+    codigo_efecto          VARCHAR(24),
+    proceso_id             INTEGER,
+    proceso                TEXT,
+    estado_origen_id       INTEGER,
+    estado_origen_codigo   TEXT,
+    estado_origen          TEXT,
+    estado_destino_id      INTEGER,
+    estado_destino_codigo  TEXT,
+    estado_destino         TEXT,
+    usuario                TEXT,
+    nombre_usuario         TEXT,
+    fecha                  DATE,
+    hora                   TIME,
+    momento                TIMESTAMP,
+    asiento_id             INTEGER,
+    orden                  INTEGER       NOT NULL,
+    es_ultimo              BOOLEAN       NOT NULL,
+    encaja_con_anterior    BOOLEAN,
+    dias_desde_anterior    NUMERIC
+);
+
+CREATE INDEX IF NOT EXISTS idx_tes_epr_efecto  ON tesoreria.efecto_procesos (efecto_id, orden);
+CREATE INDEX IF NOT EXISTS idx_tes_epr_usuario ON tesoreria.efecto_procesos (usuario);
+CREATE INDEX IF NOT EXISTS idx_tes_epr_fecha   ON tesoreria.efecto_procesos (fecha);
 
 
 -- ============================================================================
@@ -771,3 +847,11 @@ ALTER TABLE tesoreria.devengo_pendiente_obra_mes ADD COLUMN IF NOT EXISTS import
 -- retencion del hueco. Solo VENTA.
 ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS retencion_descuento_facturada NUMERIC(18,2);
 ALTER TABLE tesoreria.devengo_corte_obra ADD COLUMN IF NOT EXISTS retencion_pendiente_facturar_descuento NUMERIC(18,2);
+
+-- F-099 (R3): del contrato con el cliente, el coeficiente de costes indirectos
+-- (`obrctr.coeind`, el unico coeficiente de la ficha que no es OBSOLETO; 0 es
+-- NULL) y el CODIGO del recargo de retencion (`retide`: `RET5`, `RETESP`...).
+-- Al final y con ALTER, sin mover ninguna columna: `ventas.contratos` no repite
+-- lo pactado, lo lee de aqui por la misma clave (R2).
+ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS coeficiente_costes_indirectos NUMERIC(12,6);
+ALTER TABLE tesoreria.condiciones_contrato_cliente ADD COLUMN IF NOT EXISTS retencion_codigo VARCHAR(48);

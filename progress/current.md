@@ -9,7 +9,13 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-16 · F-054 `spec_ready` · spec REHECHA sobre el glosario cerrado de Control de Costes (41 conceptos)
+## 2026-12-23 · F-054 `in_progress` · spec APROBADA (D1-D10 con la recomendada) · glosario de Control de Costes (41 conceptos)
+
+- OK del humano el 2026-12-23 («ok, lanza f54»). D5 ya es F-177: los términos 4, 26 y 34 se atan a ella
+  (`resuelve: F-177`). Rama puesta al día con `main` (`2e62c6a`, con F-099, F-176 y F-177 de alta).
+- Se lanza el implementer (T1-T12). T13 y T14, MANUAL del humano; T15, la puerta del líder fuera del worktree.
+
+### Antecedente · 2026-12-16 · spec REHECHA sobre el glosario cerrado
 
 - Spec en `specs/F-054-conocimiento-de-negocio/` (rama `feature/F-054-conocimiento-de-negocio`, al día
   con `main`); notas, mediciones y borrador de preguntas a Juan en `progress/spec_F-054.md`.
@@ -21,6 +27,78 @@
   `compras.v_pbi_albaranes_sin_facturar` y entran en la caja de F-150.
 - Vuelven a Juan los términos 3 (vigencia frente a D2 (b) de F-165) y 12 (vencimiento desde la RPO),
   dos incongruencias del propio PDF y cinco preguntas. El correo NO se ha enviado.
+
+## 2026-12-20 · arnés 1.10.1 -> 1.18.0 en `chore/arnes-1.18.0`
+
+- Chore sin spec (plan aprobado por el humano). Worktree `.claude/worktrees/arnes118`, desde `main`
+  `4a193fc`; commits `911c32c` (genérico del instalador), `1b2f570` (adaptados, fusión a tres bandas
+  sin conflictos) y `71c038f` (`test_f020_r10` descuenta el cuerpo de `ok()`). Sin push.
+- Tests del arnés: 9437 passed, 91 failed (90 de CLI por falta de `.env` en el worktree + el de F-020,
+  ya arreglado), 2537 skipped; `test_f059_r7`/`r9` 5 de 5; muestra del datamart 1047 passed.
+- Puerta completa (líder, checkout principal con `.env`, rama `tmp/puerta-arnes118` = `600b295`,
+  2026-12-20 12:27-15:07): 15065 passed, **1 failed**, 2801 skipped en 2 h 40 min. Los 90 de CLI, en
+  verde. El único rojo, `test_f173_azure_apps_no_diverge_de_lo_generado`, NO es del arnés: azure-apps ya
+  lleva el `datamart_modelo.yaml` de F-099 (`eeb11d8`, 111 tablas) y `main` aún no tiene F-099 (102).
+  Comprobado: lo que genera esta rama es idéntico byte a byte a `eeb11d8^`. Se cura al integrar F-099.
+  Resto de la puerta: modelos por rol OK, CAPA E2E N/A, cobertura/tamaño/carril N/A (rama sin feature).
+- **Integrada con el OK del humano (2026-12-21)**: `main` `7f228e3` y `dev` `1d0c457`, sin push. El
+  spec-author queda en Fable, el de serie (el humano no pidió seguir en Opus). Detalle:
+  `progress/impl_arnes-1.18.0.md`.
+
+## 2026-12-21 · F-099 `done` · desplegada el 2026-12-23
+
+- Cerrada con el OK del humano el 2026-12-21; resumen en `progress/history.md`. Merges a `main` y `dev`.
+- **Pendiente (humano)**: push; imagen nueva del job `caj-datamart-seg-dev`; la nocturna publica el
+  diccionario v93 con esa imagen; reiniciar `mcp-bbdd`. Hasta entonces la imagen vieja deja los objetos
+  de F-099 con la foto del 2026-12-19 y `contrato_nombre` vuelve a salir vacío.
+- **Desplegada (2026-12-23)**: nocturna del 2026-12-23 con la imagen `r20261221-2333`, 181 pasos SUCCESS,
+  diccionario v93 publicado a las 05:36 UTC; `estado_servidor()` da «versión 93 cargada» (sin reinicio:
+  `mcp-bbdd` recarga solo). Avisada la sesión «Mcp» de que `ventas.documento_adjuntos` ya se puede usar.
+
+## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
+
+- Cerrada con el OK del humano el 2026-12-17 (que acepta la evidencia de mutación sin repetir la
+  campaña); resumen en `progress/history.md`. Quedan T10 y T11 MANUAL (abajo) y, con la imagen nueva,
+  publicar el diccionario v92 y reiniciar `mcp-bbdd`. `azure-apps`: `72ec797`, sin push.
+- **Diccionario v92 (SIN PUBLICAR): 357 objetos, 3193 columnas y 180 de consumo** (+2 objetos, las dos
+  `efecto_procesos`; +45 columnas, 22 de la general y 23 de la completa; +2 de consumo).
+
+### T10 · MANUAL (humano), contra el Postgres LOCAL/dev del `.env` (R23, R25)
+
+`python main.py build-tesoreria` → SUCCESS, con la guarda de `03c` pasada. Después:
+```sql
+BEGIN READ ONLY;
+SELECT orden, proceso, estado_origen_codigo, estado_destino_codigo, fecha, hora,
+       asiento_id IS NOT NULL AS con_asiento, es_ultimo
+FROM tesoreria.efecto_procesos WHERE efecto_id = 2869178 ORDER BY orden;
+SELECT pg_size_pretty(pg_total_relation_size('tesoreria.efecto_procesos')),
+       pg_size_pretty(pg_total_relation_size('tesoreria_restringida.efecto_procesos'));
+ROLLBACK;
+```
+Esperado (T1g, `progress/spec_F-176.md` §6): **2 filas**. 1 · «Aprobar factura» PDT → APR, 2026-11-27
+13:05:36, sin asiento, `es_ultimo` falso. 2 · «Emisión de carta de pago» APR → EMI, 2026-12-11 13:20:46,
+sin asiento, `es_ultimo` verdadero (último = EMI). Anotar del log la duración de los sub-pasos
+`efecto_procesos_completo` y `efecto_procesos_general` (estimado 1-3 min frente a los 9 min 16 s de
+`build_tesoreria` y las 5 h 17 min 15 s de la nocturna del 2026-12-16) y los dos tamaños (≈ 100-150 MB).
+
+### T11 · MANUAL (humano), la misma base (R24), ±0,5 puntos contra T1
+```sql
+BEGIN READ ONLY;
+SELECT sentido, restringido, count(*), count(DISTINCT efecto_id), count(asiento_id),
+       count(*) FILTER (WHERE proceso_id IS NULL), count(nombre_usuario),
+       avg((encaja_con_anterior)::int)
+FROM tesoreria_restringida.efecto_procesos GROUP BY 1, 2;
+SELECT count(*) FILTER (WHERE p.estado_destino_id = e.estado_codigo), count(*)
+FROM tesoreria_restringida.efecto_procesos p
+JOIN tesoreria_restringida.efectos e USING (efecto_id) WHERE p.es_ultimo;
+SELECT (SELECT count(*) FROM tesoreria.efecto_procesos) AS general,
+       (SELECT count(*) FROM tesoreria_restringida.efecto_procesos) AS completa;
+ROLLBACK;
+```
+Esperado (T1a-T1f): PAGO no restringido 511.312 pasos de 209.522 efectos; PAGO restringido 52.086 de
+28.659; COBRO 18.543 de 17.249 (con asiento 13.548; fuera de catálogo 6.843). Pagos: con asiento 222.157
+y fuera de catálogo 141.941 entre las dos filas de PAGO. Nombre: 560.294 de 581.941 (96,3 %). Último =
+estado actual: 237.931 + 17.223 de 255.430 (99,9 %). General 529.855, completa 581.941.
 
 ## 2026-12-15 · F-166 `done` (OK del humano) · la ficha de obra completa
 

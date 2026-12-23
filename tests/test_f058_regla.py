@@ -313,10 +313,14 @@ def test_f058_r1_el_elegido_de_cada_linea_sale_de_la_semilla() -> None:
     assert uno != [primeros[m.linea] for m in uno]
 
 
+# F-081: el sorteo por defecto pasa a `huella`; estos tests fijan la secuencia
+# de `random.Random` de F-058, que sigue viva como `sorteo="rng"` (R6 de F-081).
+
+
 def test_f058_r1_seleccionar_reduce_antes_de_contar_candidatos() -> None:
     generados = _generados()
 
-    elegidos, candidatos, limite = seleccionar(generados, _regla(por_linea=True), 7)
+    elegidos, candidatos, limite = seleccionar(generados, _regla(por_linea=True), 7, sorteo="rng")
 
     assert candidatos == 30 and limite is None
     assert elegidos == reducir_por_linea(generados, random.Random(7))
@@ -346,7 +350,7 @@ def test_f058_r2_sin_por_linea_los_candidatos_son_todos() -> None:
 def test_f058_r2_sin_por_linea_el_sorteo_es_el_de_hoy() -> None:
     generados = _generados()
 
-    elegidos, _, _ = seleccionar(generados, _regla(techo=20), 20260820)
+    elegidos, _, _ = seleccionar(generados, _regla(techo=20), 20260820, sorteo="rng")
 
     assert elegidos == sorted(random.Random(20260820).sample(generados, 20), key=_clave)
 
@@ -355,7 +359,7 @@ def test_f058_r5_con_pocos_candidatos_se_evaluan_todos_sin_sortear() -> None:
     generados = _generados(30)
     regla = _regla(por_linea=True, fraccion=0.6, suelo=100, techo=300)
 
-    elegidos, candidatos, limite = seleccionar(generados, regla, 3)
+    elegidos, candidatos, limite = seleccionar(generados, regla, 3, sorteo="rng")
 
     assert (candidatos, limite) == (30, 100)
     assert elegidos == reducir_por_linea(generados, random.Random(3))
@@ -364,7 +368,9 @@ def test_f058_r5_con_pocos_candidatos_se_evaluan_todos_sin_sortear() -> None:
 def test_f058_r5_justo_en_el_tope_tampoco_se_sortea() -> None:
     generados = _generados(20)
 
-    elegidos, candidatos, limite = seleccionar(generados, _regla(por_linea=True, techo=20), 3)
+    elegidos, candidatos, limite = seleccionar(
+        generados, _regla(por_linea=True, techo=20), 3, sorteo="rng"
+    )
 
     assert candidatos == limite == 20
     assert elegidos == reducir_por_linea(generados, random.Random(3))
@@ -374,7 +380,7 @@ def test_f058_r3_con_muchos_candidatos_se_sortea_la_fraccion() -> None:
     generados = _generados(400)
     regla = _regla(por_linea=True, fraccion=0.6, suelo=100, techo=300)
 
-    elegidos, candidatos, limite = seleccionar(generados, regla, 3)
+    elegidos, candidatos, limite = seleccionar(generados, regla, 3, sorteo="rng")
 
     assert (candidatos, limite) == (400, 240)
     assert len(elegidos) == 240
@@ -391,7 +397,7 @@ def test_f058_r26_seleccionar_con_la_regla_publicada_es_el_sorteo_de_hoy() -> No
     generados = _generados()
     regla = regla_nivel("estandar", PUBLICADO)
 
-    elegidos, candidatos, limite = seleccionar(generados, regla, 20260820)
+    elegidos, candidatos, limite = seleccionar(generados, regla, 20260820, sorteo="rng")
 
     assert (candidatos, limite) == (len(generados), 20)
     assert elegidos == sorted(random.Random(20260820).sample(generados, 20), key=_clave)

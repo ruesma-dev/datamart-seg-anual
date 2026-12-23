@@ -164,7 +164,8 @@ def test_f156_r3_si_entra_un_dato_prohibido_de_per_falla() -> None:
 
 
 def test_f156_r4_rcg_y_gra_con_las_ocho_familias() -> None:
-    ocho = {12, 14, 15, 44, 46, 707, 708, 47}
+    # F-099 (R16): más la obra (42), de la que sale el contrato de venta
+    ocho = {12, 14, 15, 44, 46, 707, 708, 47, 42}
     for tabla, filtro in (("rcg", filtro_rcg()), ("gra", filtro_gra())):
         where = _tablas()[tabla]["where"]
         assert where == filtro, tabla
@@ -179,9 +180,10 @@ def test_f156_r4_compras_sigue_con_sus_cinco_familias() -> None:
 
 
 def test_f156_r5_el_censo_pasa_a_93() -> None:
-    # F-040: +7 del lado de ingresos; F-169: +1 (`cypcyp`); F-166: +1 (`auxdel`)
-    assert len(_tablas()) == 102
-    assert len(_lista_tablas()) == 102, "tabla declarada dos veces"
+    # F-040: +7 del lado de ingresos; F-169: +1 (`cypcyp`); F-166: +1 (`auxdel`);
+    # F-099: +9 (las pestañas del contrato de obra)
+    assert len(_tablas()) == 111
+    assert len(_lista_tablas()) == 111, "tabla declarada dos veces"
 
 
 def test_f156_r4_gra_sigue_detras_de_rcg() -> None:

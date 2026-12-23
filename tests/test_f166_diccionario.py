@@ -199,7 +199,8 @@ def test_f166_r23_relacion_con_maestro_obras() -> None:
 
 
 def test_f166_r24_version_91_con_su_historia() -> None:
-    assert int(_yaml("00_global.yaml")["version"]) == 91
+    # F-176 sube a la 92: trinquete «al menos», como F-169, F-171 y F-175.
+    assert int(_yaml("00_global.yaml")["version"]) >= 91
     cabecera = (DICC / "00_global.yaml").read_text(encoding="utf-8").split("\nversion:", 1)[0]
     marca = "# version 91 (F-166, 2026-12-14)"
     assert marca in cabecera
@@ -210,7 +211,8 @@ def test_f166_r24_version_91_con_su_historia() -> None:
 
 def test_f166_r24_la_regla_de_oro_cuenta_102_tablas() -> None:
     reglas = {r["codigo"]: r for r in _yaml("00_global.yaml")["reglas"]}
-    assert "102 tablas" in _plano(reglas["R-SIGRID-CON"])
+    # F-099 suma nueve (las pestañas del contrato de obra): 111
+    assert "111 tablas" in _plano(reglas["R-SIGRID-CON"])
 
 
 # ===========================================================================
@@ -220,8 +222,9 @@ def test_f166_r24_la_regla_de_oro_cuenta_102_tablas() -> None:
 
 def test_f166_r25_architecture() -> None:
     texto = (RAIZ / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
-    assert "### Qué se copia de Sigrid: 102 tablas" in texto
-    assert "declara **102 tablas**" in texto
+    # F-099 suma nueve (las pestañas del contrato de obra): 111
+    assert "### Qué se copia de Sigrid: 111 tablas" in texto
+    assert "declara **111 tablas**" in texto
     plano = _plano(texto)
     for cosa in ("F-166", "personal.obra_personas", "`auxdel`",
                  "python main.py ingest --table auxdel --full"):

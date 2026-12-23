@@ -34,6 +34,11 @@
 -- la clase del recargo `retide` (EFECTO para 4 y 5, `RET5`; DESCUENTO para 1,
 -- `RETESP`); sin `retide`, o con otra clase, NULL.
 --
+-- F-099 (R3): al final, el coeficiente de costes indirectos (`coeind`, 0 es
+-- NULL) y el codigo del recargo de retencion (`retide`, de `raw.con`). Desde
+-- F-099 `ventas.contratos` publica la ficha del contrato y deja aqui lo pactado:
+-- cobro, retencion, plazos de retencion y garantia, coeficientes e IVA.
+--
 -- `TRUNCATE` + `INSERT` en una transaccion: si falla, queda la de ayer.
 --
 -- Lee de: raw.obrctr, raw.con, raw.auxcob, raw.auxefc, raw.rec, raw.iva.
@@ -51,7 +56,7 @@ INSERT INTO tesoreria.condiciones_contrato_cliente (
     plazo_retencion_meses, plazo_garantia_meses, fecha_inicio_garantia,
     coeficientes_texto, coeficientes_reconocidos, coeficiente_gg, coeficiente_bi,
     coeficiente_otros, coeficiente_baja, retencion_coestr, iva_id, iva_porcentaje,
-    retencion_mecanismo
+    retencion_mecanismo, coeficiente_costes_indirectos, retencion_codigo
 )
 SELECT
     o.ide                                                    AS contrato_cliente_id,
@@ -90,7 +95,9 @@ SELECT
     k.c[5]                                                   AS retencion_coestr,
     NULLIF(o.ivaide, 0)                                      AS iva_id,
     ROUND((i.iva * 100)::NUMERIC, 4)                         AS iva_porcentaje,
-    tesoreria.fn_mecanismo_retencion(r.cla::INT)             AS retencion_mecanismo
+    tesoreria.fn_mecanismo_retencion(r.cla::INT)             AS retencion_mecanismo,
+    NULLIF(o.coeind, 0)::NUMERIC(12, 6)                      AS coeficiente_costes_indirectos,
+    NULLIF(BTRIM(x.cod), '')                                 AS retencion_codigo
 FROM raw.obrctr o
 CROSS JOIN LATERAL (SELECT tesoreria.fn_coeficientes(o.coestr) AS c) AS k
 LEFT JOIN raw.con obr ON obr.ide = NULLIF(o.obride, 0)
@@ -102,4 +109,4 @@ LEFT JOIN raw.con x ON x.ide = NULLIF(o.retide, 0)
 LEFT JOIN raw.iva i ON i.ide = NULLIF(o.ivaide, 0);
 
 COMMENT ON TABLE tesoreria.condiciones_contrato_cliente IS
-'F-140. Lo pactado en cada contrato con el cliente (raw.obrctr): obra, cliente, forma de cobro con su formula leida, retencion que nos hace el cliente (coegar o, si no, el recargo retide; en tanto por cien, con su fuente), plazos de retencion y de garantia (0 es NULL) e inicio de garantia. F-150: los coeficientes de coestr tal cual (GG, BI, otros, baja y la retencion declarada en coestr, que no es coeficiente), sin componer: la caja no aplica coeficiente a la venta, que ya va en PEC (F-175); y el IVA del contrato (ivaide y su porcentaje de raw.iva; 0 es inversion del sujeto pasivo). F-175: retencion_mecanismo, el mecanismo de la retencion por la clase del recargo retide (EFECTO para 4 y 5, RET5: un efecto propio por cobro; DESCUENTO para 1, RETESP: se resta de la base y se cobra con una factura final; sin retide u otra clase, NULL). Es un ingrediente: ningun plazo se aplica a ninguna fecha. Clave: contrato_cliente_id (obrctr.ide).';
+'F-140. Lo pactado en cada contrato con el cliente (raw.obrctr): obra, cliente, forma de cobro con su formula leida, retencion que nos hace el cliente (coegar o, si no, el recargo retide; en tanto por cien, con su fuente), plazos de retencion y de garantia (0 es NULL) e inicio de garantia. F-150: los coeficientes de coestr tal cual (GG, BI, otros, baja y la retencion declarada en coestr, que no es coeficiente), sin componer: la caja no aplica coeficiente a la venta, que ya va en PEC (F-175); y el IVA del contrato (ivaide y su porcentaje de raw.iva; 0 es inversion del sujeto pasivo). F-175: retencion_mecanismo, el mecanismo de la retencion por la clase del recargo retide (EFECTO para 4 y 5, RET5: un efecto propio por cobro; DESCUENTO para 1, RETESP: se resta de la base y se cobra con una factura final; sin retide u otra clase, NULL). F-099: coeficiente_costes_indirectos (coeind; 0 es NULL) y retencion_codigo (el codigo del recargo retide: RET5, RETESP...); la ficha del contrato esta en ventas.contratos (misma clave). Es un ingrediente: ningun plazo se aplica a ninguna fecha. Clave: contrato_cliente_id (obrctr.ide).';

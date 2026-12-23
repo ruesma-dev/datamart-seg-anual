@@ -29,7 +29,10 @@ FICHEROS = [
     # F-160: el contraste de todas las obras, también antes de la guarda.
     "06c_contraste.sql",
     # F-169: la conciliación de la retención de cliente, antes de la guarda.
-    "06d_conciliacion_retencion.sql", "07_guardas.sql",
+    "06d_conciliacion_retencion.sql",
+    # F-099: los contratos de obra, sus partidas y sus adjuntos, antes de la guarda.
+    "06e_contratos.sql", "06f_partida_contrato.sql", "06g_documento_adjuntos.sql",
+    "07_guardas.sql",
 ]
 #: Lo que se cuenta tras cada sub-paso (setup, vistas y guardas no cuentan).
 CONTADOS = [
@@ -43,6 +46,8 @@ CONTADOS = [
     ("ventas", "contraste_obra"),
     # F-169: la conciliación cuenta sus partidas.
     ("ventas", "retencion_conciliacion"),
+    # F-099: los contratos, sus partidas y sus adjuntos.
+    ("ventas", "contratos"), ("ventas", "partida_contrato"), ("ventas", "documento_adjuntos"),
 ]
 
 
