@@ -83,6 +83,15 @@ class _PgCatalogo:
     def fetch_hash_publicado(self):
         return self.publicado
 
+    # F-054: el glosario publicado es el del arbol y toda consulta explica.
+    def fetch_glosario_publicado(self):
+        from etl_sigrid.infrastructure.postgres.diccionario_sql import filas_glosario
+
+        return filas_glosario(_diccionario_real()[0])
+
+    def explain_solo_lectura(self, sql, timeout_s=30):
+        return None
+
 
 def _cuantas_consultas(solo_consumo=True) -> int:
     """Cuántas consultas toca generar, derivado del diccionario.
