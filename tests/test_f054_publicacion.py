@@ -516,10 +516,11 @@ def _filas_del_arbol():
 
 
 def _invocar(monkeypatch, pg):
+    """Con la configuración falsa de F-006: el comando no depende del `.env`."""
     import main
-    from tests.test_f006_comandos import _runner
+    from tests.test_f006_publicacion import _cli_runner
 
-    return _runner(monkeypatch, pg).invoke(main.cli, ["check-diccionario"])
+    return _cli_runner(monkeypatch, pg).invoke(main.cli, ["check-diccionario"])
 
 
 def _con_consultas():

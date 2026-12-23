@@ -1459,6 +1459,50 @@ class PostgresClient:
             fila = cur.fetchone()
             return (str(fila[0]), str(fila[1])) if fila else None
 
+    def fetch_glosario_publicado(self) -> list[tuple] | None:
+        """Las filas de `_meta.glosario`, en el orden de `filas_glosario` (F-054).
+
+        `None` si la tabla aun no existe: antes de la primera publicacion. No
+        es un cero: es «no hay glosario publicado», y `check-diccionario` lo
+        dice como tal.
+        """
+        import psycopg
+
+        from etl_sigrid.infrastructure.postgres.diccionario_sql import SQL_LEER_GLOSARIO
+
+        with self.connection() as conn:
+            try:
+                with conn.cursor() as cur:
+                    cur.execute(SQL_LEER_GLOSARIO)
+                    return list(cur.fetchall())
+            except psycopg.errors.UndefinedTable:
+                conn.rollback()
+                return None
+
+    def explain_solo_lectura(self, sql_text: str, timeout_s: int = 30) -> str | None:
+        """`EXPLAIN` (sin `ANALYZE`: no ejecuta nada) de una consulta (F-054, R13).
+
+        Devuelve `None` si el plan sale y el motivo si no. La transaccion va
+        `READ ONLY` con su `statement_timeout` (las mismas sentencias previas
+        que `check-unicidad`) y termina SIEMPRE en `ROLLBACK`: nada escribe.
+        """
+        import psycopg
+
+        from etl_sigrid.infrastructure.postgres.unicidad_sql import sentencias_previas
+
+        with self.connection() as conn:
+            try:
+                with conn.cursor() as cur:
+                    for previa in sentencias_previas(timeout_s):
+                        cur.execute(previa)
+                    cur.execute(f"EXPLAIN {sql_text}")
+                    cur.fetchall()
+                return None
+            except psycopg.Error as exc:
+                return str(exc).strip() or type(exc).__name__
+            finally:
+                conn.rollback()
+
     # ---------------------------------------------------------------------
     # Permisos del rol de solo lectura
     # ---------------------------------------------------------------------
@@ -1836,15 +1880,18 @@ class PostgresClient:
         from etl_sigrid.infrastructure.postgres.diccionario_sql import (
             SQL_BORRAR_CONTEXTO,
             SQL_BORRAR_DICCIONARIO,
+            SQL_BORRAR_GLOSARIO,
             SQL_BORRAR_PUBLICACION,
             SQL_BORRAR_REGLAS,
             SQL_INSERT_CONTEXTO,
             SQL_INSERT_DICCIONARIO,
+            SQL_INSERT_GLOSARIO,
             SQL_INSERT_PUBLICACION,
             SQL_INSERT_REGLA,
             fila_publicacion,
             filas_contexto,
             filas_diccionario,
+            filas_glosario,
             filas_reglas,
         )
 
@@ -1852,6 +1899,7 @@ class PostgresClient:
         fichas = filas_diccionario(dicc)
         reglas = filas_reglas(dicc)
         contexto = filas_contexto(dicc)
+        glosario = filas_glosario(dicc)
         publicacion = fila_publicacion(dicc, hash_fuente, instante, batch_id, informe)
 
         with self.connection() as conn, conn.cursor() as cur:
@@ -1860,15 +1908,19 @@ class PostgresClient:
             cur.execute(SQL_BORRAR_REGLAS)
             cur.execute(SQL_BORRAR_CONTEXTO)
             cur.execute(SQL_BORRAR_PUBLICACION)
+            # F-054: el glosario, en la MISMA transaccion (R11).
+            cur.execute(SQL_BORRAR_GLOSARIO)
             if fichas:
                 cur.executemany(SQL_INSERT_DICCIONARIO, fichas)
             if reglas:
                 cur.executemany(SQL_INSERT_REGLA, reglas)
             if contexto:
                 cur.executemany(SQL_INSERT_CONTEXTO, contexto)
+            if glosario:
+                cur.executemany(SQL_INSERT_GLOSARIO, glosario)
             cur.execute(SQL_INSERT_PUBLICACION, publicacion)
 
-        escritas = len(fichas) + len(reglas) + len(contexto) + 1
+        escritas = len(fichas) + len(reglas) + len(contexto) + 1 + len(glosario)
         logger.info(
             "diccionario_publicado",
             version=publicacion[1],
@@ -1876,6 +1928,7 @@ class PostgresClient:
             objetos=len(fichas),
             reglas=len(reglas),
             contexto=len(contexto),
+            glosario=len(glosario),
             filas=escritas,
         )
         return escritas
