@@ -60,15 +60,13 @@ líneas cambiadas y campaña de mutación informativa (después de esta pasada; 
   `glosario.py` (dominio -> dominio). Primera línea con la ruta en los 9 ficheros nuevos, sin `print`,
   sin TODO y sin secretos. La semántica de Sigrid está respetada (D4: «incurrido» frente a documental,
   «Imp+Coe»).
-- C3 bis N/A: no entra ningún documento de fuera (`09` entró en `9fa8d6d`, el commit de spec).
-- C3 ter `[x]`: las atribuciones llevan fecha y origen (D7, D8 y las mediciones del 2026-12-16 y del
+- C3 bis N/A: no entra ningún documento de fuera (`09` entró en `9fa8d6d`, el commit de spec). C3 ter `[x]`: las atribuciones llevan fecha y origen (D7, D8 y las mediciones del 2026-12-16 y del
   2026-12-23). Lo que no está resuelto va `NEGOCIO` o `pendiente_negocio`.
 - C3 quater `[x]`: solo el documento propio, en un commit aparte con su SHA en el informe, sin push, y
   coincide con la «Frontera» de la spec.
 - C4 `[ ]`:
   - `[x]` R1-R13, R15-R18, R20-R24 y R26 tienen tests trazables (tabla abajo).
-  - `[x]` R14, R19 y R25 son MANUAL.
-  - `[x]` Los tests unitarios no tocan ni la red ni la base.
+  - `[x]` R14, R19 y R25 son MANUAL, y los tests unitarios no tocan ni la red ni la base.
   - `[ ]` **Dobles:** los dos dobles nuevos de `explain_solo_lectura` no cuadran con el cliente real
     (cambio 1).
   - `[ ]` **Las MANUAL no están en `current.md` con su orden exacta:** están solo en el informe
@@ -78,9 +76,8 @@ líneas cambiadas y campaña de mutación informativa (después de esta pasada; 
   - `[x]` El test adaptado de F-147 (`REESCRITAS`) queda acotado a dos pares cerrados, y C4 lo admite.
 - C4 bis:
   - `[x]` Fase RED con la salida real (T1, T5/T6 y T7, R21 incluida).
-  - Cobertura pendiente: la da la línea `PUERTA COBERTURA` de la puerta del líder.
-  - Mutación N/A por nivel: es informativa y va después de esta pasada.
-  - `[x]` «Evidencias» trae la fila «Capa e2e» N/A (no hay requisitos e2e).
+  - Cobertura pendiente (`PUERTA COBERTURA` de la puerta del líder); mutación N/A por nivel
+    (informativa, después de esta pasada); `[x]` «Evidencias», con «Capa e2e» N/A.
 - C4 ter N/A: no existe `harness/rutas_sensibles.json`.
 - C5 `[ ]`: T13-T15 siguen abiertas, como se esperaba (T13 y T14 son MANUAL; T15, del líder). Hay un
   commit por tarea (T8 y T9 juntas, declarado). El árbol del worktree está limpio.
