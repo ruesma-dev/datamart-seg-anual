@@ -89,7 +89,7 @@ class _PgCatalogo:
 
         return filas_glosario(_diccionario_real()[0])
 
-    def explain_solo_lectura(self, sql, timeout_s=30):
+    def explain_solo_lectura(self, sql_text, timeout_s=30):
         return None
 
 

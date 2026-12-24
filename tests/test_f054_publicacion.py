@@ -504,9 +504,9 @@ class _PgGlosario:
     def fetch_glosario_publicado(self):
         return self.glosario
 
-    def explain_solo_lectura(self, sql, timeout_s=30):
-        self.explicadas.append(sql)
-        return next((m for frag, m in self.explain_falla.items() if frag in sql), None)
+    def explain_solo_lectura(self, sql_text, timeout_s=30):
+        self.explicadas.append(sql_text)
+        return next((m for frag, m in self.explain_falla.items() if frag in sql_text), None)
 
 
 def _filas_del_arbol():
