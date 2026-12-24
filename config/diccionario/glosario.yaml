@@ -1476,6 +1476,7 @@ terminos:
     - prevision de coste
     - albaran PREV
     - provision
+    - albaranes pendientes de facturar
     significado: Una previsión es un documento de coste provisional que se imputa en el cierre para recoger
       coste ya incurrido cuyo albarán o factura todavía no ha llegado. Se da de alta como albarán con
       «PREV» en la referencia.
@@ -1782,6 +1783,7 @@ terminos:
     - IMPU
     - albaran IMPUT
     - reimputacion de costes
+    - albaranes pendientes de facturar
     significado: 'Un albarán que reparte entre varias partidas el coste que se imputó a una sola. No recoge
       coste nuevo: solo lo mueve de partida. Se identifica por «IMPUT» o «IMPU» en la referencia.'
     cuando: Se suele hacer en los cierres mensuales, cuando un coste ya registrado se imputó a una partida
