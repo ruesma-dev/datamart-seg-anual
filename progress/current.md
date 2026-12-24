@@ -14,6 +14,10 @@
 - OK del humano el 2026-12-23 («ok, lanza f54»). D5 ya es F-177: los términos 4, 26 y 34 se atan a ella
   (`resuelve: F-177`). Rama puesta al día con `main` (`2e62c6a`, con F-099, F-176 y F-177 de alta).
 - Se lanza el implementer (T1-T12). T13 y T14, MANUAL del humano; T15, la puerta del líder fuera del worktree.
+- **2026-12-24, implementer: T1-T12 hechos** (commits `63824da`..`8cddce0` en la rama; azure-apps
+  `7bbcf75`, sin push). Informe: `progress/impl_F-054.md` (desviaciones con Aprobación pendiente).
+  **Diccionario v94 (SIN PUBLICAR): 376 objetos, 3427 columnas y 190 de consumo** (+1: `_meta.glosario`).
+  Falta: T15 (`bash harness/init.sh` en la copia con `.env`), review, y T13/T14 MANUAL.
 
 ### Antecedente · 2026-12-16 · spec REHECHA sobre el glosario cerrado
 
