@@ -541,11 +541,15 @@ def test_f054_r13_cli_glosario_al_dia_y_consultas_que_explican(monkeypatch) -> N
 
 
 def test_f054_r13_cli_glosario_distinto_sale_con_uno(monkeypatch) -> None:
-    filas = _como_las_devuelve_la_base(_filas_del_arbol())[1:]
+    from tests.test_f006_comandos import _diccionario_real
+
+    sobrante = filas_glosario(replace(_diccionario_real()[0], glosario=(_termino("fantasma", 99),)))
+    filas = _como_las_devuelve_la_base(_filas_del_arbol() + sobrante)
     resultado = _invocar(monkeypatch, _PgGlosario(filas))
 
     assert resultado.exit_code == 1
     assert "KO   EL GLOSARIO PUBLICADO NO ES EL DEL ARBOL" in resultado.output
+    assert "`fantasma` esta publicado y ya no esta en el arbol" in resultado.output
 
 
 def test_f054_r13_cli_sin_tabla_publicada_sale_con_uno(monkeypatch) -> None:
