@@ -139,9 +139,5 @@ sin prever ni sin fila.
   que no paga contexto. Las tres preguntas de R25 no tropiezan con esto.
 - **`glosario.py`:** la docstring dice que no importa `diccionario.py` en ejecución, pero `_error` lo
   importa de forma diferida para crear `ErrorValidacion`. Funciona, pero hay que corregir la frase.
-- **`explain_solo_lectura`:** abre una conexión por consulta (24). Para una orden manual vale.
-
-## Propuesta de automejora (para el humano, no aplicada)
-
-- `implementer.md`: antes de entregar, que el implementer pase siempre `tests/test_f025_contrato_cliente.py`
-  si su diff toca un doble de `PostgresClient`. Es barato (30 s), no necesita `.env` y caza justo esto.
+- **Automejora (propuesta, no aplicada):** que `implementer.md` mande pasar
+  `tests/test_f025_contrato_cliente.py` (30 s, sin `.env`) si el diff toca un doble de `PostgresClient`.
