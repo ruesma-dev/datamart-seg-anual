@@ -734,8 +734,9 @@ objetos:
         significado: El titulo del concepto, literal del PDF («Incurrido / coste incurrido»).
       nombres:
         significado: >-
-          El termino y sus sinonimos sueltos, unidos por ' | ', para buscar:
-          `nombres ILIKE '%valorada%'`. Un mismo nombre puede ser de dos
+          El termino y sus sinonimos sueltos, unidos por ' | ', SIN ACENTOS:
+          busca sin tildes, `nombres ILIKE '%prevision%'` (no «previsión»).
+          Un mismo nombre puede ser de dos
           terminos («cierre», «previsto», «DPC», «periodificables»): salen los
           dos, se citan en `relacionados` y hay que elegir por el contexto.
       significado:

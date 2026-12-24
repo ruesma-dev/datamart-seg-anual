@@ -360,3 +360,19 @@ def test_f054_r26_los_documentos_nombran_el_glosario(documento: str) -> None:
 
     assert "_meta.glosario" in texto
     assert "glosario.yaml" in texto
+
+
+def test_f054_r17_los_nombres_van_sin_acentos_como_dice_su_ficha() -> None:
+    """La ficha de `nombres` manda buscar sin tildes: un nombre con tilde no se encontraria."""
+    import unicodedata
+
+    con_tilde = [
+        (t.id, n)
+        for t in _dicc().glosario
+        for n in t.nombres
+        if any(unicodedata.combining(c) for c in unicodedata.normalize("NFKD", n))
+    ]
+    assert con_tilde == []
+    ficha = _dicc().por_nombre["_meta.glosario"]
+    nombres = next(c.significado for c in ficha.columnas if c.nombre == "nombres")
+    assert "SIN ACENTOS" in nombres
