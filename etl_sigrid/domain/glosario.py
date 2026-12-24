@@ -18,8 +18,10 @@ cite una regla no publicada, un correo o un teléfono. La prosa, no: es de
 Negocio.
 
 Mismas reglas que `diccionario.py`: funciones puras, sin YAML ni ficheros. Las
-fichas llegan como mapa `esquema.objeto -> Ficha`; este módulo no importa
-`diccionario.py` en ejecución (sí al revés: `validar` llama aquí).
+fichas llegan como mapa `esquema.objeto -> Ficha`. `diccionario.py` importa
+este módulo al cargarse (`validar` llama aquí), así que este solo lo importa de
+forma diferida: los tipos, bajo `TYPE_CHECKING`, y `ErrorValidacion`, dentro de
+`_error`, para no crear un import circular.
 """
 
 from __future__ import annotations
