@@ -1574,14 +1574,15 @@ poder preguntarle a nadie si algo no encaja.
   en `_meta` en ese instante, así que publicar después dejaría las tablas del
   contrato colgando solo de los privilegios por defecto. Suelto, el comando es
   `python main.py publicar-diccionario`.
-- **El contrato en `_meta` son cuatro tablas y una vista.** `_meta.diccionario`
+- **El contrato en `_meta` son cinco tablas y una vista.** `_meta.diccionario`
   (una fila por objeto documentado, con la ficha entera en `JSONB` y en
   columnas lo que se filtra barato); `_meta.diccionario_reglas` (las reglas
   duras que no son de ningún objeto en particular);
   `_meta.diccionario_contexto` (los bloques de contexto, que crecen **por
   filas**, no por columnas); y `_meta.diccionario_publicacion`, una única fila
   con `version`, `hash_fuente` y los recuentos. Encima, `_meta.v_diccionario`
-  es la vista plana que consulta el cliente.
+  es la vista plana que consulta el cliente. La quinta tabla, desde F-054, es
+  `_meta.glosario`: una fila por término de negocio de Ruesma.
 - **La publicación es atómica**: `DELETE` + `INSERT` dentro de UNA transacción,
   así que quien consulte mientras se publica ve el diccionario anterior
   completo o el nuevo completo, nunca uno a medias. **Nunca `DROP` ni
@@ -1592,7 +1593,7 @@ poder preguntarle a nadie si algo no encaja.
 - **Quien lo consume es `mcp-bbdd`**, un servicio con su propio repositorio, y
   lo hace **por SQL** con el rol de solo lectura `mcp_sigrid_dm_ro`. No hay API
   que versionar ni fichero que exportar: la base es la interfaz, y por eso un
-  cambio en esas cinco formas es un cambio de API.
+  cambio en esas seis formas es un cambio de API.
 - **Dónde está la línea**: el MCP sabe de transporte, permisos, auditoría y
   multi-base; el significado del dato es del dueño del dato. Por eso el
   diccionario vive aquí y el servidor MCP no. Y el diccionario describe lo que
@@ -1614,6 +1615,19 @@ poder preguntarle a nadie si algo no encaja.
   falla por encima de `PRESUPUESTO_MAX` o con más de 1.000 de holgura
   (trinquete). Cómo se compone lo servido es de `mcp-bbdd` (su F-029); cuánto se
   publica, de aquí.
+- **El glosario de negocio (F-054).** `config/diccionario/glosario.yaml` es la
+  jerga de obra de Ruesma (incurrido, ABC, valorada, previsión...), con las
+  palabras LITERALES de Control de Costes (`docs/referencia/09_glosario_terminos_ruesma.md`,
+  vigiladas por R21) y, al lado, lo que hace hoy el dato: `contraste`
+  (`coincide`, `con_nota`, `difiere`, `sin_dato`), `discrepancias` con la
+  feature que las `resuelve`, `donde` vive y una `consulta_ejemplo`. Se carga
+  aparte de las fichas (no es un esquema), entra en el `hash_fuente` y se
+  publica en `_meta.glosario` en la misma transacción. No se sirve entero: la
+  convención `glosario` de `00_global.yaml` manda buscar el término por
+  `nombres` antes de consultar. `check-diccionario` compara la tabla publicada
+  con el árbol y pasa `EXPLAIN` de solo lectura a cada consulta de ejemplo. El
+  dueño es Control de Costes; el procedimiento para una versión nueva del PDF,
+  en la cabecera del YAML.
 - **La frescura no se declara, se une.** El `paso_etl` de cada ficha casa con
   `_meta.v_frescura.paso` (F-024), así que el consumidor sabe de cuándo es lo
   que está mirando sin tener que creerse un texto escrito a mano.
