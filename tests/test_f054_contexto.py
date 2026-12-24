@@ -63,16 +63,18 @@ def test_f054_r15_la_convencion_se_publica_en_el_contexto() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_f054_r16_la_historia_del_tope_tiene_la_entrada_de_f054_en_cabeza() -> None:
-    from tests.test_f147_presupuesto_contexto import PRESUPUESTO_MAX
+#: El tope que dejo F-054: la v93 medida (40.575) + 925 de holgura del humano + 260 medidos.
+TOPE_F054 = 41_760
 
+
+def test_f054_r16_la_historia_del_tope_tiene_la_entrada_de_f054() -> None:
+    """La entrada se busca donde este: las features siguientes escriben encima."""
     texto = PRESUPUESTO.read_text(encoding="utf-8")
     entradas = re.findall(r"^#: \* ([\d.]+) · \S+, (F-\d{3})", texto, re.MULTILINE)
 
     assert entradas, "no encuentro la historia del tope"
-    cifra, feature = entradas[0]
-    assert feature == "F-054"
-    assert int(cifra.replace(".", "")) == PRESUPUESTO_MAX
+    de_f054 = [int(cifra.replace(".", "")) for cifra, feature in entradas if feature == "F-054"]
+    assert de_f054 == [TOPE_F054]
 
 
 # ---------------------------------------------------------------------------
