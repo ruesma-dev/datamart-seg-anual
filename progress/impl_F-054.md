@@ -102,7 +102,7 @@ Los de R13 en `test_f054_publicacion.py` usan `_cli_runner` con ajustes ficticio
 1. Desplegar la imagen del job con esta rama ya en `main`. Publicar con la nocturna o con
    `python main.py publicar-diccionario` **desde la imagen del job, nunca desde el puesto** (si se
    publica desde el puesto, la nocturna lo pisa).
-2. Reiniciar `mcp-bbdd`, que guarda el diccionario en caché hasta reiniciarse.
+2. `mcp-bbdd` recarga solo el diccionario a las 4, 5 y 6 UTC; `estado_servidor()` fuerza la recarga y dice la versión cargada: debe dar la v94.
 3. `python main.py check-diccionario` debe salir con código 0. Busca en la salida «OK   el glosario
    publicado ES el del arbol (42 terminos)» y «OK   las 24 consultas de ejemplo del glosario tienen
    plan».

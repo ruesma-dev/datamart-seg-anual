@@ -19,6 +19,26 @@
   **Diccionario v94 (SIN PUBLICAR): 376 objetos, 3427 columnas y 190 de consumo** (+1: `_meta.glosario`).
   Falta: T15 (`bash harness/init.sh` en la copia con `.env`), review, y T13/T14 MANUAL.
 
+**Verificaciones MANUAL pendientes del humano (C4):**
+
+- **T13 · publicar en Azure (R14, R19).**
+  1. Con la rama en `main`, desplegar la imagen del job y publicar con la nocturna o con
+     `python main.py publicar-diccionario` lanzado DESDE LA IMAGEN DEL JOB (nunca desde el puesto: la
+     nocturna lo pisaria).
+  2. `mcp-bbdd` recarga solo el diccionario en sus horas de recarga (4, 5 y 6 UTC; observado el
+     2026-12-23). Para no esperar, `estado_servidor()` del MCP fuerza la recarga y dice que version
+     tiene cargada: comprobar que da la **v94**.
+  3. `python main.py check-diccionario` sale con codigo 0 y muestra «OK   el glosario publicado ES el
+     del arbol (42 terminos)» y «OK   las 24 consultas de ejemplo del glosario tienen plan (EXPLAIN,
+     solo lectura)».
+  4. Por el MCP, para cada uno de los cinco logins de los perfiles (los grupos, en `config/settings.py`):
+     `SELECT has_table_privilege('<login>', '_meta.glosario', 'SELECT')` -> `true` en los cinco.
+- **T14 · punta a punta (R25) y dueno (R24, D7).** En una conversacion NUEVA con el MCP, sin explicar
+  nada: «¿como iba la valorada de junio de la obra X?», «¿cual es el incurrido de la obra X?» y
+  «¿cuanto tiene la obra X en albaranes pendientes de facturar?». Cada respuesta cita el termino del
+  glosario y su objeto, y la tercera avisa de las previsiones (PREV, termino 26). Juan Romero confirma
+  que conoce el procedimiento de la cabecera de `config/diccionario/glosario.yaml`.
+
 ### Antecedente · 2026-12-16 · spec REHECHA sobre el glosario cerrado
 
 - Spec en `specs/F-054-conocimiento-de-negocio/` (rama `feature/F-054-conocimiento-de-negocio`, al día
