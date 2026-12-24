@@ -246,7 +246,8 @@ objetos:
         a: mart.fact_seguimiento_mensual.partida_id
         cardinalidad: "N:N"
         porque: >-
-          Es el puente entre el coste INCURRIDO documental y el coste
+          Es el puente entre el coste DOCUMENTAL (lo entregado, facturado y
+          contratado; no es el coste real del cierre) y el coste
           PLANIFICADO del seguimiento, y la relacion mas valiosa del datamart.
           Las dos tienen muchas filas por partida: hay que agregar cada lado
           por `(obra_id, partida_id)` antes de unir. OJO: esta tabla no filtra
@@ -268,7 +269,7 @@ objetos:
     ejemplos_preguntas:
       - Que proveedores nos han facturado mas este ano
       - Cuanto le hemos comprado al proveedor P en toda la empresa
-      - En que partidas se ha ido el coste incurrido de la obra X
+      - En que partidas se ha ido el coste documental de la obra X
       - Quien fue el proveedor de fontaneria de la obra X
 
   contratos:
@@ -670,7 +671,7 @@ objetos:
         a: compras.v_pbi_partida_coste.partida_id
         cardinalidad: "N:N"
         porque: >-
-          Para comparar lo comprometido en la partida con lo ya incurrido. Se
+          Para comparar lo comprometido en la partida con su coste documental. Se
           agrega por `(partida_id)` antes de unir: las dos tienen varias filas.
     ejemplos_preguntas:
       - Que se contrato exactamente en el contrato C y a que precio
@@ -2275,7 +2276,8 @@ objetos:
     capa: consumo
     consumo_recomendado: true
     descripcion: >-
-      El coste incurrido de cada partida de obra desde el lado documental:
+      El coste documental de cada partida de obra (no es el coste real del
+      cierre: ver `_meta.glosario`):
       cuanto se ha entregado, certificado, facturado y contratado en ella. Es la
       cara "real documental" que se compara con el coste del seguimiento.
 
@@ -2306,7 +2308,7 @@ objetos:
       partida_id:
         significado: >-
           Identificador de la partida en Sigrid. Es el eje que permite comparar
-          este coste incurrido con el planificado de `mart`.
+          este coste documental con el planificado de `mart`.
         agregacion: no_sumable
       codigo_partida:
         significado: >-
@@ -2376,7 +2378,7 @@ objetos:
         a: mart.fact_seguimiento_mensual.partida_id
         cardinalidad: "N:N"
         porque: >-
-          Es el puente entre coste incurrido y coste planificado de la misma
+          Es el puente entre coste documental y coste planificado de la misma
           partida. Hay que agregar el seguimiento por `(obra_id, partida_id)` y
           filtrar su escenario antes de unir. La vista puente no existe: F-039.
       - de: obra_id
@@ -2384,7 +2386,7 @@ objetos:
         cardinalidad: "N:1"
         porque: Para el nombre y el cliente de la obra.
     ejemplos_preguntas:
-      - Cuales son las diez partidas con mas coste incurrido de la obra X
+      - Cuales son las diez partidas con mas coste documental de la obra X
 
   fn_tipo_documento:
     tipo: funcion
@@ -3502,10 +3504,13 @@ objetos:
       n_ofertas:
         significado: >-
           Ofertas del comparativo, INCLUIDAS las ficticias de planificacion.
-          Para «cuantos proveedores ofertaron» usa `n_ofertas_reales`.
         agregacion: suma
       n_ofertas_reales:
-        significado: Ofertas de proveedores reales (no ficticias).
+        significado: >-
+          Ofertas de proveedores reales (no ficticias). Cuenta ofertas, no
+          ofertantes: un proveedor con dos ofertas cuenta dos. Los ofertantes
+          salen de `compras.comparativo_ofertas` por `proveedor_id`, sin las
+          ficticias.
         agregacion: suma
       n_ofertas_reales_con_importe:
         significado: >-

@@ -39,6 +39,13 @@ from tests.test_f006_formato import _dicc, _ficha, _regla
 #: fórmula de R17. Solo baja (trinquete: R19 falla si sobra más de
 #: `HOLGURA_TRINQUETE`). Historia, de la más reciente a la más antigua:
 #:
+#: * 41.760 · 2026-12-24, F-054 (diccionario v94 en el arbol), SUBIDO EXACTAMENTE
+#:   lo medido (R16 de F-054): +260 sobre la medida de la v93 (40.575 -> 40.835),
+#:   asi que la holgura del humano (+925) se conserva. Bloques 10.298 (+199: la
+#:   convencion `glosario`, que manda buscar la jerga en `_meta.glosario`, que
+#:   NO se sirve entero); enrutado 22.134 (+51: la ficha recomendada
+#:   `_meta.glosario` con una sola pregunta corta); reglas 8.403 (+10: el
+#:   `resumen` de `R-VENTA-COEFICIENTES` dice «Imp+Coe», no «lo facturado»).
 #: * 41.500 · 2026-12-18, F-099, HOLGURA pedida por el humano («si sube el tope
 #:   y dejale un poco mas»): la medida de la v93 es 40.575; el tope queda +925
 #:   (2,3 %) por encima para que la proxima ficha recomendada no lo rompa.
@@ -176,7 +183,7 @@ from tests.test_f006_formato import _dicc, _ficha, _regla
 #:   todas las preguntas): 78.057.
 #: * 29.787 · 2026-10-22, F-147 T5: PROVISIONAL, la medida de T2 sobre la v58
 #:   (sin resúmenes todavía: reglas 2.233, enrutado 13.886, bloques 13.668).
-PRESUPUESTO_MAX = 41_500
+PRESUPUESTO_MAX = 41_760
 
 
 def _medir(dicc) -> PresupuestoContexto:

@@ -31,6 +31,8 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
+from etl_sigrid.domain.glosario import ESQUEMAS_FUERA_MCP, Termino, validar_glosario
+
 # ---------------------------------------------------------------------------
 # Vocabularios cerrados
 # ---------------------------------------------------------------------------
@@ -417,6 +419,9 @@ class Diccionario:
     #: Lo que se sirve tal cual: convenciones, ejes, órdenes de magnitud,
     #: `ocultar` y la batería de preguntas de aceptación.
     global_raw: Mapping[str, object]
+    #: F-054: el glosario de negocio (`glosario.yaml`). Al final y con defecto:
+    #: un diccionario sin glosario sigue siendo válido.
+    glosario: tuple[Termino, ...] = ()
 
     @property
     def por_nombre(self) -> dict[str, Ficha]:
@@ -453,7 +458,10 @@ class ErrorValidacion:
 
 
 def validar(
-    dicc: Diccionario, pasos_nocturnos: Sequence[str]
+    dicc: Diccionario,
+    pasos_nocturnos: Sequence[str],
+    *,
+    features: Mapping[str, str] | None = None,
 ) -> list[ErrorValidacion]:
     """Comprueba el diccionario entero y devuelve TODOS los errores.
 
@@ -464,6 +472,10 @@ def validar(
     La lista sale **ordenada** y por tanto es determinista: el mismo diccionario
     produce siempre el mismo informe, entren las fichas en el orden que entren.
     Un incidente que se repite tiene que producir el mismo texto.
+
+    F-054: también valida el glosario contra las fichas y las reglas de este
+    mismo diccionario. `features` (id -> estado) activa la caducidad de R5; la
+    pasa la suite de tests, que lee `harness/features.json`.
     """
     errores: list[ErrorValidacion] = []
 
@@ -475,6 +487,15 @@ def validar(
         errores.extend(_validar_ficha(ficha, dicc, indice, pasos_nocturnos))
 
     errores.extend(_validar_reglas(dicc, indice))
+    errores.extend(
+        validar_glosario(
+            dicc.glosario,
+            fichas=indice,
+            esquemas_mcp=frozenset(ESQUEMAS_DEL_DATAMART) - frozenset(ESQUEMAS_FUERA_MCP),
+            reglas_publicables=frozenset(r.codigo for r in dicc.reglas if r.publicable),
+            features=features,
+        )
+    )
 
     return sorted(errores, key=lambda e: e.clave_orden)
 

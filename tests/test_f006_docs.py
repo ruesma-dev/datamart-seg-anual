@@ -258,8 +258,9 @@ def test_f006_t36_arquitectura_nombra_el_contrato_derivado_del_ddl() -> None:
     objetos = set(
         re.findall(r"CREATE TABLE IF NOT EXISTS _meta\.(\w+)", ddl)
     ) | set(re.findall(r"CREATE OR REPLACE VIEW _meta\.(\w+)", ddl))
-    assert len(objetos) == 5, (
-        f"el contrato de `_meta` ya no son cuatro tablas y una vista, son {sorted(objetos)}"
+    # Cinco tablas y una vista desde F-054 (`_meta.glosario`).
+    assert len(objetos) == 6, (
+        f"el contrato de `_meta` ya no son cinco tablas y una vista, son {sorted(objetos)}"
     )
     seccion = _seccion(_texto(ARQUITECTURA), TITULO_SEMANTICA)
     faltan = sorted(o for o in objetos if f"_meta.{o}" not in seccion)

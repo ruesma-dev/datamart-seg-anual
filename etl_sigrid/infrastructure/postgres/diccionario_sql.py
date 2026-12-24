@@ -22,7 +22,8 @@ Dos decisiones que conviene no deshacer sin leer el porqué:
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+import re
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 
 from etl_sigrid.domain.diccionario import (
@@ -48,6 +49,7 @@ SQL_BORRAR_DICCIONARIO = "DELETE FROM _meta.diccionario"
 SQL_BORRAR_REGLAS = "DELETE FROM _meta.diccionario_reglas"
 SQL_BORRAR_PUBLICACION = "DELETE FROM _meta.diccionario_publicacion"
 SQL_BORRAR_CONTEXTO = "DELETE FROM _meta.diccionario_contexto"
+SQL_BORRAR_GLOSARIO = "DELETE FROM _meta.glosario"
 
 SQL_INSERT_DICCIONARIO = """
 INSERT INTO _meta.diccionario (
@@ -70,6 +72,28 @@ SQL_INSERT_CONTEXTO = """
 INSERT INTO _meta.diccionario_contexto (bloque, clave, orden, texto, datos)
 VALUES (%s, %s, %s, %s, %s)
 """
+
+#: F-054: las columnas, en el orden de la tabla (design §3.2).
+COLUMNAS_GLOSARIO = (
+    "termino_id", "numero", "termino", "nombres", "significado",
+    "sinonimos_texto", "cuando", "trampas", "definicion", "fuente",
+    "contraste", "discrepancias", "notas", "donde", "consulta_ejemplo",
+    "relacionados", "orden",
+)
+
+SQL_INSERT_GLOSARIO = (
+    f"INSERT INTO _meta.glosario ({', '.join(COLUMNAS_GLOSARIO)}) "
+    f"VALUES ({', '.join(['%s'] * len(COLUMNAS_GLOSARIO))})"
+)
+
+#: Lo publicado, en el MISMO orden que `filas_glosario`, para `check-diccionario`.
+SQL_LEER_GLOSARIO = (
+    f"SELECT {', '.join(COLUMNAS_GLOSARIO)} "
+    "FROM _meta.glosario ORDER BY orden, termino_id"
+)
+
+#: Las columnas JSONB: psycopg las devuelve ya decodificadas.
+_COLUMNAS_JSON = frozenset({"discrepancias", "notas", "donde"})
 
 SQL_INSERT_PUBLICACION = """
 INSERT INTO _meta.diccionario_publicacion (
@@ -344,3 +368,113 @@ def _texto_de(bloque: str, clave: str, valor: object) -> str:
         return f"{clave} — {valor.get('titulo', '')}: {valor.get('para_que_sirve', '')}"
 
     return "; ".join(f"{k}: {v}" for k, v in valor.items())
+
+
+# ---------------------------------------------------------------------------
+# F-054 · El glosario
+# ---------------------------------------------------------------------------
+
+
+def _json(valor: object) -> str:
+    return json.dumps(valor, sort_keys=True, ensure_ascii=False)
+
+
+def _donde_json(termino) -> str:
+    """`donde` sin claves vacías: un objeto suelto es `{"objeto": ...}`."""
+    ubicaciones = []
+    for ubicacion in termino.donde:
+        cuerpo: dict[str, object] = {"objeto": ubicacion.objeto}
+        if ubicacion.columnas:
+            cuerpo["columnas"] = list(ubicacion.columnas)
+        if ubicacion.valores:
+            cuerpo["valores"] = {col: list(vals) for col, vals in ubicacion.valores}
+        ubicaciones.append(cuerpo)
+    return _json(ubicaciones)
+
+
+def filas_glosario(dicc: Diccionario) -> list[tuple]:
+    """Una tupla por término, en orden estable (`orden`, id) (R12).
+
+    El JSONB va con `sort_keys=True`, como el resto de `_meta`: dos
+    publicaciones del mismo YAML dan las mismas filas byte a byte.
+    """
+    return [
+        (
+            termino.id,
+            termino.numero,
+            termino.termino,
+            " | ".join(termino.nombres),
+            termino.significado,
+            termino.sinonimos_texto or None,
+            termino.cuando or None,
+            list(termino.trampas),
+            termino.definicion,
+            termino.fuente,
+            termino.contraste,
+            _json(
+                [
+                    {"negocio": d.negocio, "datamart": d.datamart, "resuelve": d.resuelve}
+                    for d in termino.discrepancias
+                ]
+            ),
+            _json(list(termino.notas)),
+            _donde_json(termino),
+            termino.consulta_ejemplo or None,
+            list(termino.relacionados),
+            termino.orden_efectivo,
+        )
+        for termino in sorted(dicc.glosario, key=lambda t: (t.orden_efectivo, t.id))
+    ]
+
+
+def _normalizada(columna: str, valor: object) -> object:
+    """Un campo como se compara: el JSONB decodificado, los arrays como listas."""
+    if columna in _COLUMNAS_JSON and isinstance(valor, str):
+        return json.loads(valor)
+    if isinstance(valor, tuple):
+        return list(valor)
+    return valor
+
+
+def comparar_glosario(
+    publicadas: Sequence[Sequence[object]], esperadas: Sequence[Sequence[object]]
+) -> list[str]:
+    """Qué difiere entre `_meta.glosario` y el árbol, campo a campo (R13).
+
+    Una línea por término que falta, sobra o tiene un campo distinto. Vacía si
+    lo publicado es lo del árbol.
+    """
+    def _por_id(filas: Sequence[Sequence[object]]) -> dict[str, dict[str, object]]:
+        return {
+            str(fila[0]): {
+                col: _normalizada(col, val)
+                for col, val in zip(COLUMNAS_GLOSARIO, fila, strict=True)
+            }
+            for fila in filas
+        }
+
+    pub = _por_id(publicadas)
+    arbol = _por_id(esperadas)
+    diferencias = [f"`{i}` esta en el arbol y no publicado" for i in arbol if i not in pub]
+    diferencias += [f"`{i}` esta publicado y ya no esta en el arbol" for i in pub if i not in arbol]
+    for id_termino, campos in arbol.items():
+        if id_termino not in pub:
+            continue
+        distintos = [c for c in COLUMNAS_GLOSARIO if pub[id_termino][c] != campos[c]]
+        if distintos:
+            diferencias.append(f"`{id_termino}` difiere en {', '.join(distintos)}")
+    return diferencias
+
+
+#: Un parámetro `:nombre`. No casa con el `::tipo` de un cast ni con lo que va
+#: entre comillas simples ('12:00').
+_PARAMETRO = re.compile(r"'[^']*'|(?<![:\w]):([A-Za-z_][A-Za-z0-9_]*)")
+
+
+def sustituir_parametros(sql: str) -> str:
+    """Cada `:parametro` de una consulta de ejemplo, a `NULL` (R13).
+
+    Es lo que permite pasarle un `EXPLAIN` sin inventar una obra: el plan no
+    depende del valor y un `= NULL` es SQL válido.
+    """
+    return _PARAMETRO.sub(lambda m: m.group(0) if m.group(1) is None else "NULL", sql)

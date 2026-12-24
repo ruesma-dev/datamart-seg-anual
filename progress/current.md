@@ -9,6 +9,36 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
+## 2026-12-24 · F-054 `done` · pendiente del merge a `main` y del despliegue (humano)
+
+- Cerrada con el OK del humano el 2026-12-24 a la PARADA 2, desviaciones incluidas; resumen en `progress/history.md`.
+- **Pendiente (humano)**: OK al merge a `main`; push de este repositorio y de `azure-apps` (`7bbcf75`); imagen
+  nueva del job `caj-datamart-seg-dev`; la nocturna publica el diccionario v94. Después, T13 y T14.
+- **Sin decidir (humano)**: el correo a Juan Romero con los términos 3, 8, 12 y 13 (borrador en
+  `progress/spec_F-054.md`, sin enviar) y las dos mejoras del reviewer al protocolo del implementer (pasar
+  `test_f025` al tocar un doble de `PostgresClient`; buscar en `tests/` las frases que se quitan del diccionario).
+- **Diccionario v94 (SIN PUBLICAR): 376 objetos, 3427 columnas y 190 de consumo** (+1: `_meta.glosario`).
+
+**Verificaciones MANUAL pendientes del humano (C4):**
+
+- **T13 · publicar en Azure (R14, R19).**
+  1. Con la rama en `main`, desplegar la imagen del job y publicar con la nocturna o con
+     `python main.py publicar-diccionario` lanzado DESDE LA IMAGEN DEL JOB (nunca desde el puesto: la
+     nocturna lo pisaria).
+  2. `mcp-bbdd` recarga solo el diccionario en sus horas de recarga (4, 5 y 6 UTC; observado el
+     2026-12-23). Para no esperar, `estado_servidor()` del MCP fuerza la recarga y dice que version
+     tiene cargada: comprobar que da la **v94**.
+  3. `python main.py check-diccionario` sale con codigo 0 y muestra «OK   el glosario publicado ES el
+     del arbol (42 terminos)» y «OK   las 24 consultas de ejemplo del glosario tienen plan (EXPLAIN,
+     solo lectura)».
+  4. Por el MCP, para cada uno de los cinco logins de los perfiles (los grupos, en `config/settings.py`):
+     `SELECT has_table_privilege('<login>', '_meta.glosario', 'SELECT')` -> `true` en los cinco.
+- **T14 · punta a punta (R25) y dueno (R24, D7).** En una conversacion NUEVA con el MCP, sin explicar
+  nada: «¿como iba la valorada de junio de la obra X?», «¿cual es el incurrido de la obra X?» y
+  «¿cuanto tiene la obra X en albaranes pendientes de facturar?». Cada respuesta cita el termino del
+  glosario y su objeto, y la tercera avisa de las previsiones (PREV, termino 26). Juan Romero confirma
+  que conoce el procedimiento de la cabecera de `config/diccionario/glosario.yaml`.
+
 ## 2026-12-20 · arnés 1.10.1 -> 1.18.0 en `chore/arnes-1.18.0`
 
 - Chore sin spec (plan aprobado por el humano). Worktree `.claude/worktrees/arnes118`, desde `main`
@@ -26,14 +56,15 @@
   spec-author queda en Fable, el de serie (el humano no pidió seguir en Opus). Detalle:
   `progress/impl_arnes-1.18.0.md`.
 
-## 2026-12-21 · F-099 `done` · pendiente del despliegue (humano)
+## 2026-12-21 · F-099 `done` · desplegada el 2026-12-23
 
 - Cerrada con el OK del humano el 2026-12-21; resumen en `progress/history.md`. Merges a `main` y `dev`.
 - **Pendiente (humano)**: push; imagen nueva del job `caj-datamart-seg-dev`; la nocturna publica el
   diccionario v93 con esa imagen; reiniciar `mcp-bbdd`. Hasta entonces la imagen vieja deja los objetos
   de F-099 con la foto del 2026-12-19 y `contrato_nombre` vuelve a salir vacío.
-- **Pendiente (líder)**: tras el despliegue, comprobar la imagen del job y la v93 publicada y avisar a la
-  sesión «Mcp» de que `ventas.documento_adjuntos` ya se puede usar (su M0 de la F-040 de `mcp-bbdd`).
+- **Desplegada (2026-12-23)**: nocturna del 2026-12-23 con la imagen `r20261221-2333`, 181 pasos SUCCESS,
+  diccionario v93 publicado a las 05:36 UTC; `estado_servidor()` da «versión 93 cargada» (sin reinicio:
+  `mcp-bbdd` recarga solo). Avisada la sesión «Mcp» de que `ventas.documento_adjuntos` ya se puede usar.
 
 ## 2026-12-17 · F-176 `done` (OK del humano) · el historial de procesos de los efectos
 
