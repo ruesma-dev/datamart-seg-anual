@@ -192,6 +192,23 @@ El parser de `09` ya da las 41 secciones con sus rótulos (`test_f054_la_fuente_
 - T7 con el YAML: `pytest tests/test_f054_validacion.py tests/test_f054_contenido.py -k "not r23 and not
   r24 and not r26"`: 205 passed. Al terminar T10-T12, todos los r23, r24 y r26 pasan.
 
+## Pasada 2 (CHANGES_REQUESTED de `progress/review_F-054.md`)
+
+Commits: `0a97e3f`; `57576e2`; `84f2776`; `85c4579`; `08dc8bd`; `369ec0e` (y el de este informe).
+1. Los dobles de `explain_solo_lectura` (`test_f006_comandos.py:92` y `test_f054_publicacion.py:507`)
+   usan `sql_text`, igual que el cliente real. `test_f025_contrato_cliente.py`: 9 passed.
+2. r18 pide `version >= 94`.
+3. r16 busca la entrada de F-054 donde esté y fija `TOPE_F054 = 41_760`.
+4. `current.md` lista T13 y T14 MANUAL con sus comandos. El paso 2 de T13 ya no dice que hay que
+   reiniciar `mcp-bbdd`: se comprueba con `estado_servidor()`, que fuerza la recarga y tiene que dar
+   la v94. Lo mismo en este informe.
+5. La ficha de `nombres` dice SIN ACENTOS, y lo vigila
+   `test_f054_r17_los_nombres_van_sin_acentos_como_dice_su_ficha` (0 nombres con tilde). 6. La
+   docstring de `glosario.py` describe el import diferido (`TYPE_CHECKING` y `_error`).
+
+Batería con `SIGRID_API_*` ficticias: `test_f025_contrato_cliente.py`, `test_f054_*.py`,
+`test_f006_comandos.py` y `test_f147_{presupuesto_contexto,contenido}.py`: **391 passed, 0 failed**
+(548,67 s).
 ## Evidencias
 
 | Evidencia | Valor |
