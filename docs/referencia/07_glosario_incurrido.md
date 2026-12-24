@@ -1,6 +1,8 @@
 <!-- docs/referencia/07_glosario_incurrido.md -->
 # Glosario de negocio: «incurrido / coste incurrido» (definición de Control de Costes)
 
+> **Sustituido el 2026-12-16 por `09_glosario_terminos_ruesma.md`, que MANDA** (PDF de Control de Costes, versión de 10/12/2026, 41 conceptos, con las incongruencias ya arregladas). Se conserva como rastro de cómo llegaron las definiciones; no se usa como fuente.
+>
 > Origen: Juan Romero (Dir. Admón y Control de Costes), en un texto que pasó a Pablo Gris · Fecha: 2026-11-11.
 > Llegó como texto pegado en la conversación, así que no hubo conversión. Se transcribe literal y solo se corrige el formato.
 > Es la primera respuesta a la lista de términos que se envió a Negocio el 2026-10-20. Es la fuente de la entrada «incurrido» de F-054 (`config/diccionario/glosario.yaml`). Antes de publicarla, el spec-author de F-054 tiene que contrastar cada trampa con lo que calcula el datamart.

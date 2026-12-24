@@ -570,10 +570,15 @@ def test_f118_r47_diccionario_la_p10_ya_no_manda_la_venta_con_coeficientes() -> 
     assert "R-VENTA-COEFICIENTES" in p10["reglas_implicadas"]
 
 
-def test_f118_r47_diccionario_importe_oficial_es_lo_que_se_factura() -> None:
+def test_f118_r47_diccionario_importe_oficial_es_el_imp_coe_y_no_lo_facturado() -> None:
+    """F-118 R47 la llamaba «LO QUE SE FACTURA»; F-054 (D4, aprobada por el humano el
+    2026-12-23) lo corrige: es la columna «Imp+Coe» de Sigrid, que aplica el coeficiente
+    sobre precios que ya son PEC, y lo facturado esta en `ventas.facturas`."""
     texto = _texto(_ficha("stg.yaml", "presupuesto", "importe_oficial"))
     assert "Es\n          la columna de VENTA" not in texto and "columna de VENTA" not in texto
-    assert "SE FACTURA" in texto and "R-VENTA-COEFICIENTES" in texto
+    assert "Imp+Coe" in texto and "R-VENTA-COEFICIENTES" in texto
+    assert "LO QUE SE FACTURA" not in texto.upper()
+    assert "ventas.facturas" in texto
 
 
 def test_f118_r47_diccionario_la_serie_densa_esta_explicada() -> None:

@@ -355,6 +355,12 @@ infraestructura.
 > `ventas` ocho tablas (`contratos` y sus cinco pestanas, `partida_contrato` y
 > `documento_adjuntos`) y una vista (`v_venta_contrato`). Sin regla nueva
 > (`R-SIGRID-CON`, 111 tablas). El inventario pasa a **375 objetos**.
+>
+> **Enmienda del 2026-12-24 (F-054, el glosario de negocio).** Entra
+> `_meta.glosario`, la quinta tabla del contrato de `_meta`: una fila por
+> termino de la jerga de Ruesma, de `config/diccionario/glosario.yaml`, publicada
+> en la misma transaccion que el resto. Sin regla nueva. El inventario pasa a
+> **376 objetos**.
 
 Punto de partida: `config/diccionario_datos.yaml` del prototipo `mcp-bbdd`
 (1.083 líneas, 34 fichas). Se conserva su espíritu —ficha con `descripcion`,

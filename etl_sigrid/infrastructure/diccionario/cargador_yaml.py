@@ -35,6 +35,12 @@ from etl_sigrid.domain.diccionario import (
     Regla,
     Relacion,
 )
+from etl_sigrid.domain.glosario import (
+    FICHERO_GLOSARIO,
+    Discrepancia,
+    Termino,
+    Ubicacion,
+)
 
 #: El bloque global. Va primero en orden alfabético a propósito: el `00_` hace
 #: que encabece el listado y que entre el primero en el hash.
@@ -62,6 +68,20 @@ def nombre_de_fichero(esquema: str) -> str:
     """
     sufijo = "_" if esquema.lower() in DISPOSITIVOS_RESERVADOS else ""
     return f"{esquema}{sufijo}.yaml"
+
+#: F-054: el glosario (`FICHERO_GLOSARIO`, `glosario.yaml`) vive en el mismo
+#: directorio pero NO es un fichero de esquema: no declara `esquema` ni trae
+#: fichas. Entra en el `hash_fuente` como cualquier YAML y se carga aparte.
+CLAVES_GLOSARIO_RAIZ = frozenset({"version", "dueno", "fuente", "terminos"})
+CLAVES_TERMINO = frozenset(
+    {
+        "numero", "termino", "sinonimos_texto", "nombres", "significado", "cuando",
+        "trampas", "definicion", "fuente", "contraste", "discrepancias", "notas",
+        "donde", "consulta_ejemplo", "relacionados", "orden",
+    }
+)
+CLAVES_DISCREPANCIA = frozenset({"negocio", "datamart", "resuelve"})
+CLAVES_DONDE = frozenset({"objeto", "columnas", "valores"})
 
 CLAVES_GLOBAL = frozenset(
     {
@@ -242,6 +262,10 @@ def cargar_diccionario(directorio: Path) -> tuple[Diccionario, str]:
             continue
         documentos[ruta.name] = datos
 
+    # F-054: el glosario sale de `documentos` ANTES de cargar fichas: si no, el
+    # bucle de esquemas lo rechazaria por no declarar `esquema` (R1).
+    glosario_datos = documentos.pop(FICHERO_GLOSARIO, None)
+
     hash_fuente = hashlib.sha256(b"".join(trozos)).hexdigest()
 
     if errores:
@@ -260,6 +284,8 @@ def cargar_diccionario(directorio: Path) -> tuple[Diccionario, str]:
     for nombre in sorted(documentos):
         fichas.extend(_cargar_fichero_esquema(nombre, documentos[nombre], errores))
 
+    glosario = _cargar_glosario(glosario_datos, errores)
+
     if errores:
         raise DiccionarioIlegible(errores)
 
@@ -277,8 +303,180 @@ def cargar_diccionario(directorio: Path) -> tuple[Diccionario, str]:
         esquemas=esquemas,
         pendientes=_tupla(global_datos.get("pendientes")),
         global_raw=dict(global_datos),
+        glosario=glosario,
     )
     return dicc, hash_fuente
+
+
+# ---------------------------------------------------------------------------
+# F-054 · El glosario
+# ---------------------------------------------------------------------------
+
+
+def _cargar_glosario(
+    datos: Mapping[str, object] | None, errores: list[ErrorValidacion]
+) -> tuple[Termino, ...]:
+    """`glosario.yaml` a términos (R2). Sin el fichero, glosario vacío.
+
+    Misma división que el resto del cargador: aquí la FORMA (claves admitidas,
+    listas que son listas, `numero` entero); el contenido lo juzga
+    `validar_glosario`.
+    """
+    if datos is None:
+        return ()
+    errores.extend(
+        _error(FICHERO_GLOSARIO, detalle)
+        for detalle in _claves_desconocidas(datos, CLAVES_GLOSARIO_RAIZ, FICHERO_GLOSARIO)
+    )
+    crudos = datos.get("terminos") or {}
+    if not isinstance(crudos, dict):
+        errores.append(_error(FICHERO_GLOSARIO, "`terminos` tiene que ser un mapa id -> termino"))
+        return ()
+    terminos: list[Termino] = []
+    for id_crudo, cuerpo in crudos.items():
+        termino = _cargar_termino(_texto(id_crudo), cuerpo, errores)
+        if termino is not None:
+            terminos.append(termino)
+    return tuple(terminos)
+
+
+def _error_termino(id_termino: str, detalle: str) -> ErrorValidacion:
+    return _error(FICHERO_GLOSARIO, detalle, objeto=id_termino)
+
+
+def _entero(
+    id_termino: str, campo: str, valor: object, errores: list[ErrorValidacion]
+) -> int | None:
+    if valor is None:
+        return None
+    if isinstance(valor, bool) or not isinstance(valor, int):
+        errores.append(
+            _error_termino(id_termino, f"`{campo}` tiene que ser un entero, no `{valor}`")
+        )
+        return None
+    return valor
+
+
+def _opcional(valor: object) -> str | None:
+    return None if valor is None or not str(valor).strip() else _texto(valor)
+
+
+def _cargar_termino(
+    id_termino: str, cuerpo: object, errores: list[ErrorValidacion]
+) -> Termino | None:
+    if not isinstance(cuerpo, dict):
+        errores.append(
+            _error_termino(id_termino, f"el termino `{id_termino}` no es un mapa de claves")
+        )
+        return None
+    errores.extend(
+        _error_termino(id_termino, detalle)
+        for detalle in _claves_desconocidas(cuerpo, CLAVES_TERMINO, f"el termino `{id_termino}`")
+    )
+    return Termino(
+        id=id_termino,
+        numero=_entero(id_termino, "numero", cuerpo.get("numero"), errores),
+        termino=_texto(cuerpo.get("termino")),
+        nombres=_tupla(cuerpo.get("nombres")),
+        significado=_texto(cuerpo.get("significado")),
+        definicion=_texto(cuerpo.get("definicion")),
+        contraste=_texto(cuerpo.get("contraste")),
+        fuente=_texto(cuerpo.get("fuente")),
+        sinonimos_texto=_opcional(cuerpo.get("sinonimos_texto")),
+        cuando=_opcional(cuerpo.get("cuando")),
+        trampas=_tupla(cuerpo.get("trampas")),
+        discrepancias=_cargar_discrepancias(id_termino, cuerpo.get("discrepancias"), errores),
+        notas=_cargar_notas(id_termino, cuerpo.get("notas"), errores),
+        donde=_cargar_donde(id_termino, cuerpo.get("donde"), errores),
+        consulta_ejemplo=_opcional(cuerpo.get("consulta_ejemplo")),
+        relacionados=_tupla(cuerpo.get("relacionados")),
+        orden=_entero(id_termino, "orden", cuerpo.get("orden"), errores),
+    )
+
+
+def _lista_de_mapas(
+    id_termino: str, campo: str, crudas: object, errores: list[ErrorValidacion]
+) -> list[dict]:
+    if crudas is None:
+        return []
+    if not isinstance(crudas, list):
+        errores.append(_error_termino(id_termino, f"`{campo}` tiene que ser una lista"))
+        return []
+    mapas: list[dict] = []
+    for posicion, cruda in enumerate(crudas, start=1):
+        if not isinstance(cruda, dict):
+            errores.append(
+                _error_termino(id_termino, f"la entrada {posicion} de `{campo}` no es un mapa")
+            )
+            continue
+        mapas.append(cruda)
+    return mapas
+
+
+def _cargar_discrepancias(
+    id_termino: str, crudas: object, errores: list[ErrorValidacion]
+) -> tuple[Discrepancia, ...]:
+    discrepancias: list[Discrepancia] = []
+    for cruda in _lista_de_mapas(id_termino, "discrepancias", crudas, errores):
+        errores.extend(
+            _error_termino(id_termino, detalle)
+            for detalle in _claves_desconocidas(
+                cruda, CLAVES_DISCREPANCIA, f"una discrepancia de `{id_termino}`"
+            )
+        )
+        discrepancias.append(
+            Discrepancia(
+                negocio=_texto(cruda.get("negocio")),
+                datamart=_texto(cruda.get("datamart")),
+                resuelve=_texto(cruda.get("resuelve")),
+            )
+        )
+    return tuple(discrepancias)
+
+
+def _cargar_notas(
+    id_termino: str, crudas: object, errores: list[ErrorValidacion]
+) -> tuple[str, ...]:
+    """Una nota es un texto, sin claves: un mapa aquí es un error de forma."""
+    if crudas is None:
+        return ()
+    if not isinstance(crudas, list):
+        errores.append(_error_termino(id_termino, "`notas` tiene que ser una lista de textos"))
+        return ()
+    notas: list[str] = []
+    for posicion, nota in enumerate(crudas, start=1):
+        if isinstance(nota, (dict, list)):
+            errores.append(
+                _error_termino(id_termino, f"la nota {posicion} no es un texto: las notas no llevan claves")
+            )
+            continue
+        notas.append(_texto(nota))
+    return tuple(notas)
+
+
+def _cargar_donde(
+    id_termino: str, crudas: object, errores: list[ErrorValidacion]
+) -> tuple[Ubicacion, ...]:
+    ubicaciones: list[Ubicacion] = []
+    for cruda in _lista_de_mapas(id_termino, "donde", crudas, errores):
+        errores.extend(
+            _error_termino(id_termino, detalle)
+            for detalle in _claves_desconocidas(cruda, CLAVES_DONDE, f"un `donde` de `{id_termino}`")
+        )
+        valores = cruda.get("valores") or {}
+        if not isinstance(valores, dict):
+            errores.append(
+                _error_termino(id_termino, "`valores` de un `donde` es un mapa columna -> lista")
+            )
+            valores = {}
+        ubicaciones.append(
+            Ubicacion(
+                objeto=_texto(cruda.get("objeto")),
+                columnas=_tupla(cruda.get("columnas")),
+                valores=tuple((_texto(col), _tupla(vals)) for col, vals in valores.items()),
+            )
+        )
+    return tuple(ubicaciones)
 
 
 def _detalle_yaml(exc: yaml.YAMLError) -> str:

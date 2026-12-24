@@ -1,6 +1,8 @@
 <!-- docs/referencia/08_glosario_control_costes.md -->
 # Glosario de control de costes de obra (términos 1 a 16 y 19 de Control de Costes)
 
+> **Sustituido el 2026-12-16 por `09_glosario_terminos_ruesma.md`, que MANDA** (PDF de Control de Costes, versión de 10/12/2026, 41 conceptos, con las incongruencias ya arregladas). Se conserva como rastro de cómo llegaron las definiciones; no se usa como fuente.
+>
 > Origen: correos de Juan Romero (Dir. Admón y Control de Costes) a Pablo Gris, «RV: expresiones ruemsa», del 2026-11-16, del 2026-11-17 y del 2026-11-25 · Fecha del documento: 2026-11-25
 > Incorporado a `docs/referencia/` el 2026-11-20; los términos 14, 15, 16 y 19, el 2026-11-26.
 > Llegó por correo (HTML), no en PDF ni ofimática: se transcribe literal y solo se cambia el formato. **Versión redactada**: sin pie legal, teléfonos ni direcciones.

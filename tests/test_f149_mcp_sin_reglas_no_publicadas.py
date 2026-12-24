@@ -11,7 +11,8 @@ al MCP puede citar un código de regla que no se publica o que no existe.
 Qué es «lo que llega al MCP» se decide con el MISMO código que publica, no con
 una copia:
 
-* las filas de `filas_diccionario`, `filas_reglas` y `filas_contexto`, sobre el
+* las filas de `filas_diccionario`, `filas_reglas`, `filas_contexto` y (F-054)
+  `filas_glosario`, sobre el
   diccionario cargado y con `derivar_avisos` aplicado, como en
   `PublicarDiccionarioStep.run` (los `avisos` de una ficha también son texto que
   sirve `describir_tabla`);
@@ -41,6 +42,7 @@ from etl_sigrid.domain.diccionario import Diccionario, derivar_avisos
 from etl_sigrid.infrastructure.postgres.diccionario_sql import (
     filas_contexto,
     filas_diccionario,
+    filas_glosario,
     filas_reglas,
 )
 from tests.test_f006_formato import _columna, _dicc, _ficha, _regla
@@ -77,6 +79,9 @@ def textos_al_mcp(dicc: Diccionario) -> list[tuple[str, str]]:
         textos.append((f"regla {fila[0]}", _texto(fila)))
     for fila in filas_contexto(dicc):
         textos.append((f"contexto {fila[0]}.{fila[1]}", _texto(fila)))
+    # F-054 (R9): el glosario se publica en `_meta.glosario`, que leen todos.
+    for fila in filas_glosario(dicc):
+        textos.append((f"glosario {fila[0]}", _texto(fila)))
     return textos
 
 
@@ -214,6 +219,20 @@ def test_f149_caza_una_fuera_mcp_citada_en_un_bloque_de_contexto() -> None:
     assert citas_no_publicadas(_con(contexto=contexto)) == [
         ("contexto convenciones.identidad", "R-GUIA-ETL")
     ]
+
+
+def test_f149_caza_una_fuera_mcp_citada_en_el_glosario() -> None:
+    """F-054 (R9): `_meta.glosario` también llega al MCP."""
+    from etl_sigrid.domain.glosario import Termino
+
+    termino = Termino(
+        id="incurrido", numero=13, termino="Incurrido", nombres=("incurrido",),
+        significado="Coste.", definicion="negocio", contraste="con_nota", fuente="x",
+        notas=("Se lee como dice `R-GUIA-ETL`.",),
+    )
+    dicc = replace(_con(), glosario=(termino,))
+
+    assert citas_no_publicadas(dicc) == [("glosario incurrido", "R-GUIA-ETL")]
 
 
 def test_f149_caza_una_fuera_mcp_citada_en_una_regla_publicada() -> None:

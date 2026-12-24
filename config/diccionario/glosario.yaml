@@ -1,0 +1,2181 @@
+# config/diccionario/glosario.yaml
+#
+# EL GLOSARIO DE NEGOCIO DE RUESMA (F-054). Se publica en `_meta.glosario` con el
+# resto del diccionario (paso `publicar_diccionario`, misma transaccion) y el MCP
+# lo lee bajo demanda: buscar la jerga por `nombres` antes de consultar.
+#
+# QUE ES CADA CAMPO (design §3.1 de F-054):
+#   - `termino`, `significado` («Que es»), `sinonimos_texto`, `cuando` («Cuando y
+#     como») y `trampas` son LITERALES de Control de Costes: se copian de
+#     `docs/referencia/09_glosario_terminos_ruesma.md` y NO se reescriben. Lo
+#     vigila R21 (`tests/test_f054_contenido.py`), que compara con `09`.
+#   - `contraste`, `discrepancias`, `notas`, `donde`, `consulta_ejemplo`,
+#     `nombres` y `relacionados` son del datamart: que hace HOY el dato frente a
+#     la definicion y donde vive. Una discrepancia con `resuelve: F-NNN` caduca
+#     cuando esa feature pasa a `done` (R5): entonces hay que revisar el termino.
+#
+# DUENO Y MANTENIMIENTO (D7, aprobado por el humano el 2026-12-23):
+#   1. El dueno es Control de Costes (Juan Romero). El original es el PDF
+#      «Glosario terminos Ruesma» de su carpeta «Manual Sigrid»; no se versiona.
+#   2. Cada version nueva llega por correo. Se convierte con la herramienta MCP
+#      `markitdown` sobre `docs/referencia/09_glosario_terminos_ruesma.md` (git
+#      guarda la anterior; el diff dice que cambio).
+#   3. `bash harness/init.sh` pone en rojo R21 en los terminos cuyo texto cambio.
+#      Se copian aqui los textos nuevos, se vuelve a contrastar cada uno con el
+#      dato (contraste, discrepancias, notas, donde) y se publica: es una feature
+#      `sdd=false` con su `version` +1 en `00_global.yaml`.
+#   4. Control de Costes revisa la fila publicada (`_meta.glosario`).
+#   Negocio no edita este YAML: lo edita el datamart a partir de su PDF.
+
+version: 1
+dueno: Control de Costes (Juan Romero, Dir. Administracion y Control de Costes)
+fuente: docs/referencia/09_glosario_terminos_ruesma.md (version de 10/12/2026, 41 conceptos)
+terminos:
+  abc:
+    numero: 1
+    termino: ABC
+    sinonimos_texto: Estudio Jefe de obra, planificación ABC.
+    nombres:
+    - ABC
+    - estudio jefe de obra
+    - planificacion ABC
+    significado: La revisión del presupuesto de coste que hace el jefe de obra al arrancar la obra, partida
+      a partida. Se guarda en Sigrid en una versión de Master y, desde ese momento, pasa a ser la versión
+      de referencia de cara a los comparativos y la versión vigente del master hasta la primera cuatrimestral.
+      Es la estimación de costes inicial del jefe de obra.
+    cuando: Al inicio de la obra, una vez transcurridos 45 días desde que el presupuesto está subido a
+      Sigrid o desde que se incorpora el jefe de obra, cuando el jefe de obra ya conoce el proyecto y
+      los primeros precios. Se estudian las partidas de mayor peso, hasta sumar el 90 % del importe del
+      presupuesto, incluyendo las instalaciones como partida alzada. El primer ABC es también la base
+      contra la que se calcula el objetivo revisado de los comparativos. En este ABC se realiza también
+      una primera planificación temporal valorada.
+    trampas:
+    - 'El nombre viene de clasificar las partidas por su peso en el presupuesto (análisis ABC o de Pareto):
+      se reestudian a fondo las que suman el 90 % del importe, unas 60 en una obra típica.'
+    - 'El ABC es planificación, no cierre: no dice lo ejecutado.'
+    - 'Los indirectos también se replanifican, pero el jefe de obra no puede cambiar los precios unitarios
+      del equipo de obra: los fija control de costes. Es el precio unitario que tienen asociado los recursos
+      de mano de obra (MO) que intervienen en la obra.'
+    - Los ajustes de mediciones y precios se justifican y se consensúan con el jefe de grupo. A partir
+      del ABC, dirección marca objetivos nuevos. Los nuevos objetivos de compras no son lineales, sino
+      que se calculan por unidades de compra u oficios.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 1
+    contraste: difiere
+    discrepancias:
+    - negocio: Hasta el ABC la referencia es el master 0 (coste directo) o el master v1 (indirectos y
+        proporcionales); desde el ABC, el ABC.
+      datamart: 'La ficha de `tipo_master` y el seguimiento cuentan como master vigente ''Planif Inicial'',
+        ''ABC'' y ''Cuatrimestral'': antes del ABC rige hoy la Planif Inicial cuando existe (55 obras
+        y 349 obra-meses, medido para F-165), y la misma referencia vale para todo el coste.'
+      resuelve: F-165
+    donde:
+    - objeto: mart.master_versiones_tipadas
+      columnas:
+      - tipo_master
+      - version_fec_efectiva
+      valores:
+        tipo_master:
+        - ABC
+    consulta_ejemplo: SELECT version, version_fec_efectiva, importe_total FROM mart.master_versiones_tipadas
+      WHERE obra_id = :obra_id AND ambito_id = 8 AND tipo_master = 'ABC' ORDER BY version
+    relacionados:
+    - planificacion_inicial
+    - master_version_vigente
+    - cuatrimestral_valorada
+    - oficina_tecnica
+  planificacion_inicial:
+    numero: 2
+    termino: Planificación inicial
+    sinonimos_texto: «Planif Inicial» (tipo de versión en Sigrid), plan inicial, planificación valorada
+      inicial, valorada inicial, planificación valorada contractual.
+    nombres:
+    - planificacion inicial
+    - Planif Inicial
+    - plan inicial
+    - planificacion valorada inicial
+    - valorada inicial
+    - planificacion valorada contractual
+    significado: 'La primera planificación valorada en el tiempo de una obra nueva, hecha a partir del
+      planning contractual, si existe, mientras el jefe de obra prepara el ABC: el coste fase 0 repartido
+      por meses, que después se copia a venta, y sobre esa venta se calculan los proporcionales. Es una
+      valorada teórica, basada en el contrato, que hace el departamento de control de costes para las
+      previsiones de tesorería, la planificación de resultados, etc. Se guarda como versión del master.'
+    cuando: Al arrancar la obra, desde la vista «Planificación en el tiempo» del ámbito Coste fase 0,
+      fijando la fecha inicial y el número de periodos. La realiza el departamento de control de costes.
+      Después, la planificación valorada se rehace en cada cuatrimestral (febrero, junio y octubre), consolidando
+      lo ya ejecutado; esas versiones ya no son la inicial.
+    trampas:
+    - 'No es la referencia de comparación de la obra: hasta el ABC siempre se compara contra el master
+      de Oficina técnica o Estudios (son lo mismo), exista o no planificación inicial.'
+    - No siempre existe una planificación inicial. A discreción del departamento de control de costes.
+    - Tampoco se debe entender como planificación de compras, es solo una planificación valorada en el
+      tiempo.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 2
+    contraste: difiere
+    discrepancias:
+    - negocio: 'La planificación inicial no es versión vigente ni referencia de comparación: es una valorada
+        teórica para tesorería y resultados.'
+      datamart: 'La ficha de `tipo_master` y el seguimiento cuentan como master vigente ''Planif Inicial'',
+        ''ABC'' y ''Cuatrimestral'': antes del ABC rige hoy la Planif Inicial cuando existe (55 obras
+        y 349 obra-meses, medido para F-165), y la misma referencia vale para todo el coste.'
+      resuelve: F-165
+    donde:
+    - objeto: mart.master_versiones_tipadas
+      columnas:
+      - tipo_master
+      valores:
+        tipo_master:
+        - Planif Inicial
+    - objeto: mart.fact_seguimiento_mensual
+      columnas:
+      - tipo_master
+      valores:
+        tipo_master:
+        - Planif Inicial
+    consulta_ejemplo: SELECT version, version_fec_efectiva, importe_total FROM mart.master_versiones_tipadas
+      WHERE obra_id = :obra_id AND tipo_master = 'Planif Inicial' ORDER BY ambito_id, version
+    relacionados:
+    - abc
+    - master_version_vigente
+    - cuatrimestral_valorada
+  master_version_vigente:
+    numero: 3
+    termino: Master y versión vigente del master
+    sinonimos_texto: 'Versiones master. Vigente: plan vigente, master vigente, versión en vigor. El master
+      0 es el de Oficina técnica o Estudios.'
+    nombres:
+    - master
+    - version vigente del master
+    - versiones master
+    - plan vigente
+    - master vigente
+    - version en vigor
+    significado: 'El master es el histórico de fotos del presupuesto de coste y venta fase 0 de la obra
+      en un momento del tiempo. Cada foto es una versión numerada (ámbitos 8 de coste y 11 de venta en
+      Sigrid). La versión vigente es la que rige como plan en un mes dado: la última de tipo ABC o Cuatrimestral
+      con fecha anterior a ese mes. Mientras no hay ABC, la referencia para el coste directo es el master
+      de Oficina técnica o Estudios (master 0); para los indirectos y proporcionales, a diferencia del
+      coste directo, el master de referencia inicial es el master v1.'
+    cuando: Cada master es una foto del coste o la venta fase 0. Se guarda una al terminar cada cierre
+      mensual (cuando control de costes entrega el resumen de magnitudes), otra con el ABC y otra en cada
+      planificación cuatrimestral; también la planificación inicial, cuando se hace. En la ventana de
+      mantenimiento de fases se anota a qué corresponde cada versión, por ejemplo «cierre octubre-22»
+      o «planificación valorada junio-22».
+    trampas:
+    - La versión que vale depende de la pregunta. Para ver cómo ha cambiado el previsto en el mes, fase
+      0 frente a la versión N-1 (el cierre anterior). Para comparar lo planificado en su momento frente
+      al real, la versión vigente en ese mes (ABC o cuatrimestral), no la última, que ya incorpora lo
+      real de los meses pasados.
+    - Las versiones de tipo «Cierre mensual» no sustituyen al plan vigente.
+    - 'La planificación inicial, cuando existe, se guarda como versión del master pero no es versión vigente:
+      es una valorada teórica para previsiones de tesorería y de resultados. Antes del ABC, la referencia
+      es el master 0 para el coste directo y el master v1 para los indirectos y proporcionales.'
+    - La versión vigente cambia cuando se guarda el ABC y con cada nueva cuatrimestral.
+    - El master 0 (Oficina técnica o Estudios) es inamovible.
+    - 'El master de referencia inicial no es el mismo para todo el coste: master 0 para el coste directo
+      y master v1 para los indirectos y proporcionales.'
+    - En el master, «fase» es el número de versión (v0, v1…), no un mes.
+    - En los master, la planificación de compras del jefe de obra se guarda en la pestaña «Descomposición»;
+      en fase 0 esa pestaña es la de Estudios y la del jefe de obra es «Planificación compras».
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 3
+    contraste: difiere
+    discrepancias:
+    - negocio: 'Vigente en un mes: la última ABC o Cuatrimestral con fecha ANTERIOR a ese mes.'
+      datamart: 'Decisión del humano (D2 (b) de F-165, 2026-11-26): una versión rige desde el mes de su
+        nombre (la Cuatrimestral de febrero, ya en febrero). Falta que Control de Costes confirme cuál
+        de las dos vale.'
+      resuelve: NEGOCIO
+    - negocio: Antes del ABC, master 0 para el coste directo y master v1 para indirectos y proporcionales;
+        la planificación inicial no es versión vigente.
+      datamart: 'La ficha de `tipo_master` y el seguimiento cuentan como master vigente ''Planif Inicial'',
+        ''ABC'' y ''Cuatrimestral'': antes del ABC rige hoy la Planif Inicial cuando existe (55 obras
+        y 349 obra-meses, medido para F-165), y la misma referencia vale para todo el coste.'
+      resuelve: F-165
+    donde:
+    - objeto: mart.fact_seguimiento_mensual
+      columnas:
+      - version_master
+      - tipo_master
+      valores:
+        escenario:
+        - Coste Planificado
+    - objeto: mart.master_versiones_tipadas
+      columnas:
+      - version
+      - tipo_master
+      - tiene_reparto
+    consulta_ejemplo: SELECT anio_mes, version_master, tipo_master, sum(importe_mes) AS coste_planificado_mes
+      FROM mart.fact_seguimiento_mensual WHERE obra_id = :obra_id AND escenario = 'Coste Planificado'
+      GROUP BY 1, 2, 3 ORDER BY 1
+    relacionados:
+    - abc
+    - planificacion_inicial
+    - cuatrimestral_valorada
+    - oficina_tecnica
+    - coste_previsto
+    - fase_0
+  cierre_mensual:
+    numero: 4
+    termino: Cierre mensual
+    sinonimos_texto: Cierre, cierre económico, cierre de mes, fase de cierre.
+    nombres:
+    - cierre mensual
+    - cierre
+    - cierre economico
+    - cierre de mes
+    - fase de cierre
+    significado: |-
+      El proceso de fin de mes que fija la venta y el coste a origen hasta la fecha y la previsión de cómo acabará la obra. Conceptos:
+
+      - Venta: el avance de ingresos que nos reconocemos hasta la fecha (producción), siempre en PEC.
+      - Gasto total: suma de costes directos, costes indirectos y costes proporcionales.
+      - Beneficio: resultado de restar el gasto total a la venta.
+    cuando: 'Cada mes y por obra, en este orden: crear la fase del mes (del día 1 al último del mes);
+      imputar a su partida todo el coste incurrido (albaranes, proformas, facturas, partes de trabajo
+      y previsiones, así como determinados costes que entran directamente desde contabilidad como asiento
+      contable), que es tarea de los administrativos de obra; meter las mediciones de coste y de venta,
+      que hace el jefe de obra; y calcular los proporcionales y analizar las desviaciones con los informes
+      de cierre (análisis de coste, detalle por partidas, fase 0 frente a master y planificado frente
+      a real), que hace control de costes. Control de costes prepara el resumen de magnitudes y en ese
+      momento se guarda el master del mes. Cada cifra viene en pareja: la del mes y la acumulada a origen.'
+    trampas:
+    - La factura prevalece sobre el albarán. Un albarán ya facturado solo se tiene en cuenta si su factura
+      es del mes siguiente.
+    - 'La medición a origen de una partida no puede superar la de fase 0: si la supera, primero se corrige
+      fase 0.'
+    - El informe de análisis de coste marca desviación si el avance de venta y el de gasto difieren más
+      de un 5 %, o si el precio incurrido se aleja más de un 5 % del precio previsto en fase 0.
+    - 'Una versión master de cierre mensual no es plan: no sustituye a la vigente.'
+    - 'La venta es el avance de ingresos que nos reconocemos y puede no coincidir con la certificación,
+      que es lo que se factura a la propiedad. La venta está siempre en PEC: si hay coeficientes, los
+      lleva.'
+    - 'Los albaranes con referencia PREV son previsiones que se van anulando en los cierres y se crean
+      de nuevo: no son albaranes pendientes de facturar. Los IMPUT o IMPU son reimputaciones y no cuentan
+      en el análisis de albaranes.'
+    - 'El coste de Sigrid no cuadra directamente con la hoja de cierre: la hoja añade el almacén (incurrido
+      sin partida asignada) y los amortizables, que van en indirectos.'
+    - 'Hay obras o fases llevadas con coste incurrido puro, sin mediciones ni precios en las partidas:
+      su valorado sale a cero y no es un error.'
+    - El coste se imputa por el centro de coste de la línea de detalle, que prevalece sobre la obra. Lo
+      normal es que la obra y el centro de coste de la línea coincidan con los de la cabecera del documento,
+      pero excepcionalmente pueden ser diferentes.
+    - 'La cifra a origen ya es acumulada: para una serie de meses se suman las cifras del mes, nunca las
+      de origen.'
+    - No confundir con el cierre definitivo de la obra, que se hace al terminarla.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 4
+    contraste: difiere
+    discrepancias:
+    - negocio: 'Los albaranes con referencia PREV son previsiones y los IMPUT o IMPU, reimputaciones:
+        no son albaranes pendientes de facturar.'
+      datamart: '`compras.v_pbi_albaranes_sin_facturar` y `tesoreria.albaranes_pendientes_neto` los cuentan
+        como pendientes de facturar (2026-12-16: PREV 239,24 M€ e IMPU 30,77 M€ de 291,35).'
+      resuelve: F-177
+    notas:
+    - Los conceptos (venta, gasto total, beneficio) y su signo coinciden con `cierre.v_pbi_cierre_resumen`;
+      la venta del cierre va en PEC, sin el coeficiente añadido (`final_importe`).
+    donde:
+    - objeto: cierre.v_pbi_cierre_resumen
+      columnas:
+      - concepto
+      - ejecutado_mes
+      - ejecutado_origen
+      - final_importe
+      valores:
+        concepto:
+        - VENTA
+        - GASTOS
+        - BENEFICIO
+    consulta_ejemplo: SELECT concepto, ejecutado_mes, ejecutado_origen, final_importe FROM cierre.v_pbi_cierre_resumen
+      WHERE obra_id = :obra_id AND anio_mes = :mes ORDER BY orden_concepto
+    relacionados:
+    - hoja_cierre
+    - prevision
+    - reimputacion
+    - incurrido
+  fase_0:
+    numero: 5
+    termino: Fase 0
+    sinonimos_texto: Previsto, presupuesto vivo, fase viva, coste previsto, venta prevista, coste fase
+      0, venta fase 0.
+    nombres:
+    - fase 0
+    - previsto
+    - presupuesto vivo
+    - fase viva
+    - coste previsto
+    - venta prevista
+    - coste fase 0
+    - venta fase 0
+    significado: 'La fase del presupuesto que recoge lo previsto a fin de obra en cada momento del tiempo;
+      por lo tanto, es una fase viva del presupuesto, ya sea de coste o de venta. Cada ámbito tiene su
+      fase 0: la de coste recoge las mediciones reales que se van a ejecutar, a precio de coste; sobre
+      ella se planifica, y su pestaña «Planificación compras» es la planificación de compras del jefe
+      de obra. La de venta refleja las mediciones acordadas con la DF, coincidan o no con las reales,
+      y los precios del presupuesto firmado con el cliente, además de las órdenes de cambio aprobadas.'
+    cuando: Para saber cómo está la obra hoy y compararla con el master vigente o con lo ejecutado. También
+      aparece como oferta de referencia dentro de los comparativos, si nos referimos al ámbito coste.
+      La mantiene el jefe de obra, que es quien planifica en ella tanto las mediciones como las compras,
+      y se revisa en cada cierre mensual. Si cambia la venta prevista, hay que recalcular los proporcionales
+      en fase 0.
+    trampas:
+    - 'No guarda historia: cada día se sobrescribe. Para ver cómo era antes hay que ir a su foto en el
+      master.'
+    - 'Que la medición de coste fase 0 no coincida con la de venta fase 0 no es un error: una es la real
+      y otra la contratada o aprobada por la DF.'
+    - Al adjudicar un comparativo, Sigrid solo actualiza el precio unitario de coste fase 0, nunca la
+      medición. Si se cambian mediciones o se añaden productos en las ofertas, fase 0 no se actualiza.
+    - No es el master 0 (Estudios). «Fase 0» en los ámbitos reales es el previsto; «versión 0» en el master
+      es Estudios.
+    - La fase 0 es el planificado actual. El ABC y las cuatrimestrales son fotos del planificado en un
+      momento concreto, guardadas en el master; el master vigente es la referencia para medir desviaciones,
+      no el planificado de hoy.
+    - 'La medición a origen de una partida no puede superar la de fase 0: si la supera, primero se corrige
+      fase 0.'
+    - En coste fase 0, la pestaña «Descomposición» (el descompuesto de Estudios) pierde sentido, porque
+      las mediciones se van actualizando. Para comparar con Estudios hay que ir al master 0.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 5
+    contraste: coincide
+    donde:
+    - objeto: stg.presupuesto
+      columnas:
+      - fase_num
+      - ambito_id
+      - importe
+    - objeto: stg.plan_mensual_fase0
+      columnas:
+      - ambito_id
+      - importe_mes
+      valores:
+        ambito_id:
+        - '3'
+        - '7'
+    consulta_ejemplo: SELECT ambito_id, sum(importe) AS importe_fase_0 FROM stg.presupuesto WHERE obra_id
+      = :obra_id AND fase_num = 0 AND ambito_id IN (3, 7) GROUP BY ambito_id
+    relacionados:
+    - coste_previsto
+    - master_version_vigente
+  objetivo:
+    numero: 6
+    termino: Objetivo
+    sinonimos_texto: 'Objetivo de compras, coste objetivo, oferta objetivo. ObjetivoRev u objetivo revisado:
+      el que se fija después del ABC.'
+    nombres:
+    - objetivo
+    - objetivo de compras
+    - coste objetivo
+    - oferta objetivo
+    - ObjetivoRev
+    - objetivo revisado
+    significado: 'El porcentaje de mejora sobre el coste directo de estudio que marca dirección para alcanzar
+      el beneficio previsto de la obra. Hay dos: uno para obra civil y otro para el conjunto de las instalaciones.
+      En cada comparativo se refleja como una oferta ficticia «Objetivo»: una copia de la oferta Oficina
+      técnica con ese porcentaje aplicado como descuento. En teoría, este objetivo se revisará tras el
+      ABC, apareciendo entonces el objetivo revisado, que ya no será lineal, sino que cada unidad de compra
+      tendrá un objetivo diferente; en la práctica, dirección no siempre lo revisa.'
+    cuando: Dirección lo entrega en la hoja «Objetivo de Compras» al asignar la obra al jefe de obra,
+      y es la referencia de los comparativos hasta el ABC (unos 45 días). Cuando el jefe de obra entrega
+      el ABC, en teoría dirección marca objetivos nuevos y los comparativos pasan a llevar las ofertas
+      «Planificación» y «ObjetivoRev» en lugar de «Oficina técnica» y «Objetivo».
+    trampas:
+    - 'No es un proveedor: no cuenta en el número de ofertantes, la oferta más baja ni el ahorro. Esto
+      en referencia a la oferta objetivo que introducimos en el comparativo.'
+    - Objetivo y ObjetivoRev parten de bases distintas (el estudio o la planificación del jefe de obra).
+      Comparar adjudicaciones de antes y de después del ABC contra «el objetivo» mezcla dos referencias.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 6
+    contraste: con_nota
+    notas:
+    - 'La oferta ficticia Objetivo se reconoce en `compras.comparativo_ofertas` (`familia_ficticia = ''OBJETIVO''`),
+      y `compras.comparativo_objetivo` dice si su base es el ABC o los estudios (`base_regla`). El ObjetivoRev
+      no se separa por su nombre: es la oferta OBJETIVO de un comparativo con base ABC.'
+    donde:
+    - objeto: compras.comparativo_objetivo
+      columnas:
+      - porcentaje_objetivo
+      - base_regla
+      valores:
+        base_regla:
+        - ABC
+        - ESTUDIOS
+    - objeto: compras.comparativo_ofertas
+      columnas:
+      - es_ficticia
+      - familia_ficticia
+      valores:
+        familia_ficticia:
+        - OBJETIVO
+    relacionados:
+    - comparativo
+    - abc
+    - unidad_compra
+  oficina_tecnica:
+    numero: 7
+    termino: Oficina técnica (como origen de un precio o una planificación)
+    sinonimos_texto: Estudio, coste de estudio, descompuesto de estudios, OT. Master 0.
+    nombres:
+    - oficina tecnica
+    - estudio
+    - coste de estudio
+    - descompuesto de estudios
+    - OT
+    - master 0
+    significado: El precio o descompuesto que sale del estudio de la oferta, hecho por la oficina técnica.
+      Se importa a Sigrid al adjudicar la obra como coste de estudio y queda bloqueado, solo para consulta.
+      En los comparativos es la oferta ficticia «Oficina técnica».
+    cuando: Es la referencia de precio de los comparativos hasta que el jefe de obra entrega el ABC (unos
+      45 días). En la oferta Oficina técnica se ponen la medición y el precio unitario del descompuesto
+      de estudios; si un producto no estaba en el estudio, va a cero. Desde el ABC la sustituye la oferta
+      «Planificación».
+    trampas:
+    - 'Es una referencia interna, no una oferta: se excluye de cualquier análisis de mercado.'
+    - Por defecto el comparativo copia cantidades y precios del DPC (la planificación). Si la planificación
+      ya cambió, hay que poner a mano los de oficina técnica. Es la única oferta del comparativo en la
+      que se puede tocar la medición; en las ofertas reales está prohibido. El propósito de esto es poder
+      contar con un importe exacto de estudios (OT) referente a la unidad que se está comparando.
+    - Es la referencia inicial del coste directo. Para los indirectos y proporcionales, la referencia
+      inicial es el master v1, no el master 0.
+    - 'Los descompuestos de estudio no sirven para planificar: no son productos válidos porque no llevan
+      cuenta analítica ni naturaleza.'
+    - Si una partida no tiene descompuesto de estudios, el precio se estima a partir del de la partida;
+      debe ser un caso residual.
+    - 'Para consultar el descompuesto de Estudios hay que ir al master 0: en coste fase 0 la pestaña «Descomposición»
+      pierde sentido porque las mediciones se actualizan.'
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 7
+    contraste: difiere
+    discrepancias:
+    - negocio: Es la referencia inicial del coste directo; para los indirectos y proporcionales, la referencia
+        inicial es el master v1.
+      datamart: 'La ficha de `tipo_master` y el seguimiento cuentan como master vigente ''Planif Inicial'',
+        ''ABC'' y ''Cuatrimestral'': antes del ABC rige hoy la Planif Inicial cuando existe (55 obras
+        y 349 obra-meses, medido para F-165), y la misma referencia vale para todo el coste.'
+      resuelve: F-165
+    donde:
+    - objeto: descompuestos.v_pbi_estudio
+      columnas:
+      - naturaleza_codigo
+      - importe_total
+    - objeto: descompuestos.lineas
+      columnas:
+      - origen
+      valores:
+        origen:
+        - ESTUDIO
+        - MASTER_ESTUDIO
+    - objeto: compras.comparativo_ofertas
+      columnas:
+      - familia_ficticia
+      valores:
+        familia_ficticia:
+        - OFICINA_TECNICA
+    consulta_ejemplo: SELECT partida_id, sum(importe_total) AS importe_estudio FROM descompuestos.v_pbi_estudio
+      WHERE obra_id = :obra_id GROUP BY partida_id ORDER BY 2 DESC
+    relacionados:
+    - abc
+    - master_version_vigente
+    - descompuesto_planificado
+  comparativo:
+    numero: 8
+    termino: Comparativo
+    sinonimos_texto: Comparativo de ofertas, cuadro comparativo.
+    nombres:
+    - comparativo
+    - comparativo de ofertas
+    - cuadro comparativo
+    significado: El documento de compras que pone lado a lado las ofertas de varios proveedores para una
+      misma unidad de compra, y deja constancia de a quién se adjudica. Pasa por un circuito de firmas
+      (jefe de obra, jefe de grupo, dirección de compras…) y acaba en contrato.
+    cuando: Siempre se crea desde el Documento de Planificación de Compras (DPC), seleccionando las partidas;
+      si es de instalaciones, se marca ese tipo de comparativo (serie propia, ya que el proceso de firmas
+      es diferente). Se añaden las ofertas ficticias (Oficina técnica o Planificación, y Objetivo u ObjetivoRev,
+      según sea antes o después del ABC) y al menos tres ofertas reales, todas en estado «Recibida» (REB).
+      Después se generan las condiciones, se valida y se firma. Firmado queda en APR, administración genera
+      el contrato y la oferta adjudicada actualiza el precio de coste fase 0. Para compras de menos de
+      3.000 € existe el comparativo directo, que lleva las ofertas ficticias pero no exige un mínimo de
+      ofertas reales
+    trampas:
+    - 'Dentro hay ofertas ficticias (Oficina técnica o Planificación, Objetivo u ObjetivoRev): pueden
+      ser casi la mitad de las ofertas registradas en Sigrid. El número de ofertantes y el ahorro solo
+      cuentan las reales.'
+    - 'Prohibido cambiar mediciones o añadir líneas en las ofertas: se cambian en la planificación de
+      compras de la fase 0 y se actualiza el comparativo. Si no, el precio adjudicado no llega a fase
+      0.'
+    - 'Un comparativo firmado no se modifica: cualquier cambio pasa por compras.'
+    - Una ampliación lleva el código del comparativo maestro más una letra (A, B…) y solo admite una oferta
+      de la empresa ya contratada.
+    - 'Si un comparativo rechazado vuelve al estado inicial, la oferta rechazada se queda en él. Para
+      modificarla hay que duplicarla y proponer la copia, porque Sigrid no deja proponer dos veces la
+      misma oferta. Por eso un mismo proveedor puede aparecer dos veces: el número de ofertantes se cuenta
+      por proveedor, no por oferta.'
+    - 'Los comparativos de instalaciones tienen serie propia y otro circuito de firmas: al medir plazos
+      o circuitos, hay que separarlos de los de obra civil.'
+    - Al adjudicar, solo se actualiza el precio unitario de coste fase 0, nunca la medición.
+    - En los comparativos directos puede haber una sola oferta real; eso no es falta de concurrencia.
+      Al medir el número de ofertantes, hay que separarlos de los ordinarios.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 8
+    contraste: difiere
+    discrepancias:
+    - negocio: El número de ofertantes se cuenta por proveedor y solo con las ofertas reales; los comparativos
+        de instalaciones (serie propia) y los directos (menos de 3.000 €) se separan al medir.
+      datamart: '`compras.comparativos.n_ofertas_reales` cuenta OFERTAS reales: un proveedor con dos ofertas
+        cuenta dos (los ofertantes salen de `compras.comparativo_ofertas` por `proveedor_id`, sin las
+        ficticias). Los de instalaciones solo se reconocen por el prefijo del código (COMINST, 619 de
+        20.955) y los directos no se distinguen: falta saber cómo se reconocen en Sigrid.'
+      resuelve: NEGOCIO
+    donde:
+    - objeto: compras.comparativos
+      columnas:
+      - codigo_comparativo
+      - n_ofertas_reales
+      - ahorro_concurso
+    - objeto: compras.comparativo_ofertas
+      columnas:
+      - proveedor_id
+      - es_ficticia
+    consulta_ejemplo: SELECT c.codigo_comparativo, count(DISTINCT o.proveedor_id) FILTER (WHERE NOT o.es_ficticia)
+      AS ofertantes, max(c.n_ofertas_reales) AS ofertas_reales FROM compras.comparativos c JOIN compras.comparativo_ofertas
+      o ON o.comparativo_id = c.comparativo_id WHERE c.obra_id = :obra_id GROUP BY c.codigo_comparativo
+      ORDER BY 1
+    relacionados:
+    - objetivo
+    - oficina_tecnica
+    - dpc
+    - unidad_compra
+  liquidatoria:
+    numero: 9
+    termino: Liquidatoria (factura o albarán liquidatorio, liquidación del contrato)
+    sinonimos_texto: Factura de liquidación, factura última y liquidatoria, factura final, última factura,
+      cierre del contrato. «Carta de liquidación» es la que se pide cuando la última factura no lo indica.
+    nombres:
+    - liquidatoria
+    - factura liquidatoria
+    - albaran liquidatorio
+    - liquidacion del contrato
+    - factura de liquidacion
+    - factura ultima y liquidatoria
+    - factura final
+    - ultima factura
+    - cierre del contrato
+    - carta de liquidacion
+    significado: 'El documento final de un contrato de compra, que cierra las cuentas con el proveedor:
+      la factura (o el albarán o proforma) liquidatoria. La liquidación del contrato es el proceso de
+      cerrarlo saldando lo pendiente.'
+    cuando: Al terminar los trabajos del contrato. Los administrativos de obra la marcan en Sigrid con
+      una alarma de texto en el documento y avisan por correo al departamento financiero. Hasta la liquidatoria,
+      el IVA de las facturas de los industriales (con o sin aporte de materiales) se difiere; desde ella
+      ya no se difiere y no debería llegar ninguna factura más. Si, por error, la última factura de los
+      trabajos no se pidió como liquidatoria, se pide al industrial una carta de liquidación.
+    trampas:
+    - 'La marca es texto libre de una alarma, no un campo: puede faltar o estar mal escrita.'
+    - Un contrato pendiente de carta de liquidación está cerrado igualmente.
+    - No confundir con la liquidación de la retención de garantía, la del IVA ni la liquidación final
+      con el cliente.
+    - 'Una factura del mismo contrato posterior a la liquidatoria solo es correcta si corresponde a trabajos
+      adicionales encargados después de la liquidación: entonces debe venir como «factura única y liquidatoria»,
+      ya no es a origen y se carga a la obra (no es postventa). No confundir con la «factura última y
+      liquidatoria», que es la que cierra el contrato.'
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 9
+    contraste: coincide
+    donde:
+    - objeto: compras.documento_liquidatoria
+      columnas:
+      - marca_liquidacion
+      - es_liquidatoria
+      - pendiente_carta_liquidacion
+      valores:
+        marca_liquidacion:
+        - LIQUIDATORIA
+        - CARTA_LIQUIDACION
+    - objeto: compras.documento_alarmas
+      columnas:
+      - clase_liquidacion
+      valores:
+        clase_liquidacion:
+        - LIQUIDATORIA
+    consulta_ejemplo: SELECT tipo_documento, marca_liquidacion, count(*) AS documentos FROM compras.documento_liquidatoria
+      WHERE fecha_alta >= :desde GROUP BY 1, 2 ORDER BY 1, 2
+    relacionados:
+    - alarma_ventana_texto
+    - contrato_interno
+  costes_proporcionales:
+    numero: 10
+    termino: Costes proporcionales y «generales»
+    sinonimos_texto: CP, gastos proporcionales, periodificables, «Generales».
+    nombres:
+    - costes proporcionales
+    - CP
+    - gastos proporcionales
+    - periodificables
+    - generales
+    - proporcionales
+    significado: Todos los costes de la obra que se calculan como un porcentaje de la venta. Al adjudicar
+      la obra se cargan en Sigrid los proporcionales de estudio (master 0), a título informativo, y los
+      reales que tendrá la obra (master 1), que después pueden cambiar. Los habituales son un 9 % de estructura,
+      un 1 % de postventa (2 % en viviendas) y otros como el TRC, los avales o la contratación, además
+      de los gastos de delegación o de calidad y medioambiente. Algunos son directamente imputables a
+      la obra (avales, TRC); otros son una tasa de aportación al sostenimiento de la estructura (el 9
+      %). En el árbol de Sigrid se ven en verde. En el cuadro de cierre aparecen como «Generales»; el
+      9 % de estructura es la aportación de la obra a los gastos generales de la empresa
+    cuando: En cada cierre, con la venta del mes ya cerrada (candado), desde el coste del mes con Acciones
+      → Calcular periodificables. Lo mismo en coste fase 0, porque si cambia la venta prevista cambian
+      los proporcionales de toda la obra; en fase 0 no hace falta cerrar la fase. También se recalculan
+      al hacer cada planificación valorada. Los calcula el departamento de control de costes.
+    trampas:
+    - 'Se calculan sobre la venta: si se lanzan antes de meter y cerrar la venta del mes, salen mal.'
+    - Olvidar recalcularlos en fase 0 deja el previsto de la obra descuadrado y la vista resumen de Sigrid
+      con cifras erróneas.
+    - 'En el cierre se llaman «Generales», pero no son los gastos generales de la empresa en sí: son la
+      parte que se imputa a la obra.'
+    - La referencia inicial de los proporcionales es el master v1, no el master 0, que es solo informativo.
+    - El 1 % (o 2 %) de postventa es una provisión, no el coste real de postventa.
+    - En Sigrid, «periodificables» son los proporcionales; no hay que confundirlos con los amortizables
+      de la hoja de cierre.
+    - Los GG del presupuesto de venta al cliente (el GG+BI que separa el PEM del PEC) son un coeficiente
+      de venta, no un coste
+    - 'Algunos proporcionales, como los avales o la postventa, son provisiones: el coste real entra después
+      por asiento contable y la diferencia con lo provisionado genera un resultado'
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 10
+    contraste: difiere
+    discrepancias:
+    - negocio: La referencia inicial de los proporcionales es el master v1, no el master 0, que es solo
+        informativo.
+      datamart: 'La ficha de `tipo_master` y el seguimiento cuentan como master vigente ''Planif Inicial'',
+        ''ABC'' y ''Cuatrimestral'': antes del ABC rige hoy la Planif Inicial cuando existe (55 obras
+        y 349 obra-meses, medido para F-165), y la misma referencia vale para todo el coste.'
+      resuelve: F-165
+    notas:
+    - 'En el coste real, el `importe_mes` de `categoria = ''CP''` es lo calculado con «Calcular periodificables»;
+      casi no tiene «Imp. Incurrido» (`total_incurrido`): ver el término `incurrido`.'
+    - 'El postventa provisionado no es igual en el término 10 (1 %, 2 % en viviendas) y en el 15 (además,
+      0,5 % en Ahorramas): pendiente de que Control de Costes lo pula.'
+    donde:
+    - objeto: mart.fact_seguimiento_mensual
+      columnas:
+      - categoria
+      - importe_mes
+      valores:
+        categoria:
+        - CP
+    - objeto: cierre.v_pbi_cierre_resumen
+      columnas:
+      - concepto
+      valores:
+        concepto:
+        - GENERALES
+    consulta_ejemplo: SELECT anio_mes, sum(importe_mes) AS proporcionales_mes FROM mart.fact_seguimiento_mensual
+      WHERE obra_id = :obra_id AND escenario = 'Coste Real' AND categoria = 'CP' GROUP BY 1 ORDER BY 1
+    relacionados:
+    - amortizables_periodificables
+    - costes_indirectos
+    - postventa
+    - incurrido
+  costes_indirectos:
+    numero: 11
+    termino: Costes indirectos
+    sinonimos_texto: Indirectos, CI, costes indirectos de obra, gastos de obra.
+    nombres:
+    - costes indirectos
+    - indirectos
+    - CI
+    - costes indirectos de obra
+    - gastos de obra
+    significado: Los costes de la obra que no se asignan a una unidad de obra concreta, sino a la obra
+      en su conjunto, y que dependen sobre todo de su duración. Son el equipo de obra (jefe de grupo,
+      jefe de obra, encargado, capataz, técnico de prevención, administrativo…), las casetas, los medios
+      auxiliares comunes y partidas como las tasas de ocupación de vía o las sanciones. En el árbol de
+      Sigrid se ven en azul; los directos van en negro y los proporcionales en verde.
+    cuando: Se planifican en el estudio y se replanifican en el ABC y en cada cuatrimestral. El jefe de
+      obra replanifica plazos y cantidades, pero los precios unitarios del equipo de obra los fija control
+      de costes. Se imputan mes a mes mientras dura la obra, sobre todo con los partes de trabajo del
+      equipo de obra y, en algunas partidas, con asientos contables que llegan de financiero.
+    trampas:
+    - La referencia inicial es el master v1, no el master 0 (igual que en los proporcionales).
+    - La hoja de cierre suma a los indirectos los amortizables, que no están en Sigrid.
+    - 'Dependen del plazo, no de la producción: si la obra se alarga, el indirecto crece aunque la venta
+      no cambie.'
+    - No son los proporcionales ni los «Generales» del cuadro de cierre (término 10).
+    - 'Los avales no son indirectos aunque su coste real entre por asiento contable: son un proporcional
+      provisionado (término 10).'
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 11
+    contraste: difiere
+    discrepancias:
+    - negocio: La referencia inicial de los indirectos es el master v1, no el master 0; la hoja de cierre
+        les suma los amortizables.
+      datamart: 'La ficha de `tipo_master` y el seguimiento cuentan como master vigente ''Planif Inicial'',
+        ''ABC'' y ''Cuatrimestral'': antes del ABC rige hoy la Planif Inicial cuando existe (55 obras
+        y 349 obra-meses, medido para F-165), y la misma referencia vale para todo el coste. Los amortizables
+        no están en el datamart (término 18).'
+      resuelve: F-165
+    donde:
+    - objeto: mart.fact_seguimiento_mensual
+      columnas:
+      - categoria
+      valores:
+        categoria:
+        - CI
+    - objeto: cierre.v_pbi_cierre_resumen
+      columnas:
+      - concepto
+      valores:
+        concepto:
+        - INDIRECTOS
+    relacionados:
+    - costes_proporcionales
+    - amortizables_periodificables
+  retencion_garantia:
+    numero: 12
+    termino: Retención de garantía
+    sinonimos_texto: Retención, fondo de garantía, garantía retenida.
+    nombres:
+    - retencion de garantia
+    - retencion
+    - fondo de garantia
+    - garantia retenida
+    significado: 'Un porcentaje que se descuenta del pago de cada factura o certificación como garantía
+      de buena ejecución, y se devuelve al acabar el plazo de garantía. Va en dos sentidos: la que retenemos
+      a los proveedores (dinero que les debemos) y la que nos retiene el cliente (dinero que nos debe).'
+    cuando: 'El porcentaje y el vencimiento los fija cada contrato. La retención se practica en cada factura
+      o certificación. A los subcontratistas les suele vencer a los 12 meses de la RPO (recepción provisional
+      de la obra), salvo que el contrato diga otra cosa. La que nos retiene el cliente depende de su contrato:
+      suele ser también un año desde la RPO, pero puede ser de 15 meses o de otro plazo. La devolución
+      no es automática: el industrial debe solicitarla expresamente a Ruesma con el modelo corporativo,
+      y se inicia un proceso de validaciones. Si el contrato lo prevé, al terminar la obra el industrial
+      puede entregar un aval por el importe retenido, y entonces se le devuelven las retenciones antes
+      de su vencimiento.'
+    trampas:
+    - 'No mezclar los dos sentidos: retenido a proveedores y retenido por clientes son saldos opuestos.'
+    - El saldo vivo a proveedores que manda es el de contabilidad, no el de los efectos.
+    - 'La retención que figura en el albarán y la de su factura son la misma: no se suman.'
+    - No es la retención de IRPF ni otros descuentos que aparecen en la factura.
+    - El vencimiento se cuenta desde la RPO, no desde la fecha de cada factura. Mientras la obra no tenga
+      RPO, la retención no tiene fecha de vencimiento cierta.
+    - 'Que una retención haya vencido no significa que se haya devuelto: la devolución exige la solicitud
+      del industrial y las validaciones'
+    - 'Los cargos de postventa (notas de cargo) se descuentan de la retención: reducen lo que se le devuelve
+      al industrial, pero no son una devolución'
+    - 'Una retención devuelta antes de vencer puede ser correcta: el industrial la ha sustituido por un
+      aval. La garantía sigue existiendo, ahora en forma de aval. No es un error ni un pago anticipado
+      indebido.'
+    - Las facturas de industriales llevan retención aunque vayan fuera de contrato.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 12
+    contraste: difiere
+    discrepancias:
+    - negocio: El vencimiento se cuenta desde la RPO (recepción provisional de la obra); a los subcontratistas
+        les suele vencer a los 12 meses.
+      datamart: '`retenciones.fin_obra` cuenta desde el inicio de garantía del contrato con el cliente
+        y, si no lo hay, desde la última cuatrimestral + 1 mes (`fuente_fin_obra`; decisión del humano,
+        F-095 y F-110); la recepción provisional es informativa (`fecha_recepcion_provisional`). Falta
+        que Control de Costes confirme si ese inicio de garantía es la RPO.'
+      resuelve: NEGOCIO
+    notas:
+    - 'Lo demás coincide: van en dos sentidos que no se mezclan (`retenciones` para proveedores y clientes)
+      y la de un albarán y la de su factura son la misma.'
+    donde:
+    - objeto: retenciones.fin_obra
+      columnas:
+      - fecha_fin_obra
+      - fuente_fin_obra
+      - fecha_recepcion_provisional
+      - fecha_vencimiento
+    - objeto: compras.facturas
+      columnas:
+      - importe_retencion_garantia
+    consulta_ejemplo: SELECT codigo_obra, fecha_fin_obra, fuente_fin_obra, fecha_recepcion_provisional,
+      fecha_vencimiento FROM retenciones.fin_obra WHERE obra_id = :obra_id
+    relacionados:
+    - postventa
+  incurrido:
+    numero: 13
+    termino: Incurrido / coste incurrido
+    sinonimos_texto: Coste real, coste incurrido, coste imputado, «lo que se ha gastado», coste de la
+      fase, y lo creativo que se quiera poner alguno.
+    nombres:
+    - incurrido
+    - coste incurrido
+    - coste real
+    - coste imputado
+    - lo que se ha gastado
+    - coste de la fase
+    significado: 'Es el coste registrado e imputado a una unidad de coste, sea capitulo, subcapitulo o
+      partida, a una fecha de cierre. Lo integran todos los documentos de compra: albaranes no facturados
+      (incluye proformas), facturas recibidas y partes de trabajo, prevaleciendo para el cálculo del mismo
+      el documento factura. Para determinadas partidas de costes indirectos (tasas ocupación de vía, avales,
+      sanciones, etc) el coste incurrido lo componen, además de los anteriores, los asientos contables
+      (sin documentos) registrados. El coste incurrido es también el importe del coste incurrido en el
+      cierre de obra (mes n), ya sea a origen o parcial.'
+    cuando: Se puede calcular en cualquier momento el coste total incurrido, pero lo normal es que se
+      fije en cada cierre mensual. La fase de coste del mes, una vez cerrada, es la cifra de referencia
+      para contrastarlo con los documentos. Lo alimentan los administrativos de obra al registrar albaranes
+      y proformas, previsiones de coste, partes de trabajo y asientos que llegan del dpto financiero (solo
+      indirectos y promoción delegada).
+    trampas:
+    - No es lo facturado. Cuenta lo entregado por su fecha de entrega, aunque la factura llegue el mes
+      siguiente.
+    - Manda la imputación de la factura. Si la factura pasa un albarán a otra partida, el incurrido se
+      mueve con ella. Por eso, sumar albaranes por partida no cuadra. Si el documento albaran facturado
+      de fecha “mes n” se ha facturado con fecha “mes n+1” el documento que prevalece en cierre del “mes
+      n” es el albarán.
+    - Incluye las previsiones (albaranes PREV o «PREVISION»). Cuentan como incurrido, pero no son pendiente
+      de facturar.
+    - Un documento registrado después de cerrar un mes entra en el mes siguiente. El incurrido a origen
+      es correcto, pero el del mes queda desplazado.
+    - No es el valorado. El valorado es la medición por el precio de la partida, y no siempre coincide
+      con el incurrido. En el coste real de Sigrid, el precio unitario es el resultado de dividir el incurrido
+      entre la medición, no un precio contratado.
+    - 'Centro coste y obra no coinciden: Se imputa por el centro de coste de la línea de detalle, que
+      prevalece sobre el campo obra.'
+    - 'Almacén: coste incurrido sin partida asociada en las líneas registradas.'
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 13
+    contraste: difiere
+    discrepancias:
+    - negocio: El incurrido es el coste registrado e imputado por documentos (albaranes, proformas, facturas,
+        partes y, en algunos indirectos, asientos), prevaleciendo la factura.
+      datamart: 'En el coste real, `importe_mes` e `importe_origen` son la medición por el precio de la
+        partida y en CP llevan los proporcionales calculados (oct-2026: 1,911 M€ frente a 0,031 de `total_incurrido_mes`,
+        medido el 2026-12-23); el «Imp. Incurrido» de Sigrid es `total_incurrido(_mes)`. Falta que Control
+        de Costes confirme que el incurrido es este, sin los proporcionales calculados.'
+      resuelve: NEGOCIO
+    notas:
+    - 'El mes sin cerrar no es cifra: `total_incurrido_mes` sale negativo por millones hasta que se cierra
+      la fase (dic-2026, medido el 2026-12-23: −49,0 M€ en CD).'
+    - 'El coste por documentos de `compras` (`compras.v_pbi_partida_coste`) no es el incurrido: es lo
+      entregado, facturado y contratado, sin la prevalencia de la factura del cierre.'
+    donde:
+    - objeto: mart.fact_seguimiento_mensual
+      columnas:
+      - total_incurrido
+      - total_incurrido_mes
+      - importe_mes
+      - categoria
+      valores:
+        escenario:
+        - Coste Real
+    consulta_ejemplo: SELECT anio_mes, categoria, sum(total_incurrido_mes) AS incurrido_mes, sum(importe_mes)
+      AS valorado_mes FROM mart.fact_seguimiento_mensual WHERE obra_id = :obra_id AND escenario = 'Coste
+      Real' GROUP BY 1, 2 ORDER BY 1, 2
+    relacionados:
+    - almacen
+    - prevision
+    - coste_pendiente
+    - costes_proporcionales
+    - cierre_mensual
+  almacen:
+    numero: 14
+    termino: Almacén
+    sinonimos_texto: Acopio, incurrido sin partida, coste sin partida, «lo que está en almacén».
+    nombres:
+    - almacen
+    - acopio
+    - incurrido sin partida
+    - coste sin partida
+    - lo que esta en almacen
+    significado: El coste incurrido de una obra que no tiene partida asociada en sus líneas registradas.
+      Es una parte del incurrido (ver «Incurrido / coste incurrido», término 13).
+    cuando: Aparece cuando un albarán, una proforma, una factura o un parte se registran sin partida en
+      sus líneas. En cada cierre, la hoja de cierre lo recoge en una línea aparte («Almacén»), separada
+      del coste por partidas. Al terminar la obra, a veces se pasa directamente al coste directo sin llegar
+      a imputarlo a partidas.
+    trampas:
+    - 'Sigue siendo coste incurrido de la obra: no tener partida no lo saca del coste.'
+    - Si se suma el incurrido partida a partida, no aparece, pero el total de la obra sí lo incluye. Es
+      una de las causas de que el coste por partidas de Sigrid no cuadre con la hoja de cierre.
+    - En almacén solo debe quedar lo acopiable; lo que no es acopiable debe imputarse a su partida.
+    - 'Tiene implicaciones fiscales a cierre de año: es un coste que no se considera gasto en la cuenta
+      de resultados.'
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 14
+    contraste: sin_dato
+    notas:
+    - El seguimiento solo tiene partidas, y la hoja de cierre, donde vive la línea «Almacén», no está
+      en el datamart.
+    relacionados:
+    - incurrido
+    - hoja_cierre
+  postventa:
+    numero: 15
+    termino: Levantamiento / postventa
+    sinonimos_texto: Postventa, PV, provisión de postventa, incurrido de postventa.
+    nombres:
+    - postventa
+    - levantamiento
+    - PV
+    - provision de postventa
+    - incurrido de postventa
+    significado: |-
+      Los costes de postventa de las obras en periodo de garantía. Tiene dos vertientes:
+
+      - El coste provisionado durante la vida de la obra, que es un porcentaje de la venta. Ahorramas suele cargar el 0,5%, Viviendas 2% y el resto de las obras el 1%.
+      - El coste incurrido propio de los trabajos de repasos en periodo de garantía, que va contra esa bolsa provisionada. Es el coste de levantamiento o postventa propiamente dicho, el incurrido que se destina a atender todas las reparaciones en periodo de garantía.
+
+      A efectos prácticos, el coste de levantamiento y el de postventa se equiparan, aunque la postventa puede ser algo más amplia: puede englobar trabajos adicionales que paga el cliente.
+    cuando: |-
+      - Provisión. Se dota durante la obra como coste proporcional sobre la venta: lo habitual es el 1 %, el 0,5 % en las obras de Ahorramas y el 2 % en las de viviendas.
+      - Coste real. Se carga en el centro de coste POSTV2, imputado a su obra (en forma de partida) y llega en los incurridos mensuales de postventa.
+      - Seguimiento. En el cuadro de levantamiento (una pestaña por año) y en el cuadro de mando de obras (provisionado).
+      - Cargos a industriales. De los incurridos salen las notas de cargo, que se recogen en el «Resumen cargos PV» y se aplican como cargos y abonos sobre sus retenciones.
+      - Liquidaciones. El paso final son las liquidaciones, provisionales o definitivas, a los industriales.
+    trampas:
+    - 'Un cargo de postventa sobre la retención de un industrial no es una devolución de retención: reduce
+      lo que se le debe.'
+    - Las notas de cargo (NTC) antiguas están dadas de alta en Sigrid como albaranes codificados con NTC;
+      hay que contarlas al revisar saldos de retenciones y cargos de postventa.
+    - El coste real de postventa no se carga en la obra en garantía, sino en el centro de coste POSTV2.
+    - 'Los trabajos adicionales de postventa que paga el cliente no consumen la provisión: tienen su propia
+      venta.'
+    - No confundir la provisión (lo dotado) con el coste real de postventa (lo gastado).
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 15
+    contraste: con_nota
+    notas:
+    - '`postventa.v_coste_obra` es el coste real por obra de origen, solo de facturas y sin el personal.
+      La provisión es un coste proporcional (`categoria = ''CP''` del seguimiento).'
+    donde:
+    - objeto: postventa.v_coste_obra
+      columnas:
+      - obra_origen_id
+      - mes
+      - importe
+    - objeto: mart.fact_seguimiento_mensual
+      columnas:
+      - categoria
+      valores:
+        categoria:
+        - CP
+    consulta_ejemplo: SELECT mes, sum(importe) AS coste_postventa FROM postventa.v_coste_obra WHERE obra_origen_id
+      = :obra_id GROUP BY mes ORDER BY mes
+    relacionados:
+    - costes_proporcionales
+    - retencion_garantia
+    - centro_coste
+  certificacion:
+    numero: 16
+    termino: Certificación
+    sinonimos_texto: Cert., certificación a origen, certificación a cuenta, lo certificado, relación valorada.
+    nombres:
+    - certificacion
+    - cert.
+    - certificacion a origen
+    - certificacion a cuenta
+    - lo certificado
+    - relacion valorada
+    significado: Documento que certifica el nivel de avance de ejecución de la obra, con el que se factura
+      al cliente, e incluye las mediciones acordadas con la dirección facultativa o la propiedad, coincidan
+      o no con las realmente ejecutadas, y los precios del contrato firmado con el cliente. En Sigrid
+      tiene su propio ámbito, «Certificación». Las certificaciones se emiten “a buena cuenta”, lo que
+      supone que cualquier medición es provisional y se puede volver a revisar en cualquier momento. En
+      ocasiones la facturación es independiente de la certificación (por ej., facturación por hitos).
+    cuando: |-
+      Cada mes. Se certifica con los criterios del cliente, que se definen en los contratos de obra (expedientes) de Sigrid: el importe adjudicado y los coeficientes de cada uno, de modo que unas unidades llevan unos coeficientes, otras llevan otros y otras ninguno (por ejemplo, por el ICIO). Según la obra, se certifica de una de dos formas:
+
+      - En PEC (ejecución por contrata): directamente al precio final, con los coeficientes ya incluidos.
+      - En PEM (ejecución material): los coeficientes (GG, BI…) se aplican aparte. En estas obras, como las de Ahorramas, se usa además el ámbito «Certificación PEC», que nos permite comparar homogéneamente con el avance de venta.
+    trampas:
+    - 'No es la producción (venta): lo certificado puede ir por delante o por detrás de ella. Eso origina
+      un adelanto de certificación o una obra ejecutada pendiente de certificar (OEPC)'
+    - Certificado, facturado y cobrado son tres cifras distintas; restarlas da una medida con nombre propio
+      (certificado sin facturar, facturado sin cobrar), nunca un total.
+    - La venta está siempre en PEC, con coeficientes; la certificación puede ir en PEC o en PEM. Solo
+      se comparan en PEC (en las obras que certifican en PEM, con el ámbito Certificación PEC).
+    - Antes de comparar o sumar certificaciones de distintas obras, hay que saber si cada una certifica
+      en PEM o en PEC; si no, se mezclan importes con y sin coeficientes.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 16
+    contraste: con_nota
+    notas:
+    - 'Lo comparable con la producción es `certificado_origen` de `ventas.contraste_*`: el ámbito 5 por
+      el coeficiente del contrato de cada partida, no el ámbito «Certificación PEC». Certificado, facturado
+      y cobrado son tres cifras (`R-VENTAS-TRES-CIFRAS`).'
+    donde:
+    - objeto: ventas.contraste_obra
+      columnas:
+      - producido_origen
+      - certificado_origen
+      - pendiente_certificar
+      - modalidad
+    - objeto: ventas.contraste_partida
+      columnas:
+      - certificado_origen
+      - coeficiente_certificacion
+    consulta_ejemplo: SELECT modalidad, producido_origen, certificado_origen, pendiente_certificar FROM
+      ventas.contraste_obra WHERE obra_id = :obra_id
+    relacionados:
+    - produccion
+    - pem_pec
+    - contradictorios
+  pem_pec:
+    numero: 17
+    termino: PEM / PEC
+    sinonimos_texto: Ejecución material, ejecución por contrata. «Sin coeficientes» (PEM) y «con coeficientes»
+      (PEC).
+    nombres:
+    - PEM
+    - PEC
+    - ejecucion material
+    - ejecucion por contrata
+    - sin coeficientes
+    - con coeficientes
+    significado: |-
+      Son las dos formas de expresar el presupuesto de venta de una obra.
+
+      - El PEM (presupuesto de ejecución material) es la suma de las mediciones por los precios unitarios de las unidades de obra, más las partidas alzadas, sin gastos generales ni beneficio industrial.
+      - El PEC (presupuesto de ejecución por contrata) es el PEM más los gastos generales (GG) y el beneficio industrial (BI). En contratación pública los GG van del 13 % al 17 % y el BI es del 6 %, de ahí el 1,19 habitual.
+
+      Ninguno de los dos incluye el IVA, que se aplica después sobre el PEC.
+    cuando: |-
+      - Venta (producción). En Sigrid los precios unitarios de venta (ámbito Venta, fase 0 y master de venta) son siempre PEC, con todos los coeficientes incluidos. La venta (producción) está siempre en PEC y es la base de los cierres y del beneficio.
+      - Columna Imp+Coe. Cuando la obra tiene coeficientes de contrato, el ámbito Venta muestra una columna «Imp+Coe» (importe más coeficientes). Pierde su sentido, porque los precios ya son PEC.
+      - Coeficientes. Se definen en cada contrato de obra (expediente) con el cliente. Una obra puede tener varios contratos con coeficientes distintos (por ejemplo, 1,07 y 1,24 en la 0676-B), y hay unidades sin coeficiente (por ejemplo, por el ICIO).
+      - Certificación. Se certifica según lo que diga el contrato.
+      - La mayoría de las obras certifican directamente en PEC, igual que la venta (producción), y se comparan sin más.
+      - Cuando hay que facturar en PEM (Ahorramas y algunas otras), el ámbito Certificación queda en PEM y no es comparable con la venta (producción). Por ejemplo, no se ve el adelanto de certificación. Para eso se crea el ámbito «Certificación PEC», con las mismas mediciones y los precios ×1,19, que permite comparar certificación y venta (producción) en términos homogéneos.
+    trampas:
+    - 'Un importe en PEM no se compara con uno en PEC: la diferencia es el coeficiente, no una desviación.'
+    - La columna Imp+Coe (en el datamart, el «importe oficial» de la venta) aplica el coeficiente sobre
+      precios que ya son PEC, así que lo duplica. No se usa para cierres, venta (producción) ni beneficio.
+      Cuando el datamart habla de venta «sin coeficientes», se refiere a la venta en PEC tal como está
+      en Sigrid, sin ese coeficiente añadido encima.
+    - El adelanto de certificación (o la obra ejecutada pendiente de certificar) se calcula siempre comparando
+      en PEC. En las obras que facturan en PEM, la comparación se hace con el ámbito Certificación PEC,
+      no con el ámbito Certificación.
+    - 'El 1,19 no vale para todo: hay que mirar el coeficiente del contrato de cada unidad.'
+    - Entre Certificación ×1,19 y Certificación PEC puede haber pequeños desajustes por redondeo; no son
+      errores.
+    - Los GG del PEC son un coeficiente de venta, no un coste. No se confunden con los «Generales» del
+      cierre, que son los costes proporcionales (término 10).
+    - El PEM y el PEC son venta, no coste. El margen es la venta (producción) en PEC menos el coste.
+    - Si el contrato se adjudica con baja sobre el PEC de licitación, el importe contratado no es el PEC
+      del proyecto.
+    - Antes de sumar certificaciones de varias obras hay que saber si cada una certifica en PEM o en PEC.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 17
+    contraste: con_nota
+    notas:
+    - 'La venta del datamart (`stg.presupuesto.importe`, `final_importe` del cierre) va en PEC y es la
+      que se usa. `importe_oficial` y las columnas `*_con_coeficientes` son la columna «Imp+Coe» de Sigrid:
+      aplican el coeficiente sobre precios que ya son PEC (`R-VENTA-COEFICIENTES`).'
+    donde:
+    - objeto: stg.presupuesto
+      columnas:
+      - importe
+      - importe_oficial
+    - objeto: ventas.contraste_contrato
+      columnas:
+      - modalidad
+      - coeficiente_certificacion
+      valores:
+        modalidad:
+        - PEM
+        - PEC
+    relacionados:
+    - certificacion
+    - produccion
+    - costes_proporcionales
+  amortizables_periodificables:
+    numero: 18
+    termino: Costes amortizables / periodificables
+    sinonimos_texto: 'Amortizables: infraestructuras, costes de implantación, costes a amortizar. Periodificables:
+      proporcionales.'
+    nombres:
+    - costes amortizables
+    - amortizables
+    - periodificables
+    - infraestructuras
+    - costes de implantacion
+    - costes a amortizar
+    significado: |-
+      Son dos cosas distintas que se suelen nombrar juntas.
+
+      - Amortizables. Son costes indirectos que se incurren de una vez o al principio de la obra, pero dan servicio durante toda ella. En general son los que se registran en Sigrid dentro del capítulo «Infraestructuras»: implantación, casetas, vallados, implantación de grúas, acometidas e imagen corporativa. En el cierre no se llevan enteros al mes en que se incurren: la hoja de cierre los reparte a lo largo de la obra.
+      - Periodificables. En Sigrid es el nombre de la acción «Calcular periodificables», que calcula los costes proporcionales sobre la venta (producción). Están explicados en el término 10.
+    cuando: |-
+      - Amortizables. El coste se incurre en Sigrid en las partidas del capítulo Infraestructuras, a medida que llegan albaranes y facturas. En cada cierre, la hoja de cierre los amortiza dentro de los indirectos, de una de dos formas:
+      - Unos, en proporción al avance de la venta (producción). El porcentaje de avance se aplica sobre el coste total previsto en fase 0, no sobre lo incurrido a la fecha. En ocasiones la fórmula no se aplica literalmente, sino condicionada a que la partida tenga ya algún coste incurrido; mientras no lo tenga, se amortiza cero.
+      - Otros, como las casetas, linealmente durante la vida de la obra.
+
+      Las fórmulas se definen en la hoja de cierre de cada obra.
+
+      - Periodificables. Se calculan en cada cierre, con la venta (producción) del mes ya cerrada, desde Coste → Acciones → Calcular periodificables. También se calculan en coste fase 0 y al hacer la planificación valorada.
+    trampas:
+    - '«Periodificable» y «amortizable» no son lo mismo: uno es un cálculo de Sigrid sobre la venta (producción)
+      y el otro, un reparto en el tiempo que hace la hoja de cierre.'
+    - La amortización está en la hoja de cierre, no en Sigrid. Junto con el almacén (término 14), es una
+      de las causas de que el coste de Sigrid no cuadre con el de la hoja de cierre.
+    - 'El incurrido del capítulo Infraestructuras en Sigrid no es el coste que pesa en el resultado del
+      mes: para eso hay que ir a la hoja de cierre.'
+    - Cuando se amortiza por avance, se reparte el coste total previsto en fase 0, no el incurrido en
+      cada momento. Si cambia el previsto, cambia lo amortizado a origen.
+    - 'Un amortizable a cero con la obra en marcha no es necesariamente un error: si la partida aún no
+      tiene coste incurrido, la hoja puede no amortizar nada aunque haya avance de venta (producción).'
+    - Pesa sobre todo al principio. Con la implantación, lo incurrido en Sigrid va muy por delante de
+      lo amortizado, y en esos meses la comparación entre el avance del coste y el de la venta (producción)
+      da una desviación falsa.
+    - Cada hoja de cierre tiene sus propias fórmulas; no hay una regla única para todas las obras.
+    - 'No todo lo amortizable está siempre en Infraestructuras, ni todo lo que está en Infraestructuras
+      se amortiza: es la regla general, no un criterio automático.'
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 18
+    contraste: sin_dato
+    notas:
+    - 'Los amortizables viven en la hoja de cierre, que no está en el datamart. Los periodificables son
+      los proporcionales: término `costes_proporcionales` (`categoria = ''CP''`).'
+    relacionados:
+    - costes_proporcionales
+    - costes_indirectos
+    - hoja_cierre
+  dpc:
+    numero: 19
+    termino: DPC
+    sinonimos_texto: Documento de planificación de compras, planificación de compras, necesidades de compra.
+    nombres:
+    - DPC
+    - documento de planificacion de compras
+    - planificacion de compras
+    - necesidades de compra
+    significado: 'El documento de planificación de compras de Sigrid. Transcribe literalmente la planificación
+      de compras del jefe de obra en coste fase 0, línea a línea, con las cantidades ya llevadas a comparativo
+      y a contrato y las pendientes de comparativo y de contrato. Cada línea lleva además dos campos de
+      referencia: «Can ref» y «Pre ref», que son la medición y el precio de esa línea en el último master
+      guardado. Hoy no se usan, porque los masters guardados no son referencia para comprar.'
+    cuando: 'Lo alimenta el jefe de obra desde la pestaña «Planificación compras» de cada partida de coste
+      fase 0. Los comparativos se crean siempre desde el DPC, seleccionando las partidas, y por defecto
+      copian de él cantidades y precios. Existen dos series de comparativos: al crearlo se indica específicamente
+      cuando se trata de compra de instalaciones (serie COMINST); el resto va a la serie general.'
+    trampas:
+    - '«Can ref» y «Pre ref» no son una referencia de compra: no se comparan con lo adjudicado ni con
+      lo planificado para medir desviaciones.'
+    - 'El precio de la línea es el planificado por el jefe de obra hasta que se adjudica una oferta y
+      se genera el contrato. En ese momento Sigrid actualiza el precio con el de la oferta adjudicataria.
+      Por tanto, una línea sin contrato lleva precio planificado y una con contrato lleva precio adjudicado:
+      no se comparan como si fueran lo mismo.'
+    - El código 2 sirve al jefe de obra para agrupar sus compras y viaja hasta el albarán.
+    - Las mediciones se cambian en la planificación de compras, no en las ofertas del comparativo. Si
+      se cambian en la oferta, el precio adjudicado no llega a fase 0.
+    - Sirve para ver qué queda por comparar y por contratar, no lo que queda por gastar.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 19
+    contraste: con_nota
+    notas:
+    - 'El DPC es `compras.necesidades` y sus líneas planificadas, `descompuestos.v_pbi_planif_jo`. El
+      precio de una línea es el planificado o el adjudicado según tenga contrato (`contrato_id`): no se
+      comparan como si fueran lo mismo.'
+    donde:
+    - objeto: compras.necesidades
+      columnas:
+      - codigo_necesidad
+      - obra_id
+    - objeto: descompuestos.v_pbi_planif_jo
+      columnas:
+      - precio
+      - contrato_id
+      - necesidad_id
+    consulta_ejemplo: SELECT (contrato_id IS NOT NULL) AS contratada, count(*) AS lineas, sum(importe_total)
+      AS importe FROM descompuestos.v_pbi_planif_jo WHERE obra_id = :obra_id GROUP BY 1
+    relacionados:
+    - descompuesto_planificado
+    - comparativo
+    - unidad_compra
+  produccion:
+    numero: 20
+    termino: Producción (concepto controvertido)
+    sinonimos_texto: Venta, “producción real”, obra ejecutada, venta del mes / a origen. “producción real”
+      entre comillas ya que NO es siempre una realidad.
+    nombres:
+    - produccion
+    - venta
+    - produccion real
+    - obra ejecutada
+    - venta del mes
+    - venta a origen
+    significado: 'El avance del ingreso de cada unidad de obra en base a lo realmente ejecutado, aplicado
+      sobre la medición de venta contratada. Se valora a precio de venta fase 0, en PEC. Por ejemplo:
+      se contratan 3.000 m², la medición real a ejecutar es de 4.000 m² y ya se han ejecutado 2.000 m².
+      El avance es del 50 % y la venta es de 1.500 m². Se registra en el ámbito Venta, fase del mes.'
+    cuando: En cada cierre se meten las mediciones de venta del mes en la fase de venta y se cierra con
+      candado. Sobre esa cifra se calculan los proporcionales y el beneficio.
+    trampas:
+    - 'Se suele confundir con la medición ejecutada valorada a precio de venta, pero no es eso: es el
+      ingreso que nos reconocemos en cada partida. En un presupuesto cerrado a veces se vende lo que no
+      se ejecuta y se ejecuta lo que no se vende. En un presupuesto abierto la venta puede ser mayor que
+      lo realmente ejecutado, porque es lo que intentamos que reconozca la DF.'
+    - No es la certificación. La producción es el avance de ingresos que nos reconocemos; la certificación
+      es lo que facturamos a la propiedad. La diferencia es obra ejecutada pendiente de certificar, o
+      certificada de más.
+    - La medición de venta a origen no puede superar la de venta fase 0 a nivel de partida. Si la supera,
+      primero la propiedad tiene que aprobar ese incremento y después hay que corregir fase 0.
+    - La medición realmente ejecutada es la del coste real, no la de venta.
+    - En Sigrid la venta del cierre puede meterse a origen, y entonces calcula el parcial, o en parcial,
+      y entonces calcula el origen.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 20
+    contraste: coincide
+    donde:
+    - objeto: mart.fact_seguimiento_mensual
+      columnas:
+      - importe_mes
+      - importe_origen
+      valores:
+        escenario:
+        - Venta Real
+    consulta_ejemplo: SELECT anio_mes, sum(importe_mes) AS venta_mes FROM mart.fact_seguimiento_mensual
+      WHERE obra_id = :obra_id AND escenario = 'Venta Real' GROUP BY 1 ORDER BY 1
+    relacionados:
+    - certificacion
+    - pem_pec
+  coste_pendiente:
+    numero: 21
+    termino: Coste pendiente
+    sinonimos_texto: Pendiente, coste por incurrir, resto por ejecutar, coste a terminar.
+    nombres:
+    - coste pendiente
+    - pendiente
+    - coste por incurrir
+    - resto por ejecutar
+    - coste a terminar
+    significado: 'Lo que falta por gastar hasta terminar la obra: el coste fase 0 menos el coste incurrido
+      a origen, partida a partida.'
+    cuando: En cada cierre, para revisar que la previsión a fin de obra se sostiene. En cada cuatrimestral
+      se reparte en el tiempo.
+    trampas:
+    - 'Es una resta: si fase 0 no está al día, el pendiente no es correcto.'
+    - Un pendiente negativo en una partida significa que el incurrido ya supera lo previsto. Hay que corregir
+      fase 0, no dejarlo así.
+    - No es lo pendiente de pagar ni de facturar. Tampoco es lo contratado pendiente de recibir.
+    - La analítica solo recoge lo contabilizado o imputado. Si hay albaranes en PDT o COM, facturas en
+      REC o COM, o partes sin pasar a IMP, el incurrido sale más bajo y el pendiente más alto de lo real.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 21
+    contraste: con_nota
+    notas:
+    - 'No hay objeto propio: es el coste fase 0 de `stg.presupuesto` (ámbito 3, `fase_num = 0`) menos
+      el incurrido a origen (`total_incurrido`), partida a partida. NO es `tesoreria.devengo_pendiente_*`,
+      que parte de la última versión master y no de la fase 0.'
+    donde:
+    - objeto: stg.presupuesto
+      columnas:
+      - fase_num
+      - importe
+    - objeto: mart.fact_seguimiento_mensual
+      columnas:
+      - total_incurrido
+    consulta_ejemplo: WITH previsto AS (SELECT partida_id, sum(importe) AS fase_0 FROM stg.presupuesto
+      WHERE obra_id = :obra_id AND ambito_id = 3 AND fase_num = 0 GROUP BY partida_id), incurrido AS (SELECT
+      DISTINCT ON (partida_id) partida_id, total_incurrido FROM mart.fact_seguimiento_mensual WHERE obra_id
+      = :obra_id AND escenario = 'Coste Real' ORDER BY partida_id, anio_mes DESC) SELECT sum(p.fase_0)
+      AS fase_0, sum(coalesce(i.total_incurrido, 0)) AS incurrido, sum(p.fase_0 - coalesce(i.total_incurrido,
+      0)) AS pendiente FROM previsto p LEFT JOIN incurrido i ON i.partida_id = p.partida_id
+    relacionados:
+    - coste_previsto
+    - incurrido
+    - fase_0
+  coste_previsto:
+    numero: 22
+    termino: Coste previsto (Fase 0)
+    sinonimos_texto: Previsto, coste fase 0, coste a fin de obra, previsión final.
+    nombres:
+    - coste previsto
+    - previsto
+    - coste fase 0
+    - coste a fin de obra
+    - prevision final
+    - fase 0
+    significado: 'El coste total con el que se espera acabar la obra: el incurrido a origen más el pendiente.
+      Es el coste fase 0.'
+    cuando: 'Está vivo: se va actualizando cada día con las contrataciones y las contingencias que surgen
+      en obra. En el cierre, junto con la venta prevista, da el beneficio previsto de la obra. Para medir
+      la desviación, mientras la obra no tiene ABC se compara con el máster 0 en coste directo y con el
+      máster v1 en indirectos y proporcionales. Desde el ABC, se compara con el último ABC o cuatrimestral
+      anterior al mes que se analiza.'
+    trampas:
+    - Cuando el jefe de obra entrega el ABC, su coste planificado se convierte en el coste fase 0. A partir
+      de ese momento el previsto sigue vivo y se aleja del ABC, que queda guardado en su máster como referencia.
+      Esas diferencias, y las que hay con el estudio inicial de oficina técnica, son justo lo que se analiza.
+    - No confundir con albarán «previsión», que es un documento de coste del cierre.
+    - Si no se recalculan los proporcionales en fase 0, el previsto queda descuadrado.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 22
+    contraste: difiere
+    discrepancias:
+    - negocio: Para medir la desviación, antes del ABC se compara con el master 0 en coste directo y con
+        el v1 en indirectos y proporcionales; desde el ABC, con el último ABC o cuatrimestral anterior
+        al mes que se analiza.
+      datamart: 'La ficha de `tipo_master` y el seguimiento cuentan como master vigente ''Planif Inicial'',
+        ''ABC'' y ''Cuatrimestral'': antes del ABC rige hoy la Planif Inicial cuando existe (55 obras
+        y 349 obra-meses, medido para F-165), y la misma referencia vale para todo el coste. Una versión
+        rige desde el mes de su nombre, no desde el siguiente (ver `master_version_vigente`).'
+      resuelve: F-165
+    donde:
+    - objeto: stg.presupuesto
+      columnas:
+      - fase_num
+      - importe
+    - objeto: stg.plan_mensual_fase0
+      columnas:
+      - importe_partida
+    consulta_ejemplo: SELECT sum(importe) AS coste_previsto FROM stg.presupuesto WHERE obra_id = :obra_id
+      AND ambito_id = 3 AND fase_num = 0
+    relacionados:
+    - fase_0
+    - coste_pendiente
+    - master_version_vigente
+    - prevision
+  recurso:
+    numero: 23
+    termino: Recurso
+    sinonimos_texto: Ficha de recurso
+    nombres:
+    - recurso
+    - ficha de recurso
+    significado: 'En Sigrid, un recurso es la ficha de mano de obra (cada trabajador) o de un recurso
+      auxiliar (gasoil, teléfono, casetas o cajas de obra, vehículos), con sus tipos de hora y sus precios.
+      Es lo que se mete en los partes de trabajo. No es una línea del descompuesto: las partidas se descomponen
+      en productos del catálogo, y cada producto está vinculado a su naturaleza y a su cuenta analítica.'
+    cuando: Los recursos se dan de alta por empresa. Cada tipo de hora lleva una cuenta analítica de cargo
+      y una contrapartida (centro de coste y cuenta analítica), que sirven para descargar los partes contra
+      el coste real de nómina. Los precios se actualizan cada cierto tiempo.
+    trampas:
+    - No confundir con producto. Coloquialmente se llama «recurso» a cualquier elemento del descompuesto,
+      pero en Sigrid el descompuesto se hace con productos.
+    - Un mismo código de recurso puede existir en varias empresas (Ruesma, Porsan…) y corresponder a recursos
+      distintos.
+    - Entre dos cambios de precio, todas las líneas de parte del mismo recurso y tipo de hora deben llevar
+      el mismo precio unitario. La excepción es la obra GG, donde se imputan las incidencias con importes
+      reales.
+    - La analítica de un vehículo (CM.VE…) es del vehículo, no del trabajador que lo tenga asignado en
+      ese momento.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 23
+    contraste: coincide
+    donde:
+    - objeto: personal.recursos
+      columnas:
+      - codigo_recurso
+      - clase
+      - empresa_id
+    - objeto: personal.recursos_tipos_hora
+      columnas:
+      - tipo_hora
+      - precio_coste
+      - cuenta_analitica_id
+    relacionados:
+    - parte
+  parte:
+    numero: 24
+    termino: Parte
+    sinonimos_texto: Parte de trabajo, parte diario (operarios), parte de horas, dedicación
+    nombres:
+    - parte
+    - parte de trabajo
+    - parte diario
+    - parte de horas
+    - dedicacion
+    significado: 'El parte de trabajo: el registro de las horas o jornadas del personal y de los recursos
+      auxiliares, imputado a partidas y valorado a precio de coste. Es uno de los documentos de coste
+      del cierre, junto con los albaranes, las facturas y las previsiones. El parte contiene el registro
+      de todos los recursos que han tenido dedicación a una obra. Generalmente el parte de trabajo es
+      mensual y dentro se registran líneas diarias (personal operario) y líneas a final de mes para contemplar
+      los recursos que entran por porcentajes.'
+    cuando: 'Durante el mes se van grabando en Sigrid las líneas diarias del personal operario, con la
+      partida de cada hora. A final de mes, antes del cierre, se añaden las líneas de los recursos que
+      entran por porcentajes. El precio unitario viene casi siempre de la ficha del recurso; las excepciones
+      son la caja de obra y los kilómetros. El parte pasa por varios estados: en CER (cerrado) ya no se
+      puede editar, pero solo al pasar a IMP (imputado) se genera el asiento contable y, con él, el asiento
+      analítico que abona la cuenta CP del trabajador.'
+    trampas:
+    - Un parte que no se graba antes del cierre es coste que no aparece.
+    - Un parte en CER todavía no está en la analítica. Si faltan asientos analíticos, lo probable es que
+      haya partes sin pasar a IMP.
+    - Los partes se imputan a su partida, de coste directo o indirecto. La excepción es la obra GG, donde
+      no se ponen partidas.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 24
+    contraste: coincide
+    donde:
+    - objeto: personal.partes
+      columnas:
+      - estado
+      valores:
+        estado:
+        - En registro
+        - Cerrado
+        - Imputado
+    - objeto: personal.partes_lineas
+      columnas:
+      - partida_id
+      - cantidad
+      - unidad
+      - importe
+    relacionados:
+    - recurso
+    - estados_documento
+  contradictorios:
+    numero: 25
+    termino: Precios contradictorios / órdenes de cambio
+    sinonimos_texto: PC, contradictorio, precio nuevo; OC, modificado, adicional, unidades nuevas, adenda.
+    nombres:
+    - precios contradictorios
+    - ordenes de cambio
+    - PC
+    - contradictorio
+    - precio nuevo
+    - OC
+    - modificado
+    - adicional
+    - unidades nuevas
+    - adenda
+    significado: 'Un precio contradictorio es un precio nuevo para una unidad de obra que no estaba en
+      el presupuesto del contrato, y se pacta con la DF y la propiedad. Una orden de cambio es una modificación
+      aprobada del alcance: unidades nuevas, cambios de medición o de solución.'
+    cuando: Cuando aparece una unidad no prevista, se valora con su descompuesto de coste y su precio
+      de venta, y se negocia. Una vez aprobada, la venta entra en venta fase 0 y el coste en coste fase
+      0.
+    trampas:
+    - La venta fase 0 puede incluir contradictorios en trámite, aún no aprobados. Si no se aprueban, o
+      se aprueban por menos, la venta y el beneficio previstos están inflados. Conviene saber cuáles son
+      y seguirlos aparte.
+    - Si no se mete en venta fase 0 hasta que se aprueba y el coste ya se está incurriendo, la obra parece
+      peor de lo que es.
+    - La obra ejecutada sin contradictorio aprobado es un riesgo de cobro.
+    - Lo que está en el texto largo de la partida no es contradictorio y no puede cobrarse aparte (ver
+      término 32).
+    - Un incremento de medición aprobado por la propiedad debe meterse primero en venta fase 0. Sin eso,
+      la medición de venta a origen no puede superarla (ver término 20).
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 25
+    contraste: con_nota
+    notas:
+    - 'El datamart solo clasifica las diferencias de certificación por contrato (`pista_nombre` de `ventas.contraste_contrato`):
+      no hay registro de los PC ni de las OC en trámite.'
+    donde:
+    - objeto: ventas.contraste_contrato
+      columnas:
+      - pista_nombre
+      valores:
+        pista_nombre:
+        - CONTRADICTORIOS
+        - ORDEN_CAMBIO
+    relacionados:
+    - certificacion
+    - texto_largo_partida
+  prevision:
+    numero: 26
+    termino: Previsión
+    sinonimos_texto: Previsión de coste, albarán PREV, provisión
+    nombres:
+    - prevision
+    - prevision de coste
+    - albaran PREV
+    - provision
+    - albaranes pendientes de facturar
+    significado: Una previsión es un documento de coste provisional que se imputa en el cierre para recoger
+      coste ya incurrido cuyo albarán o factura todavía no ha llegado. Se da de alta como albarán con
+      «PREV» en la referencia.
+    cuando: En el cierre del mes, por partida y por proveedor, cuando se sabe que hay coste ejecutado
+      sin documento. Las previsiones se van anulando en los cierres y se crean otras nuevas. Si la previsión
+      corresponde a un coste real, se anula cuando llega su albarán o factura, pero no siempre es así.
+    trampas:
+    - Si no se anula al llegar la factura, el coste se duplica.
+    - No es el «previsto» (fase 0) ni la previsión a fin de obra.
+    - 'Debe ser temporal: una previsión con meses de antigüedad hay que revisarla.'
+    - Los albaranes PREV no son albaranes pendientes de facturar. La referencia puede llevar prefijo,
+      como «XXPREV» o «XXX PREV».
+    - A veces se meten previsiones ficticias para guardar un colchón. Si no se consumen, acaban llevándose
+      a beneficio (ver término 31).
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 26
+    contraste: difiere
+    discrepancias:
+    - negocio: Los albaranes PREV no son albaranes pendientes de facturar. La referencia puede llevar
+        prefijo («XXPREV», «XXX PREV»).
+      datamart: '`compras.v_pbi_albaranes_sin_facturar` los cuenta como pendientes de facturar (2026-12-16:
+        94.119 líneas, 239,24 M€ de 291,35), y también `tesoreria.albaranes_pendientes_neto` y, por ahí,
+        la caja (F-150). Se reconocen por `compras.albaranes.referencia_proveedor`; además de las que
+        empiezan por PREV hay 3.832 con PREV en medio (−19,22 M€ netos) que no se sabe si son previsiones
+        o su anulación.'
+      resuelve: F-177
+    notas:
+    - 'La previsión SÍ es incurrido: entra en el coste real del cierre.'
+    donde:
+    - objeto: compras.albaranes
+      columnas:
+      - referencia_proveedor
+      - importe_neto
+    - objeto: compras.v_pbi_albaranes_sin_facturar
+      columnas:
+      - importe_pendiente_facturar
+    - objeto: tesoreria.albaranes_pendientes_neto
+      columnas:
+      - importe_pendiente_neto
+    consulta_ejemplo: SELECT (upper(a.referencia_proveedor) LIKE 'PREV%') AS es_prev, count(*) AS lineas,
+      sum(v.importe_pendiente_facturar) AS pendiente FROM compras.v_pbi_albaranes_sin_facturar v JOIN
+      compras.albaranes a ON a.albaran_id = v.albaran_id WHERE v.obra_id = :obra_id GROUP BY 1
+    relacionados:
+    - reimputacion
+    - cierre_mensual
+    - incurrido
+    - coste_previsto
+    - colchon
+  descompuesto_planificado:
+    numero: 27
+    termino: Descompuesto / planificado
+    sinonimos_texto: Descomposición; planificación de compras, DPC (Documento de Planificación de Compras).
+    nombres:
+    - descompuesto
+    - planificado
+    - descomposicion
+    - planificacion de compras
+    - DPC
+    significado: El descompuesto es el desglose de una partida en productos, con sus cantidades y precios,
+      que suman su precio unitario. El planificado es el descompuesto de coste fase 0 que hace el jefe
+      de obra, es decir, su planificación de compras.
+    cuando: El jefe de obra lo rehace en el ABC y lo va modificando según las necesidades de la obra.
+      Desde el DPC se crean los comparativos. Hasta que se adjudica la oferta, el precio de cada línea
+      es el que planificó el jefe de obra; al generarse el contrato, Sigrid lo actualiza con el de la
+      oferta adjudicataria.
+    trampas:
+    - 'Hay varios descompuestos: el de estudio (oficina técnica), que se guarda en el máster V0 y no se
+      toca; el de coste fase 0 (el planificado); y los guardados en cada máster.'
+    - En coste fase 0, la pestaña «Descomposición» es el descompuesto de estudios y la pestaña «Planificación
+      compras» es el planificado del jefe de obra. Pero en los másters la planificación de compras se
+      guarda en una pestaña llamada «Descomposición», y eso se confunde fácilmente.
+    - «Planificado» también se usa para la planificación en el tiempo. Sin contexto, es ambiguo.
+    - 'Los productos del descompuesto de estudios no son productos válidos: no tienen cuenta analítica
+      ni naturaleza.'
+    - Un producto que se añade en una oferta del comparativo no llega a fase 0. Hay que planificarlo antes
+      en fase 0.
+    - Un mismo producto puede estar en varias partidas, y entonces el incurrido hay que repartirlo bien
+      entre ellas.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 27
+    contraste: coincide
+    donde:
+    - objeto: descompuestos.lineas
+      columnas:
+      - origen
+      - producto_id
+      - importe_total
+      valores:
+        origen:
+        - ESTUDIO
+        - PLANIF_JO
+        - MASTER_PLANIF_JO
+    consulta_ejemplo: SELECT origen, count(*) AS lineas, sum(importe_total) AS importe FROM descompuestos.lineas
+      WHERE obra_id = :obra_id GROUP BY origen ORDER BY origen
+    relacionados:
+    - dpc
+    - oficina_tecnica
+    - cuatrimestral_valorada
+  centro_coste:
+    numero: 28
+    termino: Centro de coste
+    sinonimos_texto: CC, centro, código de obra.
+    nombres:
+    - centro de coste
+    - CC
+    - centro
+    - codigo de obra
+    significado: |-
+      La unidad contable a la que se imputa el coste. En Ruesma, el centro de coste tiene el mismo código que la obra (por ejemplo, 0729): al crear una obra se crean también su centro de coste y su almacén, con el mismo código. Cada centro de coste se desarrolla como un árbol de cuentas analíticas:
+
+      - C · Costes
+      - CD · Costes directos: materiales, maquinaria (alquiler, compra, reparaciones), subcontrata de mano de obra, subcontrata con materiales y medios auxiliares.
+      - CI · Costes indirectos: consumos, infraestructura, maquinaria ajena y propia, mano de obra indirecta, seguridad y salud, trabajos profesionales externos y otros.
+      - CP · Costes proporcionales.
+      - I · Ingresos.
+
+      Cada línea de coste se imputa a una cuenta de ese árbol, que se escribe como centro.cuenta; por ejemplo, 0719.CDQA12 es maquinaria en alquiler de la obra 0719. La postventa y la estructura tienen sus propios centros.
+    cuando: Todo documento de coste lleva su centro y su cuenta analítica, tanto en la cabecera como en
+      cada línea de detalle.
+    trampas:
+    - Aunque el código coincida con el de la obra, en la línea de detalle el centro de coste y la obra
+      son campos distintos, y el coste se registra por el centro. Si el administrativo teclea mal el centro,
+      el coste va a la obra equivocada y descuadra dos obras a la vez.
+    - La cabecera y las líneas deben coincidir en obra y centro de coste. Las excepciones son los gastos
+      que se reparten entre obras, como el alquiler de un vehículo o una compra puntual de ferretería.
+    - Una obra puede existir en otra empresa del grupo (por ejemplo, una copia en Porsan). Hay que usar
+      la ficha de Ruesma.
+    - El coste real de postventa de una obra va al centro POSTV2 (término 15), así que no aparece en el
+      centro de la obra original.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 28
+    contraste: coincide
+    donde:
+    - objeto: maestro.centros_coste
+      columnas:
+      - codigo_centro
+      - obra_id
+    - objeto: compras.fact_compras_linea
+      columnas:
+      - obra_id
+      - codigo_cuenta_analitica_linea
+    relacionados:
+    - naturaleza
+    - postventa
+  unidad_compra:
+    numero: 29
+    termino: Unidad de compra (No es de uso habitual)
+    sinonimos_texto: UC, paquete de compra, lote.
+    nombres:
+    - unidad de compra
+    - UC
+    - paquete de compra
+    - lote
+    significado: Una agrupación de productos, de una o varias partidas, que se contratan juntos con un
+      mismo proveedor. Es la unidad sobre la que se hace un comparativo.
+    cuando: Las unidades de compra se definen en el DPC al preparar los comparativos. Tras el ABC, el
+      objetivo revisado se fija por unidad de compra, no con un porcentaje lineal para toda la obra.
+    trampas:
+    - Si un mismo comparativo incluye productos de varias unidades de compra, hay que meter el objetivo
+      de cada unidad de compra por separado
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 29
+    contraste: sin_dato
+    relacionados:
+    - comparativo
+    - dpc
+    - objetivo
+  partida_capitulo:
+    numero: 30
+    termino: Partida / subcapítulo / capítulo
+    sinonimos_texto: 'Partida: unidad de obra. Capítulo: grupo, apartado.'
+    nombres:
+    - partida
+    - subcapitulo
+    - capitulo
+    - unidad de obra
+    - grupo
+    - apartado
+    significado: 'Son los tres niveles del presupuesto. El capítulo es el nivel superior (por ejemplo,
+      Estructura) y el subcapítulo es una subdivisión del capítulo. La partida es la unidad de obra, con
+      su medición, su unidad y su precio: es el nivel en el que se mide, se planifica y se imputa el coste.'
+    cuando: 'Siempre: el coste y la venta se trabajan por partida, y los informes agregan por capítulo.
+      En venta, cada capítulo o partida lleva asociado su contrato de venta (columna «Cto.» del seguimiento),
+      y cada contrato puede tener coeficientes distintos.'
+    trampas:
+    - 'El árbol de coste y el de venta no tienen por qué coincidir partida a partida: hay partidas de
+      coste sin venta y de venta sin coste.'
+    - Los indirectos y los proporcionales también son capítulos del árbol de coste.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 30
+    contraste: coincide
+    donde:
+    - objeto: stg.partidas
+      columnas:
+      - codigo_partida
+      - categoria
+      - ruta_capitulos
+      - capitulo_raiz_cod
+    relacionados:
+    - texto_largo_partida
+  colchon:
+    numero: 31
+    termino: Colchón / bolsa del jefe de obra
+    sinonimos_texto: Colchón, bolsa, reserva, imprevistos.
+    nombres:
+    - colchon
+    - bolsa del jefe de obra
+    - bolsa
+    - reserva
+    - imprevistos
+    significado: 'El margen que el jefe de obra se reserva sin declararlo, para absorber desviaciones
+      futuras: coste previsto inflado en alguna partida, o una partida de imprevistos.'
+    cuando: Suele aparecer en el ABC y crecer en los cierres. Control de costes lo detecta por partidas
+      con pendiente sin justificar, o por precios de fase 0 muy por encima de lo adjudicado. En los cierres
+      se mete a veces como previsiones ficticias, que, si al final no se consumen, se llevan a beneficio.
+    trampas:
+    - Infravalora el beneficio previsto, y la obra da el beneficio tarde y de golpe cuando se libera.
+    - 'Al estar repartido en varias partidas no se ve en el total: hay que buscarlo partida a partida,
+      comparando el ABC, las cuatrimestrales y el cierre definitivo.'
+    - Si un comparativo se adjudica por debajo y fase 0 no baja, el ahorro se convierte en colchón.
+    - 'La distancia entre el ABC y el objetivo de compras no es colchón por sí misma: el objetivo es solo
+      una referencia de hacia dónde debe tender el coste.'
+    - Las instalaciones se contratan en Central, no las contrata el jefe de obra, así que su ahorro no
+      lo puede esconder él.
+    - Los costes indirectos no se suelen contratar (son sobre todo coste interno), así que es difícil
+      demostrar un colchón en ellos comparándolos con contratos.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 31
+    contraste: sin_dato
+    relacionados:
+    - prevision
+    - abc
+  texto_largo_partida:
+    numero: 32
+    termino: Texto largo (de partida)
+    sinonimos_texto: Descripción de la partida, texto del presupuesto, texto de la unidad.
+    nombres:
+    - texto largo
+    - texto largo de partida
+    - descripcion de la partida
+    - texto del presupuesto
+    - texto de la unidad
+    significado: 'La descripción completa de la unidad de obra en el presupuesto: qué incluye, materiales,
+      ejecución y criterio de medición. El texto corto o resumen solo la nombra.'
+    cuando: Define el alcance contratado. Se lleva a las condiciones del comparativo para que el proveedor
+      oferte lo mismo, y es lo que se consulta para decidir si algo es contradictorio.
+    trampas:
+    - Lo que no está en el texto largo puede ser un contradictorio, y lo que sí está no se puede cobrar
+      aparte.
+    - No confundir con la descripción larga del producto (término 33).
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 32
+    contraste: coincide
+    donde:
+    - objeto: stg.partida_texto
+      columnas:
+      - texto
+      - descripcion_corta
+    consulta_ejemplo: SELECT codigo_partida, descripcion_corta, texto FROM stg.partida_texto WHERE partida_id
+      = :partida_id
+    relacionados:
+    - descripcion_larga_producto
+    - contradictorios
+  descripcion_larga_producto:
+    numero: 33
+    termino: Descripción larga (de producto)
+    sinonimos_texto: Descripción ampliada.
+    nombres:
+    - descripcion larga
+    - descripcion larga de producto
+    - descripcion ampliada
+    significado: 'La descripción detallada que se asocia al producto planificado dentro de cada partida:
+      características técnicas, calidades, marca o modelo y criterios de medición. El producto del catálogo
+      de Sigrid es genérico; lo que concreta qué se compra en cada partida es esta descripción larga.'
+    cuando: Se escribe al planificar el producto en la partida, en coste fase 0. Se usa en pedidos y comparativos,
+      para que el proveedor sepa exactamente qué está ofertando. Es la descripción que se lleva al contrato
+      con el proveedor, así que hay que revisarla bien.
+    trampas:
+    - 'Describe el producto planificado, no la unidad de obra: es distinta del texto largo de la partida
+      (término 32).'
+    - El mismo producto genérico del catálogo puede llevar descripciones largas distintas en cada partida.
+      Para saber qué se ha comprado, hay que mirar la descripción de la partida, no la del catálogo.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 33
+    contraste: coincide
+    donde:
+    - objeto: compras.v_linea_texto
+      columnas:
+      - tipo_linea
+      - texto
+      valores:
+        tipo_linea:
+        - NECESIDAD
+        - CONTRATO
+    relacionados:
+    - texto_largo_partida
+  reimputacion:
+    numero: 34
+    termino: Reimputación (IMPUT)
+    sinonimos_texto: Albarán IMPUT, reimputación de costes.
+    nombres:
+    - reimputacion
+    - IMPUT
+    - IMPU
+    - albaran IMPUT
+    - reimputacion de costes
+    - albaranes pendientes de facturar
+    significado: 'Un albarán que reparte entre varias partidas el coste que se imputó a una sola. No recoge
+      coste nuevo: solo lo mueve de partida. Se identifica por «IMPUT» o «IMPU» en la referencia.'
+    cuando: Se suele hacer en los cierres mensuales, cuando un coste ya registrado se imputó a una partida
+      y hay que repartirlo correctamente. El albarán lleva líneas en negativo que descargan la partida
+      donde se imputó originalmente, y líneas en positivo con el nuevo destino.
+    trampas:
+    - 'No es una previsión (término 26): no anticipa coste, lo redistribuye.'
+    - En teoría, todo albarán IMPUT tiene importe total cero. Si no suma cero, está metiendo o quitando
+      coste a la obra y hay que revisarlo.
+    - No es un albarán pendiente de facturar y no se tiene en cuenta en el análisis de albaranes.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 34
+    contraste: difiere
+    discrepancias:
+    - negocio: Un albarán IMPUT no es un albarán pendiente de facturar ni cuenta en el análisis de albaranes;
+        en teoría su importe total es cero.
+      datamart: '`compras.v_pbi_albaranes_sin_facturar` suma sus líneas positivas como pendientes de facturar
+        (2026-12-16: 16.003 líneas, 30,77 M€); de los 3.299 albaranes con IMPU en la referencia, 329 no
+        suman cero.'
+      resuelve: F-177
+    donde:
+    - objeto: compras.albaranes
+      columnas:
+      - referencia_proveedor
+      - importe_neto
+    - objeto: compras.v_pbi_albaranes_sin_facturar
+      columnas:
+      - importe_pendiente_facturar
+    consulta_ejemplo: SELECT count(*) AS albaranes, count(*) FILTER (WHERE round(importe_neto::numeric,
+      2) <> 0) AS no_suman_cero FROM compras.albaranes WHERE upper(referencia_proveedor) LIKE '%IMPU%'
+      AND obra_cabecera_id = :obra_id
+    relacionados:
+    - prevision
+    - cierre_mensual
+  cuatrimestral_valorada:
+    numero: 35
+    termino: Cuatrimestral / valorada
+    sinonimos_texto: Cuatrimestral, revisión cuatrimestral, máster cuatrimestral. «Valorada» se usa a
+      menudo como sinónimo, aunque en rigor es solo una parte de la cuatrimestral.
+    nombres:
+    - cuatrimestral
+    - valorada
+    - revision cuatrimestral
+    - master cuatrimestral
+    significado: |-
+      La cuatrimestral es la revisión periódica de la obra que hace el jefe de obra. Debe contener:
+
+      - la replanificación del fase 0 (revisión del coste pendiente);
+      - la evolución del plan de compras;
+      - la revisión de las compras pendientes;
+      - la valorada: la planificación en el tiempo, tipo Gantt, que reparte mes a mes el coste y la venta por partida;
+      - el análisis de la obra y las conclusiones del jefe de obra.
+
+      En Sigrid queda guardada como un máster.
+    cuando: La primera planificación se hace con el ABC. Después se revisa cada cuatro meses, en febrero,
+      junio y octubre. El calendario es el mismo para todas las obras, sea cual sea la fecha del ABC,
+      y se repite hasta el fin de obra.
+    trampas:
+    - 'La valorada no es toda la cuatrimestral: es su parte de planificación en el tiempo.'
+    - Cada cierre mensual se compara con la cuatrimestral vigente en ese mes, no con el último máster.
+      Por ejemplo, abril y mayo se comparan con el máster de febrero. El último máster ya incorpora lo
+      real de los meses pasados, así que compararlo con esos meses no mide ninguna desviación.
+    - «La valorada» (la planificación en el tiempo) no es «el valorado», que es la medición por el precio
+      de la partida (ver término 13).
+    - No es la planificación inicial (término 2), que es una valorada previa que hace control de costes
+      para tesorería y previsiones, y que no sirve de referencia.
+    - «Planificado» también se usa para el descompuesto del jefe de obra (término 27). Sin contexto, es
+      ambiguo.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 35
+    contraste: difiere
+    discrepancias:
+    - negocio: Cada cierre mensual se compara con la cuatrimestral vigente en ese mes (abril y mayo, con
+        el master de febrero), y la planificación inicial no sirve de referencia.
+      datamart: 'El tipo ''Cuatrimestral'' de `tipo_master` coincide; su vigencia es la de F-165: hoy
+        rige desde el mes de su nombre y la Planif Inicial cuenta también como vigente.'
+      resuelve: F-165
+    donde:
+    - objeto: mart.master_versiones_tipadas
+      columnas:
+      - tipo_master
+      - version_fec_efectiva
+      valores:
+        tipo_master:
+        - Cuatrimestral
+    consulta_ejemplo: SELECT version, version_fec_efectiva, version_tex FROM mart.master_versiones_tipadas
+      WHERE obra_id = :obra_id AND ambito_id = 8 AND tipo_master = 'Cuatrimestral' ORDER BY version
+    relacionados:
+    - abc
+    - planificacion_inicial
+    - master_version_vigente
+    - descompuesto_planificado
+  alarma_ventana_texto:
+    numero: 36
+    termino: Alarma y ventana Texto (documentos de Sigrid)
+    sinonimos_texto: 'Ventana Texto: texto, comentarios, observaciones. Alarma: aviso.'
+    nombres:
+    - alarma
+    - ventana texto
+    - texto
+    - comentarios
+    - observaciones
+    - aviso
+    significado: |-
+      Son dos sitios distintos donde se dejan anotaciones en un documento de Sigrid (factura, contrato, albarán…) o en una ficha (recurso, proveedor…):
+
+      - Ventana Texto: el campo de comentarios del documento. Ahí se anotan las incidencias y su seguimiento, con fecha.
+      - Alarma: un aviso que se configura aparte y puede saltar al abrir el documento. En su ficha se definen la clase de alarma, el modo al seleccionar (solo visual, mensaje de aviso que permite continuar, o mensaje de error que no deja usar el documento), las fechas de vigencia, los roles o usuarios a los que afecta y el texto del mensaje.
+    cuando: |-
+      - Ventana Texto: cuando una factura de proveedor queda bloqueada se apunta el motivo, por ejemplo documentación pendiente (DOC), falta de comparativo o que la retiene el Director de Construcción. Si está pendiente de firma del jefe de grupo (APJO), es él quien apunta el motivo. Cuando se resuelve, se anota el «OK documentación» con su fecha.
+      - Alarma: sobre todo para marcar las facturas liquidatorias, con la alarma 03 (informativa) en modo mensaje de aviso, para que salte al abrir la factura. Excepcionalmente se usa para otras advertencias.
+    trampas:
+    - 'No son lo mismo: lo escrito en la ventana Texto no salta al abrir el documento, y la alarma no
+      es un historial de comentarios.'
+    - En la ventana Texto manda el comentario más reciente. Por ejemplo, el último «OK documentación»
+      marca desde cuándo corre el vencimiento de una factura que estuvo bloqueada.
+    - Una factura liquidatoria sin alarma pasa desapercibida, y con ella se pierde la regla del IVA diferido.
+    - Las «Observaciones» de la factura son otro campo distinto, donde van el total del contrato y el
+      total facturado.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 36
+    contraste: coincide
+    donde:
+    - objeto: compras.documento_alarmas
+      columnas:
+      - texto
+      - ver_al_abrir
+      - tipo_alarma
+    - objeto: compras.documento_texto
+      columnas:
+      - texto
+    relacionados:
+    - liquidatoria
+    - contrato_interno
+    - forma_pago_vencimiento
+  estados_documento:
+    numero: 37
+    termino: Estados de documento (Sigrid)
+    sinonimos_texto: Estado, situación del documento.
+    nombres:
+    - estados de documento
+    - estado
+    - situacion del documento
+    significado: |-
+      La situación de cada documento dentro de su circuito en Sigrid. El estado es un número cuyo significado depende del tipo de documento: el mismo número quiere decir cosas distintas en una factura, un albarán o una obra.
+
+      Factura de proveedor
+
+      - REC Recibida → COM Comprobada → CON Contabilizada → APJO Aprobada por jefe de obra → APRJG Aprobada por jefe de grupo → APRADM Aprobada por Administración → APR Aprobado pago.
+      - RECH Rechazada; FRARET Factura retenida.
+      - Las facturas de la obra GG tienen su propio circuito: RECGG, COMGG, CONGG.
+      - Hay además circuitos específicos de UTE, de otras empresas del grupo y de la fábrica (por ejemplo, APR_DG «Aprobado Pago», estado 115).
+
+      Albarán, proforma y nota: PDT Pendiente → COM Comprobado → CON Contabilizado → FAC Facturado.
+
+      Parte de trabajo: REG En registro → CER Cerrado → IMP Imputado.
+
+      Contrato de proveedor: PFP Pendiente de envío a firma → EPF Enviado → RFP Recibido → COMD Comprobada documentación → FIR Firmado → TER Terminado; RES Rescindido.
+
+      Obra: En estudio, Presentada, Adjudicada, En curso, Parada, Terminada, Recibida provisional / definitiva, Cerrada…
+    trampas:
+    - 'El estado se traduce siempre junto con el tipo de documento: el mismo número significa cosas distintas.'
+    - 'La analítica solo recoge lo contabilizado o imputado. Los albaranes en PDT o COM, las facturas
+      en REC o COM y los partes en REG o CER son documentos pendientes: hay que sumarlos para conocer
+      el resultado real del mes.'
+    - 'Una factura parada no tiene por qué estar en RECH ni en FRARET. En la práctica se queda en el escalón
+      donde se ha detenido: en APJO si espera la firma del jefe de grupo, o en APRJG si está bloqueada
+      antes de que la apruebe Administración. El motivo se apunta en la ventana Texto.'
+    - El estado de la factura no es el estado de su efecto de pago.
+    - 'Los contratos en EPF (enviados) se acumulan: hay muchos envíos antiguos que nadie cerró en Sigrid.'
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 37
+    contraste: coincide
+    donde:
+    - objeto: maestro.estados_documento
+      columnas:
+      - tipo_documento
+      - codigo_estado
+      - estado
+    - objeto: compras.albaranes
+      columnas:
+      - estado_codigo
+      valores:
+        estado_codigo:
+        - PDT
+        - COM
+        - CON
+        - FAC
+    relacionados:
+    - parte
+  naturaleza:
+    numero: 38
+    termino: Naturaleza
+    sinonimos_texto: Actividad (en los comparativos), familia.
+    nombres:
+    - naturaleza
+    - actividad
+    - familia
+    significado: |-
+      La clasificación de lo que se compra. Cada producto del catálogo lleva su naturaleza, y cada naturaleza determina dos cosas: la cuenta contable de compras y la cuenta analítica a la que va el coste. Tiene tres niveles; por ejemplo, SM (subcontrata con materiales) → SM10 (estructuras y demoliciones) → SM1002 (estructura de hormigón). Los grupos son:
+
+      - MA Materiales → cuenta contable 600 → analítica CDMA
+      - SM Subcontrata con materiales → 606 → CDSM
+      - SB Subcontrata de mano de obra → 606 → CDSB
+      - QA / QC / QR Maquinaria (alquiler, compra, repuestos y reparaciones) → 621 / – / 622 → CDQA / CDQC / CDQR
+      - XA / XC Medios auxiliares (alquiler y compra) → CDXA / CDXC
+      - CI Costes indirectos (consumos, infraestructura, mano de obra indirecta, seguridad y salud…)
+
+      En la naturaleza, la cuenta analítica figura como plantilla: «MOD.CDSM10». Al imputar el coste, «MOD» se sustituye por el código de la obra; así sale, por ejemplo, 0719.CDQA12.
+    cuando: Se asigna al dar de alta el producto. Al elegir un producto en un documento o en el descompuesto,
+      la línea hereda su naturaleza, y con ella la cuenta analítica.
+    trampas:
+    - Si una línea lleva una naturaleza distinta de la de su producto, lo más probable es que se haya
+      modificado a mano, y entonces el coste puede ir a una cuenta analítica equivocada.
+    - 'Hay grupos con el mismo nombre que significan cosas distintas: «Carpintería y cerrajería» existe
+      como material (MA13), como subcontrata con materiales (SM04) y como subcontrata solo de mano de
+      obra (SB04).'
+    - Los productos del descompuesto de estudios no tienen naturaleza ni cuenta analítica (ver término
+      27).
+    - 'La naturaleza no es la partida: la partida dice en qué unidad de obra va el coste, y la naturaleza,
+      qué tipo de coste es.'
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 38
+    contraste: con_nota
+    notas:
+    - La naturaleza está en las líneas de los descompuestos (`descompuestos.lineas.naturaleza_codigo`);
+      en las de `compras` no viaja, pero sí su cuenta analítica (`codigo_cuenta_analitica_linea`, F-172).
+    donde:
+    - objeto: descompuestos.lineas
+      columnas:
+      - naturaleza_codigo
+      - naturaleza
+    - objeto: compras.fact_compras_linea
+      columnas:
+      - codigo_cuenta_analitica_linea
+    relacionados:
+    - centro_coste
+    - descompuesto_planificado
+  hoja_cierre:
+    numero: 39
+    termino: Hoja de cierre
+    sinonimos_texto: Cierre, hoja del cierre, cierre mensual; al final de la obra, cierre definitivo.
+    nombres:
+    - hoja de cierre
+    - cierre
+    - hoja del cierre
+    - cierre mensual
+    - cierre definitivo
+    significado: 'El Excel mensual de cada obra con el cierre económico: la venta, el coste y el resultado
+      del mes y a origen. Recoge el coste de Sigrid y le aplica ajustes que Sigrid no hace, sobre todo
+      la amortización de los costes amortizables y el almacén. Es la cifra de resultado de referencia
+      de la obra.'
+    cuando: La elabora cada mes el departamento de Control de Costes a partir de la información de Sigrid,
+      después de cerrar las fases de coste y de venta. Las hojas se guardan en OneDrive, en la carpeta
+      de cierres de cada año (por ejemplo, «cierres del 2026»).
+    trampas:
+    - El coste de Sigrid no cuadra con el de la hoja de cierre. Para armonizarlos hay que tener en cuenta
+      el incurrido sin partida, que la hoja recoge en el campo «Almacén», y los amortizables, que la hoja
+      reparte en el tiempo dentro de los indirectos.
+    - 'Las fórmulas de amortización son propias de cada hoja: no hay una regla única para todas las obras.'
+    - Cuando la obra está terminada, a veces el almacén se suma directamente al coste directo, sin imputarlo
+      a partidas.
+    - La hoja de cierre sirve también para contrastar la producción de Sigrid.
+    - 'El resultado del mes que da Sigrid solo con su analítica no es el de la hoja: faltan los documentos
+      pendientes y los ajustes de la hoja.'
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 39
+    contraste: con_nota
+    notas:
+    - 'El esquema `cierre` NO es la hoja de cierre: sale de Sigrid y no tiene el almacén ni los amortizables.
+      La hoja (el Excel de Control de Costes) no está en el datamart.'
+    donde:
+    - objeto: cierre.v_pbi_cierre_resumen
+      columnas:
+      - concepto
+      - final_importe
+    relacionados:
+    - cierre_mensual
+    - almacen
+    - amortizables_periodificables
+  contrato_interno:
+    numero: 40
+    termino: Contrato interno
+    sinonimos_texto: Contrato «INTERNO».
+    nombres:
+    - contrato interno
+    - contrato INTERNO
+    significado: 'Un contrato que no se firma con el proveedor o subcontratista. Se hace solo por motivos
+      internos de la empresa: sirve para aprobar internamente un importe que el jefe de obra puede gastar
+      con ese proveedor.'
+    cuando: 'Se da de alta en Sigrid como cualquier otro contrato, y se identifica con una alarma 03 (informativa)
+      que dice «CONTRATO INTERNO» y salta al abrirlo. Aunque no se firme con el proveedor, normalmente
+      se pasa a Firmado (FIR) y, al acabar, a Terminado (TER). En las Observaciones de sus facturas se
+      pone «TOTAL CONTRATO: X € (INTERNO)» y, debajo, «TOTAL FACTURADO: Y €».'
+    trampas:
+    - El estado FIR no quiere decir que el proveedor lo haya firmado. Para saber si un contrato es interno,
+      hay que mirar la alarma.
+    - No tiene PDF firmado por el proveedor, así que no se puede contrastar con él la forma de pago, la
+      retención o el vencimiento, como se hace con los contratos firmados.
+    - Su importe es un límite de gasto aprobado internamente, no un compromiso pactado con el proveedor.
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 40
+    contraste: con_nota
+    notas:
+    - 'Solo se reconoce por el texto de la alarma: `compras.documento_alarmas` con `familia = ''CONTRATO''`
+      y «INTERNO» en `texto` (1.293 contratos el 2026-12-16).'
+    donde:
+    - objeto: compras.documento_alarmas
+      columnas:
+      - familia
+      - texto
+      valores:
+        familia:
+        - CONTRATO
+    consulta_ejemplo: SELECT count(DISTINCT documento_id) AS contratos_internos FROM compras.documento_alarmas
+      WHERE familia = 'CONTRATO' AND upper(texto) LIKE '%INTERNO%'
+    relacionados:
+    - alarma_ventana_texto
+    - forma_pago_vencimiento
+  forma_pago_vencimiento:
+    numero: 41
+    termino: Forma de pago / vencimiento
+    sinonimos_texto: Condiciones de pago, plazo de pago, fecha de pago.
+    nombres:
+    - forma de pago
+    - vencimiento
+    - condiciones de pago
+    - plazo de pago
+    - fecha de pago
+    significado: 'La forma de pago es cómo y en qué plazo se paga a un proveedor: medio (confirming, pagaré,
+      transferencia…) y días (60, 90, 120…). El vencimiento es la fecha concreta de pago de cada factura
+      que resulta de aplicarla. En Sigrid se graba en los efectos de la factura, que son los que se usan
+      para emitir los pagos.'
+    cuando: |-
+      - De dónde sale: de la forma de pago del contrato, que es la pactada para esa obra. Sin contrato, de la ficha del proveedor, que recoge su forma de pago genérica, o de sus facturas anteriores en esa misma obra.
+      - Cómo se calcula: el plazo se cuenta desde la fecha de recepción de la factura, que es lo que los contratos llaman «fecha de entrega». En Sigrid se hace coincidir con la fecha de alta. El plazo en días se cuenta en meses (90 días = 3 meses, 120 = 4…), y después se va al siguiente día de pago. Por ejemplo: 16/10 + 120 días → 16/02 → vencimiento el 28/02.
+      - Días de pago: como norma general, los industriales vencen el día 15, y los suministros y alquileres, el 15 y el 30. Es una norma genérica: hay contratos de industriales que vencen el 15 y el 30. Manda lo que diga el contrato.
+      - Meses inhábiles: agosto y diciembre. Si el contrato lo dice expresamente, los vencimientos que caen en esos meses pasan a septiembre y a enero.
+      - Documentación pendiente: si la factura estuvo bloqueada, el plazo se cuenta desde el desbloqueo, es decir, desde el último «OK documentación» de la ventana Texto.
+    trampas:
+    - La forma de pago de la ficha del contrato en Sigrid a veces no coincide con la del PDF firmado.
+      En caso de duda, manda el PDF.
+    - 'Que agosto y diciembre sean inhábiles solo se aplica si el contrato lo dice: si no lo dice, un
+      vencimiento en esos meses no es un error.'
+    - Cuando el contrato dice «pagarés o confirming», se paga siempre por confirming.
+    - Un contrato interno no tiene PDF firmado con el que contrastar la forma de pago (término 40).
+    - Si una factura se da de alta en Sigrid días después de recibirla, el vencimiento calculado desde
+      el alta sale más tarde de lo que corresponde.
+    - 'En las facturas con documentación pendiente no se regeneran los vencimientos al detalle: lo importante
+      es que coincidan la forma de pago y el día de pago del contrato.'
+    definicion: negocio
+    fuente: Control de Costes, glosario de 10/12/2026, concepto 41
+    contraste: con_nota
+    notas:
+    - 'El datamart no recalcula vencimientos: publica las formas de pago de Sigrid y el contraste de la
+      de cada factura con la de su contrato (`compras.v_control_forma_pago`).'
+    donde:
+    - objeto: compras.formas_pago
+      columnas:
+      - codigo
+      - nombre
+      - plazo_formula
+    - objeto: compras.v_control_forma_pago
+      columnas:
+      - forma_pago_factura
+      - forma_pago_contrato
+      - forma_pago_coincide
+    consulta_ejemplo: SELECT forma_pago_coincide, count(*) AS facturas FROM compras.v_control_forma_pago
+      WHERE obra_id = :obra_id GROUP BY 1
+    relacionados:
+    - contrato_interno
+    - alarma_ventana_texto
+  analitica_contabilidad:
+    numero: null
+    termino: Analítica frente a contabilidad
+    nombres:
+    - analitica frente a contabilidad
+    - analitica
+    - contabilidad analitica
+    significado: La contabilidad registra los hechos según el PGC para la sociedad; la analítica reparte
+      el coste entre obras y partidas para el margen de cada obra. Que den cifras distintas no es un error.
+    definicion: pendiente_negocio
+    fuente: Propuesta del datamart (del humano, 2026-09-03), pendiente de que la valide Control de Costes
+    contraste: coincide
+    donde:
+    - objeto: mart.fact_seguimiento_mensual
+      columnas:
+      - importe_mes
+    - objeto: contabilidad.mayor
+      columnas:
+      - importe_saldo
+    relacionados:
+    - incurrido
+    - centro_coste
+    orden: 42

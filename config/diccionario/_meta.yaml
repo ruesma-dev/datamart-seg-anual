@@ -696,6 +696,99 @@ objetos:
           Es la tabla de la que sale. El JOIN real va por (`esquema`, `objeto`)
           y es uno a uno; por `esquema` solo hay muchas filas en las dos puntas.
 
+  glosario:
+    tipo: tabla
+    capa: operacion
+    consumo_recomendado: true
+    descripcion: >-
+      El glosario de negocio de Ruesma (F-054): que significa cada palabra de
+      la casa («incurrido», «ABC», «valorada», «prevision», «liquidatoria»...),
+      con la definicion LITERAL de Control de Costes, y en que objeto del
+      datamart vive. Se busca por `nombres` (`ILIKE`) ANTES de consultar cuando
+      la pregunta usa jerga. Si `contraste` no es `coincide`, el dato de hoy no
+      sigue del todo la definicion: `discrepancias` dice en que y `notas` lo que
+      hay que saber para usarlo; hay que decirselo a quien pregunta. Sale de
+      `config/diccionario/glosario.yaml`, cuyo dueno es Control de Costes.
+    grano: >-
+      Una fila por termino, identificada por `termino_id`. 41 conceptos del
+      glosario de Control de Costes (`numero` 1-41) mas los que no son suyos
+      (`numero` nulo).
+    clave_negocio: [termino_id]
+    paso_etl: publicar_diccionario
+    refresco: nocturno
+    ejemplos_preguntas:
+      - Que significa en Ruesma el termino X
+    columnas:
+      termino_id:
+        significado: Identificador del termino (`snake_case`), estable entre publicaciones.
+        agregacion: no_sumable
+      numero:
+        significado: >-
+          Numero del concepto en el glosario de Control de Costes (1-41), el de
+          su PDF.
+        nulo_significa: >-
+          El termino no es de Control de Costes (lo propuso el datamart y esta
+          pendiente de que lo valide: `definicion = 'pendiente_negocio'`).
+        agregacion: no_sumable
+      termino:
+        significado: El titulo del concepto, literal del PDF («Incurrido / coste incurrido»).
+      nombres:
+        significado: >-
+          El termino y sus sinonimos sueltos, unidos por ' | ', SIN ACENTOS:
+          busca sin tildes, `nombres ILIKE '%prevision%'` (no «previsión»).
+          Un mismo nombre puede ser de dos
+          terminos («cierre», «previsto», «DPC», «periodificables»): salen los
+          dos, se citan en `relacionados` y hay que elegir por el contexto.
+      significado:
+        significado: «Que es», literal de Control de Costes.
+      sinonimos_texto:
+        significado: El parrafo «Sinonimos» literal de Control de Costes.
+        nulo_significa: El concepto no trae sinonimos.
+      cuando:
+        significado: «Cuando y como», literal de Control de Costes.
+        nulo_significa: El concepto no trae ese apartado.
+      trampas:
+        significado: Las trampas del concepto, literales de Control de Costes, una por elemento.
+      definicion:
+        significado: >-
+          De quien es la definicion: `negocio` (Control de Costes) o
+          `pendiente_negocio` (propuesta del datamart que Control de Costes
+          aun no ha validado).
+        valores: [negocio, pendiente_negocio]
+        agregacion: no_sumable
+      fuente:
+        significado: De donde sale el termino (documento y numero del concepto).
+      contraste:
+        significado: >-
+          Que hace HOY el datamart frente a la definicion: `coincide`;
+          `con_nota` (la sigue, pero hay algo que saber: lee `notas`);
+          `difiere` (alguna afirmacion que el dato no sigue: lee
+          `discrepancias` y avisalo); `sin_dato` (el datamart no lo tiene).
+        valores: [coincide, con_nota, difiere, sin_dato]
+        agregacion: no_sumable
+      discrepancias:
+        significado: >-
+          JSONB, lista de `{negocio, datamart, resuelve}`: lo que dice Control
+          de Costes, lo que hace el datamart y quien lo resuelve (`F-NNN`, la
+          feature que lo arregla, o `NEGOCIO`, pendiente de su respuesta).
+      notas:
+        significado: JSONB, lista de textos del datamart para usar bien el dato del termino.
+      donde:
+        significado: >-
+          JSONB, lista de `{objeto, columnas, valores}`: el objeto del datamart
+          donde vive el termino y, si hace falta, sus columnas y el filtro
+          (`valores`: columna -> lista de literales).
+      consulta_ejemplo:
+        significado: >-
+          Una consulta de ejemplo, con los parametros escritos `:nombre`
+          (`:obra`, `:mes`): sustituyelos antes de ejecutarla.
+        nulo_significa: El termino no trae consulta de ejemplo.
+      relacionados:
+        significado: Los `termino_id` de los terminos con los que se confunde o comparte nombre.
+      orden:
+        significado: Orden de lectura; el `numero` del PDF salvo en los terminos sin numero.
+        agregacion: no_sumable
+
   obra_build:
     tipo: tabla
     capa: operacion

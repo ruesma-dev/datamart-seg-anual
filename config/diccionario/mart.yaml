@@ -255,16 +255,27 @@ objetos:
         nulo_significa: La fila es REAL.
       total_incurrido:
         significado: >-
-          Calculo paralelo de Sigrid del incurrido a origen (columna "Imp.
-          Incurrido"). Normalmente coincide con cantidad por precio, pero a veces
-          difiere en centimos. Solo tiene valor en el coste real (ambito 3).
+          Calculo paralelo de Sigrid del incurrido a origen (columna
+          "Imp. Incurrido"). Normalmente coincide con cantidad por
+          precio, pero a veces difiere en centimos. Solo tiene valor
+          en el coste real (ambito 3). Es el «Imp. Incurrido» de
+          Sigrid y NO lleva los proporcionales calculados: en
+          `categoria = 'CP'` casi no tiene valor (oct-2026: 0,031 M€
+          frente a 1,911 de `importe_mes`). Ver el termino `incurrido`
+          de `_meta.glosario`.
         unidad: EUR
         agregacion: ultimo_valor
         nulo_significa: La fila no es de coste real.
       total_incurrido_mes:
         significado: >-
-          El incurrido de Sigrid del mes ("Imp. Incurrido Parcial"). Solo en
-          coste real.
+          El incurrido de Sigrid del mes ("Imp. Incurrido Parcial").
+          Solo en coste real. Es el «Imp. Incurrido» de Sigrid y NO
+          lleva los proporcionales calculados: en `categoria = 'CP'`
+          casi no tiene valor (oct-2026: 0,031 M€ frente a 1,911 de
+          `importe_mes`). Ver el termino `incurrido` de
+          `_meta.glosario`. El mes sin cerrar no es cifra: sale
+          negativo por millones hasta que se cierra la fase (dic-2026,
+          medido el 2026-12-23: -49,0 M€ en CD).
         unidad: EUR
         agregacion: suma_solo_dentro_del_mes
         nulo_significa: La fila no es de coste real.
@@ -576,11 +587,25 @@ objetos:
         valores: [ABC, Planif Inicial, Cuatrimestral, Cierre mensual, Sin clasificar]
         nulo_significa: La fila es REAL.
       total_incurrido:
-        significado: Incurrido a origen calculado por Sigrid. Solo en coste real.
+        significado: >-
+          Incurrido a origen calculado por Sigrid. Solo en coste real.
+          Es el «Imp. Incurrido» de Sigrid y NO lleva los
+          proporcionales calculados: en `categoria = 'CP'` casi no
+          tiene valor (oct-2026: 0,031 M€ frente a 1,911 de
+          `importe_mes`). Ver el termino `incurrido` de
+          `_meta.glosario`.
         unidad: EUR
         agregacion: ultimo_valor
       total_incurrido_mes:
-        significado: Incurrido del mes calculado por Sigrid. Solo en coste real.
+        significado: >-
+          Incurrido del mes calculado por Sigrid. Solo en coste real.
+          Es el «Imp. Incurrido» de Sigrid y NO lleva los
+          proporcionales calculados: en `categoria = 'CP'` casi no
+          tiene valor (oct-2026: 0,031 M€ frente a 1,911 de
+          `importe_mes`). Ver el termino `incurrido` de
+          `_meta.glosario`. El mes sin cerrar no es cifra: sale
+          negativo por millones hasta que se cierra la fase (dic-2026,
+          medido el 2026-12-23: -49,0 M€ en CD).
         unidad: EUR
         agregacion: suma_solo_dentro_del_mes
       es_relleno:
@@ -1909,11 +1934,25 @@ objetos:
         valores: [ABC, Planif Inicial, Cuatrimestral, Cierre mensual, Sin clasificar]
         nulo_significa: La fila es REAL.
       total_incurrido:
-        significado: Incurrido a origen de Sigrid. Solo en coste real y sin periodificar.
+        significado: >-
+          Incurrido a origen de Sigrid. Solo en coste real y sin
+          periodificar. Es el «Imp. Incurrido» de Sigrid y NO lleva
+          los proporcionales calculados: en `categoria = 'CP'` casi no
+          tiene valor (oct-2026: 0,031 M€ frente a 1,911 de
+          `importe_mes`). Ver el termino `incurrido` de
+          `_meta.glosario`.
         unidad: EUR
         agregacion: ultimo_valor
       total_incurrido_mes:
-        significado: Incurrido del mes de Sigrid. Solo en coste real y sin periodificar.
+        significado: >-
+          Incurrido del mes de Sigrid. Solo en coste real y sin
+          periodificar. Es el «Imp. Incurrido» de Sigrid y NO lleva
+          los proporcionales calculados: en `categoria = 'CP'` casi no
+          tiene valor (oct-2026: 0,031 M€ frente a 1,911 de
+          `importe_mes`). Ver el termino `incurrido` de
+          `_meta.glosario`. El mes sin cerrar no es cifra: sale
+          negativo por millones hasta que se cierra la fase (dic-2026,
+          medido el 2026-12-23: -49,0 M€ en CD).
         unidad: EUR
         agregacion: suma_solo_dentro_del_mes
       regla_id_aplicada:

@@ -2851,3 +2851,79 @@ Rama `feature/F-099-expedientes-obra`, `estandar`, `sdd=true` (spec aprobada el 
   del humano (PARADA 2).
 
 </details>
+
+## F-054 — El glosario de negocio para la IA · 2026-12-24
+
+Rama `feature/F-054-conocimiento-de-negocio`, `estandar`, `sdd=true` (spec aprobada el 2026-12-23, D1-D10 en el design §10). Pedida por el humano el 2026-09-02; la fuente es el glosario cerrado de Control de Costes (PDF de Juan Romero del 2026-12-10). OK a la PARADA 2 el 2026-12-24.
+
+**Qué cambió:** `config/diccionario/glosario.yaml` con 42 términos (los 41 del PDF, literales, y `analitica_contabilidad`, pendiente de Negocio), publicado como `_meta.glosario` en la misma transacción que el diccionario (v94: 376 objetos). Cada término dice si el datamart encaja con la definición (13 coinciden, 11 con nota, 14 difieren, 4 sin dato) y quién resuelve lo que no: 8 F-165, 3 F-177 y 4 Negocio. `check-diccionario` compara lo publicado con el árbol y pasa por EXPLAIN las 24 consultas de ejemplo. Corregidos los textos del diccionario que contradecían el glosario (D4). El contexto del MCP crece 260 caracteres; tope a 41.760.
+
+**Medido / verificado:** puerta completa verde sobre `ef85c53`: 16395 passed, 0 failed, 2858 skipped; cobertura 96,9 % (372/384). Review en tres pasadas (la primera, CHANGES_REQUESTED; las otras dos, APPROVED). Mutación informativa: 20 de 173, 17 muertos, 0 supervivientes, 3 timeouts. Sin hacer al cerrar: T13 (publicar en Azure) y T14 (preguntas por el MCP), MANUAL, en `current.md`.
+
+**Desviaciones:** aprobadas por el humano el 2026-12-24 (tabla en `progress/impl_F-054.md`). La que cambia lo publicado es R22: vuelven a Negocio 4 términos (3, 8, 12 y 13) y no 2.
+
+**Fuera:** el SQL de negocio (PREV/IMPUT, F-177; versión vigente, F-165), `mcp-bbdd` y el correo a Juan, sin enviar.
+
+**Consumo:** `Consumo F-054 · sin transcripts de este proyecto`.
+
+**Ecosistema:** `azure-apps` `7bbcf75` (`datamart_seg_anual.md`), sin push.
+
+<details><summary>Secciones de current.md al cerrar</summary>
+
+## 2026-12-24 · F-054 `human_review` · puerta verde y review APROBADO (3 pasadas): PARADA 2
+
+- Puerta completa del líder (checkout principal con `.env`, `tmp/puerta-f054` = `ef85c53`, 06:58-10:41 UTC):
+  16395 passed, 0 failed, 2858 skipped (3 h 41 min); COBERTURA 96,9 % (372/384); tamaño, carril y e2e OK.
+  Intentos previos: `3c7f750` parado (rojo de `test_f025` visto por el reviewer); `88562f7` rojo por
+  `test_f019_r2` (timeout de 240 s con la máquina cargada; solo, 97 s); `096c562` rojo por `test_f118_r47`
+  (fijaba el texto que D4 cambia; adaptado en `ff19a73`).
+- Review: pasada 1 CHANGES_REQUESTED, pasadas 2 y 3 APPROVED (`progress/review_F-054.md`). Desviación de R22:
+  los términos 8 y 13 vuelven a NEGOCIO y el 17 queda `con_nota` (4 términos a Juan, no 2).
+- Mutación informativa (`progress/mutacion_F-054.md`, en serie con selección: los ficheros sin versionar del
+  checkout principal impiden el paralelo): 20 de 173, 17 muertos, 0 supervivientes, 3 timeouts, 7 h 15 min.
+- Pendiente del humano: OK de la PARADA 2; después, merge a `main` (se pregunta) y despliegue; T13 y T14.
+
+### 2026-12-23 · spec APROBADA (D1-D10 con la recomendada)
+
+- OK del humano el 2026-12-23 («ok, lanza f54»). D5 ya es F-177: los términos 4, 26 y 34 se atan a ella
+  (`resuelve: F-177`). Rama puesta al día con `main` (`2e62c6a`, con F-099, F-176 y F-177 de alta).
+- Se lanza el implementer (T1-T12). T13 y T14, MANUAL del humano; T15, la puerta del líder fuera del worktree.
+- **2026-12-24, implementer: T1-T12 hechos** (commits `63824da`..`8cddce0` en la rama; azure-apps
+  `7bbcf75`, sin push). Informe: `progress/impl_F-054.md` (desviaciones con Aprobación pendiente).
+  **Diccionario v94 (SIN PUBLICAR): 376 objetos, 3427 columnas y 190 de consumo** (+1: `_meta.glosario`).
+  Falta: T15 (`bash harness/init.sh` en la copia con `.env`), review, y T13/T14 MANUAL.
+
+**Verificaciones MANUAL pendientes del humano (C4):**
+
+- **T13 · publicar en Azure (R14, R19).**
+  1. Con la rama en `main`, desplegar la imagen del job y publicar con la nocturna o con
+     `python main.py publicar-diccionario` lanzado DESDE LA IMAGEN DEL JOB (nunca desde el puesto: la
+     nocturna lo pisaria).
+  2. `mcp-bbdd` recarga solo el diccionario en sus horas de recarga (4, 5 y 6 UTC; observado el
+     2026-12-23). Para no esperar, `estado_servidor()` del MCP fuerza la recarga y dice que version
+     tiene cargada: comprobar que da la **v94**.
+  3. `python main.py check-diccionario` sale con codigo 0 y muestra «OK   el glosario publicado ES el
+     del arbol (42 terminos)» y «OK   las 24 consultas de ejemplo del glosario tienen plan (EXPLAIN,
+     solo lectura)».
+  4. Por el MCP, para cada uno de los cinco logins de los perfiles (los grupos, en `config/settings.py`):
+     `SELECT has_table_privilege('<login>', '_meta.glosario', 'SELECT')` -> `true` en los cinco.
+- **T14 · punta a punta (R25) y dueno (R24, D7).** En una conversacion NUEVA con el MCP, sin explicar
+  nada: «¿como iba la valorada de junio de la obra X?», «¿cual es el incurrido de la obra X?» y
+  «¿cuanto tiene la obra X en albaranes pendientes de facturar?». Cada respuesta cita el termino del
+  glosario y su objeto, y la tercera avisa de las previsiones (PREV, termino 26). Juan Romero confirma
+  que conoce el procedimiento de la cabecera de `config/diccionario/glosario.yaml`.
+
+### Antecedente · 2026-12-16 · spec REHECHA sobre el glosario cerrado
+
+- Spec en `specs/F-054-conocimiento-de-negocio/` (rama `feature/F-054-conocimiento-de-negocio`, al día
+  con `main`); notas, mediciones y borrador de preguntas a Juan en `progress/spec_F-054.md`.
+- Fuente nueva: `docs/referencia/09_glosario_terminos_ruesma.md` (PDF del 2026-12-10 vía `markitdown`);
+  `07` y `08` quedan sustituidos.
+- **Para la primera parada, D1-D10** (`design.md` §10): rigor `estandar`; publicar los 41 de golpe con
+  las discrepancias al lado; corregir los textos del diccionario que contradicen el glosario; dueño
+  Control de Costes; y **D5: alta de una feature para PREV/IMPUT**, que son 270 de los 291 M€ de
+  `compras.v_pbi_albaranes_sin_facturar` y entran en la caja de F-150.
+- Vuelven a Juan los términos 3 (vigencia frente a D2 (b) de F-165) y 12 (vencimiento desde la RPO),
+  dos incongruencias del propio PDF y cinco preguntas. El correo NO se ha enviado.
+
+</details>

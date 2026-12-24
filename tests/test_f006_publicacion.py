@@ -511,9 +511,13 @@ def test_f006_r17_publicar_escribe_las_cuatro_tablas() -> None:
     """Cuatro desde la enmienda del 2026-08-22: entra `diccionario_contexto`.
 
     Y las cuatro se vacían y se reescriben **en la misma transacción**, que es
-    lo que le debe el contrato a quien consulte mientras se publica.
+    lo que le debe el contrato a quien consulte mientras se publica. Desde
+    F-054, con ellas la quinta, `_meta.glosario` (su prueba, `test_f054_r11`).
     """
-    from etl_sigrid.infrastructure.postgres.diccionario_sql import filas_contexto
+    from etl_sigrid.infrastructure.postgres.diccionario_sql import (
+        filas_contexto,
+        filas_glosario,
+    )
 
     filas, diario, _ = _publicar_y_diario()
 
@@ -533,7 +537,11 @@ def test_f006_r17_publicar_escribe_las_cuatro_tablas() -> None:
 
     dicc, _ = _diccionario_real()
     esperadas = (
-        len(dicc.fichas) + _n_publicables(dicc) + len(filas_contexto(dicc)) + 1
+        len(dicc.fichas)
+        + _n_publicables(dicc)
+        + len(filas_contexto(dicc))
+        + len(filas_glosario(dicc))
+        + 1
     )
     assert filas == esperadas
 

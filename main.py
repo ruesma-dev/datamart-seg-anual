@@ -1049,6 +1049,9 @@ def check_diccionario_cmd() -> None:
     —decia 102 y ya eran 103—. Y avisa si lo PUBLICADO en
     `_meta` ya no es lo del arbol.
 
+    F-054: compara tambien `_meta.glosario` con el arbol y pasa un `EXPLAIN` de
+    solo lectura por cada consulta de ejemplo del glosario.
+
     Sale con codigo 1 si hay discrepancias.
     """
 
@@ -1088,8 +1091,70 @@ def check_diccionario_cmd() -> None:
                 f"cambio hay que comunicarlo."
             )
 
-    if not informe.ok or desfasado:
+    glosario_ko = _comprobar_glosario(pg, dicc)
+
+    if not informe.ok or desfasado or glosario_ko:
         raise SystemExit(1)
+
+
+#: F-054: el `statement_timeout` del `EXPLAIN` de cada consulta de ejemplo.
+TIMEOUT_EXPLAIN_GLOSARIO_S = 30
+
+
+def _comprobar_glosario(pg, dicc) -> bool:
+    """Las dos comprobaciones del glosario de `check-diccionario` (F-054, R13).
+
+    (a) `_meta.glosario` campo a campo frente a `filas_glosario` del arbol; (b)
+    un `EXPLAIN` de solo lectura (sin `ANALYZE`, 30 s) de cada consulta de
+    ejemplo con sus `:parametros` a `NULL`. Devuelve True si algo fallo.
+    """
+    from etl_sigrid.infrastructure.postgres.diccionario_sql import (
+        comparar_glosario,
+        filas_glosario,
+        sustituir_parametros,
+    )
+
+    ko = False
+    click.echo("")
+    publicadas = pg.fetch_glosario_publicado()
+    if publicadas is None:
+        ko = True
+        click.echo(
+            "KO   no existe `_meta.glosario`: el glosario no se ha publicado nunca. "
+            "Se crea y se llena con `python main.py publicar-diccionario`."
+        )
+    else:
+        diferencias = comparar_glosario(publicadas, filas_glosario(dicc))
+        if diferencias:
+            ko = True
+            click.echo(
+                f"KO   EL GLOSARIO PUBLICADO NO ES EL DEL ARBOL ({len(diferencias)} "
+                f"diferencias). Se arregla republicando el diccionario:"
+            )
+            for diferencia in diferencias:
+                click.echo(f"       {diferencia}")
+        else:
+            click.echo(
+                f"OK   el glosario publicado ES el del arbol ({len(publicadas)} terminos)"
+            )
+
+    consultas = [t for t in dicc.glosario if t.consulta_ejemplo]
+    fallidas = 0
+    for termino in consultas:
+        error = pg.explain_solo_lectura(
+            sustituir_parametros(termino.consulta_ejemplo), TIMEOUT_EXPLAIN_GLOSARIO_S
+        )
+        if error:
+            fallidas += 1
+            click.echo(f"KO   consulta_ejemplo de `{termino.id}`: {error}")
+    if fallidas:
+        ko = True
+    else:
+        click.echo(
+            f"OK   las {len(consultas)} consultas de ejemplo del glosario tienen plan "
+            f"(EXPLAIN, solo lectura)"
+        )
+    return ko
 
 
 @cli.command("check-declarados")

@@ -4,7 +4,7 @@
 -- EL CONTRATO CON `mcp-bbdd` (F-006). LEER ANTES DE TOCAR NADA.
 -- ===========================================================================
 --
--- Estas CUATRO tablas y esta vista son lo unico que este repositorio le garantiza
+-- Estas CINCO tablas (la quinta, `_meta.glosario`, de F-054) y esta vista son lo unico que este repositorio le garantiza
 -- al servidor MCP: nombres, tipos y una publicacion atomica. El MCP programa
 -- contra esto sin poder preguntar, asi que un cambio aqui es un cambio de API.
 --
@@ -232,6 +232,45 @@ CREATE TABLE IF NOT EXISTS _meta.diccionario_publicacion (
     n_columnas     INTEGER      NOT NULL,
     cobertura_cols NUMERIC(5,2) NOT NULL
 );
+
+-- ---------------------------------------------------------------------------
+-- F-054: el glosario de negocio. Una fila por termino de Ruesma.
+-- ---------------------------------------------------------------------------
+-- La capa de SIGNIFICADO sobre lo que publican las tablas de arriba: que quiere
+-- decir «incurrido», «ABC» o «valorada» y en que objeto vive. Las definiciones
+-- son de Control de Costes (`docs/referencia/09_glosario_terminos_ruesma.md`) y
+-- van literales; lo que el dato no sigue va al lado, en `discrepancias`, y lo
+-- que hay que saber para usarlo, en `notas`. Sale de
+-- `config/diccionario/glosario.yaml` en la MISMA transaccion que el resto.
+--
+-- `nombres` es texto (el termino y sus sinonimos unidos por ' | ') para que
+-- `buscar_valor` e `ILIKE` lo encuentren sin abrir un array. Los `CHECK` van en
+-- el `CREATE` porque la tabla nace vacia; crece anadiendo columnas AL FINAL.
+CREATE TABLE IF NOT EXISTS _meta.glosario (
+    termino_id       TEXT    PRIMARY KEY,
+    numero           INTEGER NULL,       -- el del PDF (1-41); NULL si no es de Negocio
+    termino          TEXT    NOT NULL,   -- el titulo literal del PDF
+    nombres          TEXT    NOT NULL,   -- termino | sinonimo | ... (para buscar)
+    significado      TEXT    NOT NULL,   -- «Que es», literal
+    sinonimos_texto  TEXT    NULL,       -- «Sinonimos», literal
+    cuando           TEXT    NULL,       -- «Cuando y como», literal
+    trampas          TEXT[]  NOT NULL DEFAULT '{}',
+    definicion       TEXT    NOT NULL CHECK (definicion IN ('negocio', 'pendiente_negocio')),
+    fuente           TEXT    NOT NULL,
+    contraste        TEXT    NOT NULL CHECK (contraste IN ('coincide', 'con_nota', 'difiere', 'sin_dato')),
+    discrepancias    JSONB   NOT NULL DEFAULT '[]',  -- [{negocio, datamart, resuelve}]
+    notas            JSONB   NOT NULL DEFAULT '[]',  -- [texto]
+    donde            JSONB   NOT NULL DEFAULT '[]',  -- [{objeto, columnas, valores}]
+    consulta_ejemplo TEXT    NULL,       -- SQL con :parametros
+    relacionados     TEXT[]  NOT NULL DEFAULT '{}',
+    orden            INTEGER NOT NULL
+);
+
+COMMENT ON TABLE _meta.glosario IS
+'Glosario de negocio de Ruesma (F-054): que significa cada termino de Control de '
+'Costes, donde vive en el datamart y en que difiere hoy el dato de la definicion. '
+'Se busca por nombres (ILIKE). Si contraste no es coincide, lee discrepancias y '
+'notas y avisalo. Crece anadiendo columnas al final.';
 
 -- ---------------------------------------------------------------------------
 -- EL PUNTO DE ENTRADA UNICO del MCP: significado y fecha de build de una vez.

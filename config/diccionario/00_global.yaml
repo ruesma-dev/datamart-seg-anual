@@ -53,7 +53,7 @@
 # (`es_deshacer`, se anula el acumulado anterior) y el movimiento resta el mes
 # anterior de la serie, asi que `SUM(importe_mes)` es el acumulado del ultimo
 # cierre sin excepciones. (3) La venta final del cierre va SIN coeficientes
-# (`importe`), y la venta con coeficientes, lo que se factura, se publica aparte:
+# (`importe`), y la venta con coeficientes («Imp+Coe» de Sigrid) se publica aparte:
 # `cierre.fact_cierre_mensual.final_importe_con_coeficientes`, su columna en
 # `v_pbi_cierre_resumen` y dos en `v_pbi_cierre_cabecera`. Regla dura nueva
 # `R-VENTA-COEFICIENTES`; la P10 deja de mandar `importe_oficial` para la venta.
@@ -980,7 +980,18 @@
 # facturas y certificaciones sale de `raw.obrctr`. El contrato no es un `con`:
 # sin estado de documento, procesos ni memo; no hay pedido de venta (0 filas).
 # Sin regla nueva: valen `R-VENTAS-TRES-CIFRAS` y `R-VENTA-COEFICIENTES`.
-version: 93
+#
+# version 94 (F-054, 2026-12-24): EL GLOSARIO DE NEGOCIO. Entra
+# `glosario.yaml` (los 41 terminos del glosario de Control de Costes de
+# 10/12/2026, literales, mas «analitica frente a contabilidad», pendiente de
+# Negocio) y se publica en la quinta tabla del contrato, `_meta.glosario`, con
+# su ficha en `_meta.yaml`. La convencion `glosario` manda buscar la jerga ahi.
+# Textos que contradecian al glosario (D4): `compras` y la P14 dejan de llamar
+# «incurrido» al coste documental; `total_incurrido(_mes)` dice que no lleva
+# los proporcionales calculados y que el mes abierto no es cifra;
+# `n_ofertas_reales` cuenta ofertas, no ofertantes; y la venta con
+# coeficientes es el «Imp+Coe» de Sigrid, no «lo que se factura». Sin regla nueva.
+version: 94
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
@@ -1108,8 +1119,8 @@ reglas:
     resumen: >-
       Cierres, beneficio y análisis usan la venta SIN coeficientes (`importe`,
       `final_importe`). La CON coeficientes (`importe_oficial`,
-      `*_con_coeficientes`) es lo facturado: nunca se suma ni compara con
-      ejecutado, coste ni venta sin ellos.
+      `*_con_coeficientes`) es el «Imp+Coe» de Sigrid: nunca se suma ni
+      compara con ejecutado, coste ni venta sin ellos.
     regla: >-
       Hay DOS ventas. La SIN coeficientes (`stg.presupuesto.importe`,
       `cierre.*.final_importe`, `presupuesto_inicial_venta`,
@@ -1117,7 +1128,9 @@ reglas:
       analisis, y es la unica comparable con el ejecutado y con el coste. La CON
       coeficientes (`stg.presupuesto.importe_oficial`,
       `final_importe_con_coeficientes`, las columnas `_con_coeficientes` de la
-      cabecera) es lo que se factura al cliente. NUNCA se suma, resta ni
+      cabecera) es la columna «Imp+Coe» de Sigrid: aplica el coeficiente sobre
+      precios que ya son PEC y duplica el coeficiente, asi que NO es lo
+      facturado al cliente (eso esta en `ventas.facturas`). NUNCA se suma, resta ni
       compara una venta con coeficientes con el ejecutado, con el coste o con
       una venta sin ellos: ni un beneficio, ni un pendiente, ni un %, ni unos
       modificados. Y NO HAY EJECUTADO CON COEFICIENTES: la venta real no los
@@ -2182,6 +2195,12 @@ convenciones:
     `raw` (la copia de Sigrid) no se consulta desde el MCP. Como se lee
     Sigrid -la clave `ide`, las tablas que son propiedades de `con` y de que
     lado sale cada campo- es guia interna del ETL.
+  # F-054: el glosario NO se sirve entero (son 42 terminos largos); esta linea
+  # es lo unico que paga el contexto, y manda a buscarlo bajo demanda.
+  glosario: >-
+    Jerga de Ruesma (incurrido, ABC, valorada, prevision...): buscala en
+    `_meta.glosario` (columna `nombres`) antes de consultar. Si su `contraste`
+    no es `coincide`, lee la discrepancia y dila.
 
 # ===========================================================================
 # EJES DEL MODELO (R4)
@@ -2618,8 +2637,9 @@ preguntas_aceptacion:
       Usa el importe TOTAL sin distribucion mensual, no la suma de
       `plan_mensual`, y `importe` en coste y en venta: es el presupuesto SIN
       coeficientes, el que se compara con el ejecutado y el coste (F-118).
-      `importe_oficial` es la venta CON los coeficientes del contrato, lo que se
-      factura; darla solo si se pide eso, y decirlo, sin mezclarla con la otra.
+      `importe_oficial` es la venta CON los coeficientes del contrato (el
+      «Imp+Coe» de Sigrid); darla solo si se pide eso, y decirlo, sin mezclarla
+      con la otra.
       Filtra la fase correcta.
     reglas_implicadas: [R-FAS-AMBIGUO, R-VERSION-MASTER, R-VENTA-COEFICIENTES, R-EMPRESA-POR-DEFECTO]
     estado: respondible
@@ -2663,13 +2683,13 @@ preguntas_aceptacion:
     estado: respondible
 
   - id: P14
-    pregunta: Cuales son las diez partidas con mas coste incurrido de la obra X
+    pregunta: Cuales son las diez partidas con mas coste documental de la obra X
     objetos_esperados:
       - compras.v_pbi_partida_coste
     respuesta_correcta: >-
       Advierte de que `compras` no filtra por `stg.obras` y puede traer obras
       administrativas que el seguimiento excluye. Y dice que el puente entre el
-      coste planificado de la partida y el incurrido documental **no existe
+      coste planificado de la partida y su coste documental **no existe
       todavia** como objeto, aunque `partida_id` los une.
     reglas_implicadas: [R-UNIVERSO-OBRA, R-EMPRESA-POR-DEFECTO]
     estado: parcial

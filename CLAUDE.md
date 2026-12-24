@@ -103,7 +103,11 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   `_meta` el paso `publicar_diccionario`, y de ahí lo lee el MCP por SQL. Quien
   añade o cambia un objeto publicado actualiza su ficha en el mismo trabajo. La
   puerta de `init.sh` exige **ficha o pendiente declarado**: se puede aplazar la
-  ficha, pero no ignorarla, y la lista de pendientes solo baja.
+  ficha, pero no ignorarla, y la lista de pendientes solo baja. Desde F-054,
+  `glosario.yaml` es la jerga de negocio de Ruesma (palabras LITERALES de
+  Control de Costes, de `docs/referencia/09_glosario_terminos_ruesma.md`, más
+  su contraste con el dato), publicada en `_meta.glosario`; su cabecera dice
+  cómo se mete una versión nueva del PDF.
 - `etl_sigrid/domain/` — entidades puras (sin dependencias externas).
 - `etl_sigrid/application/` — `orchestrator.py` + `steps/` (patrón pipeline;
   cada step hereda de `steps/base.py`).
