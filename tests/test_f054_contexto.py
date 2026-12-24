@@ -110,5 +110,6 @@ def test_f054_r17_una_sola_pregunta_corta() -> None:
 
 
 def test_f054_r18_la_version_es_la_94_con_su_motivo() -> None:
-    assert _global()["version"] == 94
+    # `>=`: la version solo sube, y la feature siguiente no tiene por que tocar este test.
+    assert _global()["version"] >= 94
     assert re.search(r"^# version 94 \(F-054, ", GLOBAL.read_text(encoding="utf-8"), re.MULTILINE)
