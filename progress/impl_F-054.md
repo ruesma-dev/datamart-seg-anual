@@ -37,10 +37,8 @@ resuelve F-165, 3 que resuelve F-177 (términos 4, 26 y 34) y 4 que vuelven a `N
   `etl_sigrid/infrastructure/diccionario/cargador_yaml.py`,
   `etl_sigrid/infrastructure/postgres/{diccionario_sql.py,postgres_client.py,sql/ddl/01_diccionario.sql}`,
   `main.py`.
-- Diccionario: `glosario.yaml` (nuevo), `_meta.yaml`, `00_global.yaml`, `compras.yaml`, `mart.yaml`,
-  `stg.yaml`, `cierre.yaml`.
-- Documentos: `docs/ARCHITECTURE.md`, `CLAUDE.md`, `specs/F-006-mcp-azure/design_detalle.md`
-  (inventario 376).
+- Diccionario: `glosario.yaml` (nuevo), `_meta`, `00_global`, `compras`, `mart`, `stg`, `cierre`.
+- Documentos: `docs/ARCHITECTURE.md`, `CLAUDE.md`, `specs/F-006-mcp-azure/design_detalle.md` (376).
 - Tests: `test_f054_{carga,validacion,publicacion,contexto,contenido}.py`, `glosario_fuente.py`
   (nuevos), `test_f006_{comandos,docs,publicacion}.py`, `test_f147_{presupuesto_contexto,contenido}.py`
   y `test_f149_mcp_sin_reglas_no_publicadas.py`.
@@ -56,17 +54,12 @@ resuelve F-165, 3 que resuelve F-177 (términos 4, 26 y 34) y 4 que vuelven a `N
 - Comprobé contra Azure (MCP, solo lectura y solo agregados, obra 2409308) las **24** consultas de
   ejemplo, envueltas en `SELECT count(*) FROM (...)`: las 24 se ejecutan. Las columnas y los valores
   de cada `donde` los valida R6 contra las fichas: 0 errores.
-- Cifras que cambian desde la spec del 16-12, medidas de nuevo en Azure el 2026-12-23:
-  - Coste proporcional (CP) de octubre de 2026: 1,911 M€ en `importe_mes` frente a 0,031 en
-    `total_incurrido_mes`. La spec decía 1,556.
-  - El mes abierto ya es diciembre de 2026, con −49,0 M€ de incurrido del mes en coste directo (CD).
-    La spec citaba noviembre, con −5,8, pero noviembre ya está cerrado.
-  - Contratos `INTERNO`: 1.295, y comparativos COMINST: 620 de 20.999. Los textos citan 1.293 y
-    619 de 20.955, con la fecha de la medición (2026-12-16).
+- Cifras medidas de nuevo en Azure el 2026-12-23: CP de oct-2026, 1,911 M€ frente a 0,031 de
+  `total_incurrido_mes` (la spec decía 1,556); mes abierto dic-2026, −49,0 M€ en CD (la spec citaba
+  nov, ya cerrado). `INTERNO` 1.295 y COMINST 620 de 20.999: los textos citan los del 16-12.
 - Convención: «buscala en `_meta.glosario` (columna `nombres`) antes de consultar. Si su `contraste`
   no es `coincide`, lee la discrepancia y dila».
-- R16: el tope sube **exactamente lo medido** (+260: bloques +199, enrutado +51, reglas +10), así que
-  se conserva el margen extra de +925 que pidió el humano.
+- R16: el tope sube exactamente lo medido (+260); se conserva el margen de +925 del humano.
 - R25: «albaranes pendientes de facturar» es uno de los `nombres` de `prevision` y de
   `reimputacion`, que se citan entre sí (R7). Así la tercera pregunta encuentra los términos 26 y 34.
 
@@ -130,6 +123,7 @@ Además, Juan tiene que confirmar que conoce el procedimiento de la cabecera de 
 | R23 | La guarda de «lo que se factura» mira cada frase que habla de coeficientes, más las columnas `importe_oficial` y `*_con_coeficientes`, y deja fuera el glosario | Los literales de Negocio («PEC ... es lo que se factura») son R21, y `facturado_origen` de tesorería sí es lo facturado | `test_f054_r23_la_guarda_de_lo_facturado_caza_el_texto_de_antes`, `..._ninguna_columna_con_coeficientes...` | pendiente |
 | Fuera de design | `tests/test_f006_{comandos,docs,publicacion}.py`: el doble del cliente gana 2 métodos, el contrato pasa de 5 a 6 objetos y el conteo de filas escritas incluye el glosario | Contadores del contrato de `_meta` | Los mismos tests | pendiente |
 | Fuera de design | `tests/test_f147_contenido.py`: `REESCRITAS` admite las 2 preguntas de compras reescritas por D4 | F-147 R15 da por borrada una pregunta reescrita, y R23 prohíbe «incurrido» | `test_f147_r15_ninguna_pregunta_se_borra` | pendiente |
+| F-118 R47 (test viejo) | `test_f118_r47_..._importe_oficial_es_lo_que_se_factura` se renombra a `..._es_el_imp_coe_y_no_lo_facturado` y exige «Imp+Coe» y `ventas.facturas` (y que no diga «lo que se factura») en lugar de «SE FACTURA». Sigue exigiendo que no diga «columna de VENTA» y que cite `R-VENTA-COEFICIENTES` | D4, aprobada por el humano, corrige ese texto. Era el único test viejo que fijaba una cadena quitada en T10 | `test_f118_r47_diccionario_importe_oficial_es_el_imp_coe_y_no_lo_facturado` | pendiente |
 | Fuera de design | `specs/F-006-mcp-azure/design_detalle.md`: enmienda con el inventario a 376 | Lo exige `test_f006_r24` | `test_f006_r24_el_diseno_declara_el_recuento_real_de_objetos` | pendiente |
 | R23 (cifras) | Los textos de `total_incurrido(_mes)` citan oct-2026 CP 1,911 y dic-2026 CD −49,0 M€, no 1,556 y nov −5,8 | Lo medido el 2026-12-23: noviembre ya está cerrado | N/A: son cifras de un texto | pendiente |
 
@@ -186,11 +180,7 @@ El parser de `09` ya da las 41 secciones con sus rótulos (`test_f054_la_fuente_
 
 ### En verde tras el código
 
-- T1 y T5/T6: `pytest tests/test_f054_carga.py tests/test_f054_validacion.py tests/test_f054_publicacion.py`
-  sin fallos propios. De los 197 tests de la batería de publicación, los dos rojos eran contadores
-  del contrato y quedaron arreglados.
-- T7 con el YAML: `pytest tests/test_f054_validacion.py tests/test_f054_contenido.py -k "not r23 and not
-  r24 and not r26"`: 205 passed. Al terminar T10-T12, todos los r23, r24 y r26 pasan.
+T1 y T5/T6, y T7 con el YAML: en verde (205 passed con `-k "not r23 and not r24 and not r26"`, y esos tres tras T10-T12).
 
 ## Pasada 2 (CHANGES_REQUESTED de `progress/review_F-054.md`)
 
@@ -209,6 +199,16 @@ Commits: `0a97e3f`; `57576e2`; `84f2776`; `85c4579`; `08dc8bd`; `369ec0e` (y el 
 Batería con `SIGRID_API_*` ficticias: `test_f025_contrato_cliente.py`, `test_f054_*.py`,
 `test_f006_comandos.py` y `test_f147_{presupuesto_contexto,contenido}.py`: **391 passed, 0 failed**
 (548,67 s).
+## Pasada 3 (puerta del líder sobre `096c562`: `test_f118_r47` en rojo)
+
+- `test_f118_r47` adaptado a D4 (commit `F-054 R3`): `tests/test_f118_sql.py`, **90 passed**.
+- Busqué en `tests/` las cadenas que quitó T10 (`git show 4060b25`): «se factura», «coste incurrido»,
+  «proveedores ofertaron», `total_incurrido`, `n_ofertas`, `importe_oficial`, `_con_coeficientes`, P14.
+  Solo las fijaban `test_f118_r47` y `test_f147_r15` (este, resuelto en T11).
+- Con `SIGRID_API_*` ficticias, los 75 ficheros que leen esos YAML o citan esas columnas (sin los ya
+  pasados tras T10: `test_f006_*` pesados, `test_f054_*`, `test_f147_*`, `test_f149_*`):
+  **4067 passed, 61 skipped, 0 failed** (1149,76 s).
+
 ## Evidencias
 
 | Evidencia | Valor |
