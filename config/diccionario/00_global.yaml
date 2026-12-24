@@ -980,7 +980,18 @@
 # facturas y certificaciones sale de `raw.obrctr`. El contrato no es un `con`:
 # sin estado de documento, procesos ni memo; no hay pedido de venta (0 filas).
 # Sin regla nueva: valen `R-VENTAS-TRES-CIFRAS` y `R-VENTA-COEFICIENTES`.
-version: 93
+#
+# version 94 (F-054, 2026-12-24): EL GLOSARIO DE NEGOCIO. Entra
+# `glosario.yaml` (los 41 terminos del glosario de Control de Costes de
+# 10/12/2026, literales, mas «analitica frente a contabilidad», pendiente de
+# Negocio) y se publica en la quinta tabla del contrato, `_meta.glosario`, con
+# su ficha en `_meta.yaml`. La convencion `glosario` manda buscar la jerga ahi.
+# Textos que contradecian al glosario (D4): `compras` y la P14 dejan de llamar
+# «incurrido» al coste documental; `total_incurrido(_mes)` dice que no lleva
+# los proporcionales calculados y que el mes abierto no es cifra;
+# `n_ofertas_reales` cuenta ofertas, no ofertantes; y la venta con
+# coeficientes es el «Imp+Coe» de Sigrid, no «lo que se factura». Sin regla nueva.
+version: 94
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
@@ -2184,6 +2195,12 @@ convenciones:
     `raw` (la copia de Sigrid) no se consulta desde el MCP. Como se lee
     Sigrid -la clave `ide`, las tablas que son propiedades de `con` y de que
     lado sale cada campo- es guia interna del ETL.
+  # F-054: el glosario NO se sirve entero (son 42 terminos largos); esta linea
+  # es lo unico que paga el contexto, y manda a buscarlo bajo demanda.
+  glosario: >-
+    Jerga de Ruesma (incurrido, ABC, valorada, prevision...): buscala en
+    `_meta.glosario` (columna `nombres`) antes de consultar. Si su `contraste`
+    no es `coincide`, lee la discrepancia y dila.
 
 # ===========================================================================
 # EJES DEL MODELO (R4)

@@ -466,18 +466,36 @@ def _preguntas_en_main() -> dict[str, list[str]] | None:
     return {f.nombre: list(f.ejemplos_preguntas) for f in dicc.fichas}
 
 
+#: Preguntas REESCRITAS a propósito, no borradas: `(ficha, antes) -> ahora`. La
+#: nueva tiene que estar en la ficha. F-054 (R23, D4): el coste de `compras` es
+#: documental, no «incurrido», que es la palabra de Control de Costes para otra cosa.
+REESCRITAS = {
+    ("compras.fact_compras_linea", "En que partidas se ha ido el coste incurrido de la obra X"):
+        "En que partidas se ha ido el coste documental de la obra X",
+    (
+        "compras.v_pbi_partida_coste",
+        "Cuales son las diez partidas con mas coste incurrido de la obra X",
+    ): "Cuales son las diez partidas con mas coste documental de la obra X",
+}
+
+
 def test_f147_r15_ninguna_pregunta_se_borra() -> None:
     """Las que no enrutan siguen en `describir_tabla`: se reordena, no se borra.
-    Compara contra `main` (el día que esta feature esté en `main`, consigo misma)."""
+    Compara contra `main` (el día que esta feature esté en `main`, consigo misma).
+    Una pregunta de `REESCRITAS` cuenta como conservada si está su texto nuevo."""
     antes = _preguntas_en_main()
     if antes is None:
         pytest.skip("sin git no hay con qué comparar")
     ahora = {f.nombre: list(f.ejemplos_preguntas) for f in _real().fichas}
 
+    def conservada(nombre: str, pregunta: str) -> bool:
+        nueva = REESCRITAS.get((nombre, pregunta), pregunta)
+        return nueva in ahora[nombre]
+
     perdidas = {
-        nombre: sorted(set(preguntas) - set(ahora.get(nombre, [])))
+        nombre: sorted(p for p in preguntas if not conservada(nombre, p))
         for nombre, preguntas in antes.items()
-        if nombre in ahora and set(preguntas) - set(ahora[nombre])
+        if nombre in ahora and not all(conservada(nombre, p) for p in preguntas)
     }
     assert perdidas == {}
 
