@@ -1,13 +1,31 @@
 <!-- progress/review_F-054.md -->
-Revisión completa (pasada 1, principal): `95cbe1a..3c7f750`
+Revisión incremental desde ee0f8f7 (pasada 2): `ee0f8f7..88562f7`
 
 # F-054 · Review · Glosario de negocio para la IA (`_meta.glosario`)
 
-**Veredicto: CHANGES_REQUESTED.** El trabajo de fondo está bien. Los textos de Negocio son literales,
-R5 ata las discrepancias de verdad, la publicación es atómica, `check-diccionario` no escribe y el tope
-sube lo medido. Pero la suite tiene un rojo propio que no necesita `.env`
-(`test_f025_ningun_doble_acepta_llamadas_que_el_cliente_real_rechazaria`), y dos tests de F-054 se
-pondrán en rojo con la siguiente feature que suba la versión o el tope (F-165 y F-177 ya lo harán).
+**Veredicto (pasada 2): APPROVED**, condicionado a que la puerta completa del líder sobre `88562f7`
+(`tmp/puerta-f054`) salga en verde. Si sale en rojo, este APPROVED no vale. Pasada 1 (completa,
+`95cbe1a..3c7f750`): CHANGES_REQUESTED por cuatro cambios, resumidos al final.
+
+## Pasada 2: los seis puntos, comprobados sobre el delta
+
+| Punto | Comprobación |
+|---|---|
+| 1 · Dobles con `sql_text` | `0a97e3f` renombra el parámetro en los dos dobles (y su uso en `_PgGlosario`). `test_f025_contrato_cliente.py` pasa. Mi batería con `SIGRID_API_*` ficticias (`test_f025`, `test_f054_*`, `test_f149`, `test_f147_*` y `test_f006_{formato,publicacion,docs}`) da **566 passed, 0 failed** (662 s) |
+| 2 · r18 | `57576e2`: `>= 94`, y conserva la búsqueda de `# version 94 (F-054, ` |
+| 3 · r16 | `84f2776`: busca las entradas de F-054 en toda la historia y exige `[41_760]`. Tampoco depende ya de `PRESUPUESTO_MAX` |
+| 4 · `current.md` | `369ec0e`: T13 (4 pasos) y T14 con sus órdenes. Comprobé en `mcp-bbdd` que `estado_servidor` llama a `recargar_diccionario()` (`interface_adapters/mcp/servidor.py:354`): «fuerza la recarga» es cierto. El informe dice lo mismo |
+| 5 · Sin acentos | `85c4579`: la ficha de `nombres` en `_meta.yaml` dice «SIN ACENTOS», con ejemplo, y hay un test nuevo que vigila que ningún nombre lleve tilde y que la ficha lo diga |
+| 6 · Docstring | `08dc8bd`: describe el import diferido (`TYPE_CHECKING` y `_error`); ningún cambio de código |
+
+**Fuera de esos puntos no se ha colado nada.** El delta son 8 ficheros: los 5 de tests, la ficha de
+`_meta.yaml`, la docstring y `progress/`. No hay ningún cambio de código de producción, y ninguna firma
+ni alcance de lo aprobado cambia. Repetí, sobre `88562f7`, dos comprobaciones:
+- la medida del contexto: 8.403 + 22.134 + 10.298 = 40.835, sin cambios (la ficha de una columna no
+  paga contexto);
+- la literalidad de `09`: 41 de 41.
+
+El árbol del worktree queda limpio.
 
 **Nivel de rigor:** `estandar`, declarado en `features.json` (D1). Exige fase RED, cobertura de las
 líneas cambiadas y campaña de mutación informativa (después de esta pasada; N/A por nivel aquí).
@@ -52,8 +70,8 @@ líneas cambiadas y campaña de mutación informativa (después de esta pasada; 
 
 ## Checkpoints
 
-- C1 `[ ]`: la puerta completa la está pasando el líder en `tmp/puerta-f054`. No la he visto, y además
-  hay un rojo reproducido (cambio 1). Los demás ficheros del arnés existen.
+- C1: pendiente de la puerta del líder sobre `88562f7` (condición del APPROVED). El rojo de la
+  pasada 1 ya está corregido, y los demás ficheros del arnés existen.
 - C2 `[x]`: una sola feature activa, la rama correcta y `current.md` de la sesión. Observación: F-054
   sigue `in_progress` en `features.json`; pasarla a `in_review` es cosa del líder.
 - C3 `[x]`: el dominio (`glosario.py`) solo importa la biblioteca estándar y `diccionario.py` importa
@@ -64,16 +82,13 @@ líneas cambiadas y campaña de mutación informativa (después de esta pasada; 
   2026-12-23). Lo que no está resuelto va `NEGOCIO` o `pendiente_negocio`.
 - C3 quater `[x]`: solo el documento propio, en un commit aparte con su SHA en el informe, sin push, y
   coincide con la «Frontera» de la spec.
-- C4 `[ ]`:
-  - `[x]` R1-R13, R15-R18, R20-R24 y R26 tienen tests trazables (tabla abajo).
-  - `[x]` R14, R19 y R25 son MANUAL, y los tests unitarios no tocan ni la red ni la base.
-  - `[ ]` **Dobles:** los dos dobles nuevos de `explain_solo_lectura` no cuadran con el cliente real
-    (cambio 1).
-  - `[ ]` **Las MANUAL no están en `current.md` con su orden exacta:** están solo en el informe
-    (cambio 4).
-  - `[ ]` **Tests de versión:** `== 94` y «entrada en cabeza» no siguen la regla «≥ versión» (cambios
-    2 y 3).
-  - `[x]` El test adaptado de F-147 (`REESCRITAS`) queda acotado a dos pares cerrados, y C4 lo admite.
+- C4 `[x]` (pasada 2):
+  - R1-R13, R15-R18, R20-R24 y R26 tienen tests trazables (tabla abajo).
+  - R14, R19 y R25 son MANUAL, y los tests unitarios no tocan ni la red ni la base.
+  - Los dobles cuadran con el cliente real (`test_f025`).
+  - Las MANUAL están en `current.md` con sus órdenes.
+  - Los tests de versión y de tope usan «≥» o localizan su entrada.
+  - El test adaptado de F-147 (`REESCRITAS`) queda acotado a dos pares cerrados.
 - C4 bis:
   - `[x]` Fase RED con la salida real (T1, T5/T6 y T7, R21 incluida).
   - Cobertura pendiente (`PUERTA COBERTURA` de la puerta del líder); mutación N/A por nivel
@@ -107,34 +122,15 @@ sin prever ni sin fila.
 | R20-R24, R26 | `test_f054_r20_*` a `r24_*` y `r26_*` (`test_f054_contenido.py`), con R21 ×41 y R22 por id |
 | R14, R19, R25 | MANUAL (T13, T14) |
 
-## Cambios requeridos
+## Pasada 1: lo pedido (los cuatro cambios y las dos observaciones; todo resuelto en la pasada 2)
 
-1. **`tests/test_f006_comandos.py:92` y `tests/test_f054_publicacion.py:507`:** el doble declara
-   `explain_solo_lectura(self, sql, timeout_s=30)` y el cliente real
-   `explain_solo_lectura(self, sql_text, timeout_s=30)`. Hay que renombrar `sql` a `sql_text`. Hoy falla
-   `tests/test_f025_contrato_cliente.py::test_f025_ningun_doble_acepta_llamadas_que_el_cliente_real_rechazaria`
-   («el posicional 0 se llama 'sql' y en el cliente real 'sql_text'»), y es un rojo sin `.env`: la
-   puerta del líder lo verá igual.
-2. **`tests/test_f054_contexto.py:113`:** `_global()["version"] == 94` se rompe con la v95 de la
-   siguiente feature. Hay que usar `>= 94`, como el resto del repositorio (`test_f037`, `test_f040`,
-   `test_f127`...), y conservar la búsqueda de la entrada `# version 94 (F-054, `.
-3. **`tests/test_f054_contexto.py:66-74`:** «la entrada de F-054 en cabeza» y su cifra igual a
-   `PRESUPUESTO_MAX` se rompen en cuanto otra feature añada su entrada a la historia del tope. Hay que
-   buscar la entrada de F-054 donde esté (como `test_f172_diccionario.py:229`) y fijar su cifra, 41.760.
-4. **`progress/current.md`:** C4 pide ahí las verificaciones MANUAL con su orden exacta. Hay que copiar,
-   o resumir con sus comandos, la T13 (`python main.py check-diccionario` con código 0 y
-   `has_table_privilege` con los cinco grupos) y la T14 (las tres preguntas de R25). De paso, el paso 2
-   de la T13 del informe («reiniciar `mcp-bbdd`, que guarda el diccionario en caché hasta reiniciarse»)
-   choca con lo observado el 2026-12-23 (`current.md`: «sin reinicio: `mcp-bbdd` recarga solo»). Mejor
-   escribir: «comprobar con `estado_servidor()` que da la v94; si no, reiniciar».
-
-## Observaciones (no bloquean)
-
-- **Búsqueda con acentos.** Los 214 `nombres` van sin acentos («prevision», «planificacion»). Ni el
-  servidor MCP normaliza (no hay `unaccent` en `mcp-bbdd`), así que `nombres ILIKE '%previsión%'` no
-  encuentra nada. Sale barato decir «sin acentos» en la ficha de la columna `nombres` de `_meta.yaml`,
-  que no paga contexto. Las tres preguntas de R25 no tropiezan con esto.
-- **`glosario.py`:** la docstring dice que no importa `diccionario.py` en ejecución, pero `_error` lo
-  importa de forma diferida para crear `ErrorValidacion`. Funciona, pero hay que corregir la frase.
+1. Los dobles de `explain_solo_lectura` (`test_f006_comandos.py:92` y `test_f054_publicacion.py:507`)
+   usaban `sql` y el cliente real usa `sql_text`: `test_f025_ningun_doble_acepta_llamadas...` en rojo.
+2. `test_f054_r18`: `version == 94` tenía que ser `>= 94`.
+3. `test_f054_r16`: «entrada de F-054 en cabeza» tenía que buscarse donde esté y fijar 41.760.
+4. `current.md` no listaba T13 ni T14 con sus órdenes, y «reiniciar `mcp-bbdd`» chocaba con lo
+   observado el 2026-12-23.
+- Observaciones: los `nombres` van sin acentos y nada lo decía; la docstring de `glosario.py` negaba el
+  import diferido de `diccionario.py`.
 - **Automejora (propuesta, no aplicada):** que `implementer.md` mande pasar
   `tests/test_f025_contrato_cliente.py` (30 s, sin `.env`) si el diff toca un doble de `PostgresClient`.
