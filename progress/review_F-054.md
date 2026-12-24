@@ -1,31 +1,39 @@
 <!-- progress/review_F-054.md -->
-Revisión incremental desde ee0f8f7 (pasada 2): `ee0f8f7..88562f7`
+Revisión incremental desde 096c562 (pasada 3): `096c562..ef85c53`
 
 # F-054 · Review · Glosario de negocio para la IA (`_meta.glosario`)
 
-**Veredicto (pasada 2): APPROVED**, condicionado a que la puerta completa del líder sobre `88562f7`
-(`tmp/puerta-f054`) salga en verde. Si sale en rojo, este APPROVED no vale. Pasada 1 (completa,
-`95cbe1a..3c7f750`): CHANGES_REQUESTED por cuatro cambios, resumidos al final.
+**Veredicto (pasada 3): APPROVED**, condicionado a que la puerta del líder sobre `ef85c53` salga en
+verde. Sobre `096c562` dio la cobertura en 96,9 % (372/384) y tamaño, carril y e2e en OK. Pasada 2:
+APPROVED condicionado, que la puerta tumbó con `test_f118_r47`. Pasada 1: CHANGES_REQUESTED (4 cambios).
 
-## Pasada 2: los seis puntos, comprobados sobre el delta
+## Pasada 3: `test_f118_r47` (commits `ff19a73`, test, y `ef85c53`, informe)
 
-| Punto | Comprobación |
-|---|---|
-| 1 · Dobles con `sql_text` | `0a97e3f` renombra el parámetro en los dos dobles (y su uso en `_PgGlosario`). `test_f025_contrato_cliente.py` pasa. Mi batería con `SIGRID_API_*` ficticias (`test_f025`, `test_f054_*`, `test_f149`, `test_f147_*` y `test_f006_{formato,publicacion,docs}`) da **566 passed, 0 failed** (662 s) |
-| 2 · r18 | `57576e2`: `>= 94`, y conserva la búsqueda de `# version 94 (F-054, ` |
-| 3 · r16 | `84f2776`: busca las entradas de F-054 en toda la historia y exige `[41_760]`. Tampoco depende ya de `PRESUPUESTO_MAX` |
-| 4 · `current.md` | `369ec0e`: T13 (4 pasos) y T14 con sus órdenes. Comprobé en `mcp-bbdd` que `estado_servidor` llama a `recargar_diccionario()` (`interface_adapters/mcp/servidor.py:354`): «fuerza la recarga» es cierto. El informe dice lo mismo |
-| 5 · Sin acentos | `85c4579`: la ficha de `nombres` en `_meta.yaml` dice «SIN ACENTOS», con ejemplo, y hay un test nuevo que vigila que ningún nombre lleve tilde y que la ficha lo diga |
-| 6 · Docstring | `08dc8bd`: describe el import diferido (`TYPE_CHECKING` y `_error`); ningún cambio de código |
+1. **La adaptación es legítima.** F-118 R47 exigía «SE FACTURA» en `stg.presupuesto.importe_oficial`,
+   justo el texto que D4 (a) (humano, 2026-12-23) manda corregir. El test nuevo conserva sus dos
+   comprobaciones de siempre: que no diga «columna de VENTA» y que cite `R-VENTA-COEFICIENTES`. Además
+   exige «Imp+Coe» y `ventas.facturas`, y que NO diga «lo que se factura». Es más estricto, no menos.
+   Está en «Desviaciones» con su test.
+2. **La búsqueda convence.** Saqué TODAS las líneas que el diff de la feature quita en
+   `config/diccionario/` (sin el glosario) y busqué en `tests/` sus frases propias: «se factura», «lo
+   facturado», «coste incurrido», «incurrido documental», «proveedores ofertaron», «Imp. Incurrido»,
+   «Incurrido Parcial», «difiere en centimos», `obrparpre.totinc`, «imputado a ese mes», «sin
+   periodificar», «ya incurrido» y `== 93`.
+   - Solo `test_f118_r47` y `test_f147_r15` (ya resuelto) fijaban texto quitado.
+   - Lo demás son comentarios o SQL de F-150, F-160 y F-175, o el «que se factura, paga o contabiliza»
+     de los textos del arnés (F-058), que no es del diccionario.
+   - Pasé además los tests que leen esas fichas (`test_f118_{sql,coeficientes}`, `test_f175_diccionario`,
+     `test_f006_{stg_trampas,reglas}`, `test_f113_categoria` y `test_f162`): **482 passed, 0 failed**.
+3. **No entra nada más.** El delta son `tests/test_f118_sql.py` (+7/−2, solo ese test) y
+   `progress/impl_F-054.md`, que gana la fila y la sección «Pasada 3» y compacta las cifras sin quitar
+   ninguna (220 líneas, en el tope).
 
-**Fuera de esos puntos no se ha colado nada.** El delta son 8 ficheros: los 5 de tests, la ficha de
-`_meta.yaml`, la docstring y `progress/`. No hay ningún cambio de código de producción, y ninguna firma
-ni alcance de lo aprobado cambia. Repetí, sobre `88562f7`, dos comprobaciones:
-- la medida del contexto: 8.403 + 22.134 + 10.298 = 40.835, sin cambios (la ficha de una columna no
-  paga contexto);
-- la literalidad de `09`: 41 de 41.
+## Pasada 2 (`ee0f8f7..88562f7`): los seis puntos de la pasada 1, resueltos
 
-El árbol del worktree queda limpio.
+`0a97e3f` (dobles con `sql_text`, `test_f025` en verde), `57576e2` (r18 `>= 94`), `84f2776` (r16 localiza
+su entrada, 41.760), `369ec0e` (T13/T14 en `current.md`; que `estado_servidor` fuerza la recarga, lo
+comprobé en `mcp-bbdd`, `servidor.py:354`), `85c4579` (`nombres` SIN ACENTOS en la ficha, con test) y
+`08dc8bd` (docstring). Sin código de producción, contexto 40.835, `09` 41/41, batería 566 passed.
 
 **Nivel de rigor:** `estandar`, declarado en `features.json` (D1). Exige fase RED, cobertura de las
 líneas cambiadas y campaña de mutación informativa (después de esta pasada; N/A por nivel aquí).
@@ -122,15 +130,11 @@ sin prever ni sin fila.
 | R20-R24, R26 | `test_f054_r20_*` a `r24_*` y `r26_*` (`test_f054_contenido.py`), con R21 ×41 y R22 por id |
 | R14, R19, R25 | MANUAL (T13, T14) |
 
-## Pasada 1: lo pedido (los cuatro cambios y las dos observaciones; todo resuelto en la pasada 2)
+## Pasada 1: lo que se pidió
 
-1. Los dobles de `explain_solo_lectura` (`test_f006_comandos.py:92` y `test_f054_publicacion.py:507`)
-   usaban `sql` y el cliente real usa `sql_text`: `test_f025_ningun_doble_acepta_llamadas...` en rojo.
-2. `test_f054_r18`: `version == 94` tenía que ser `>= 94`.
-3. `test_f054_r16`: «entrada de F-054 en cabeza» tenía que buscarse donde esté y fijar 41.760.
-4. `current.md` no listaba T13 ni T14 con sus órdenes, y «reiniciar `mcp-bbdd`» chocaba con lo
-   observado el 2026-12-23.
-- Observaciones: los `nombres` van sin acentos y nada lo decía; la docstring de `glosario.py` negaba el
-  import diferido de `diccionario.py`.
-- **Automejora (propuesta, no aplicada):** que `implementer.md` mande pasar
-  `tests/test_f025_contrato_cliente.py` (30 s, sin `.env`) si el diff toca un doble de `PostgresClient`.
+- Cuatro cambios: los dobles con `sql_text`, r18 con `>=`, r16 localizando su entrada y las MANUAL en `current.md`.
+- Dos observaciones: los acentos de `nombres` y la docstring.
+- Todo quedó resuelto en la pasada 2.
+- **Automejora (propuesta, no aplicada):**
+  - que `implementer.md` mande pasar `tests/test_f025_contrato_cliente.py` (30 s, sin `.env`) si el diff toca un doble de `PostgresClient`;
+  - que, si el diff reescribe texto del diccionario, mande buscar en `tests/` las frases quitadas (la causa de la pasada 3).
