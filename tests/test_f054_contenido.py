@@ -15,6 +15,7 @@ F-054 · El contenido del glosario (R20-R24, R26).
 
 from __future__ import annotations
 
+import re
 from functools import cache
 from pathlib import Path
 
@@ -95,13 +96,13 @@ def test_f054_r21_los_textos_son_literales_de_09(numero: int) -> None:
 
 
 @pytest.mark.parametrize("numero", range(1, 42))
-def test_f054_r21_el_titulo_esta_entre_sus_nombres(numero: int) -> None:
+def test_f054_r21_el_titulo_empieza_por_uno_de_sus_nombres(numero: int) -> None:
     """Los `nombres` son curados, pero el término se encuentra por su nombre."""
     termino = _por_numero()[numero]
     nombres = {normalizar_nombre(n) for n in termino.nombres}
 
-    principal = normalizar_nombre(termino.termino.split(" (")[0].split(" / ")[0])
-    assert principal in nombres, (termino.id, principal, nombres)
+    titulo = normalizar_nombre(termino.termino)
+    assert any(titulo.startswith(n) for n in nombres), (termino.id, titulo, nombres)
 
 
 # ---------------------------------------------------------------------------
@@ -276,17 +277,55 @@ def test_f054_r23_n_ofertas_reales_cuenta_ofertas_no_ofertantes() -> None:
     assert "proveedores ofertaron" not in normalizar_nombre(columnas["n_ofertas"])
 
 
+_LLAMA_FACTURADO = re.compile(r"(?<!no )(lo que se factura|es lo facturado)")
+
+
+def _frases_que_llaman_facturado_a_los_coeficientes(texto: str) -> list[str]:
+    """Frases que hablan de la venta con coeficientes y la llaman «lo facturado».
+
+    Por frase y no por texto: `facturado_origen` de tesorería SÍ es lo facturado
+    y comparte párrafo con un coeficiente; lo que R23 prohíbe es decírselo a
+    `importe_oficial` / `*_con_coeficientes`.
+    """
+    frases = re.split(r"(?<=\.)\s+", normalizar_nombre(texto))
+    return [f for f in frases if "coeficientes" in f and _LLAMA_FACTURADO.search(f)]
+
+
 def test_f054_r23_nada_publicado_llama_a_la_venta_con_coeficientes_lo_que_se_factura() -> None:
     from tests.test_f149_mcp_sin_reglas_no_publicadas import textos_al_mcp
 
     dicen = [
-        sitio
+        (sitio, frase)
         for sitio, texto in textos_al_mcp(_dicc())
-        if "lo que se factura" in normalizar_nombre(texto)
-        or "es lo facturado" in normalizar_nombre(texto)
+        # El glosario es literal de Negocio (R21): «PEC ... es lo que se factura».
+        if not sitio.startswith("glosario ")
+        for frase in _frases_que_llaman_facturado_a_los_coeficientes(texto)
     ]
 
     assert dicen == []
+
+
+def test_f054_r23_ninguna_columna_con_coeficientes_se_llama_lo_facturado() -> None:
+    llaman = [
+        f"{f.esquema}.{f.nombre}.{c.nombre}"
+        for f in _dicc().fichas
+        for c in f.columnas
+        if c.nombre == "importe_oficial" or c.nombre.endswith("_con_coeficientes")
+        if _LLAMA_FACTURADO.search(normalizar_nombre(c.significado))
+    ]
+
+    assert llaman == []
+
+
+def test_f054_r23_la_guarda_de_lo_facturado_caza_el_texto_de_antes() -> None:
+    antes = (
+        "La CON coeficientes (`importe_oficial`, `*_con_coeficientes`) es lo "
+        "facturado: nunca se suma."
+    )
+    tesoreria = "No se le aplica ningun coeficiente. `facturado_origen` es lo facturado al cliente."
+
+    assert _frases_que_llaman_facturado_a_los_coeficientes(antes)
+    assert _frases_que_llaman_facturado_a_los_coeficientes(tesoreria) == []
 
 
 # ---------------------------------------------------------------------------

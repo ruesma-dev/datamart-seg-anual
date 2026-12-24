@@ -318,9 +318,13 @@ objetos:
         nulo_significa: No se calculo la version sin redondear para esa fila.
       total_incurrido:
         significado: >-
-          Calculo paralelo de Sigrid del incurrido a origen (`obrparpre.totinc`).
-          Normalmente coincide con cantidad por precio, pero a veces difiere en
-          centimos.
+          Calculo paralelo de Sigrid del incurrido a origen
+          (`obrparpre.totinc`). Normalmente coincide con cantidad por
+          precio, pero a veces difiere en centimos. Es el «Imp.
+          Incurrido» de Sigrid y NO lleva los proporcionales
+          calculados: en `categoria = 'CP'` casi no tiene valor
+          (oct-2026: 0,031 M€ frente a 1,911 de `importe_mes`). Ver el
+          termino `incurrido` de `_meta.glosario`.
         unidad: EUR
         agregacion: ultimo_valor
         nulo_significa: >-
@@ -328,7 +332,14 @@ objetos:
           (coste) y 7 (venta)—, no solo en coste, porque el bloque que lo trae
           filtra `ambito_id IN (3, 7)`. En los master (8 y 11) es nulo.
       total_incurrido_mes:
-        significado: El incurrido de Sigrid imputado a ese mes.
+        significado: >-
+          El incurrido de Sigrid imputado a ese mes. Es el «Imp.
+          Incurrido» de Sigrid y NO lleva los proporcionales
+          calculados: en `categoria = 'CP'` casi no tiene valor
+          (oct-2026: 0,031 M€ frente a 1,911 de `importe_mes`). Ver el
+          termino `incurrido` de `_meta.glosario`. El mes sin cerrar
+          no es cifra: sale negativo por millones hasta que se cierra
+          la fase (dic-2026, medido el 2026-12-23: -49,0 M€ en CD).
         unidad: EUR
         agregacion: suma_solo_dentro_del_mes
         nulo_significa: La fila no es de coste real.
@@ -813,7 +824,8 @@ objetos:
           en los cuatro ambitos, venta incluida (F-118): es la venta SIN
           coeficientes, la misma base que el coste y el ejecutado.
           `importe_oficial` solo difiere en los master de venta y de
-          certificacion, y es lo que se factura (regla `R-VENTA-COEFICIENTES`).
+          certificacion, y es la columna «Imp+Coe» de Sigrid, que aplica el
+          coeficiente sobre precios que ya son PEC (regla `R-VENTA-COEFICIENTES`).
         agregacion: no_sumable
       fase_num:
         significado: >-
@@ -862,7 +874,9 @@ objetos:
       importe_oficial:
         significado: >-
           La venta CON los coeficientes del contrato con el cliente
-          (`COALESCE(NULLIF(impcoe, 0), importe)`): es LO QUE SE FACTURA, no la
+          (`COALESCE(NULLIF(impcoe, 0), importe)`): es la columna «Imp+Coe» de
+          Sigrid, que aplica el coeficiente sobre precios que ya son PEC, y NO
+          es lo facturado al cliente (eso esta en `ventas.facturas`) ni la
           base del cierre. Solo difiere de `importe` en los master de venta (11)
           y de certificacion (9): 0 filas en la venta y el coste reales. Desde
           F-118 el cierre, el beneficio y el analisis usan `importe`; esta solo

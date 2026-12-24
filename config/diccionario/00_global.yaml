@@ -53,7 +53,7 @@
 # (`es_deshacer`, se anula el acumulado anterior) y el movimiento resta el mes
 # anterior de la serie, asi que `SUM(importe_mes)` es el acumulado del ultimo
 # cierre sin excepciones. (3) La venta final del cierre va SIN coeficientes
-# (`importe`), y la venta con coeficientes, lo que se factura, se publica aparte:
+# (`importe`), y la venta con coeficientes («Imp+Coe» de Sigrid) se publica aparte:
 # `cierre.fact_cierre_mensual.final_importe_con_coeficientes`, su columna en
 # `v_pbi_cierre_resumen` y dos en `v_pbi_cierre_cabecera`. Regla dura nueva
 # `R-VENTA-COEFICIENTES`; la P10 deja de mandar `importe_oficial` para la venta.
@@ -1108,8 +1108,8 @@ reglas:
     resumen: >-
       Cierres, beneficio y análisis usan la venta SIN coeficientes (`importe`,
       `final_importe`). La CON coeficientes (`importe_oficial`,
-      `*_con_coeficientes`) es lo facturado: nunca se suma ni compara con
-      ejecutado, coste ni venta sin ellos.
+      `*_con_coeficientes`) es el «Imp+Coe» de Sigrid: nunca se suma ni
+      compara con ejecutado, coste ni venta sin ellos.
     regla: >-
       Hay DOS ventas. La SIN coeficientes (`stg.presupuesto.importe`,
       `cierre.*.final_importe`, `presupuesto_inicial_venta`,
@@ -1117,7 +1117,9 @@ reglas:
       analisis, y es la unica comparable con el ejecutado y con el coste. La CON
       coeficientes (`stg.presupuesto.importe_oficial`,
       `final_importe_con_coeficientes`, las columnas `_con_coeficientes` de la
-      cabecera) es lo que se factura al cliente. NUNCA se suma, resta ni
+      cabecera) es la columna «Imp+Coe» de Sigrid: aplica el coeficiente sobre
+      precios que ya son PEC y duplica el coeficiente, asi que NO es lo
+      facturado al cliente (eso esta en `ventas.facturas`). NUNCA se suma, resta ni
       compara una venta con coeficientes con el ejecutado, con el coste o con
       una venta sin ellos: ni un beneficio, ni un pendiente, ni un %, ni unos
       modificados. Y NO HAY EJECUTADO CON COEFICIENTES: la venta real no los
@@ -2618,8 +2620,9 @@ preguntas_aceptacion:
       Usa el importe TOTAL sin distribucion mensual, no la suma de
       `plan_mensual`, y `importe` en coste y en venta: es el presupuesto SIN
       coeficientes, el que se compara con el ejecutado y el coste (F-118).
-      `importe_oficial` es la venta CON los coeficientes del contrato, lo que se
-      factura; darla solo si se pide eso, y decirlo, sin mezclarla con la otra.
+      `importe_oficial` es la venta CON los coeficientes del contrato (el
+      «Imp+Coe» de Sigrid); darla solo si se pide eso, y decirlo, sin mezclarla
+      con la otra.
       Filtra la fase correcta.
     reglas_implicadas: [R-FAS-AMBIGUO, R-VERSION-MASTER, R-VENTA-COEFICIENTES, R-EMPRESA-POR-DEFECTO]
     estado: respondible
@@ -2663,13 +2666,13 @@ preguntas_aceptacion:
     estado: respondible
 
   - id: P14
-    pregunta: Cuales son las diez partidas con mas coste incurrido de la obra X
+    pregunta: Cuales son las diez partidas con mas coste documental de la obra X
     objetos_esperados:
       - compras.v_pbi_partida_coste
     respuesta_correcta: >-
       Advierte de que `compras` no filtra por `stg.obras` y puede traer obras
       administrativas que el seguimiento excluye. Y dice que el puente entre el
-      coste planificado de la partida y el incurrido documental **no existe
+      coste planificado de la partida y su coste documental **no existe
       todavia** como objeto, aunque `partida_id` los une.
     reglas_implicadas: [R-UNIVERSO-OBRA, R-EMPRESA-POR-DEFECTO]
     estado: parcial

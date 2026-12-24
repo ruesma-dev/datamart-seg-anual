@@ -16,7 +16,7 @@
 #    `stg.plan_mensual.anio_mes`; `cierre.fn_mes_de_fase` la envuelve.
 #
 # 3. La venta del cierre va SIN coeficientes (F-118): la venta con coeficientes,
-#    lo que se factura, esta aparte en `final_importe_con_coeficientes` y en las
+#    la columna «Imp+Coe» de Sigrid (no es lo que se factura: F-054), esta aparte en `final_importe_con_coeficientes` y en las
 #    columnas `_con_coeficientes` de la cabecera, y no se mezcla con la otra.
 #
 # Nombres y granos verificados contra el SQL de
@@ -55,8 +55,10 @@ objetos:
       `importe_oficial`, con los coeficientes del contrato, y el beneficio final
       salia inflado (la 0702 en agosto de 2026: +1.695.571,87 EUR donde son
       -790.718,46 sin coeficientes). Cambia la venta y el beneficio final de 42
-      obras (511 filas-mes, 2021-2026). La venta CON coeficientes, que es lo que
-      se factura, esta aparte en `final_importe_con_coeficientes`.
+      obras (511 filas-mes, 2021-2026). La venta CON coeficientes, la columna
+      «Imp+Coe» de Sigrid (aplica el coeficiente sobre precios que ya son PEC; lo
+      facturado al cliente esta en `ventas.facturas`), esta aparte en
+      `final_importe_con_coeficientes`.
 
       **EL MES ES EL DE `stg` (F-118, F-051 absorbida).** El ejecutado se agrupa
       por `stg.plan_mensual.anio_mes` (el mes del texto de la fase, con su
@@ -176,8 +178,10 @@ objetos:
         significado: >-
           La venta final CON los coeficientes del contrato con el cliente
           (F-118, D6): suma de `importe_oficial` (el `impcoe` de Sigrid) de la
-          misma version master de cierre que `final_importe`. Es LO QUE SE
-          FACTURA, no la base del cierre: el beneficio, el pendiente, la
+          misma version master de cierre que `final_importe`. Es la columna
+          «Imp+Coe» de Sigrid, que aplica el coeficiente sobre precios que ya
+          son PEC: NO es lo facturado al cliente (eso esta en `ventas.facturas`)
+          ni la base del cierre: el beneficio, el pendiente, la
           variacion y los % salen de `final_importe`, sin coeficientes, y esta
           columna no entra en ninguno de ellos ni se suma, resta o compara con
           el ejecutado, el coste u otra venta sin coeficientes
@@ -426,7 +430,9 @@ objetos:
       final_importe_con_coeficientes:
         significado: >-
           La venta final CON los coeficientes del contrato con el cliente, solo
-          en la fila VENTA (F-118, D11): lo que se factura. Viene tal cual de
+          en la fila VENTA (F-118, D11): la columna «Imp+Coe» de Sigrid, que
+          aplica el coeficiente sobre precios que ya son PEC; lo facturado al
+          cliente esta en `ventas.facturas`. Viene tal cual de
           `cierre.fact_cierre_mensual`. No entra en GASTOS, en BENEFICIO ni en
           ningun %: para cierres, beneficio y analisis se usa `final_importe`,
           sin coeficientes (`R-VENTA-COEFICIENTES`). No hay ejecutado con
@@ -1021,7 +1027,8 @@ objetos:
       presupuesto_inicial_venta_con_coeficientes:
         significado: >-
           El presupuesto inicial de venta CON los coeficientes del contrato con
-          el cliente (F-118, D11): lo que se factura. Sale del mismo primer
+          el cliente (F-118, D11): la columna «Imp+Coe» de Sigrid, que aplica
+          el coeficiente sobre precios que ya son PEC. Sale del mismo primer
           cierre master que `presupuesto_inicial_venta`. No se resta ni se
           compara con los presupuestos sin coeficientes (`R-VENTA-COEFICIENTES`).
         unidad: EUR
@@ -1031,7 +1038,7 @@ objetos:
         significado: >-
           El presupuesto vigente de venta CON los coeficientes del contrato con
           el cliente (F-118, D11), del mismo ultimo cierre master que
-          `presupuesto_vigente_venta`. Lo que se factura; no entra en
+          `presupuesto_vigente_venta`. Es la columna «Imp+Coe» de Sigrid; no entra en
           `modificados_aprobados` ni se mezcla con los de sin coeficientes.
         unidad: EUR
         agregacion: ultimo_valor
