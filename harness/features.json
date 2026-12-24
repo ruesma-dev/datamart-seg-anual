@@ -812,7 +812,7 @@
         "El dueño del contenido (Negocio) está nombrado y sabe cómo añadir un término",
         "(Ampliación 2026-11-26) Los términos 14, 15, 16 y 19 de `08_glosario_control_costes.md` están en el glosario publicado o marcados como pendientes de contraste, cada uno con sus trampas contrastadas contra lo que calcula el datamart"
       ],
-      "status": "in_progress",
+      "status": "human_review",
       "sdd": true,
       "rigor": "estandar",
       "priority": 2,

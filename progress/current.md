@@ -9,7 +9,20 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-23 · F-054 `in_progress` · spec APROBADA (D1-D10 con la recomendada) · glosario de Control de Costes (41 conceptos)
+## 2026-12-24 · F-054 `human_review` · puerta verde y review APROBADO (3 pasadas): PARADA 2
+
+- Puerta completa del líder (checkout principal con `.env`, `tmp/puerta-f054` = `ef85c53`, 06:58-10:41 UTC):
+  16395 passed, 0 failed, 2858 skipped (3 h 41 min); COBERTURA 96,9 % (372/384); tamaño, carril y e2e OK.
+  Intentos previos: `3c7f750` parado (rojo de `test_f025` visto por el reviewer); `88562f7` rojo por
+  `test_f019_r2` (timeout de 240 s con la máquina cargada; solo, 97 s); `096c562` rojo por `test_f118_r47`
+  (fijaba el texto que D4 cambia; adaptado en `ff19a73`).
+- Review: pasada 1 CHANGES_REQUESTED, pasadas 2 y 3 APPROVED (`progress/review_F-054.md`). Desviación de R22:
+  los términos 8 y 13 vuelven a NEGOCIO y el 17 queda `con_nota` (4 términos a Juan, no 2).
+- Mutación informativa (`progress/mutacion_F-054.md`, en serie con selección: los ficheros sin versionar del
+  checkout principal impiden el paralelo): 20 de 173, 17 muertos, 0 supervivientes, 3 timeouts, 7 h 15 min.
+- Pendiente del humano: OK de la PARADA 2; después, merge a `main` (se pregunta) y despliegue; T13 y T14.
+
+### 2026-12-23 · spec APROBADA (D1-D10 con la recomendada)
 
 - OK del humano el 2026-12-23 («ok, lanza f54»). D5 ya es F-177: los términos 4, 26 y 34 se atan a ella
   (`resuelve: F-177`). Rama puesta al día con `main` (`2e62c6a`, con F-099, F-176 y F-177 de alta).
