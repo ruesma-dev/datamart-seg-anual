@@ -267,17 +267,22 @@ terminos:
     - No confundir con el cierre definitivo de la obra, que se hace al terminarla.
     definicion: negocio
     fuente: Control de Costes, glosario de 10/12/2026, concepto 4
-    contraste: difiere
-    discrepancias:
-    - negocio: 'Los albaranes con referencia PREV son previsiones y los IMPUT o IMPU, reimputaciones:
-        no son albaranes pendientes de facturar.'
-      datamart: '`compras.v_pbi_albaranes_sin_facturar` y `tesoreria.albaranes_pendientes_neto` los cuentan
-        como pendientes de facturar (2026-12-16: PREV 239,24 M€ e IMPU 30,77 M€ de 291,35).'
-      resuelve: F-177
+    contraste: con_nota
     notas:
     - Los conceptos (venta, gasto total, beneficio) y su signo coinciden con `cierre.v_pbi_cierre_resumen`;
       la venta del cierre va en PEC, sin el coeficiente añadido (`final_importe`).
+    - 'Desde F-177 (2026-12-25) los albaranes PREV e IMPUT/IMPU llevan su `clase_albaran` (PREVISION
+      o REIMPUTACION, por la referencia) y no cuentan como pendientes de facturar en `compras.v_pbi_albaranes_sin_facturar`
+      ni en `tesoreria.albaranes_pendientes_neto`: solo los `NORMAL`. Siguen siendo coste del cierre.'
     donde:
+    - objeto: compras.albaranes
+      columnas:
+      - referencia_proveedor
+      - clase_albaran
+      valores:
+        clase_albaran:
+        - PREVISION
+        - REIMPUTACION
     - objeto: cierre.v_pbi_cierre_resumen
       columnas:
       - concepto
@@ -1493,32 +1498,36 @@ terminos:
       a beneficio (ver término 31).
     definicion: negocio
     fuente: Control de Costes, glosario de 10/12/2026, concepto 26
-    contraste: difiere
-    discrepancias:
-    - negocio: Los albaranes PREV no son albaranes pendientes de facturar. La referencia puede llevar
-        prefijo («XXPREV», «XXX PREV»).
-      datamart: '`compras.v_pbi_albaranes_sin_facturar` los cuenta como pendientes de facturar (2026-12-16:
-        94.119 líneas, 239,24 M€ de 291,35), y también `tesoreria.albaranes_pendientes_neto` y, por ahí,
-        la caja (F-150). Se reconocen por `compras.albaranes.referencia_proveedor`; además de las que
-        empiezan por PREV hay 3.832 con PREV en medio (−19,22 M€ netos) que no se sabe si son previsiones
-        o su anulación.'
-      resuelve: F-177
+    contraste: con_nota
     notas:
     - 'La previsión SÍ es incurrido: entra en el coste real del cierre.'
+    - 'Desde F-177 un albarán es previsión cuando su REFERENCIA contiene PREV (con prefijo, como «XXPREV»,
+      o la anulación, como «ANULACPREV»): `clase_albaran` = PREVISION en `compras.albaranes`, `compras.albaran_lineas`
+      y `compras.fact_compras_linea`. La marca se lee SOLO en la referencia: 307 albaranes dicen «PREVISION»
+      solo en la descripción y quedan NORMAL. Una previsión facturada sigue siendo PREVISION (su pendiente
+      es 0).'
+    - 'No es pendiente de facturar: `compras.v_pbi_albaranes_sin_facturar` y `tesoreria.albaranes_pendientes_neto`
+      ya no la cuentan. Lo que queda vivo, por obra y proveedor, está en `compras.v_previsiones_vivas`
+      (13,50 M€ el 2026-12-25, 7,04 de antes de 2025) y, para la caja, en `tesoreria.previsiones_vivas_neto`
+      con la hipótesis H31.'
     donde:
     - objeto: compras.albaranes
       columnas:
       - referencia_proveedor
+      - clase_albaran
       - importe_neto
-    - objeto: compras.v_pbi_albaranes_sin_facturar
+      valores:
+        clase_albaran:
+        - PREVISION
+    - objeto: compras.v_previsiones_vivas
       columnas:
-      - importe_pendiente_facturar
-    - objeto: tesoreria.albaranes_pendientes_neto
+      - importe_prevision_viva
+      - dias_desde_ultima_prevision
+    - objeto: tesoreria.previsiones_vivas_neto
       columnas:
-      - importe_pendiente_neto
-    consulta_ejemplo: SELECT (upper(a.referencia_proveedor) LIKE 'PREV%') AS es_prev, count(*) AS lineas,
-      sum(v.importe_pendiente_facturar) AS pendiente FROM compras.v_pbi_albaranes_sin_facturar v JOIN
-      compras.albaranes a ON a.albaran_id = v.albaran_id WHERE v.obra_id = :obra_id GROUP BY 1
+      - importe_prevision_neta
+    consulta_ejemplo: SELECT count(*) AS lineas, sum(importe_pendiente_facturar) AS prevision_viva FROM
+      compras.albaran_lineas WHERE clase_albaran = 'PREVISION' AND obra_id = :obra_id
     relacionados:
     - reimputacion
     - cierre_mensual
@@ -1796,25 +1805,26 @@ terminos:
     - No es un albarán pendiente de facturar y no se tiene en cuenta en el análisis de albaranes.
     definicion: negocio
     fuente: Control de Costes, glosario de 10/12/2026, concepto 34
-    contraste: difiere
-    discrepancias:
-    - negocio: Un albarán IMPUT no es un albarán pendiente de facturar ni cuenta en el análisis de albaranes;
-        en teoría su importe total es cero.
-      datamart: '`compras.v_pbi_albaranes_sin_facturar` suma sus líneas positivas como pendientes de facturar
-        (2026-12-16: 16.003 líneas, 30,77 M€); de los 3.299 albaranes con IMPU en la referencia, 329 no
-        suman cero.'
-      resuelve: F-177
+    contraste: con_nota
+    notas:
+    - 'Desde F-177 un albarán es reimputación cuando su REFERENCIA contiene IMPU (también IMPUT): `clase_albaran`
+      = REIMPUTACION en `compras.albaranes`, `compras.albaran_lineas` y `compras.fact_compras_linea`.
+      No es pendiente de facturar ni cuenta en `compras.v_pbi_albaranes_sin_facturar` ni en la caja; sigue
+      siendo coste.'
+    - 'La que no suma cero (mete o quita coste a la obra) se encuentra con `clase_albaran = ''REIMPUTACION''
+      AND round(importe_neto, 2) <> 0` en `compras.albaranes`: 333 albaranes el 2026-12-25, +33,4 k€ netos.'
     donde:
     - objeto: compras.albaranes
       columnas:
       - referencia_proveedor
+      - clase_albaran
       - importe_neto
-    - objeto: compras.v_pbi_albaranes_sin_facturar
-      columnas:
-      - importe_pendiente_facturar
-    consulta_ejemplo: SELECT count(*) AS albaranes, count(*) FILTER (WHERE round(importe_neto::numeric,
-      2) <> 0) AS no_suman_cero FROM compras.albaranes WHERE upper(referencia_proveedor) LIKE '%IMPU%'
-      AND obra_cabecera_id = :obra_id
+      valores:
+        clase_albaran:
+        - REIMPUTACION
+    consulta_ejemplo: SELECT count(*) AS albaranes, count(*) FILTER (WHERE round(importe_neto, 2) <>
+      0) AS no_suman_cero FROM compras.albaranes WHERE clase_albaran = 'REIMPUTACION' AND obra_cabecera_id
+      = :obra_id
     relacionados:
     - prevision
     - cierre_mensual
