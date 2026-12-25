@@ -51,8 +51,9 @@
   42 términos, 24 consultas con plan); los cinco logins leen `_meta.glosario`.
 - **T14, a medias**: las tres preguntas de R25 se hicieron sobre la obra 0696. Las cifras principales
   recalculadas cuadran y la tercera avisa de PREV e IMPUT; la respuesta usa los objetos del glosario pero no
-  los nombra, ni dice que la definición de incurrido (término 13) está por confirmar. **Falta (humano)**: dar
-  por buena la respuesta, y que Juan Romero confirme que sabe actualizar `glosario.yaml`.
+  los nombra, ni dice que la definición de incurrido (término 13) está por confirmar. El humano
+  dio por buena la respuesta el 2026-12-25 («Ok a la t14»). **Falta**: que Juan Romero confirme que conoce el
+  procedimiento de actualización del glosario (va en el correo unificado, sin enviar).
 - **Sin decidir (humano)**: el correo a Juan Romero con los términos 3, 8, 12 y 13 (borrador en
   `progress/spec_F-054.md`, sin enviar) y las dos mejoras del reviewer al protocolo del implementer (pasar
   `test_f025` al tocar un doble de `PostgresClient`; buscar en `tests/` las frases que se quitan del diccionario).
