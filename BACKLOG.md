@@ -3,7 +3,7 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **165 features**, 69 abiertas y 96 terminadas. Por columna: 0 en Review, 0 en Blocked, 0 en In progress, 1 en Spec aprobada, 7 en To do, 61 en Backlog y 96 en Done.
+Resumen: **166 features**, 70 abiertas y 96 terminadas. Por columna: 0 en Review, 0 en Blocked, 1 en In progress, 0 en Spec aprobada, 7 en To do, 62 en Backlog y 96 en Done.
 
 ## Review
 
@@ -15,13 +15,13 @@ _Ninguna feature bloqueada._
 
 ## In progress
 
-_Ninguna feature en implementación._
+| # | Feature | La tiene | Prioridad | Rigor | Rama |
+|---|---|---|---|---|---|
+| F-177 | Las previsiones (PREV) y las reimputaciones (IMPUT) no son pendiente de facturar: hoy suman 270 de los 291 M€ de albaranes sin facturar y entran en la caja | implementer | 4 | critico | `feature/F-177-prev-imput-no-pendiente` |
 
 ## Spec aprobada
 
-| # | Feature | Spec aprobada | Prioridad | Rigor | Rama |
-|---|---|---|---|---|---|
-| F-177 | Las previsiones (PREV) y las reimputaciones (IMPUT) no son pendiente de facturar: hoy suman 270 de los 291 M€ de albaranes sin facturar y entran en la caja | pendiente de tu aprobación | 4 | critico | `feature/F-177-prev-imput-no-pendiente` |
+_Ninguna feature con la spec lista._
 
 ## To do
 
@@ -39,6 +39,7 @@ _Ninguna feature en implementación._
 
 | # | Feature | Prioridad | Rigor | Rama |
 |---|---|---|---|---|
+| F-180 | La caja toma como último cierre el mes abierto: hoy, diciembre en 13 de las 22 obras | 6 | critico | `feature/F-180-ultimo-cierre-mes-abierto` |
 | F-151 | La función de caja proyectada (fase 2): `tesoreria.fn_caja_proyectada(obra, hipótesis del usuario)` | 14 | critico | `feature/F-151-funcion-caja-proyectada` |
 | F-152 | La forma de pago por defecto de la ficha del proveedor (`prv.pagide` -> `auxpag`), junto a los días fijos y los meses sin pago que ya se publican | 16 | estandar | `feature/F-152-forma-pago-ficha-proveedor` |
 | F-154 | La caja de ESTRUCTURA: el coste proporcional (CP) y los gastos generales, fuera de la caja de la obra | 17 |  |  |
@@ -212,7 +213,7 @@ Pedida por Juan Romero (correo «RV: expresiones ruemsa», 2026-11-16, al revisa
 
 ### F-177 · Las previsiones (PREV) y las reimputaciones (IMPUT) no son pendiente de facturar: hoy suman 270 de los 291 M€ de albaranes sin facturar y entran en la caja
 
-estado **spec lista** · prioridad 4 · rigor `critico` · SDD sí · rama `feature/F-177-prev-imput-no-pendiente`
+estado **en curso** · spec aprobada el 2026-12-25 · prioridad 4 · rigor `critico` · SDD sí · rama `feature/F-177-prev-imput-no-pendiente`
 
 Pedida por el humano el 2026-12-16 («añade lo de previsiones o reimputaciones como no pendiente de facturar»), a partir del hallazgo del spec-author de F-054 (D5 de su spec, `progress/spec_F-054.md` «Hallazgos»). CRITERIO DE CONTROL DE COSTES (glosario del 2026-12-10, `docs/referencia/09_glosario_terminos_ruesma.md` en la rama de F-054, términos 4, 26 y 34): los albaranes de previsión y de reimputación no son pendiente de facturar. MEDIDO (Azure, solo lectura, 2026-12-16): en `compras.v_pbi_albaranes_sin_facturar`, PREV 94.119 líneas y 239,24 M€, IMPU 16.003 líneas y 30,77 M€, el resto 16.685 líneas y 21,34 M€ (total 291,35). En `compras.albaranes`: referencia que empieza por PREV 46.822 (29.270 sin facturar, 51,88 M€ netos); PREV en medio de la referencia 3.832 (3.727 sin facturar, −19,22 M€, casi todos negativos: ¿anulaciones?); IMPU al inicio 3.277; IMPU con prefijo 22. Ningún SQL de `compras/` ni `tesoreria/` filtra hoy PREV ni IMPU. QUÉ HACER: confirmar con Juan Romero la marca exacta (¿prefijo de la referencia del proveedor?, ¿qué son los PREV en medio?; pregunta 4 del borrador de `progress/spec_F-054.md`), y sacar previsiones y reimputaciones del pendiente de facturar en `compras` (vista de albaranes sin facturar y lo que dependa), en `tesoreria.albaranes_pendientes_neto` y, por ahí, en el paso 7 de la receta de caja (F-150), con la ficha del diccionario y la entrada del glosario (F-054) al día. RIESGO: cambia cifras publicadas del pendiente de facturar y de la caja: huella antes/después y aviso a Control de Costes.
 
@@ -221,6 +222,12 @@ Pedida por el humano el 2026-12-16 («añade lo de previsiones o reimputaciones 
 estado **to do (comprometida)** · prioridad 5 · rigor `critico` · SDD sí · rama `feature/F-167-cp-sin-nombre-trabajador`
 
 Reenfocada por el humano el 2026-12-15 al cerrar F-166. Criterio del humano: el NOMBRE de un trabajador no es un problema ante el perfil restringido; lo único vetado es que ese perfil pueda saber el COSTE de cada persona. Medido en Azure el 2026-12-15 (solo lectura, solo totales): `compras.fact_compras_linea` tiene 36.479 líneas de factura (unos 4,1 M EUR, 2008-2026) y 3.202 de albarán con la analítica de la LÍNEA en una cuenta CP de trabajador; F-172 enmascara su nombre ('(cuenta restringida)') pero publica `cuenta_analitica_linea_id`, y las 476 cuentas tienen el nombre abierto en `maestro.cuentas_analiticas` (F-107), que leen el perfil estándar y el restringido. Unidas por id, dan el gasto por persona: sobre todo 621 arrendamientos (renting de vehículos), 628 suministros (gasoil, teléfono) y 629 otros servicios (dietas, viajes); casi nada de nómina (649: 9.557 EUR), que sigue en `personal` y los `*_restringida`. Albarán y factura son el mismo coste: no se suman. QUÉ HACER: medir todas las vías por las que el perfil restringido (y el estándar) puede atribuir importes a una persona (CP en líneas y cabeceras de compras, mayor analítico, tesorería, descompuestos, recursos), y cerrarlas con la opción que decida el humano en la spec: enmascarar el nombre de las cuentas CP también en `maestro.cuentas_analiticas` para esos perfiles, ocultar el id o la cuenta CP en las líneas, u otra. Guarda que pare la carga o un test si la vía se reabre. RIESGO: romper consumidores de `maestro.cuentas_analiticas` y de las líneas de compra (Power BI, MCP, F-126) si cambian columnas o valores.
+
+### F-180 · La caja toma como último cierre el mes abierto: hoy, diciembre en 13 de las 22 obras
+
+estado **pendiente** · prioridad 6 · rigor `critico` · SDD sí · rama `feature/F-180-ultimo-cierre-mes-abierto`
+
+Alta aprobada por el humano el 2026-12-25, a partir del hallazgo 1 de la spec de F-177 (`progress/spec_F-177.md`). QUÉ PASA: `tesoreria/07_devengo_pendiente.sql` calcula `mes_ultimo_cierre` como el último mes con dato REAL en `mart.fact_seguimiento_mensual`, y un mes ABIERTO ya tiene datos reales a medias. MEDIDO (Azure, solo lectura, 2026-12-25): 13 de las 22 obras de `tesoreria.devengo_corte_obra` tienen `mes_ultimo_cierre` = 2026-12, con diciembre sin cerrar; en la 0696 el coste real de diciembre es −246.775,04 € (se han anulado las previsiones de noviembre y aún no han entrado sus documentos). CONSECUENCIA: el devengo pendiente descuenta un mes a medias y `tras_cierre` da diciembre por cerrado, en los albaranes y, desde F-177, en las previsiones vivas. QUÉ HACER: decidir cómo se reconoce un mes cerrado (a medir en la spec: la versión master «CIERRE <MES>», la fase cerrada de Sigrid u otra marca), usarlo en `mes_ultimo_cierre` y en lo que dependa, y medir la caja antes y después. OJO: en la 0696 el cierre guardado el 2026-12-23 se llama «CIERRE DICIEMBRE-26» y por fecha parece el de noviembre: el nombre de la versión no basta como marca.
 
 ### F-179 · Los documentos de la obra (sin el contrato): acta de replanteo, licencia de obra y de grúa, estudio geotécnico, certificaciones y precios nuevos
 

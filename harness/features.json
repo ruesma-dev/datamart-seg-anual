@@ -2930,12 +2930,13 @@
         "Previsiones y reimputaciones fuera del pendiente de facturar en `compras` y en `tesoreria.albaranes_pendientes_neto` (y la caja de F-150), con tests y la huella antes/después medida en Azure",
         "Fichas del diccionario, glosario de F-054 y `azure-apps/datamart_seg_anual.md` al día"
       ],
-      "status": "spec_ready",
+      "status": "in_progress",
       "sdd": true,
       "rigor": "critico",
       "priority": 4,
       "branch": "feature/F-177-prev-imput-no-pendiente",
-      "notes": "2026-12-16: alta del líder a petición del humano, tras D5 de la spec de F-054. Prioridad 4 provisional (tras F-176, F-054 y F-165); el humano la ajusta. Rigor `critico` provisional: cambia cifras publicadas de compras y de la caja."
+      "notes": "2026-12-16: alta del líder a petición del humano, tras D5 de la spec de F-054. Prioridad 4 provisional (tras F-176, F-054 y F-165); el humano la ajusta. Rigor `critico` provisional: cambia cifras publicadas de compras y de la caja. 2026-12-25: spec aprobada por el humano («Ok») con D1-D7 en la opción recomendada; en D3, línea aparte con H31 `COMO_ALBARAN`.",
+      "spec_aprobada": "2026-12-25"
     },
     {
       "id": "F-179",
@@ -2952,6 +2953,22 @@
       "priority": 7,
       "branch": "feature/F-179-documentos-obra",
       "notes": "2026-12-17: dada de alta a petición del humano («añade como feature el acta de replanteo, licencia de obra y grúa, estudio geotécnico, certis y precios nuevos»), con el adjunto del contrato de venta firmado fuera (va en F-099). Depende de F-099 (crea `ventas.documento_adjuntos` y mide en T1i la carpeta «DOCUMENTOS GENERALES») y de F-040 de `mcp-bbdd`. Prioridad 7, justo detrás de F-099 (la F-178 del pedido de venta no se da de alta: `dvp` está vacía en Sigrid); el resto del backlog abierto baja un puesto."
+    },
+    {
+      "id": "F-180",
+      "title": "La caja toma como último cierre el mes abierto: hoy, diciembre en 13 de las 22 obras",
+      "description": "Alta aprobada por el humano el 2026-12-25, a partir del hallazgo 1 de la spec de F-177 (`progress/spec_F-177.md`). QUÉ PASA: `tesoreria/07_devengo_pendiente.sql` calcula `mes_ultimo_cierre` como el último mes con dato REAL en `mart.fact_seguimiento_mensual`, y un mes ABIERTO ya tiene datos reales a medias. MEDIDO (Azure, solo lectura, 2026-12-25): 13 de las 22 obras de `tesoreria.devengo_corte_obra` tienen `mes_ultimo_cierre` = 2026-12, con diciembre sin cerrar; en la 0696 el coste real de diciembre es −246.775,04 € (se han anulado las previsiones de noviembre y aún no han entrado sus documentos). CONSECUENCIA: el devengo pendiente descuenta un mes a medias y `tras_cierre` da diciembre por cerrado, en los albaranes y, desde F-177, en las previsiones vivas. QUÉ HACER: decidir cómo se reconoce un mes cerrado (a medir en la spec: la versión master «CIERRE <MES>», la fase cerrada de Sigrid u otra marca), usarlo en `mes_ultimo_cierre` y en lo que dependa, y medir la caja antes y después. OJO: en la 0696 el cierre guardado el 2026-12-23 se llama «CIERRE DICIEMBRE-26» y por fecha parece el de noviembre: el nombre de la versión no basta como marca.",
+      "acceptance": [
+        "Decidida con el humano la marca de mes cerrado, medida sobre las obras de la receta y con el tratamiento de los cierres mal rotulados",
+        "`mes_ultimo_cierre` y `tras_cierre` no dan por cerrado un mes abierto, con tests y la huella de la caja antes/después medida en Azure",
+        "Fichas del diccionario, receta de la caja y `azure-apps/datamart_seg_anual.md` al día"
+      ],
+      "status": "pending",
+      "sdd": true,
+      "rigor": "critico",
+      "priority": 6,
+      "branch": "feature/F-180-ultimo-cierre-mes-abierto",
+      "notes": "2026-12-25: alta con el OK del humano, sin comprometer todavía. Prioridad 6 y rigor `critico` (dinero: cambia la caja) provisionales; el humano los ajusta. Va después de F-177, que toca los mismos ficheros de `tesoreria`."
     }
   ]
 }

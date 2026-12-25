@@ -9,7 +9,7 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-25 · F-177 en curso (spec) · previsiones y reimputaciones no son pendiente de facturar
+## 2026-12-25 · F-177 `in_progress` · previsiones y reimputaciones no son pendiente de facturar
 
 - Arrancada por el humano el 2026-12-25 («F177»), por delante de F-165. Rama
   `feature/F-177-prev-imput-no-pendiente` desde `main` `8c17212`, worktree `.claude/worktrees/f177`.
@@ -33,6 +33,9 @@
   D4 el orden del FIFO (antes: cada clase con la suya); D5 las 333 reimputaciones que no suman cero
   (fuera igual, localizables); D6 la confirmación con Control de Costes (glosario literal + dato; aviso
   ANTES de desplegar, sin esperar respuesta); D7 dónde vive la regla (`stg.fn_clase_albaran`).
+- **Spec APROBADA por el humano el 2026-12-25 («Ok»)** con D1-D7 en la opción recomendada, ya en «Decidido».
+  El implementer se lanza cuando `init.sh` termine en verde en el checkout principal (`dev` `059edcd`).
+- El punto (1) de abajo ya es **F-180** (`pending`).
 - **Para el humano, fuera del alcance**: (1) en 13 de las 22 obras de la receta el «último cierre» de
   la caja es diciembre, el mes abierto (real de la 0696 en diciembre: −246.775 €); (2) 7,04 M€ de
   previsiones vivas anteriores a 2025 en 370 obras; (3) la regla `S-COM-PROFORMA-ES-ALBARAN` de
