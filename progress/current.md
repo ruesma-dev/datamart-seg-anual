@@ -9,35 +9,29 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-24 · F-054 `done` · pendiente del merge a `main` y del despliegue (humano)
+## 2026-12-25 · F-177 en curso (spec) · previsiones y reimputaciones no son pendiente de facturar
 
-- Cerrada con el OK del humano el 2026-12-24 a la PARADA 2, desviaciones incluidas; resumen en `progress/history.md`.
-- **Pendiente (humano)**: OK al merge a `main`; push de este repositorio y de `azure-apps` (`7bbcf75`); imagen
-  nueva del job `caj-datamart-seg-dev`; la nocturna publica el diccionario v94. Después, T13 y T14.
+- Arrancada por el humano el 2026-12-25 («F177»), por delante de F-165. Rama
+  `feature/F-177-prev-imput-no-pendiente` desde `main` `8c17212`, worktree `.claude/worktrees/f177`.
+- Evidencia nueva (2026-12-25, Azure, solo lectura, obra 0696): `tesoreria.albaranes_pendientes_neto` da
+  2,38 M€ netos y unos 1,78 M€ son PREV.
+
+## 2026-12-24 · F-054 `done` · desplegada el 2026-12-25
+
+- Cerrada con el OK del humano el 2026-12-24; resumen en `progress/history.md`. `main` `8c17212`, `dev`
+  `059edcd`; push y despliegue hechos por el líder con autorización expresa y puntual del humano. Imagen
+  `r20261225-0002` (anterior, `r20261221-2333`).
+- **T13 VERIFICADA (2026-12-25, solo lectura)**: ejecución `caj-datamart-seg-dev-29969280` Succeeded, 5 h 49 min,
+  181 pasos SUCCESS; `estado_servidor()` «versión 94 cargada»; `check-diccionario` con código 0 (376 fichas,
+  42 términos, 24 consultas con plan); los cinco logins leen `_meta.glosario`.
+- **T14, a medias**: las tres preguntas de R25 se hicieron sobre la obra 0696. Las cifras principales
+  recalculadas cuadran y la tercera avisa de PREV e IMPUT; la respuesta usa los objetos del glosario pero no
+  los nombra, ni dice que la definición de incurrido (término 13) está por confirmar. **Falta (humano)**: dar
+  por buena la respuesta, y que Juan Romero confirme que sabe actualizar `glosario.yaml`.
 - **Sin decidir (humano)**: el correo a Juan Romero con los términos 3, 8, 12 y 13 (borrador en
   `progress/spec_F-054.md`, sin enviar) y las dos mejoras del reviewer al protocolo del implementer (pasar
   `test_f025` al tocar un doble de `PostgresClient`; buscar en `tests/` las frases que se quitan del diccionario).
-- **Diccionario v94 (SIN PUBLICAR): 376 objetos, 3427 columnas y 190 de consumo** (+1: `_meta.glosario`).
-
-**Verificaciones MANUAL pendientes del humano (C4):**
-
-- **T13 · publicar en Azure (R14, R19).**
-  1. Con la rama en `main`, desplegar la imagen del job y publicar con la nocturna o con
-     `python main.py publicar-diccionario` lanzado DESDE LA IMAGEN DEL JOB (nunca desde el puesto: la
-     nocturna lo pisaria).
-  2. `mcp-bbdd` recarga solo el diccionario en sus horas de recarga (4, 5 y 6 UTC; observado el
-     2026-12-23). Para no esperar, `estado_servidor()` del MCP fuerza la recarga y dice que version
-     tiene cargada: comprobar que da la **v94**.
-  3. `python main.py check-diccionario` sale con codigo 0 y muestra «OK   el glosario publicado ES el
-     del arbol (42 terminos)» y «OK   las 24 consultas de ejemplo del glosario tienen plan (EXPLAIN,
-     solo lectura)».
-  4. Por el MCP, para cada uno de los cinco logins de los perfiles (los grupos, en `config/settings.py`):
-     `SELECT has_table_privilege('<login>', '_meta.glosario', 'SELECT')` -> `true` en los cinco.
-- **T14 · punta a punta (R25) y dueno (R24, D7).** En una conversacion NUEVA con el MCP, sin explicar
-  nada: «¿como iba la valorada de junio de la obra X?», «¿cual es el incurrido de la obra X?» y
-  «¿cuanto tiene la obra X en albaranes pendientes de facturar?». Cada respuesta cita el termino del
-  glosario y su objeto, y la tercera avisa de las previsiones (PREV, termino 26). Juan Romero confirma
-  que conoce el procedimiento de la cabecera de `config/diccionario/glosario.yaml`.
+- **Diccionario v94 (publicado): 376 objetos, 3427 columnas y 190 de consumo** (+1: `_meta.glosario`).
 
 ## 2026-12-20 · arnés 1.10.1 -> 1.18.0 en `chore/arnes-1.18.0`
 
