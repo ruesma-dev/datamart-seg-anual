@@ -40,6 +40,32 @@
   la caja es diciembre, el mes abierto (real de la 0696 en diciembre: −246.775 €); (2) 7,04 M€ de
   previsiones vivas anteriores a 2025 en 370 obras; (3) la regla `S-COM-PROFORMA-ES-ALBARAN` de
   `azure-apps/sigrid_conocimiento/compras.yaml` (de sigrid-api) excluye por prefijo y se queda corta.
+- **Implementación (implementer, 2026-12-25)**: T1-T15 y T20 hechas en la rama, un commit por tarea;
+  informe en `progress/impl_F-177.md` (trazas RED, tests ajenos adaptados, desviaciones pendientes de
+  aprobación). `azure-apps` en commit aparte `fb707bb`, **sin push**. Quedan T16-T18 (MANUAL, abajo),
+  T19 (campaña, la lanza el líder tras el reviewer) y T21 (puerta completa en una copia con `.env`).
+- **Diccionario v95 (SIN PUBLICAR): 379 objetos, 3455 columnas y 192 de consumo** (+3:
+  `stg.fn_clase_albaran`, `compras.v_previsiones_vivas` y `tesoreria.previsiones_vivas_neto`).
+- **Antes de desplegar (D6)**: avisar a Control de Costes de que el total de
+  `compras.v_pbi_albaranes_sin_facturar` cae de 300,9 a 27,8 M€ (las previsiones siguen en el coste), sin
+  esperar respuesta. **Tras publicar la v95**: `estado_servidor()` de `mcp-bbdd` (cachea el diccionario).
+- **MANUAL tras la primera nocturna con la imagen nueva** (solo lectura; el comando exacto, entero, está en
+  `specs/F-177-prev-imput-no-pendiente/tasks.md`; el «antes», en `progress/spec_F-177.md` §2):
+  - **T16 (R27, `compras`)**: la consulta por `clase_albaran` sobre `compras.albaran_lineas` JOIN
+    `compras.albaranes` (ALBARAN y PROFORMA, `abs < 1e8`, `GROUP BY 1`). Antes (25-12): NORMAL 18.181 líneas
+    / 27,84 M€; PREVISION 94.686 / 241,69; REIMPUTACION 16.142 / 31,37. `SELECT count(*), round(sum(
+    importe_pendiente_facturar) / 1e6, 2) FROM compras.v_pbi_albaranes_sin_facturar WHERE abs(importe) <
+    1e8 AND abs(importe_pendiente_facturar) < 1e8` igual a la fila NORMAL. `SELECT tipo_doc, count(*),
+    round(sum(importe) FILTER (WHERE abs(importe) < 1e8), 2) FROM compras.fact_compras_linea GROUP BY 1`
+    sin salto. `SELECT count(*), count(*) FILTER (WHERE clase_albaran IS NULL) FROM compras.albaranes`
+    (≥ 322.112 y 0).
+  - **T17 (R27, `tesoreria`)**: el `UNION ALL` de `albaranes_pendientes_neto` y `previsiones_vivas_neto`
+    (neto, paso 7 = `NOT tras_cierre AND meses_antiguedad <= 6`, obra 0696 = `obra_id = 2419057`). Antes
+    (réplica del 25-12): albaranes 5,063 / 4,303 / 0,595; previsiones 5,188 / 5,159 / 1,782.
+  - **T18 (R28)**: `SELECT step, started_at, status, round(extract(epoch FROM finished_at - started_at)) AS s
+    FROM _meta.etl_runs WHERE step IN ('build_stg', 'build_tesoreria', 'build_compras') ORDER BY step,
+    started_at DESC LIMIT 24`: SUCCESS y duración ≤ mediana de las 7 anteriores + 10 %. Antes, comprobar la
+    imagen del job (memoria «El repositorio en verde no es producción»).
 
 ## 2026-12-24 · F-054 `done` · desplegada el 2026-12-25
 
