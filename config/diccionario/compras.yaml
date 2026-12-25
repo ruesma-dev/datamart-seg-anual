@@ -247,8 +247,8 @@ objetos:
           albaran), la de su albaran (`compras.albaranes.clase_albaran`, F-177):
           `REIMPUTACION` si la referencia contiene IMPU, si no `PREVISION` si
           contiene PREV, si no `NORMAL`. **Solo `NORMAL` es pendiente de
-          facturar**; las tres son coste (no filtres por ella para el
-          incurrido).
+          facturar**; las tres son coste (no filtres por ella para sumar el
+          coste).
         nulo_significa: >-
           Lineas de CONTRATO y de FACTURA o ABONO: no son de un albaran.
         valores: [NORMAL, PREVISION, REIMPUTACION]
@@ -1021,7 +1021,7 @@ objetos:
           `NORMAL`. **Solo `NORMAL` es pendiente de facturar** (glosario,
           terminos 4, 26 y 34): la PREVISION es coste del cierre sin documento
           real, que se anula en el cierre siguiente, y la REIMPUTACION mueve
-          coste de una partida u obra a otra. El coste incurrido NO cambia: las
+          coste de una partida u obra a otra. El coste NO cambia: las
           tres clases siguen siendo coste. La descripcion no cuenta (307
           albaranes dicen PREVISION solo ahi y son `NORMAL`).
         valores: [NORMAL, PREVISION, REIMPUTACION]
@@ -1251,7 +1251,7 @@ objetos:
           `NORMAL`. **Solo `NORMAL` es pendiente de facturar** (glosario,
           terminos 4, 26 y 34): la PREVISION es coste del cierre sin documento
           real, que se anula en el cierre siguiente, y la REIMPUTACION mueve
-          coste de una partida u obra a otra. El coste incurrido NO cambia: las
+          coste de una partida u obra a otra. El coste NO cambia: las
           tres clases siguen siendo coste. La descripcion no cuenta (307
           albaranes dicen PREVISION solo ahi y son `NORMAL`).
         valores: [NORMAL, PREVISION, REIMPUTACION]
