@@ -234,10 +234,12 @@ def test_f150_r34_la_ventana_fifo_es_la_del_dominio() -> None:
     cada positiva, min(p, máx(0, N - positivas anteriores)), en orden (fecha,
     línea)."""
     texto = _sin_comment_on(RUTA_ALBARANES)
+    # F-177 (R15, D4-a): las dos ventanas parten también por la clase del
+    # albarán (`neto_fifo_por_clase`): cada clase compensa solo con la suya.
     assert ("CASE WHEN x.proveedor_id IS NULL THEN 0 ELSE SUM(GREATEST(-x.pendiente, 0)) "
-            "OVER (PARTITION BY x.obra_id, x.proveedor_id) END AS a_compensar") in texto
-    assert ("SUM(GREATEST(x.pendiente, 0)) OVER (PARTITION BY x.obra_id, x.proveedor_id "
-            "ORDER BY x.fecha NULLS FIRST, x.linea_id) AS acumulado") in texto
+            "OVER (PARTITION BY x.obra_id, x.proveedor_id, x.clase) END AS a_compensar") in texto
+    assert ("SUM(GREATEST(x.pendiente, 0)) OVER (PARTITION BY x.obra_id, x.proveedor_id, "
+            "x.clase ORDER BY x.fecha NULLS FIRST, x.linea_id) AS acumulado") in texto
     assert ("CASE WHEN y.pendiente > 0 THEN LEAST(y.pendiente, GREATEST(0, y.a_compensar - "
             "(y.acumulado - y.pendiente))) ELSE 0 END AS compensado") in texto
     assert "GREATEST(y.pendiente, 0) AS bruto" in texto

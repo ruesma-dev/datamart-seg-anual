@@ -49,7 +49,10 @@ Encadena los archivos SQL en orden:
                                        obra (MANUAL > SIGRID > DEFECTO)
     09_albaranes_pendientes.sql      - F-150 (N11): los albaranes pendientes de
                                        facturar de las obras de la receta, NETOS
-                                       por proveedor (FIFO), leídos de `raw`
+                                       por proveedor (FIFO), leídos de `raw`;
+                                       F-177: el FIFO por clase y DOS tablas, la
+                                       de albaranes (solo NORMAL) y
+                                       `previsiones_vivas_neto` (las PREVISION)
     10_saldo_partida.sql             - F-150 (N14): el saldo de partida de cada
                                        obra (cobrado y pagado REALIZADO, CON IVA,
                                        y el personal de los partes)

@@ -206,8 +206,11 @@ def test_f177_r4_ningun_sql_compara_la_referencia_con_un_literal(ruta: Path) -> 
 
 @pytest.mark.parametrize("ruta", FICHEROS_R4, ids=lambda r: f"{r.parent.name}/{r.name}")
 def test_f177_r4_la_funcion_se_llama_solo_donde_toca(ruta: Path) -> None:
+    """Una LLAMADA; el nombre dentro de un literal (la guarda de entrada de 09,
+    `to_regprocedure('stg.fn_clase_albaran(text)')`) no cuenta."""
     esperado = 1 if ruta in (DOCUMENTOS, ALBARANES_TES) else 0
-    assert _sin_comment_on(ruta).count(LLAMADA) == esperado
+    llamadas = re.findall(r"(?<!')" + re.escape(LLAMADA), _sin_comment_on(ruta))
+    assert len(llamadas) == esperado
 
 
 def test_f177_r4_la_llamada_lleva_la_referencia_de_raw() -> None:

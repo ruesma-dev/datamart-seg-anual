@@ -731,6 +731,34 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_tes_albaranes_pendientes_neto ON tesoreria.
 
 
 -- ---------------------------------------------------------------------------
+-- F-177 (R17): las PREVISIONES vivas, NETAS por proveedor
+--
+-- Desde F-177 la tabla de arriba solo lleva albaranes NORMAL: las previsiones
+-- de coste (la referencia contiene PREV) no son pendiente de facturar, pero son
+-- coste ya contado en el cierre, sin factura y sin pagar, y van aqui (el
+-- ingrediente de H31). Mismo grano, mismos tipos y misma clave que la de
+-- albaranes, con sus nombres; la llena `09_albaranes_pendientes.sql` en la misma
+-- transaccion.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS tesoreria.previsiones_vivas_neto (
+    obra_id                  INTEGER       NOT NULL,
+    empresa_id               INTEGER,
+    clave_obra               VARCHAR(40),
+    proveedor_id             INTEGER,
+    contrato_id              INTEGER,
+    mes_prevision            DATE,
+    importe_previsto         NUMERIC(18,2) NOT NULL,
+    importe_anulado          NUMERIC(18,2) NOT NULL,
+    importe_compensado       NUMERIC(18,2) NOT NULL,
+    importe_prevision_neta   NUMERIC(18,2) NOT NULL,
+    meses_antiguedad         INTEGER,
+    tras_cierre              BOOLEAN       NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_tes_previsiones_vivas_neto ON tesoreria.previsiones_vivas_neto (obra_id, proveedor_id, contrato_id, mes_prevision) NULLS NOT DISTINCT;
+
+
+-- ---------------------------------------------------------------------------
 -- F-150 (N14, R38): el SALDO DE PARTIDA de cada obra de la receta
 --
 -- Una fila por obra: lo cobrado y lo pagado REALIZADO hasta el build, CON IVA,
