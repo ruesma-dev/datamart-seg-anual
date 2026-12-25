@@ -633,7 +633,12 @@ def test_f073_r22_el_comment_avisa_de_que_el_plazo_no_es_un_numero() -> None:
 #: columnas AL FINAL de las tres tablas de líneas (la cuenta y la analítica de la
 #: línea, con sus máscaras). Ninguna columna de siempre se mueve; lo fijan
 #: `tests/test_f067_sql.py` y `tests/test_f172_sql.py`.
-HASH_01_DOCUMENTOS = "c17f6d3a4fe4b53f131a977f116c591b21d94ebf52ec7472932eae558411995e"
+#:
+#: **RECALCULADO POR F-177 el 2026-12-25** (R6, R7): `clase_albaran` AL FINAL de
+#: `albaranes` y de `albaran_lineas` (con su `LEFT JOIN` a `compras.albaranes`).
+#: Ninguna columna de siempre se mueve; lo fijan `tests/test_f177_sql.py`,
+#: `tests/test_f128_sql.py` y `tests/test_f153_sql.py`.
+HASH_01_DOCUMENTOS = "d1a552bc0221c3d545b7095a50225cf3f64215ed9262717d8a71cd2f37f036f5"
 
 #: Los dos ficheros del SELLO. Tocar una coma fuerza la reconstrucción completa
 #: de las 921 obras la noche siguiente (R25).

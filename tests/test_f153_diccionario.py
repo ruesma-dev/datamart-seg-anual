@@ -62,7 +62,8 @@ def _texto_columna(nombre: str, columna: str) -> str:
 
 def test_f153_r11_las_tres_columnas_al_final_de_la_ficha() -> None:
     nombres = [c.nombre for c in _ficha(ALBARANES).columnas]
-    assert nombres[-3:] == ["estado_id", "estado_codigo", "estado"]
+    # F-177 (R6): `clase_albaran` va detras de las tres.
+    assert nombres[-4:] == ["estado_id", "estado_codigo", "estado", "clase_albaran"]
     assert _columna(ALBARANES, "estado_id").agregacion == "no_sumable"
 
 
@@ -190,7 +191,7 @@ def test_f153_r14_ningun_objeto_nuevo_y_tres_columnas_mas() -> None:
     fichas = _diccionario().por_nombre.values()
     assert len(fichas) >= 256
     assert sum(len(f.columnas) for f in fichas) >= 2243
-    assert len(_ficha(ALBARANES).columnas) == 49
+    assert len(_ficha(ALBARANES).columnas) == 50  # F-177 (R6): + clase_albaran
 
 
 @pytest.mark.skipif(not DOC_AZURE_APPS.exists(), reason="azure-apps no esta junto a este repositorio")
