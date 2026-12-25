@@ -15,6 +15,28 @@
   `feature/F-177-prev-imput-no-pendiente` desde `main` `8c17212`, worktree `.claude/worktrees/f177`.
 - Evidencia nueva (2026-12-25, Azure, solo lectura, obra 0696): `tesoreria.albaranes_pendientes_neto` da
   2,38 M€ netos y unos 1,78 M€ son PREV.
+- **Spec escrita (spec-author, 2026-12-25)**: `specs/F-177-prev-imput-no-pendiente/` (requirements 145
+  líneas, 28 R; design 240; tasks, 21). Mediciones, hallazgos y el borrador para Juan Romero (sin
+  enviar): `progress/spec_F-177.md`. Rigor `critico` confirmado (disparadores 1 dinero y 4 contrato
+  público). Cruza la frontera: `azure-apps/datamart_seg_anual.md`. No se ha tocado código ni
+  `harness/features.json`; `bash harness/init.sh` NO ejecutado (worktree sin `.env`).
+- **Lo medido que manda** (Azure, solo lectura; `raw` no se lee por el MCP y no hizo falta: la réplica
+  desde `compras` da exactamente lo publicado): la vista sin facturar suma 300,90 M€, de los que 241,69
+  son previsiones y 31,37 reimputaciones (quedará en 27,84); en la caja, el paso 7 baja de 9,49 a 4,30
+  M€ de albaranes y **5,16 M€ de previsión viva (1,78 en la 0696) ya están en lo ejecutado del cierre,
+  sin factura ni pago: si se quitan sin sustituto, desaparecen de la caja**.
+- **Decisiones abiertas para el humano** (`design.md` §12, «Decidido» vacío; lo recomendado entre
+  paréntesis): D1 la marca (la referencia CONTIENE `PREV` o `IMPU`); D2 cómo salen en `compras`
+  (columna `clase_albaran` en tres tablas, dos vistas filtradas y la vista nueva
+  `v_previsiones_vivas`); **D3 qué hace la caja con las previsiones vivas** (ingrediente aparte
+  `tesoreria.previsiones_vivas_neto` + hipótesis H31 con defecto `COMO_ALBARAN`; el catálogo pasa a 31);
+  D4 el orden del FIFO (antes: cada clase con la suya); D5 las 333 reimputaciones que no suman cero
+  (fuera igual, localizables); D6 la confirmación con Control de Costes (glosario literal + dato; aviso
+  ANTES de desplegar, sin esperar respuesta); D7 dónde vive la regla (`stg.fn_clase_albaran`).
+- **Para el humano, fuera del alcance**: (1) en 13 de las 22 obras de la receta el «último cierre» de
+  la caja es diciembre, el mes abierto (real de la 0696 en diciembre: −246.775 €); (2) 7,04 M€ de
+  previsiones vivas anteriores a 2025 en 370 obras; (3) la regla `S-COM-PROFORMA-ES-ALBARAN` de
+  `azure-apps/sigrid_conocimiento/compras.yaml` (de sigrid-api) excluye por prefijo y se queda corta.
 
 ## 2026-12-24 · F-054 `done` · desplegada el 2026-12-25
 
