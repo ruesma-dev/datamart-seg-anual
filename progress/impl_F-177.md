@@ -54,7 +54,10 @@ y `09_*`, `config/hipotesis_caja.yaml`, `config/diccionario/{00_global,compras,t
 | R14 | `neto_fifo_por_clase` lanza `ValueError` ante una clase desconocida | decisión de implementación: una clase nueva sin tratar no debe pasar en silencio | `test_f177_r14_una_clase_desconocida_falla` | pendiente |
 | R22 | El paso 7 nombra H02 (`H02 \`OTRO\``, letra de R22) aunque H02 es del paso PLAZO; se amplía `test_f150_r2` para CARTERA con H02, igual que SALDO con H30 | `test_f150_r2` exige que cada paso nombre solo sus hipótesis, y R22 pide citar H02 | `test_f150_r2_cada_paso_nombra_sus_hipotesis_y_solo_las_suyas` | pendiente |
 
-Ninguna cambia un resultado de negocio: son la letra de la puerta o la de un test ajeno.
+Ninguna cambia un resultado de negocio: o las pide la puerta, o salen de un test de otra feature.
+**Están por decidir (humano)**. Las opciones: (1) aceptarlas como están (lo que recomiendo); (2) para
+la primera, añadir `hypothesis` a `requirements.txt`, que necesita su OK expreso; (3) para la cuarta,
+saltar en silencio una clase desconocida, que no recomiendo.
 
 ## Tests de otras features adaptados (cuál y por qué R)
 
