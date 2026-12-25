@@ -144,6 +144,17 @@
 --     copiado tal cual (un test compara los dos textos). Su clave primaria es
 --     la guarda de grano del `LEFT JOIN`. El fichero corre en UNA transacción:
 --     `ON COMMIT DROP` la borra al terminar.
+--
+-- F-177 (2026-12-25) · LA CLASE DEL ALBARÁN. `albaranes` y `albaran_lineas`
+-- ganan AL FINAL `clase_albaran`: NORMAL, PREVISION (la referencia del
+-- proveedor contiene PREV: coste del cierre sin documento real, y su anulación)
+-- o REIMPUTACION (contiene IMPU: mueve coste entre obras o partidas). La
+-- decide `stg.fn_clase_albaran(a.entref)`, el único punto de la regla (R4); la
+-- línea toma la de su albarán. Solo NORMAL es pendiente de facturar (lo filtran
+-- `03_views.sql` y `tesoreria`); `importe_pendiente_facturar` se calcula igual
+-- para las tres clases y el coste incurrido no cambia. Ni un documento ni una
+-- línea de más o de menos: la función nunca da NULL y el `LEFT JOIN` de las
+-- líneas va por la clave primaria de `albaranes`.
 -- ============================================================================
 
 -- ---------------------------------------------------------------------------
@@ -434,7 +445,9 @@ SELECT
     -- F-153: AL FINAL, como F-128. `con.est` y su traducción, por la pareja.
     con.est                                 AS estado_id,        -- código interno del tipo 14
     est.codigo_estado                       AS estado_codigo,    -- PDT, COM, CON, FAC
-    est.nombre_estado                       AS estado            -- ya traducido (tipo 14)
+    est.nombre_estado                       AS estado,           -- ya traducido (tipo 14)
+    -- F-177: AL FINAL. NORMAL, PREVISION o REIMPUTACION, por la referencia.
+    stg.fn_clase_albaran(a.entref)          AS clase_albaran
 FROM raw.dca a
 JOIN raw.con con          ON con.ide = a.ide
 LEFT JOIN raw.con prv_con ON prv_con.ide = NULLIF(a.entide, 0)
@@ -508,11 +521,17 @@ SELECT
     NULLIF(l.caaide, 0)                     AS cuenta_analitica_linea_id,
     ana.cod                                 AS codigo_cuenta_analitica_linea,
     CASE WHEN cp.cuenta_analitica_id IS NOT NULL
-         THEN '(cuenta restringida)' ELSE ana.res END AS nombre_cuenta_analitica_linea
+         THEN '(cuenta restringida)' ELSE ana.res END AS nombre_cuenta_analitica_linea,
+    -- F-177: AL FINAL, la clase de su albarán (el `WHERE EXISTS` garantiza que
+    -- lo tiene; el COALESCE, que nunca sale NULL).
+    COALESCE(alb.clase_albaran, 'NORMAL')   AS clase_albaran
 FROM raw.dcapro l
 LEFT JOIN raw.con cue ON cue.ide = NULLIF(l.cueide, 0)
 LEFT JOIN raw.con ana ON ana.ide = NULLIF(l.caaide, 0)
 LEFT JOIN _f172_cuentas_cp cp ON cp.cuenta_analitica_id = NULLIF(l.caaide, 0)
+-- F-177: por la clave primaria de `compras.albaranes` (creada arriba): no
+-- multiplica líneas.
+LEFT JOIN compras.albaranes alb ON alb.albaran_id = l.docide
 WHERE EXISTS (SELECT 1 FROM raw.dca a WHERE a.ide = l.docide);
 
 ALTER TABLE compras.albaran_lineas ADD PRIMARY KEY (linea_id);

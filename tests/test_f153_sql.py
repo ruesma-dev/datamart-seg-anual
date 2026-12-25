@@ -60,9 +60,12 @@ def _documentos() -> str:
 
 def test_f153_r1_las_tres_columnas_al_final_y_en_orden() -> None:
     bloque = _bloque_albaranes()
+    # F-177 (R6) pone detrás `clase_albaran`, la última: las tres de F-153 siguen
+    # juntas, en su orden y justo antes de ella.
     assert (
         "NULLIF(a.idefac, 0) AS factura_cabecera_id, con.est AS estado_id, "
-        "est.codigo_estado AS estado_codigo, est.nombre_estado AS estado FROM raw.dca a"
+        "est.codigo_estado AS estado_codigo, est.nombre_estado AS estado, "
+        "stg.fn_clase_albaran(a.entref) AS clase_albaran FROM raw.dca a"
         in bloque
     ), bloque[-1800:]
 

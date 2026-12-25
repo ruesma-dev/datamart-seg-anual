@@ -126,7 +126,11 @@ def _temporal() -> str:
 @pytest.mark.parametrize("tabla", sorted(LINEAS_DE_SIEMPRE))
 def test_f172_r1_r8_las_seis_al_final_y_las_de_siempre_no_se_mueven(tabla: str) -> None:
     alias = _alias_del_select(_bloque(tabla), FROM_DE_LINEAS[tabla])
-    assert tuple(alias) == LINEAS_DE_SIEMPRE[tabla] + COLUMNAS_CODIGO_2 + COLUMNAS_F172, alias
+    # F-177 (R7): `albaran_lineas` gana detrás de las seis `clase_albaran`.
+    detras = ("clase_albaran",) if tabla == "compras.albaran_lineas" else ()
+    assert tuple(alias) == (
+        LINEAS_DE_SIEMPRE[tabla] + COLUMNAS_CODIGO_2 + COLUMNAS_F172 + detras
+    ), alias
 
 
 def test_f172_r8_cuantas_columnas_de_siempre() -> None:
@@ -236,7 +240,12 @@ def test_f172_r3_la_regex_casa_cada_prefijo_y_no_el_grupo_6(prefijo: str) -> Non
 def test_f172_r2_r7_desde_el_from_tres_left_join_y_el_exists_de_siempre(tabla: str) -> None:
     bloque = _bloque(tabla)
     desde_el_from = bloque[bloque.index(FROM_DE_LINEAS[tabla]) :].strip()
-    esperado = f"{FROM_DE_LINEAS[tabla].strip()} {JOINS_F172} {EXISTS_DE_LINEAS[tabla]}"
+    # F-177 (R7): `albaran_lineas` gana un cuarto LEFT JOIN, a su albarán por la
+    # clave primaria (la clase), que no cambia el grano.
+    joins = JOINS_F172
+    if tabla == "compras.albaran_lineas":
+        joins += " LEFT JOIN compras.albaranes alb ON alb.albaran_id = l.docide"
+    esperado = f"{FROM_DE_LINEAS[tabla].strip()} {joins} {EXISTS_DE_LINEAS[tabla]}"
     assert desde_el_from == esperado, desde_el_from
 
 
@@ -316,6 +325,12 @@ FACT_NUEVAS = {
     "ALBARAN": tuple(f"l.{c}" for c in COLUMNAS_F172) + ("NULL::INTEGER AS albaran_linea_id",),
     "FACTURA": tuple(f"l.{c}" for c in COLUMNAS_F172) + ("l.albaran_linea_id",),
 }
+#: F-177 (R8): la clase de su albarán en la rama de albaranes; NULL en las otras.
+CLASE_F177 = {
+    "CONTRATO": "NULL::TEXT AS clase_albaran",
+    "ALBARAN": "a.clase_albaran",
+    "FACTURA": "NULL::TEXT AS clase_albaran",
+}
 #: Los `JOIN` de cada rama hoy: ninguna gana uno (R10).
 JOINS_POR_RAMA = {"CONTRATO": 1, "ALBARAN": 3, "FACTURA": 6}
 
@@ -360,10 +375,12 @@ def _nombre(expresion: str) -> str:
 @pytest.mark.parametrize("rama", ["CONTRATO", "ALBARAN", "FACTURA"])
 def test_f172_r9_r10_las_21_de_siempre_y_las_siete_al_final(rama: str) -> None:
     items = _proyeccion(_ramas()[rama])
+    # F-177 (R8): detrás de las siete, `clase_albaran` en las tres ramas.
     assert tuple(_nombre(i) for i in items) == (
-        FACT_DE_SIEMPRE + COLUMNAS_F172 + ("albaran_linea_id",)
+        FACT_DE_SIEMPRE + COLUMNAS_F172 + ("albaran_linea_id", "clase_albaran")
     ), items
-    assert tuple(items[len(FACT_DE_SIEMPRE) :]) == FACT_NUEVAS[rama]
+    assert tuple(items[len(FACT_DE_SIEMPRE) : -1]) == FACT_NUEVAS[rama]
+    assert items[-1] == CLASE_F177[rama]
 
 
 @pytest.mark.parametrize("rama", ["CONTRATO", "ALBARAN", "FACTURA"])

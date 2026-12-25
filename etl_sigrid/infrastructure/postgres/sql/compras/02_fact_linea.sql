@@ -16,6 +16,12 @@
 -- viene de un albarán es la PUENTE del proveedor, y su gasto se lee en la fila
 -- de la rama de albarán (`tipo_doc` ALBARAN, PROFORMA o NOTA: la serie decide)
 -- con `linea_id = albaran_linea_id`.
+--
+-- F-177 (2026-12-25) · Y DETRÁS, la última de las tres ramas, `clase_albaran`:
+-- la de su albarán (NORMAL, PREVISION o REIMPUTACION) en la rama de albaranes y
+-- NULL en las de contrato y factura. Sin `JOIN` nuevo. Lo albaranado sigue
+-- contando las tres clases (coste incurrido); solo el pendiente de facturar es
+-- de las NORMAL.
 -- ============================================================================
 
 DROP TABLE IF EXISTS compras.fact_compras_linea CASCADE;
@@ -51,7 +57,8 @@ SELECT
     l.cuenta_analitica_linea_id     AS cuenta_analitica_linea_id,
     l.codigo_cuenta_analitica_linea AS codigo_cuenta_analitica_linea,
     l.nombre_cuenta_analitica_linea AS nombre_cuenta_analitica_linea,
-    NULL::INTEGER                   AS albaran_linea_id
+    NULL::INTEGER                   AS albaran_linea_id,
+    NULL::TEXT                      AS clase_albaran   -- F-177
 FROM compras.contrato_lineas l
 JOIN compras.contratos c ON c.contrato_id = l.contrato_id
 
@@ -87,7 +94,8 @@ SELECT
     l.cuenta_analitica_linea_id,
     l.codigo_cuenta_analitica_linea,
     l.nombre_cuenta_analitica_linea,
-    NULL::INTEGER                   AS albaran_linea_id
+    NULL::INTEGER                   AS albaran_linea_id,
+    a.clase_albaran                 -- F-177: la de su albarán
 FROM compras.albaran_lineas l
 JOIN compras.albaranes a  ON a.albaran_id = l.albaran_id
 LEFT JOIN raw.con obr_con ON obr_con.ide = l.obra_id
@@ -128,7 +136,8 @@ SELECT
     l.cuenta_analitica_linea_id,
     l.codigo_cuenta_analitica_linea,
     l.nombre_cuenta_analitica_linea,
-    l.albaran_linea_id
+    l.albaran_linea_id,
+    NULL::TEXT                      AS clase_albaran   -- F-177
 FROM compras.factura_lineas l
 JOIN compras.facturas f          ON f.factura_id = l.factura_id
 LEFT JOIN compras.albaran_lineas alb_l ON alb_l.linea_id = l.albaran_linea_id
