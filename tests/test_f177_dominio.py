@@ -173,16 +173,17 @@ def test_f177_r14_la_reimputacion_siempre_da_cero() -> None:
 
 
 def test_f177_r14_el_caso_del_proveedor_a_de_r20() -> None:
-    """R20, proveedor A: normal +100 (el más antiguo) y −10; previsión +30 y
-    anulaciones −50; reimputación +20 y −20. Por clase, los albaranes dan 90 y
-    la previsión 0; con el FIFO conjunto de hoy darían 20."""
+    """R20, proveedor A: normal +100 (el más antiguo) y -10; previsión +30 y
+    anulaciones -50; reimputación +20 y -20. Por clase, los albaranes dan 90 y
+    la previsión 0; con el FIFO conjunto de hoy, el albarán normal daría 20 (lo
+    compensan las anulaciones de la previsión y de la reimputación)."""
     lineas = [
         (N, D("100")), (P, D("30")), (R, D("20")),
         (N, D("-10")), (P, D("-50")), (R, D("-20")),
     ]
     restos = neto_fifo_por_clase(lineas)
     assert restos == [D("90"), D("0"), D("0"), D("0"), D("0"), D("0")]
-    assert sum(neto_fifo([x for _, x in lineas]), D(0)) == D("20")
+    assert neto_fifo([x for _, x in lineas])[0] == D("20")
 
 
 def test_f177_r14_conserva_la_posicion_de_cada_linea() -> None:
