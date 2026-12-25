@@ -361,6 +361,11 @@ infraestructura.
 > termino de la jerga de Ruesma, de `config/diccionario/glosario.yaml`, publicada
 > en la misma transaccion que el resto. Sin regla nueva. El inventario pasa a
 > **376 objetos**.
+>
+> **Enmienda del 2026-12-25 (F-177, las previsiones y las reimputaciones no son
+> pendiente de facturar).** Entran la funcion `stg.fn_clase_albaran`, la vista
+> `compras.v_previsiones_vivas` y la tabla `tesoreria.previsiones_vivas_neto`.
+> Sin regla nueva ni ingesta nueva. El inventario pasa a **379 objetos**.
 
 Punto de partida: `config/diccionario_datos.yaml` del prototipo `mcp-bbdd`
 (1.083 líneas, 34 fichas). Se conserva su espíritu —ficha con `descripcion`,

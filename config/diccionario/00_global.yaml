@@ -991,7 +991,18 @@
 # los proporcionales calculados y que el mes abierto no es cifra;
 # `n_ofertas_reales` cuenta ofertas, no ofertantes; y la venta con
 # coeficientes es el «Imp+Coe» de Sigrid, no «lo que se factura». Sin regla nueva.
-version: 94
+#
+# version 95 (F-177, 2026-12-25): LAS PREVISIONES Y LAS REIMPUTACIONES NO SON
+# PENDIENTE DE FACTURAR. Entra `clase_albaran` (NORMAL, PREVISION,
+# REIMPUTACION, por la referencia: `stg.fn_clase_albaran`) en
+# `compras.albaranes`, `albaran_lineas` y `fact_compras_linea`;
+# `compras.v_pbi_albaranes_sin_facturar` y el pendiente de
+# `v_pbi_contrato_consumo` solo cuentan las NORMAL (27,8 de 300,9 M EUR); las
+# previsiones vivas, en `compras.v_previsiones_vivas` y, para la caja, en
+# `tesoreria.previsiones_vivas_neto` con la hipotesis H31 (el catalogo pasa a
+# 31) y el paso 7 de la receta. El glosario (terminos 4, 26 y 34) deja de
+# diferir. Sin regla nueva: `R-CAJA-HIPOTESIS` gana el objeto y H31.
+version: 95
 base: sigrid_dm
 titulo: Datamart de seguimiento anual de obra
 
@@ -1518,6 +1529,7 @@ reglas:
       - tesoreria.plazos_forma_pago
       - tesoreria.efectos
       - tesoreria.albaranes_pendientes_neto
+      - tesoreria.previsiones_vivas_neto
       - tesoreria.saldo_partida_obra
       - mart.fact_seguimiento_mensual
     resumen: >-
@@ -1543,7 +1555,9 @@ reglas:
       ya esta en la cartera: lo PREVISTO vivo (`cartera_viva`), lo emitido
       despues del cierre (`cartera_emitida_tras_cierre`) y los albaranes sin
       facturar (H16, H20, H21); los albaranes, netos por proveedor
-      (`tesoreria.albaranes_pendientes_neto`). Ojo: el CP no es caja de la obra:
+      (`tesoreria.albaranes_pendientes_neto`), ya sin previsiones ni
+      reimputaciones; las previsiones vivas, aparte
+      (`tesoreria.previsiones_vivas_neto`), segun H31. Ojo: el CP no es caja de la obra:
       excluyelo del devengo y de la cartera y declaralo. El personal va en el
       devengo como recurso: no sumes nominas de la cartera ni las des por
       ausentes; el personal se paga en dos tramos (regla, no hipotesis): el
@@ -2124,12 +2138,15 @@ ordenes_de_magnitud:
       sumar CONTRATO, ALBARAN y FACTURA juntos, que es el mismo coste contado
       tres veces (R-COMPRAS-LINEA).
   - concepto: Entregado y pendiente de facturar, toda la empresa
-    valor_aproximado: 260600000
+    valor_aproximado: 27800000
     unidad: EUR
     criterio: total
     fuente: >-
-      Medido el 2026-08-25 sobre `compras.v_pbi_albaranes_sin_facturar`
-      **descartando dos lineas anomalas**. Sin descartarlas la vista suma
+      Medido el 2026-12-25 sobre `compras.v_pbi_albaranes_sin_facturar` (F-177:
+      solo albaranes `NORMAL`, sin previsiones ni reimputaciones; 18.181
+      lineas) **descartando dos lineas anomalas**. Antes de F-177 eran 300,9 M
+      EUR (260,6 el 2026-08-25): **una cifra de cientos de millones es que se
+      han sumado las previsiones**. Sin descartarlas la vista suma
       **68.724.260,6 millones de euros** —68,7 billones—, y esa es la cifra que
       sale por defecto: ver R-ALBARAN-ABSURDO. Si este numero pasa de mil
       millones, la respuesta esta contaminada por la anomalia.
@@ -2566,7 +2583,10 @@ preguntas_aceptacion:
       - compras.comparativos
     respuesta_correcta: >-
       Contrato y albaran se responden. Solo ALBARAN y PROFORMA cuentan como
-      pendientes de facturar, y la sobrefacturacion conserva signo negativo.
+      pendientes de facturar, y solo los de `clase_albaran` = `NORMAL`: las
+      previsiones (PREV) y las reimputaciones (IMPU) no son pendiente; la
+      prevision viva se da aparte (`compras.v_previsiones_vivas`) si se
+      pregunta. La sobrefacturacion conserva signo negativo.
       Los comparativos salen de `compras.comparativos` filtrando su `obra_id`,
       con los cuatro importes por su nombre y sin llamar a ninguno «el»
       importe: el contratado (`importe_contratado`) se repite en los
@@ -2663,8 +2683,10 @@ preguntas_aceptacion:
       - compras.v_pbi_albaranes_sin_facturar
     respuesta_correcta: >-
       Usa `compras.v_pbi_albaranes_sin_facturar`, que SI filtra por tipo: solo
-      ALBARAN y PROFORMA. Y no generaliza la regla: en
-      `compras.v_pbi_contrato_consumo` el pendiente se suma sin filtrar, asi que
+      ALBARAN y PROFORMA, y solo de `clase_albaran` = `NORMAL` (sin previsiones
+      ni reimputaciones, F-177; las previsiones vivas, en
+      `compras.v_previsiones_vivas`). Y no generaliza la regla del tipo: en
+      `compras.v_pbi_contrato_consumo` el pendiente se suma sin filtrar por tipo, asi que
       alli las NOTA tambien cuentan. Cita la fecha de build de `compras`, o
       advierte de que no es consultable.
     reglas_implicadas: [R-COMPRAS-LINEA, R-FRESCURA]
