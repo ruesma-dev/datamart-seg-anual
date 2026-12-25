@@ -1765,7 +1765,7 @@ objetos:
       responde que el perfil no lo incluye.
 
       **EL CATALOGO DE HIPOTESIS PARA PASAR DEVENGO A CAJA** (F-140, F-150):
-      las 30 hipotesis (H01-H30) que hay que fijar para convertir el devengo
+      las 31 hipotesis (H01-H31) que hay que fijar para convertir el devengo
       pendiente en cobros y pagos, con su valor por DEFECTO, de que dato sale
       (`fuente_defecto`) y donde esta el dato que la alimenta
       (`ingrediente`): plazos de pago y de cobro, retenciones, IVA y su
@@ -1885,12 +1885,21 @@ objetos:
       7. CARTERA, SIN DUPLICAR: suma lo PREVISTO vivo de `tesoreria.efectos`
       en su vencimiento (H16; el previsto antiguo, H17) y los albaranes
       pendientes de facturar NETOS por proveedor (`importe_pendiente_neto` de
-      `tesoreria.albaranes_pendientes_neto`; NUNCA sumes las lineas positivas
+      `tesoreria.albaranes_pendientes_neto`, ya sin previsiones ni
+      reimputaciones; NUNCA sumes las lineas positivas
       de `compras.v_pbi_albaranes_sin_facturar`: lo sobrefacturado a un
       proveedor ya paga sus otras entregas), sin las filas `tras_cierre`, que
       ya son devengo pendiente. H20: la factura, a fin de `mes_albaran`, y el
       plazo desde ahi; las de `meses_antiguedad` mayor que H27 (o sin mes) NO
-      son caja: excluyelas y declara su importe. Quita del primer mes
+      son caja: excluyelas y declara su importe. LAS PREVISIONES VIVAS
+      (F-177) son `importe_prevision_neta` de
+      `tesoreria.previsiones_vivas_neto`: coste YA contado en el cierre, sin
+      factura y sin pagar. Con H31 `COMO_ALBARAN` (el defecto) tratalas como un
+      albaran: la factura a fin de `mes_prevision` (H20), el mismo tope de
+      antiguedad (H27), el plazo de su contrato o H02 `OTRO`, y sin las filas
+      `tras_cierre`. Con `EXCLUIR` no son caja: declara su importe. Ojo: puede
+      duplicar un pago si la factura ya llego y la prevision no se anulo.
+      Quita del primer mes
       pendiente lo emitido tras el cierre (H21, `cartera_emitida_tras_cierre`,
       CON IVA). De la cartera de PAGO resta lo de CP
       (`cartera_viva_coste_proporcional` y
@@ -1904,13 +1913,13 @@ objetos:
       en `tesoreria.efectos` (PREVISTO): no la sumes otra vez. La `DESCUENTO`
       ya facturada (`retencion_descuento_facturada`) no esta en la cartera: se
       cobra con la factura final del paso 5 (F-175).
-    grano: Una fila por hipotesis, identificada por `codigo` (30).
+    grano: Una fila por hipotesis, identificada por `codigo` (31).
     clave_negocio: [codigo]
     paso_etl: build_tesoreria
     refresco: nocturno
     columnas:
       codigo:
-        significado: Codigo de la hipotesis (H01 a H30).
+        significado: Codigo de la hipotesis (H01 a H31).
       sentido:
         significado: A que lado de la caja afecta.
         valores: [PAGO, COBRO, AMBOS]
@@ -1963,7 +1972,7 @@ objetos:
       responde que el perfil no lo incluye.
 
       **EL VALOR DE CADA HIPOTESIS EN CADA OBRA** (F-140): para cada obra con
-      devengo pendiente (o con un valor manual), las 30 hipotesis del catalogo
+      devengo pendiente (o con un valor manual), las 31 hipotesis del catalogo
       con el valor que toca y su NIVEL: es la lista entera que hay que
       declarar. La que no admite valor por obra (H17) va siempre por DEFECTO.
       MANUAL (el de la seccion
@@ -1978,8 +1987,9 @@ objetos:
       USUARIO (`R-CAJA-HIPOTESIS`). **Nada se aplica aqui**: es lo que hay que
       declarar.
     grano: >-
-      Una fila por (`obra_id`, `codigo`): las 30 hipotesis del catalogo en
-      cada obra, 567 filas de 21 obras con F-150 (483 con las 23 de F-140).
+      Una fila por (`obra_id`, `codigo`): las 31 hipotesis del catalogo en
+      cada obra (H31 desde F-177), 567 filas de 21 obras con las 27 de F-150
+      (483 con las 23 de F-140).
     clave_negocio: [obra_id, codigo]
     paso_etl: build_tesoreria
     refresco: nocturno

@@ -119,6 +119,10 @@ def test_f150_r2_cada_paso_nombra_sus_hipotesis_y_solo_las_suyas() -> None:
         if paso == "SALDO":
             # N15 (R43): el saldo suma el IVA ya recuperado SEGUN H30 (paso IVA).
             esperados |= {"H30"}
+        if paso == "CARTERA":
+            # F-177 (R22): la prevision viva con H31 `COMO_ALBARAN` usa el plazo
+            # de su contrato o H02 `OTRO` (paso PLAZO), y la receta lo dice.
+            esperados |= {"H02"}
         assert set(re.findall(r"\bH[0-9]{2}\b", tramo)) == esperados, paso
 
 
