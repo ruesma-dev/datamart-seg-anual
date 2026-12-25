@@ -277,7 +277,7 @@ quien consulta, declarando sus hipótesis (regla dura `R-CAJA-HIPOTESIS`).
   `stg.plan_mensual` y `mart.fact_seguimiento_mensual` de la misma noche:
   `build_stg` y `build_mart` van delante, y la reanudación de F-148 lo sabe
   (`LECTURAS_PARA_REANUDAR`).
-- **Las hipótesis**: las 30 (H01-H30 desde F-150) viven en `config/hipotesis_caja.yaml`, que
+- **Las hipótesis**: las 31 (H01-H31 desde F-150) viven en `config/hipotesis_caja.yaml`, que
   mantiene Control de Costes y aprueba el humano; `build_tesoreria` lo valida
   (`infrastructure/config/hipotesis_caja_yaml.py`) justo antes de cargarlo y,
   si tiene errores, el paso queda FAILED con la lista: lo de `01`-`07` (cartera,
@@ -335,6 +335,16 @@ ingredientes SIEMPRE en el mismo orden y con el dato del contrato:
   La fórmula del pendiente es una **copia deliberada** de la de
   `compras/01_documentos.sql`, atada por un test que compara el texto (como
   `tesoreria.fn_fecha` y `fn_serie`).
+- **Las previsiones y las reimputaciones no son pendiente** (F-177, 2026-12-25):
+  `09` clasifica cada línea con `stg.fn_clase_albaran` (`stg` va delante de
+  `tesoreria`), deja fuera las REIMPUTACION y compensa el FIFO POR CLASE
+  (`clase` en el `PARTITION BY` de las dos ventanas; `neto_fifo_por_clase` del
+  dominio): `tesoreria.albaranes_pendientes_neto` solo lleva las NORMAL y las
+  PREVISION van a `tesoreria.previsiones_vivas_neto`, el ingrediente de la
+  hipótesis H31 (`COMO_ALBARAN` o `EXCLUIR`, paso 7). Son coste ya contado en el
+  cierre, sin factura y sin pagar: sin esa tabla desaparecerían de la caja. El
+  catálogo pasa a 31 hipótesis. La guarda de entrada exige la función y la de
+  salida mira las dos tablas.
 - **El coste proporcional no es caja de la obra** (N12): la receta lo excluye por
   `categoria` (H02 ya no tiene clave `CP`) y `07` publica en `devengo_corte_obra`
   la parte CP de la cartera de pago, por la categoría de las partidas de la
@@ -874,6 +884,18 @@ ver «Los descompuestos: el primer esquema incremental», más abajo.
   de la analítica en `maestro.cuentas_analiticas`, que hoy no enmascara las CP
   para nadie: es la fuga anterior que cierra F-167 (D7), y esa feature moverá el
   nombre abierto de la analítica.
+- **LA CLASE DEL ALBARÁN: PREVISIONES Y REIMPUTACIONES NO SON PENDIENTE (F-177).**
+  `compras.albaranes`, `albaran_lineas` y `fact_compras_linea` publican al final
+  `clase_albaran`, de una sola función, `stg.fn_clase_albaran(entref)`
+  (`stg/13_clase_albaran.sql`, espejo en `domain/clase_albaran.py`, atados por un
+  test): REIMPUTACION si la referencia contiene IMPU, si no PREVISION si contiene
+  PREV, si no NORMAL (también sin referencia). `fact_compras_linea` la deja a
+  `NULL` en contratos y facturas. Solo NORMAL es pendiente de facturar:
+  `v_pbi_albaranes_sin_facturar` y el pendiente de `v_pbi_contrato_consumo` la
+  filtran (27,8 de 300,9 M€ el 2026-12-25); lo albaranado, lo consumido y el
+  coste por partida o proveedor no cambian. Las previsiones que siguen vivas, por
+  obra y proveedor y con signo, en `compras.v_previsiones_vivas`; para la caja,
+  `tesoreria.previsiones_vivas_neto` (tramo de `tesoreria`).
 
 ## Acceso a datos
 
