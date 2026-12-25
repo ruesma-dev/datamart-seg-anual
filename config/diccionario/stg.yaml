@@ -1760,3 +1760,25 @@ objetos:
     columnas: {}
     relaciones: []
     ejemplos_preguntas: []
+
+  fn_clase_albaran:
+    tipo: funcion
+    capa: operacion
+    consumo_recomendado: false
+    motivo_no_consumo: >-
+      Funcion auxiliar del build (F-177). La clase ya esta publicada en la
+      columna `clase_albaran` de `compras.albaranes`, `compras.albaran_lineas`
+      y `compras.fact_compras_linea`.
+    descripcion: >-
+      La clase de un albaran por la referencia del proveedor (`raw.dca.entref`):
+      REIMPUTACION si contiene IMPU; si no, PREVISION si contiene PREV; si no
+      (tambien sin referencia), NORMAL. Sin distinguir mayusculas y en
+      cualquier posicion. Es el UNICO punto del SQL con esa regla: la usan
+      `compras` y `tesoreria`. Solo NORMAL es pendiente de facturar.
+    grano: null
+    clave_negocio: []
+    paso_etl: build_stg
+    refresco: nocturno
+    columnas: {}
+    relaciones: []
+    ejemplos_preguntas: []
