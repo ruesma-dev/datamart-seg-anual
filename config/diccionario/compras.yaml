@@ -2335,10 +2335,12 @@ objetos:
       Debe ser temporal: una prevision viva con meses de antiguedad hay que
       revisarla (`dias_desde_ultima_prevision`).
 
-      El 2026-12-25, toda la empresa: 13,50 M EUR de prevision viva neta por
-      (obra, proveedor), 7,04 de ellos de antes de 2025 (370 obras): nunca se
-      anularon. **Una prevision viva NEGATIVA** es que se anulo de mas (o a
-      otro proveedor): una anomalia que se publica para verla, no un credito.
+      **LA COLUMNA VA CON SIGNO.** Medido el 2026-12-25 en toda la empresa:
+      `sum(importe_prevision_viva)` da 12,62 M EUR; las filas con
+      `importe_prevision_viva > 0` dan 13,50, y las 139 filas negativas suman
+      -0,88. **Una prevision viva NEGATIVA** es que se anulo de mas (o a otro
+      proveedor): una anomalia que se publica para verla, no un credito. Para
+      lo que queda por anular, suma solo las positivas y dilo.
       Sin las lineas de importe absurdo (`R-ALBARAN-ABSURDO`) y SIN IVA.
 
       Para la caja de una obra no se usa esta vista: su ingrediente es

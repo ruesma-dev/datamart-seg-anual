@@ -1508,8 +1508,8 @@ terminos:
       es 0).'
     - 'No es pendiente de facturar: `compras.v_pbi_albaranes_sin_facturar` y `tesoreria.albaranes_pendientes_neto`
       ya no la cuentan. Lo que queda vivo, por obra y proveedor, está en `compras.v_previsiones_vivas`
-      (13,50 M€ el 2026-12-25, 7,04 de antes de 2025) y, para la caja, en `tesoreria.previsiones_vivas_neto`
-      con la hipótesis H31.'
+      (el 2026-12-25, 12,62 M€ sumando `importe_prevision_viva` con signo; 13,50 solo las filas > 0) y,
+      para la caja, en `tesoreria.previsiones_vivas_neto` con la hipótesis H31.'
     donde:
     - objeto: compras.albaranes
       columnas:
