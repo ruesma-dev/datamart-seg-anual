@@ -9,7 +9,7 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-25 · F-177 `in_progress` · previsiones y reimputaciones no son pendiente de facturar
+## 2026-12-25 · F-177 `in_review` · previsiones y reimputaciones no son pendiente de facturar
 
 - Arrancada por el humano el 2026-12-25 («F177»), por delante de F-165. Rama
   `feature/F-177-prev-imput-no-pendiente` desde `main` `8c17212`, worktree `.claude/worktrees/f177`.
@@ -41,8 +41,8 @@
   previsiones vivas anteriores a 2025 en 370 obras; (3) la regla `S-COM-PROFORMA-ES-ALBARAN` de
   `azure-apps/sigrid_conocimiento/compras.yaml` (de sigrid-api) excluye por prefijo y se queda corta.
 - **Implementación (implementer, 2026-12-25)**: T1-T15 y T20 hechas en la rama, un commit por tarea;
-  informe en `progress/impl_F-177.md` (trazas RED, tests ajenos adaptados, desviaciones pendientes de
-  aprobación). `azure-apps` en commit aparte `fb707bb`, **sin push**. Quedan T16-T18 (MANUAL, abajo),
+  informe en `progress/impl_F-177.md` (trazas RED, tests ajenos adaptados; las cinco desviaciones,
+  aceptadas por el humano el 2026-12-26). `azure-apps` en commit aparte `fb707bb`, **sin push**. Quedan T16-T18 (MANUAL, abajo),
   T19 (campaña, la lanza el líder tras el reviewer) y T21 (puerta completa en una copia con `.env`).
 - **Diccionario v95 (SIN PUBLICAR): 379 objetos, 3455 columnas y 192 de consumo** (+3:
   `stg.fn_clase_albaran`, `compras.v_previsiones_vivas` y `tesoreria.previsiones_vivas_neto`).

@@ -48,16 +48,14 @@ y `09_*`, `config/hipotesis_caja.yaml`, `config/diccionario/{00_global,compras,t
 
 | Requisito | Qué se hizo distinto | Por qué | Test que la fija | Aprobación |
 |---|---|---|---|---|
-| §9 (propiedades) | Propiedades con semilla fija (`SEMILLA=177`, 400 casos), no con `hypothesis` | `hypothesis` no está en el proyecto y la regla prohíbe añadir dependencias (patrón de F-118) | N/A: mismo resultado observable | pendiente |
-| R3 / §4 | Ficha nueva `fn_clase_albaran` en `config/diccionario/stg.yaml`, fichero que §4 no lista | la puerta del diccionario exige ficha a todo lo publicado, también a las funciones (`test_f024_cli` daba «publicados y SIN ficha») | `test_f006_cobertura` (inventario) | pendiente |
-| §4 | Enmienda en `specs/F-006-mcp-azure/design_detalle.md`: el inventario pasa a **379 objetos** | lo exige `test_f006_r24_el_diseno_declara_el_recuento_real_de_objetos` | ese mismo test | pendiente |
-| R14 | `neto_fifo_por_clase` lanza `ValueError` ante una clase desconocida | decisión de implementación: una clase nueva sin tratar no debe pasar en silencio | `test_f177_r14_una_clase_desconocida_falla` | pendiente |
-| R22 | El paso 7 nombra H02 (`H02 \`OTRO\``, letra de R22) aunque H02 es del paso PLAZO; se amplía `test_f150_r2` para CARTERA con H02, igual que SALDO con H30 | `test_f150_r2` exige que cada paso nombre solo sus hipótesis, y R22 pide citar H02 | `test_f150_r2_cada_paso_nombra_sus_hipotesis_y_solo_las_suyas` | pendiente |
+| §9 (propiedades) | Propiedades con semilla fija (`SEMILLA=177`, 400 casos), no con `hypothesis` | `hypothesis` no está en el proyecto y la regla prohíbe añadir dependencias (patrón de F-118) | N/A: mismo resultado observable | humano, 2026-12-26 («Ok») |
+| R3 / §4 | Ficha nueva `fn_clase_albaran` en `config/diccionario/stg.yaml`, fichero que §4 no lista | la puerta del diccionario exige ficha a todo lo publicado, también a las funciones (`test_f024_cli` daba «publicados y SIN ficha») | `test_f006_cobertura` (inventario) | humano, 2026-12-26 («Ok») |
+| §4 | Enmienda en `specs/F-006-mcp-azure/design_detalle.md`: el inventario pasa a **379 objetos** | lo exige `test_f006_r24_el_diseno_declara_el_recuento_real_de_objetos` | ese mismo test | humano, 2026-12-26 («Ok») |
+| R14 | `neto_fifo_por_clase` lanza `ValueError` ante una clase desconocida | decisión de implementación: una clase nueva sin tratar no debe pasar en silencio | `test_f177_r14_una_clase_desconocida_falla` | humano, 2026-12-26 («Ok») |
+| R22 | El paso 7 nombra H02 (`H02 \`OTRO\``, letra de R22) aunque H02 es del paso PLAZO; se amplía `test_f150_r2` para CARTERA con H02, igual que SALDO con H30 | `test_f150_r2` exige que cada paso nombre solo sus hipótesis, y R22 pide citar H02 | `test_f150_r2_cada_paso_nombra_sus_hipotesis_y_solo_las_suyas` | humano, 2026-12-26 («Ok») |
 
 Ninguna cambia un resultado de negocio: o las pide la puerta, o salen de un test de otra feature.
-**Están por decidir (humano)**. Las opciones: (1) aceptarlas como están (lo que recomiendo); (2) para
-la primera, añadir `hypothesis` a `requirements.txt`, que necesita su OK expreso; (3) para la cuarta,
-saltar en silencio una clase desconocida, que no recomiendo.
+**Aceptadas las cinco por el humano el 2026-12-26 («Ok»)**, tras el resumen del líder.
 
 ## Tests de otras features adaptados (cuál y por qué R)
 
