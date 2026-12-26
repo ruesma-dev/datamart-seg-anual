@@ -414,3 +414,12 @@ def test_f177_r25_ningun_texto_literal_cambia(id_termino: str) -> None:
     for campo in ("termino", "significado", "sinonimos_texto", "cuando", "trampas",
                   "fuente", "numero", "definicion"):
         assert ahora.get(campo) == antes.get(campo), (id_termino, campo)
+
+
+def test_f177_r25_la_consulta_de_prevision_filtra_como_la_vista() -> None:
+    """Ciclo 1 (observacion 5): la misma suma que `compras.v_previsiones_vivas`,
+    con su filtro de tipo y el de `R-ALBARAN-ABSURDO`."""
+    consulta = _plano(_termino("prevision")["consulta_ejemplo"])
+    for trozo in ("a.clase_albaran = 'PREVISION'", "a.tipo_documento IN ('ALBARAN', 'PROFORMA')",
+                  "abs(l.importe) < 1e8", "abs(l.importe_pendiente_facturar) < 1e8"):
+        assert trozo in consulta, trozo

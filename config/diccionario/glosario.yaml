@@ -1526,8 +1526,10 @@ terminos:
     - objeto: tesoreria.previsiones_vivas_neto
       columnas:
       - importe_prevision_neta
-    consulta_ejemplo: SELECT count(*) AS lineas, sum(importe_pendiente_facturar) AS prevision_viva FROM
-      compras.albaran_lineas WHERE clase_albaran = 'PREVISION' AND obra_id = :obra_id
+    consulta_ejemplo: SELECT count(*) AS lineas, sum(l.importe_pendiente_facturar) AS prevision_viva FROM
+      compras.albaran_lineas l JOIN compras.albaranes a ON a.albaran_id = l.albaran_id WHERE a.clase_albaran
+      = 'PREVISION' AND a.tipo_documento IN ('ALBARAN', 'PROFORMA') AND abs(l.importe) < 1e8 AND abs(l.importe_pendiente_facturar)
+      < 1e8 AND l.obra_id = :obra_id
     relacionados:
     - reimputacion
     - cierre_mensual
