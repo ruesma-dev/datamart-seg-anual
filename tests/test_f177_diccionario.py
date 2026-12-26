@@ -225,8 +225,52 @@ def test_f177_r23_la_ficha_de_la_vista_de_previsiones_vivas() -> None:
     assert ficha["tipo"] == "vista"
     assert list(ficha["columnas"]) == COLUMNAS_VISTA
     texto = _plano(ficha["descripcion"])
-    for dato in ("13,50", "7,04", "NEGATIVA", "R-ALBARAN-ABSURDO"):
+    for dato in ("NEGATIVA", "R-ALBARAN-ABSURDO"):
         assert dato in texto, dato
+
+
+#: Ciclo 1 de la review: cada cifra de la vista, con la consulta de la vista que la
+#: reproduce. La columna va CON SIGNO: sumarla da 12,62; 13,50 es solo lo positivo.
+CIFRAS_DE_LA_VISTA = (
+    "sum(importe_prevision_viva)` da 12,62 M EUR",
+    "`importe_prevision_viva > 0` dan 13,50",
+    "139 filas negativas suman -0,88",
+)
+
+
+def test_f177_r23_las_cifras_de_la_vista_salen_de_la_vista() -> None:
+    texto = _plano(_ficha("compras", "v_previsiones_vivas")["descripcion"])
+    for trozo in CIFRAS_DE_LA_VISTA:
+        assert trozo in texto, trozo
+    # El 7,04 salio de un FIFO linea a linea por fecha: la vista no lo da.
+    assert "7,04" not in texto
+
+
+def test_f177_r25_la_nota_de_prevision_da_la_cifra_con_signo() -> None:
+    nota = _plano(" ".join(_termino("prevision")["notas"]))
+    assert "12,62 M€ sumando `importe_prevision_viva` con signo" in nota
+    assert "13,50 solo las filas > 0" in nota
+    assert "7,04" not in nota
+
+
+def _doc_azure_apps() -> Path:
+    """Junto al repositorio o a un ancestro: los worktrees viven en `.claude/worktrees/`."""
+    for base in (RAIZ, *RAIZ.parents):
+        candidato = base.parent / "azure-apps" / "datamart_seg_anual.md"
+        if candidato.exists():
+            return candidato
+    return RAIZ.parent / "azure-apps" / "datamart_seg_anual.md"
+
+
+DOC_AZURE_APPS = _doc_azure_apps()
+
+
+@pytest.mark.skipif(not DOC_AZURE_APPS.exists(), reason="azure-apps no esta junto a este repositorio")
+def test_f177_r23_azure_apps_da_la_cifra_de_la_vista() -> None:
+    fila = next(linea for linea in DOC_AZURE_APPS.read_text(encoding="utf-8").splitlines()
+                if linea.startswith("| `compras.v_previsiones_vivas` (nueva)"))
+    assert "12,62 M€ sumando con signo" in fila and "13,50 solo las filas > 0" in fila
+    assert "7,04" not in fila
 
 
 def test_f177_r23_la_ficha_de_la_vista_sin_facturar() -> None:
