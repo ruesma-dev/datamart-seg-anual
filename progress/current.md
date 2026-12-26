@@ -9,7 +9,7 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-25 · F-177 `in_progress` (vuelta de la review, ciclo 1) · previsiones y reimputaciones no son pendiente de facturar
+## 2026-12-25 · F-177 `in_review` (pasada 2 del reviewer) · previsiones y reimputaciones no son pendiente de facturar
 
 - Arrancada por el humano el 2026-12-25 («F177»), por delante de F-165. Rama
   `feature/F-177-prev-imput-no-pendiente` desde `main` `8c17212`, worktree `.claude/worktrees/f177`.

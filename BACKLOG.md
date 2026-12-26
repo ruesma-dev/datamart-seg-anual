@@ -3,11 +3,13 @@
 
 **Fichero generado por `harness/backlog.py` a partir de `harness/features.json`. No lo edites a mano**: edita el JSON y vuelve a generarlo (lo hace solo `bash harness/init.sh`).
 
-Resumen: **166 features**, 70 abiertas y 96 terminadas. Por columna: 0 en Review, 0 en Blocked, 1 en In progress, 0 en Spec aprobada, 7 en To do, 62 en Backlog y 96 en Done.
+Resumen: **166 features**, 70 abiertas y 96 terminadas. Por columna: 1 en Review, 0 en Blocked, 0 en In progress, 0 en Spec aprobada, 7 en To do, 62 en Backlog y 96 en Done.
 
 ## Review
 
-_Nada esperando revisión._
+| # | Feature | La tiene | Prioridad | Rigor | Rama |
+|---|---|---|---|---|---|
+| F-177 | Las previsiones (PREV) y las reimputaciones (IMPUT) no son pendiente de facturar: hoy suman 270 de los 291 M€ de albaranes sin facturar y entran en la caja | reviewer | 4 | critico | `feature/F-177-prev-imput-no-pendiente` |
 
 ## Blocked
 
@@ -15,9 +17,7 @@ _Ninguna feature bloqueada._
 
 ## In progress
 
-| # | Feature | La tiene | Prioridad | Rigor | Rama |
-|---|---|---|---|---|---|
-| F-177 | Las previsiones (PREV) y las reimputaciones (IMPUT) no son pendiente de facturar: hoy suman 270 de los 291 M€ de albaranes sin facturar y entran en la caja | implementer | 4 | critico | `feature/F-177-prev-imput-no-pendiente` |
+_Ninguna feature en implementación._
 
 ## Spec aprobada
 
@@ -213,7 +213,7 @@ Pedida por Juan Romero (correo «RV: expresiones ruemsa», 2026-11-16, al revisa
 
 ### F-177 · Las previsiones (PREV) y las reimputaciones (IMPUT) no son pendiente de facturar: hoy suman 270 de los 291 M€ de albaranes sin facturar y entran en la caja
 
-estado **en curso** · spec aprobada el 2026-12-25 · prioridad 4 · rigor `critico` · SDD sí · rama `feature/F-177-prev-imput-no-pendiente`
+estado **en QA / revisión** · spec aprobada el 2026-12-25 · prioridad 4 · rigor `critico` · SDD sí · rama `feature/F-177-prev-imput-no-pendiente`
 
 Pedida por el humano el 2026-12-16 («añade lo de previsiones o reimputaciones como no pendiente de facturar»), a partir del hallazgo del spec-author de F-054 (D5 de su spec, `progress/spec_F-054.md` «Hallazgos»). CRITERIO DE CONTROL DE COSTES (glosario del 2026-12-10, `docs/referencia/09_glosario_terminos_ruesma.md` en la rama de F-054, términos 4, 26 y 34): los albaranes de previsión y de reimputación no son pendiente de facturar. MEDIDO (Azure, solo lectura, 2026-12-16): en `compras.v_pbi_albaranes_sin_facturar`, PREV 94.119 líneas y 239,24 M€, IMPU 16.003 líneas y 30,77 M€, el resto 16.685 líneas y 21,34 M€ (total 291,35). En `compras.albaranes`: referencia que empieza por PREV 46.822 (29.270 sin facturar, 51,88 M€ netos); PREV en medio de la referencia 3.832 (3.727 sin facturar, −19,22 M€, casi todos negativos: ¿anulaciones?); IMPU al inicio 3.277; IMPU con prefijo 22. Ningún SQL de `compras/` ni `tesoreria/` filtra hoy PREV ni IMPU. QUÉ HACER: confirmar con Juan Romero la marca exacta (¿prefijo de la referencia del proveedor?, ¿qué son los PREV en medio?; pregunta 4 del borrador de `progress/spec_F-054.md`), y sacar previsiones y reimputaciones del pendiente de facturar en `compras` (vista de albaranes sin facturar y lo que dependa), en `tesoreria.albaranes_pendientes_neto` y, por ahí, en el paso 7 de la receta de caja (F-150), con la ficha del diccionario y la entrada del glosario (F-054) al día. RIESGO: cambia cifras publicadas del pendiente de facturar y de la caja: huella antes/después y aviso a Control de Costes.
 
