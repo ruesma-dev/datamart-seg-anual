@@ -58,7 +58,14 @@
     1e8 AND abs(importe_pendiente_facturar) < 1e8` igual a la fila NORMAL. `SELECT tipo_doc, count(*),
     round(sum(importe) FILTER (WHERE abs(importe) < 1e8), 2) FROM compras.fact_compras_linea GROUP BY 1`
     sin salto. `SELECT count(*), count(*) FILTER (WHERE clase_albaran IS NULL) FROM compras.albaranes`
-    (≥ 322.112 y 0).
+    (≥ 322.112 y 0). Y la cifra de la ficha de la vista nueva: `SELECT round(sum(importe_prevision_viva) /
+    1e6, 2), round(sum(importe_prevision_viva) FILTER (WHERE importe_prevision_viva > 0) / 1e6, 2),
+    count(*) FILTER (WHERE importe_prevision_viva < 0) FROM compras.v_previsiones_vivas` (de la spec:
+    12,62 / 13,50 / 139; si no casa, se corrige la ficha).
+  - **La primera noche con la imagen nueva** (review, observación 1): `compras/01_documentos.sql` llama a
+    `stg.fn_clase_albaran`, que crea el último sub-paso de `build_stg`. Si `build_stg` falla antes de
+    llegar a él, falla `build_compras` (su `01`). Las noches siguientes la función ya existe y persiste.
+    Si pasa, se relanza `build_stg` y luego `build_compras`.
   - **T17 (R27, `tesoreria`)**: el `UNION ALL` de `albaranes_pendientes_neto` y `previsiones_vivas_neto`
     (neto, paso 7 = `NOT tras_cierre AND meses_antiguedad <= 6`, obra 0696 = `obra_id = 2419057`). Antes
     (réplica del 25-12): albaranes 5,063 / 4,303 / 0,595; previsiones 5,188 / 5,159 / 1,782.
