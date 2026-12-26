@@ -522,8 +522,9 @@ SELECT
     ana.cod                                 AS codigo_cuenta_analitica_linea,
     CASE WHEN cp.cuenta_analitica_id IS NOT NULL
          THEN '(cuenta restringida)' ELSE ana.res END AS nombre_cuenta_analitica_linea,
-    -- F-177: AL FINAL, la clase de su albarán (el `WHERE EXISTS` garantiza que
-    -- lo tiene; el COALESCE, que nunca sale NULL).
+    -- F-177: AL FINAL, la clase de su albarán. El `WHERE EXISTS` mira `raw.dca`
+    -- y `compras.albaranes` une `raw.con` con JOIN: una línea puede quedarse sin
+    -- su albarán en esa tabla. Quien evita el NULL es el COALESCE (NORMAL).
     COALESCE(alb.clase_albaran, 'NORMAL')   AS clase_albaran
 FROM raw.dcapro l
 LEFT JOIN raw.con cue ON cue.ide = NULLIF(l.cueide, 0)
