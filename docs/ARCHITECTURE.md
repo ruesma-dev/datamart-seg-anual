@@ -277,7 +277,7 @@ quien consulta, declarando sus hipótesis (regla dura `R-CAJA-HIPOTESIS`).
   `stg.plan_mensual` y `mart.fact_seguimiento_mensual` de la misma noche:
   `build_stg` y `build_mart` van delante, y la reanudación de F-148 lo sabe
   (`LECTURAS_PARA_REANUDAR`).
-- **Las hipótesis**: las 31 (H01-H31 desde F-150) viven en `config/hipotesis_caja.yaml`, que
+- **Las hipótesis**: las 31 (H01-H30 desde F-150 y H31 desde F-177) viven en `config/hipotesis_caja.yaml`, que
   mantiene Control de Costes y aprueba el humano; `build_tesoreria` lo valida
   (`infrastructure/config/hipotesis_caja_yaml.py`) justo antes de cargarlo y,
   si tiene errores, el paso queda FAILED con la lista: lo de `01`-`07` (cartera,

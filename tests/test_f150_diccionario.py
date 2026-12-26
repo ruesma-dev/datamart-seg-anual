@@ -46,7 +46,8 @@ def test_f150_r6_architecture_describe_la_receta() -> None:
 
 def test_f150_r32_docs_dicen_cuantas_hipotesis() -> None:
     n = _n_hipotesis()
-    assert f"las {n} (H01-H{n} desde F-150)" in _texto(RUTA_ARCHITECTURE)
+    # F-177 (R26, ciclo 1): H31 es de F-177, no de F-150: el texto lo dice.
+    assert f"las {n} (H01-H30 desde F-150 y H{n} desde F-177)" in _texto(RUTA_ARCHITECTURE)
     claude = _texto(RUTA_CLAUDE)
     assert f"las {n} hipótesis de `config/hipotesis_caja.yaml`" in claude
     assert "las 23 hipótesis" not in claude
