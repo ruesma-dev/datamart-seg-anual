@@ -68,7 +68,8 @@ Ninguna cambia un resultado de negocio: o las pide la puerta, o salen de un test
 | `test_f150_receta` (r42, r47, r60, `PASO_DE_CADA_CODIGO`), `test_f140_hipotesis` (r1 y sentido de H31), `test_f140_paso` y `test_f140_sql` | de 30 a 31 hipótesis | R21 |
 | `test_f150_diccionario` r2 | CARTERA puede citar H02 (ver «Desviaciones») | R22 |
 | `test_f054_contenido` r22 | los términos 4, 26 y 34 pasan a `con_nota`, sin `resuelve` | R25 |
-| `test_f073_sql` r23 | `HASH_01_DOCUMENTOS` recalculado, con su nota (igual que F-153 y F-172) | R6, R7 |
+| `test_f073_sql` r23 | `HASH_01_DOCUMENTOS` recalculado, con su nota (igual que F-153 y F-172); otra vez en el ciclo 1, solo por el comentario | R6, R7 |
+| `test_f150_diccionario` r32 (ciclo 1) | ARCHITECTURE dice «H01-H30 desde F-150 y H31 desde F-177» | R26 |
 | `test_f153_diccionario` r11 y r14 | `clase_albaran` detrás de los tres estados; la ficha pasa de 49 a 50 columnas | R6 |
 | `test_f141_perfil_restringido` r28 | `previsiones_vivas_neto` lleva el aviso del restringido (`tesoreria` está vetado entero, `grants.py`) | R23 |
 | `test_f175_diccionario` r14 | 31 hipótesis | R21 |
@@ -114,13 +115,18 @@ Los 4 que ya pasaban: el literal del glosario sin cambios (3) y «ninguna regla 
 
 ## Mutantes del SQL a mano (R3, R15, R16), contra el sandbox
 
-| Mutante | Resultado |
-|---|---|
-| M1: sin `clase` en ninguna de las dos ventanas | 60 errores (salta la guarda): muerto |
-| M2: sin `clase` solo en `a_compensar` | 60 errores: muerto |
-| M3: `'NORMAL'` → `'PREVISION'` en el INSERT de albaranes | 3 fallos: muerto |
-| M4: `x.clase <> 'NORMALX'` (las reimputaciones siguen en `_alb_linea`) | 60 pasan: **equivalente en el contenido de las tablas** (REIMPUTACION nunca llega a un INSERT, que filtra NORMAL o PREVISION). Lo caza el test estático `test_f177_r15_cada_linea_lleva_su_clase_y_fuera_las_reimputaciones` |
-| M5: precedencia invertida en la función | 4 fallos: muerto |
+Uno a uno, en una copia del fichero, con `test_f177_sandbox.py` (60 casos). `09` es
+`sql/tesoreria/09_albaranes_pendientes.sql` y `13` es `sql/stg/13_clase_albaran.sql` (líneas de HEAD).
+
+| Mutante | Fichero:línea | Original → mutado | Resultado |
+|---|---|---|---|
+| M1 | `09`:141 y 142 | `PARTITION BY x.obra_id, x.proveedor_id, x.clase` → `PARTITION BY x.obra_id, x.proveedor_id` (en las dos ventanas) | 60 errores, por la guarda R18: muerto |
+| M2 | `09`:141 | lo mismo, solo en la ventana `a_compensar` | 60 errores: muerto |
+| M3 | `09`:174 | `WHERE f.clase = 'NORMAL'` → `WHERE f.clase = 'PREVISION'` | 3 fallos: muerto |
+| M4 | `09`:119 | `AND x.clase <> 'REIMPUTACION';` → `AND x.clase <> 'NORMALX';` | 60 pasan: **equivalente en las tablas**, porque ningún INSERT deja pasar REIMPUTACION (filtran NORMAL o PREVISION). Lo caza el test estático `test_f177_r15_cada_linea_lleva_su_clase_y_fuera_las_reimputaciones`. **Equivalente, pendiente de aceptación escrita del humano** (`critico`) |
+| M5 | `13`:31-32 | las dos ramas `WHEN` cambiadas de orden (`'%PREV%'` → `PREVISION` antes que `'%IMPU%'` → `REIMPUTACION`) | 4 fallos: muerto |
+| R1 (reviewer) | `09`:142 | `x.clase` fuera solo de la ventana `acumulado` | 60 errores: muerto |
+| R2 (reviewer) | `13`:31 | `LIKE '%IMPU%'` → `LIKE 'IMPU%'` | 5 fallos: muerto |
 
 ## Verificaciones MANUAL pendientes
 
@@ -153,10 +159,39 @@ igual en la base: ver arriba.
 **ruff** sobre los 23 `.py` cambiados: 77 avisos, **los mismos 77 que en la base `0410c85`** (comparado en un
 worktree temporal). Los ficheros nuevos salen limpios.
 
+## Ciclo 1 (review `CHANGES_REQUESTED`, 2026-12-26)
+
+- **Cambio 1** (`6bbe7a49`, RED en `4a9edc13`). La ficha de `v_previsiones_vivas` dice ahora con qué
+  consulta de la vista sale cada cifra: `sum(importe_prevision_viva)` da 12,62; las filas > 0, 13,50;
+  las 139 negativas, -0,88. Lo mismo dicen la nota de `prevision` y azure-apps (commit aparte
+  **`59fc8b5`**, `pull --rebase` limpio, sin push). El **7,04 desaparece** de los tres sitios: salía del FIFO
+  línea a línea (spec §3) y la vista no lo reproduce. RED: `3 failed, 40 passed`, por ejemplo
+  `AssertionError: sum(importe_prevision_viva)\` da 12,62 M EUR`. He repasado `tesoreria.yaml`,
+  `00_global.yaml`, H31 y los `COMMENT`: sus cifras son sumas de su propia columna y no repiten el error.
+  La MANUAL de T16 comprueba las tres cifras contra la vista.
+- **Observación 5** (`ca4034e4`). La `consulta_ejemplo` de `prevision` lleva el filtro de la vista
+  (ALBARAN y PROFORMA, `< 1e8`) y conserva `clase_albaran`. Test nuevo, que en RED falló contra la consulta
+  vieja.
+- **Observación 2** (`89d18c3c`). ARCHITECTURE pone «H01-H30 desde F-150 y H31 desde F-177»
+  (`test_f150_r32` adaptado).
+- **Observación 6** (`4633bc01`). El comentario de `01_documentos.sql` dice que quien evita el NULL es el
+  `COALESCE`. Hash de F-073 recalculado; las huellas de R9, R10 y R12 son de `03_views` y no cambian.
+- **Observación 1** (`47435cdd`). `build_compras_step.py` no se toca. `current.md` avisa de que, la
+  primera noche, `compras/01` necesita la función de `build_stg`.
+- **Mutantes**: la tabla de arriba ya lleva fichero, línea y texto exacto. **M4 sigue pendiente de la
+  aceptación escrita del humano.**
+- **Tests** (`-k` con f177, f006, f054, f073, f128, f153, f172 y f150_diccionario, sin la variable de la
+  sandbox): `22 failed, 4371 passed, 459 skipped in 1725.18s`. Los 22 son de `test_f006_comandos` y
+  `test_f006_reglas` r9, y están todos en la lista de fallos por `.env` de la base (`comm` vacío). La
+  sandbox no se repitió: en este ciclo el único SQL que cambia es un comentario de `compras/01`, que la
+  sandbox no ejecuta. Antes, `test_f073`, `f102`, `f177_sql`, `f128`, `f153`, `f172`, `f067` y `f025`:
+  `540 passed`.
+
 ## Fuera del alcance
 
-El «último cierre» de la caja cae en el mes abierto (ya es F-180). Las previsiones vivas de antes de 2025
-(7,04 M€) se pueden revisar con la vista nueva. La regla de `sigrid_conocimiento` es de sigrid-api.
+El «último cierre» de la caja cae en el mes abierto (ya es F-180). Las previsiones viejas que nadie anuló
+se pueden revisar con la vista nueva, por `dias_desde_ultima_prevision`. La regla de `sigrid_conocimiento`
+es de sigrid-api.
 
 ## Evidencias
 
@@ -165,6 +200,6 @@ El «último cierre» de la caja cae en el mes abierto (ya es F-180). Las previs
 | Tests de F-177 | **265 passed** (91 funciones: `dominio` 19, `sql` 35, `diccionario` 28 y `sandbox` 9, que con los parámetros son 60) |
 | Suites de las zonas tocadas | 8.523 passed. Los 83 fallos son del `.env` y salen idénticos en la base |
 | Cobertura de las líneas cambiadas | sale en la línea `PUERTA COBERTURA` de `bash harness/init.sh`, que corre en T21 (líder, copia con `.env`); aquí no se puede |
-| Mutantes | campaña de dominio pendiente (T19, la lanza el líder tras el reviewer). SQL a mano: 5 mutantes, 4 muertos y 1 equivalente justificado (arriba) |
+| Mutantes | campaña de dominio pendiente (T19, la lanza el líder tras el reviewer). SQL a mano: 7 mutantes (2 del reviewer), 6 muertos y M4 equivalente, pendiente de aceptación del humano |
 | Tiempo de la suite | F-177: 16,05 s; zonas tocadas: 1.872 s (31 min 12 s) |
 | Capa e2e | N/A: la spec no marca requisitos `(capa: e2e)` (24 unit y 4 de integración: las MANUAL y la sandbox) |
