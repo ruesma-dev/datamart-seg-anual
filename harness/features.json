@@ -2930,7 +2930,7 @@
         "Previsiones y reimputaciones fuera del pendiente de facturar en `compras` y en `tesoreria.albaranes_pendientes_neto` (y la caja de F-150), con tests y la huella antes/después medida en Azure",
         "Fichas del diccionario, glosario de F-054 y `azure-apps/datamart_seg_anual.md` al día"
       ],
-      "status": "in_review",
+      "status": "human_review",
       "sdd": true,
       "rigor": "critico",
       "priority": 4,
