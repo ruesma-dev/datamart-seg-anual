@@ -279,7 +279,10 @@ def _albaranes() -> str:
 def test_f128_r10_albaranes_prefijo_intacto_y_nuevas_en_orden():
     columnas = _columnas(_albaranes(), "raw.dca a")
     assert len(ALBARANES_NUEVAS) == 34
-    assert columnas == ALBARANES_DE_SIEMPRE + ALBARANES_NUEVAS + ALBARANES_F153
+    # F-177 (R6) añade `clase_albaran` detrás de las de F-153, la última.
+    assert columnas == ALBARANES_DE_SIEMPRE + ALBARANES_NUEVAS + ALBARANES_F153 + [
+        "clase_albaran"
+    ]
 
 
 def _comprobar_importes(s: str, desde: str, a: str, total: str, recargos: str) -> None:

@@ -314,9 +314,10 @@ def test_f161_r6_el_sub_paso_va_detras_de_fase0_y_es_el_ultimo() -> None:
     nombres = [n for n, _ in _sub_pasos_stg()]
     # F-168 pone detrás sus dos sub-pasos enteros (funciones del texto largo y
     # `stg.partida_texto`), que no leen nada de F-161: este sigue siendo el
-    # último que lee `stg.presupuesto` y `stg.plan_mensual`.
-    assert nombres[-4:] == ["build_plan_mensual_fase0", "build_master_versiones",
-                            "texto_largo", "build_partida_texto"]
+    # último que lee `stg.presupuesto` y `stg.plan_mensual`. F-177 (R3) añade al
+    # final la función de la clase del albarán, que no lee ninguna tabla.
+    assert nombres[-5:] == ["build_plan_mensual_fase0", "build_master_versiones",
+                            "texto_largo", "build_partida_texto", "clase_albaran"]
     assert ("build_master_versiones", "10_master_versiones.sql") in _sub_pasos_stg()
 
 

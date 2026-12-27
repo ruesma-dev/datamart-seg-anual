@@ -6,6 +6,7 @@
 --   compras.v_pbi_proveedor_obra         → proveedores por obra / año
 --   compras.v_pbi_albaranes_sin_facturar → operativa de pendientes
 --   compras.v_pbi_partida_coste          → coste incurrido por partida
+--   compras.v_previsiones_vivas          → previsiones de coste sin anular (F-177)
 --
 -- Todos los importes SIN IVA. Los ABONOS restan (signo natural).
 --
@@ -19,6 +20,17 @@
 -- `codigo_obra` mezcla empresas; se agrega por `clave_obra`. La vista de fichas
 -- lee solo `raw` y no se dropea nunca, asi que `build_compras` no gana
 -- dependencia de `build_maestros` (patron de F-094).
+--
+-- LAS PREVISIONES Y LAS REIMPUTACIONES NO SON PENDIENTE DE FACTURAR (F-177).
+-- Criterio literal de Control de Costes (glosario, terminos 4, 26 y 34): una
+-- PREVISION (`clase_albaran`, la referencia contiene PREV) es coste del cierre
+-- que aun no tiene documento real y se anula en el cierre siguiente; una
+-- REIMPUTACION (contiene IMPU) mueve coste entre obras o partidas. La vista sin
+-- facturar y el pendiente del consumo de contrato solo cuentan las NORMAL (el
+-- 2026-12-25: 27,8 de 300,9 M EUR). Lo albaranado, lo consumido y el coste
+-- incurrido (`v_pbi_partida_coste`, `v_pbi_proveedor_obra`) siguen contando las
+-- tres clases. Lo que queda de las previsiones, por obra y proveedor, en
+-- `v_previsiones_vivas`.
 -- ============================================================================
 
 -- ---------------------------------------------------------------------------
@@ -38,7 +50,9 @@ WITH lineas_alb AS (
         COALESCE(a.contrato_id, l.contrato_id_linea) AS contrato_id,
         a.tipo_documento,
         SUM(l.importe)                      AS importe,
-        SUM(l.importe_pendiente_facturar)   AS pendiente_facturar
+        -- F-177 (R10): solo las NORMAL son pendiente de facturar.
+        SUM(l.importe_pendiente_facturar) FILTER (WHERE a.clase_albaran = 'NORMAL')
+                                            AS pendiente_facturar
     FROM compras.albaran_lineas l
     JOIN compras.albaranes a ON a.albaran_id = l.albaran_id
     WHERE COALESCE(a.contrato_id, l.contrato_id_linea) IS NOT NULL
@@ -116,7 +130,9 @@ LEFT JOIN maestro.v_obra_fichas fo ON fo.obra_id = c.obra_id;
 COMMENT ON VIEW compras.v_pbi_contrato_consumo IS
 'Consumo por contrato de compra (Tanda C2). pct_consumido cerca de 100 = '
 'contrato agotándose. importe_albaranado_sin_facturar sale de dcapro.canfac '
-'(pendiente = tot × (1 − canfac/can)). Importes sin IVA.';
+'(pendiente = tot × (1 − canfac/can)) y, desde F-177, solo de los albaranes '
+'NORMAL (sin previsiones ni reimputaciones); lo albaranado y lo consumido '
+'cuentan las tres clases. Importes sin IVA.';
 
 -- ---------------------------------------------------------------------------
 -- PROVEEDORES POR OBRA / AÑO
@@ -197,11 +213,15 @@ LEFT JOIN compras.contratos ctr
        ON ctr.contrato_id = COALESCE(a.contrato_id, l.contrato_id_linea)
 LEFT JOIN maestro.v_obra_fichas fo ON fo.obra_id = l.obra_id
 WHERE l.importe_pendiente_facturar > 0
-  AND a.tipo_documento IN ('ALBARAN', 'PROFORMA');
+  AND a.tipo_documento IN ('ALBARAN', 'PROFORMA')
+  AND a.clase_albaran = 'NORMAL';  -- F-177 (R9): ni previsiones ni reimputaciones
 
 COMMENT ON VIEW compras.v_pbi_albaranes_sin_facturar IS
 'Líneas de albarán/proforma con importe pendiente de facturar > 0 (Tanda C2). '
-'Basado en dcapro.canfac. dias_desde_albaran para priorizar antigüedad.';
+'Basado en dcapro.canfac. dias_desde_albaran para priorizar antigüedad. Desde '
+'F-177 solo albaranes NORMAL: las previsiones (PREV) y las reimputaciones (IMPU) '
+'no son pendiente de facturar (clase_albaran; las previsiones vivas, en '
+'compras.v_previsiones_vivas).';
 
 -- ---------------------------------------------------------------------------
 -- COSTE INCURRIDO POR PARTIDA (albaranado + facturado)
@@ -240,3 +260,48 @@ GROUP BY f.obra_id, f.codigo_obra, f.partida_id, par.cod, par.res,
 COMMENT ON VIEW compras.v_pbi_partida_coste IS
 'Coste incurrido por partida (Tanda C2): albaranado (AC), certificado (PROF) '
 'y facturado (FR−AB), sin IVA. Comparable con el coste real del seguimiento.';
+
+-- ---------------------------------------------------------------------------
+-- PREVISIONES VIVAS (F-177, R11)
+-- ---------------------------------------------------------------------------
+-- Lo que queda de las previsiones de coste (`clase_albaran = 'PREVISION'`) por
+-- (obra, proveedor): lo previsto (pendiente > 0), lo anulado (pendiente < 0, en
+-- positivo) y la diferencia CON SIGNO. Una previsión viva NEGATIVA es que se ha
+-- anulado de más (o a otro proveedor): una anomalía que se publica para verla.
+-- Solo albaranes y proformas, sin las líneas de `R-ALBARAN-ABSURDO`. La empresa
+-- y la clave (F-102) se unen ANTES de agregar, como en las demás.
+CREATE OR REPLACE VIEW compras.v_previsiones_vivas AS
+SELECT
+    l.obra_id,
+    obr_con.cod                             AS codigo_obra,
+    a.proveedor_id,
+    a.proveedor_nombre,
+    SUM(GREATEST(l.importe_pendiente_facturar, 0))  AS importe_previsto,
+    SUM(GREATEST(-l.importe_pendiente_facturar, 0)) AS importe_anulado,
+    SUM(l.importe_pendiente_facturar)       AS importe_prevision_viva,
+    COUNT(DISTINCT a.albaran_id)            AS num_albaranes,
+    MIN(a.fecha)                            AS fecha_primera_prevision,
+    MAX(a.fecha)                            AS fecha_ultima_prevision,
+    (CURRENT_DATE - MAX(a.fecha))           AS dias_desde_ultima_prevision,
+    fo.empresa_id                           AS empresa_id,
+    fo.clave_obra                           AS clave_obra
+FROM compras.albaran_lineas l
+JOIN compras.albaranes a  ON a.albaran_id = l.albaran_id
+LEFT JOIN raw.con obr_con ON obr_con.ide = l.obra_id
+LEFT JOIN maestro.v_obra_fichas fo ON fo.obra_id = l.obra_id
+WHERE a.clase_albaran = 'PREVISION'
+  AND a.tipo_documento IN ('ALBARAN', 'PROFORMA')
+  AND abs(l.importe) < 1e8
+  AND abs(l.importe_pendiente_facturar) < 1e8
+GROUP BY l.obra_id, obr_con.cod, a.proveedor_id, a.proveedor_nombre,
+         fo.empresa_id, fo.clave_obra
+HAVING round(SUM(l.importe_pendiente_facturar), 2) <> 0;
+
+COMMENT ON VIEW compras.v_previsiones_vivas IS
+'F-177. Las previsiones de coste vivas por (obra, proveedor): albaranes y '
+'proformas con clase_albaran PREVISION (la referencia contiene PREV), sin las '
+'lineas de R-ALBARAN-ABSURDO. importe_previsto = suma del pendiente > 0; '
+'importe_anulado = suma de |pendiente < 0|; importe_prevision_viva = la '
+'diferencia, CON SIGNO (negativa = anulado de mas). Solo pares con previsión '
+'viva distinta de 0. Es coste YA contado en el cierre sin documento real: no es '
+'pendiente de facturar. Sin IVA.';

@@ -75,8 +75,12 @@ def test_f172_r13_los_ids_no_se_suman(tabla: str, columna: str) -> None:
 @pytest.mark.parametrize("tabla", TABLAS)
 def test_f172_r13_las_seis_van_al_final_en_la_ficha(tabla: str) -> None:
     columnas = list(_compras()[tabla]["columnas"])
+    # F-177 (R7, R8): `clase_albaran` va detras, en las lineas de albaran y en
+    # fact_compras_linea.
     if tabla == "fact_compras_linea":
-        assert columnas[-7:] == [*COLUMNAS_F172, "albaran_linea_id"], columnas[-8:]
+        assert columnas[-8:] == [*COLUMNAS_F172, "albaran_linea_id", "clase_albaran"], columnas[-9:]
+    elif tabla == "albaran_lineas":
+        assert columnas[-7:] == [*COLUMNAS_F172, "clase_albaran"], columnas[-8:]
     else:
         assert columnas[-6:] == list(COLUMNAS_F172), columnas[-7:]
 

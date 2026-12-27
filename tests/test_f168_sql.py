@@ -141,10 +141,12 @@ def _sub_pasos_stg() -> list[tuple[str, str]]:
 
 def test_f168_los_sub_pasos_de_stg_van_detras_de_master_versiones() -> None:
     pasos = _sub_pasos_stg()
-    assert pasos[-3:] == [
+    # F-177 (R3) pone detrás `clase_albaran` (13), una función que no lee texto.
+    assert pasos[-4:] == [
         ("build_master_versiones", "10_master_versiones.sql"),
         ("texto_largo", "11_texto_largo.sql"),
         ("build_partida_texto", "12_partida_texto.sql"),
+        ("clase_albaran", "13_clase_albaran.sql"),
     ]
     bloque = re.search(r'_SubStep\(\s*"build_partida_texto".*?\)', _crudo(STEP_STG), re.S)
     assert bloque and '"stg"' in bloque.group(0) and '"partida_texto"' in bloque.group(0)

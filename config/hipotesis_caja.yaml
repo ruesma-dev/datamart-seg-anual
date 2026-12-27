@@ -3,6 +3,10 @@
 # F-140 · EL CATALOGO DE HIPOTESIS para pasar el DEVENGO de una obra a CAJA.
 # F-150 · LA RECETA: cada hipotesis dice en que PASO de la receta se aplica
 # (`paso_receta`); la receta entera, en la ficha de `tesoreria.hipotesis_caja`.
+# F-177 · H31, LAS PREVISIONES VIVAS: desde el 2026-12-25 los albaranes
+# pendientes (H20, H27) ya no llevan previsiones (PREV) ni reimputaciones
+# (IMPU); las previsiones vivas tienen su ingrediente aparte y su hipotesis. El
+# catalogo pasa a 31.
 #
 # EL DATAMART NO CONVIERTE DEVENGO EN CAJA (regla del humano): publica los
 # ingredientes y este catalogo, y la conversion la hace la IA en vivo,
@@ -392,7 +396,10 @@ hipotesis:
       proformas 94/6), sobre 239 M EUR (medido el 2026-10-27). Lo pendiente es
       el neto por proveedor: 8,76 M EUR en las 21 obras (la vista de compras
       suma 56,9, pero 48,2 ya estan sobrefacturados al mismo proveedor; medido
-      el 2026-10-29). Las filas tras_cierre ya son devengo pendiente.
+      el 2026-10-29). Las filas tras_cierre ya son devengo pendiente. Desde
+      F-177 los albaranes ya no llevan previsiones (PREV, van a H31) ni
+      reimputaciones (IMPU, no son caja): en las 21 obras quedan 5,063 M EUR
+      netos de los 10,256 de antes (2026-12-25).
     ingrediente: tesoreria.albaranes_pendientes_neto
     validado: false
     admite_obra: true
@@ -498,7 +505,11 @@ hipotesis:
       Lo mas antiguo es casi siempre un albaran sin enlazar con su factura, no
       deuda (como H17). Con el neto por proveedor (FIFO), 0,52 de los 8,76 M
       EUR tienen mas de 6 meses (bruto: 22,8; medido el 2026-10-29). Lo revisa
-      Control de Costes.
+      Control de Costes. Desde F-177 los albaranes ya no llevan previsiones ni
+      reimputaciones, y el mismo tope limita tambien la antiguedad de las
+      previsiones vivas de H31: el 2026-12-25, de 5,063 M EUR de albaranes
+      netos quedan 4,303 en el paso 7 (sin tras_cierre y con 6 meses o
+      menos), y de 5,188 de previsiones, 5,159.
     ingrediente: tesoreria.albaranes_pendientes_neto
     validado: false
     admite_obra: true
@@ -568,6 +579,30 @@ hipotesis:
     validado: false
     admite_obra: true
     paso_receta: IVA
+
+  - codigo: H31
+    sentido: PAGO
+    descripcion: >-
+      Que hace la caja con las previsiones vivas: coste ya contado en el cierre
+      cuyo albaran o factura no ha llegado (sin factura y sin pagar).
+      COMO_ALBARAN: se pagan como un albaran pendiente (la factura a fin del
+      mes de la prevision, segun H20, el tope de antiguedad de H27 y el plazo de
+      su contrato o de H02); puede duplicar un pago si la factura ya llego y la
+      prevision no se anulo. EXCLUIR: no son caja, y se declara su importe.
+    unidad: OPCION
+    valor_defecto: COMO_ALBARAN
+    opciones: [COMO_ALBARAN, EXCLUIR]
+    fuente_defecto: >-
+      Medido el 2026-12-25 (F-177, D3 del humano): la prevision esta en lo
+      ejecutado del cierre (en la obra 0696, 303 de las 372 partidas con
+      prevision viva cuadran al euro con ella dentro) y no esta ni en la
+      cartera ni en el saldo; si se quitara sin sustituto, 5,16 M EUR de pagos
+      de las 21 obras desaparecerian de la caja (1,78 en la 0696). El 98,5 %
+      de esa prevision viva es del ultimo cierre (5,11 de 5,19 M EUR).
+    ingrediente: tesoreria.previsiones_vivas_neto
+    validado: false
+    admite_obra: true
+    paso_receta: CARTERA
 
 # Valores por obra: ninguno todavia.
 obras: []

@@ -9,35 +9,64 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-24 · F-054 `done` · pendiente del merge a `main` y del despliegue (humano)
+## 2026-12-25 · F-177 `done` · pendiente del aviso a Control de Costes, del despliegue y de T16-T18 (MANUAL)
 
-- Cerrada con el OK del humano el 2026-12-24 a la PARADA 2, desviaciones incluidas; resumen en `progress/history.md`.
-- **Pendiente (humano)**: OK al merge a `main`; push de este repositorio y de `azure-apps` (`7bbcf75`); imagen
-  nueva del job `caj-datamart-seg-dev`; la nocturna publica el diccionario v94. Después, T13 y T14.
+- Cerrada con el OK del humano el 2026-12-27; resumen en `progress/history.md`. Integrada en `main` y en
+  `dev` ese día. **Push y despliegue, sin hacer** (humano). El despliegue va DESPUÉS del correo a Juan
+  Romero (copia a Elena), previsto para el 2026-12-28 a las 9:07 y con el texto aprobado por el humano.
+- **Pendientes sueltos** (sin decidir, humano): (1) 7,04 M€ de previsiones vivas anteriores a 2025 en 370
+  obras (FIFO por línea de la spec §3; `compras.v_previsiones_vivas` no lo reproduce); (2) la regla
+  `S-COM-PROFORMA-ES-ALBARAN` de `azure-apps/sigrid_conocimiento/compras.yaml` (de sigrid-api) excluye por
+  prefijo y se queda corta; (3) `build_compras_step.py:24` dice «No necesita `stg` ni `mart`» y es falso
+  desde F-168; (4) las automejoras de `progress/review_F-177.md`.
+- **Diccionario v95 (SIN PUBLICAR): 379 objetos, 3455 columnas y 192 de consumo** (+3:
+  `stg.fn_clase_albaran`, `compras.v_previsiones_vivas` y `tesoreria.previsiones_vivas_neto`).
+- **Antes de desplegar (D6)**: avisar a Control de Costes de que el total de
+  `compras.v_pbi_albaranes_sin_facturar` cae de 300,9 a 27,8 M€ (las previsiones siguen en el coste), sin
+  esperar respuesta. **Tras publicar la v95**: `estado_servidor()` de `mcp-bbdd` (cachea el diccionario).
+- **MANUAL tras la primera nocturna con la imagen nueva** (solo lectura; el comando exacto, entero, está en
+  `specs/F-177-prev-imput-no-pendiente/tasks.md`, **salvo la consulta de `compras.v_previsiones_vivas` de
+  T16, que solo está aquí** (review, observación 2); el «antes», en `progress/spec_F-177.md` §2):
+  - **T16 (R27, `compras`)**: la consulta por `clase_albaran` sobre `compras.albaran_lineas` JOIN
+    `compras.albaranes` (ALBARAN y PROFORMA, `abs < 1e8`, `GROUP BY 1`). Antes (25-12): NORMAL 18.181 líneas
+    / 27,84 M€; PREVISION 94.686 / 241,69; REIMPUTACION 16.142 / 31,37. `SELECT count(*), round(sum(
+    importe_pendiente_facturar) / 1e6, 2) FROM compras.v_pbi_albaranes_sin_facturar WHERE abs(importe) <
+    1e8 AND abs(importe_pendiente_facturar) < 1e8` igual a la fila NORMAL. `SELECT tipo_doc, count(*),
+    round(sum(importe) FILTER (WHERE abs(importe) < 1e8), 2) FROM compras.fact_compras_linea GROUP BY 1`
+    sin salto. `SELECT count(*), count(*) FILTER (WHERE clase_albaran IS NULL) FROM compras.albaranes`
+    (≥ 322.112 y 0). Y la cifra de la ficha de la vista nueva: `SELECT round(sum(importe_prevision_viva) /
+    1e6, 2), round(sum(importe_prevision_viva) FILTER (WHERE importe_prevision_viva > 0) / 1e6, 2),
+    count(*) FILTER (WHERE importe_prevision_viva < 0) FROM compras.v_previsiones_vivas` (de la spec:
+    12,62 / 13,50 / 139; si no casa, se corrige la ficha).
+  - **La primera noche con la imagen nueva** (review, observación 1): `compras/01_documentos.sql` llama a
+    `stg.fn_clase_albaran`, que crea el último sub-paso de `build_stg`. Si `build_stg` falla antes de
+    llegar a él, falla `build_compras` (su `01`). Las noches siguientes la función ya existe y persiste.
+    Si pasa, se relanza `build_stg` y luego `build_compras`.
+  - **T17 (R27, `tesoreria`)**: el `UNION ALL` de `albaranes_pendientes_neto` y `previsiones_vivas_neto`
+    (neto, paso 7 = `NOT tras_cierre AND meses_antiguedad <= 6`, obra 0696 = `obra_id = 2419057`). Antes
+    (réplica del 25-12): albaranes 5,063 / 4,303 / 0,595; previsiones 5,188 / 5,159 / 1,782.
+  - **T18 (R28)**: `SELECT step, started_at, status, round(extract(epoch FROM finished_at - started_at)) AS s
+    FROM _meta.etl_runs WHERE step IN ('build_stg', 'build_tesoreria', 'build_compras') ORDER BY step,
+    started_at DESC LIMIT 24`: SUCCESS y duración ≤ mediana de las 7 anteriores + 10 %. Antes, comprobar la
+    imagen del job (memoria «El repositorio en verde no es producción»).
+
+## 2026-12-24 · F-054 `done` · desplegada el 2026-12-25
+
+- Cerrada con el OK del humano el 2026-12-24; resumen en `progress/history.md`. `main` `8c17212`, `dev`
+  `059edcd`; push y despliegue hechos por el líder con autorización expresa y puntual del humano. Imagen
+  `r20261225-0002` (anterior, `r20261221-2333`).
+- **T13 VERIFICADA (2026-12-25, solo lectura)**: ejecución `caj-datamart-seg-dev-29969280` Succeeded, 5 h 49 min,
+  181 pasos SUCCESS; `estado_servidor()` «versión 94 cargada»; `check-diccionario` con código 0 (376 fichas,
+  42 términos, 24 consultas con plan); los cinco logins leen `_meta.glosario`.
+- **T14, a medias**: las tres preguntas de R25 se hicieron sobre la obra 0696. Las cifras principales
+  recalculadas cuadran y la tercera avisa de PREV e IMPUT; la respuesta usa los objetos del glosario pero no
+  los nombra, ni dice que la definición de incurrido (término 13) está por confirmar. El humano
+  dio por buena la respuesta el 2026-12-25 («Ok a la t14»). **Falta**: que Juan Romero confirme que conoce el
+  procedimiento de actualización del glosario (va en el correo unificado, sin enviar).
 - **Sin decidir (humano)**: el correo a Juan Romero con los términos 3, 8, 12 y 13 (borrador en
   `progress/spec_F-054.md`, sin enviar) y las dos mejoras del reviewer al protocolo del implementer (pasar
   `test_f025` al tocar un doble de `PostgresClient`; buscar en `tests/` las frases que se quitan del diccionario).
-- **Diccionario v94 (SIN PUBLICAR): 376 objetos, 3427 columnas y 190 de consumo** (+1: `_meta.glosario`).
-
-**Verificaciones MANUAL pendientes del humano (C4):**
-
-- **T13 · publicar en Azure (R14, R19).**
-  1. Con la rama en `main`, desplegar la imagen del job y publicar con la nocturna o con
-     `python main.py publicar-diccionario` lanzado DESDE LA IMAGEN DEL JOB (nunca desde el puesto: la
-     nocturna lo pisaria).
-  2. `mcp-bbdd` recarga solo el diccionario en sus horas de recarga (4, 5 y 6 UTC; observado el
-     2026-12-23). Para no esperar, `estado_servidor()` del MCP fuerza la recarga y dice que version
-     tiene cargada: comprobar que da la **v94**.
-  3. `python main.py check-diccionario` sale con codigo 0 y muestra «OK   el glosario publicado ES el
-     del arbol (42 terminos)» y «OK   las 24 consultas de ejemplo del glosario tienen plan (EXPLAIN,
-     solo lectura)».
-  4. Por el MCP, para cada uno de los cinco logins de los perfiles (los grupos, en `config/settings.py`):
-     `SELECT has_table_privilege('<login>', '_meta.glosario', 'SELECT')` -> `true` en los cinco.
-- **T14 · punta a punta (R25) y dueno (R24, D7).** En una conversacion NUEVA con el MCP, sin explicar
-  nada: «¿como iba la valorada de junio de la obra X?», «¿cual es el incurrido de la obra X?» y
-  «¿cuanto tiene la obra X en albaranes pendientes de facturar?». Cada respuesta cita el termino del
-  glosario y su objeto, y la tercera avisa de las previsiones (PREV, termino 26). Juan Romero confirma
-  que conoce el procedimiento de la cabecera de `config/diccionario/glosario.yaml`.
+- **Diccionario v94 (publicado): 376 objetos, 3427 columnas y 190 de consumo** (+1: `_meta.glosario`).
 
 ## 2026-12-20 · arnés 1.10.1 -> 1.18.0 en `chore/arnes-1.18.0`
 

@@ -1498,6 +1498,14 @@ objetos:
       que el 93 % de las facturas son del mes del albaran: con FIFO el neto
       queda en los dos ultimos meses (7,96 de 8,76).
 
+      **SOLO ALBARANES `NORMAL`** (F-177): ni previsiones (PREV) ni
+      reimputaciones (IMPU), que no son pendiente de facturar
+      (`compras.albaranes.clase_albaran`). Las reimputaciones no entran y las
+      previsiones van, con su propio FIFO, a `tesoreria.previsiones_vivas_neto`
+      (H31): cada clase compensa solo con las suyas. El 2026-12-25, en las 21
+      obras: 5,063 M EUR de neto (10,256 antes de F-177) y 4,303 en el paso 7
+      (sin `tras_cierre` y dentro de H27; 9,491 antes).
+
       **QUE ENTRA**: las lineas de albaran (serie AC) y proforma (PROF) de
       las obras de `tesoreria.devengo_corte_obra`, con el pendiente de
       `compras.albaran_lineas` y sin las lineas de importe absurdo
@@ -1582,6 +1590,115 @@ objetos:
     ejemplos_preguntas:
       - Cuanto queda de verdad por facturar de albaranes en la obra X
       - Cuando se pagaran los albaranes pendientes de la obra X
+
+  previsiones_vivas_neto:
+    tipo: tabla
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **No disponible para el perfil restringido** (F-141, `R-PERFILES`):
+      con su login la consulta devuelve «permission denied», y eso no se rodea:
+      responde que el perfil no lo incluye.
+
+      **LAS PREVISIONES VIVAS DE UNA OBRA, PARA LA CAJA** (F-177): por obra,
+      proveedor, contrato de compra y mes, lo que queda de las previsiones de
+      coste (albaranes y proformas de clase `PREVISION`,
+      `compras.albaranes.clase_albaran`). Es coste YA contado en el cierre
+      (esta en lo ejecutado y el devengo pendiente lo descuenta), sin factura
+      (no esta en la cartera) y sin pagar (no esta en el saldo): si no se
+      pusiera aqui, desapareceria de la caja. Es el ingrediente de H31 en el
+      paso 7 de la receta (`tesoreria.hipotesis_caja`): con `COMO_ALBARAN` se
+      paga como un albaran (H20, H27 y el plazo de su contrato o H02); con
+      `EXCLUIR` no es caja y se declara su importe. Puede duplicar un pago si
+      la factura ya llego y la prevision no se anulo. **No es caja**: SIN IVA.
+
+      **COMO SE COMPENSA**: igual que `tesoreria.albaranes_pendientes_neto`,
+      FIFO por (obra, proveedor), pero SOLO entre previsiones: las anulaciones
+      (lineas negativas) compensan primero las previsiones mas antiguas. El
+      2026-12-25, en las 21 obras de la receta: 5,188 M EUR de neto y 5,159 en
+      el paso 7 (sin `tras_cierre` y dentro de H27); el 98,5 % es del ultimo
+      cierre.
+
+      **QUE ENTRA**: lo mismo que en `tesoreria.albaranes_pendientes_neto`
+      (obras de `tesoreria.devengo_corte_obra`, series AC y PROF, sin las
+      lineas de `R-ALBARAN-ABSURDO`), de clase `PREVISION`.
+    grano: >-
+      Una fila por (`obra_id`, `proveedor_id`, `contrato_id`, `mes_prevision`)
+      con algo previsto o anulado; sin proveedor, sin contrato o sin fecha son
+      claves validas (vacias).
+    clave_negocio: [obra_id, proveedor_id, contrato_id, mes_prevision]
+    paso_etl: build_tesoreria
+    refresco: nocturno
+    columnas:
+      obra_id:
+        significado: La obra de la linea de la prevision.
+        agregacion: no_sumable
+      empresa_id:
+        significado: Empresa de la obra (`R-CODIGO-POR-EMPRESA`).
+        agregacion: no_sumable
+      clave_obra:
+        significado: La obra como empresa-codigo (1-0686).
+      proveedor_id:
+        significado: >-
+          El proveedor del albaran de prevision. Vacio si no lo tiene: esas
+          lineas no se compensan con nada.
+        agregacion: no_sumable
+        nulo_significa: Albaran sin proveedor.
+      contrato_id:
+        significado: >-
+          El contrato de compra: el de la cabecera del albaran y, si no, el de
+          la linea. Su forma de pago (`tesoreria.condiciones_contrato_compra`)
+          es la del pago con H31 `COMO_ALBARAN`; sin contrato, H02 `OTRO`.
+        agregacion: no_sumable
+        nulo_significa: Sin contrato de compra.
+      mes_prevision:
+        significado: Primer dia del mes del albaran de prevision. Con H31 `COMO_ALBARAN`, la factura a fin de ese mes (H20).
+        nulo_significa: Albaran sin fecha.
+      importe_previsto:
+        significado: Σ del pendiente de facturar de las lineas positivas (lo previsto). SIN IVA.
+        unidad: EUR
+        agregacion: suma
+      importe_anulado:
+        significado: >-
+          Σ |pendiente| de las lineas negativas (las anulaciones). Compensa
+          las previsiones del mismo proveedor en la obra. SIN IVA.
+        unidad: EUR
+        agregacion: suma
+      importe_compensado:
+        significado: >-
+          Lo que la compensacion FIFO quita a las previsiones de la fila.
+          Entre 0 y lo previsto. SIN IVA.
+        unidad: EUR
+        agregacion: suma
+      importe_prevision_neta:
+        significado: >-
+          Previsto − compensado: la prevision que sigue viva. El ingrediente de
+          H31 en el paso 7. SIN IVA.
+        unidad: EUR
+        agregacion: suma
+      meses_antiguedad:
+        significado: >-
+          Meses desde `mes_prevision` hasta el mes del build. Mas de H27 (o
+          vacio) no es caja: se excluye y se declara.
+        unidad: meses
+        agregacion: no_sumable
+        nulo_significa: Albaran sin fecha.
+      tras_cierre:
+        significado: >-
+          Verdadero si el mes es posterior al ultimo cierre de la obra (o no hay
+          cierre): ya es devengo pendiente, no se suma en el paso 7.
+    relaciones:
+      - de: obra_id
+        a: maestro.obras.obra_id
+        cardinalidad: "N:1"
+        porque: La ficha de la obra.
+      - de: contrato_id
+        a: tesoreria.condiciones_contrato_compra.contrato_id
+        cardinalidad: "N:1"
+        porque: La forma de pago del contrato.
+    ejemplos_preguntas:
+      - Cuanto hay en previsiones vivas en la obra X
+      - Que pagos de previsiones entran en la caja de la obra X
 
   saldo_partida_obra:
     tipo: tabla
@@ -1765,7 +1882,7 @@ objetos:
       responde que el perfil no lo incluye.
 
       **EL CATALOGO DE HIPOTESIS PARA PASAR DEVENGO A CAJA** (F-140, F-150):
-      las 30 hipotesis (H01-H30) que hay que fijar para convertir el devengo
+      las 31 hipotesis (H01-H31) que hay que fijar para convertir el devengo
       pendiente en cobros y pagos, con su valor por DEFECTO, de que dato sale
       (`fuente_defecto`) y donde esta el dato que la alimenta
       (`ingrediente`): plazos de pago y de cobro, retenciones, IVA y su
@@ -1885,12 +2002,21 @@ objetos:
       7. CARTERA, SIN DUPLICAR: suma lo PREVISTO vivo de `tesoreria.efectos`
       en su vencimiento (H16; el previsto antiguo, H17) y los albaranes
       pendientes de facturar NETOS por proveedor (`importe_pendiente_neto` de
-      `tesoreria.albaranes_pendientes_neto`; NUNCA sumes las lineas positivas
+      `tesoreria.albaranes_pendientes_neto`, ya sin previsiones ni
+      reimputaciones; NUNCA sumes las lineas positivas
       de `compras.v_pbi_albaranes_sin_facturar`: lo sobrefacturado a un
       proveedor ya paga sus otras entregas), sin las filas `tras_cierre`, que
       ya son devengo pendiente. H20: la factura, a fin de `mes_albaran`, y el
       plazo desde ahi; las de `meses_antiguedad` mayor que H27 (o sin mes) NO
-      son caja: excluyelas y declara su importe. Quita del primer mes
+      son caja: excluyelas y declara su importe. LAS PREVISIONES VIVAS
+      (F-177) son `importe_prevision_neta` de
+      `tesoreria.previsiones_vivas_neto`: coste YA contado en el cierre, sin
+      factura y sin pagar. Con H31 `COMO_ALBARAN` (el defecto) tratalas como un
+      albaran: la factura a fin de `mes_prevision` (H20), el mismo tope de
+      antiguedad (H27), el plazo de su contrato o H02 `OTRO`, y sin las filas
+      `tras_cierre`. Con `EXCLUIR` no son caja: declara su importe. Ojo: puede
+      duplicar un pago si la factura ya llego y la prevision no se anulo.
+      Quita del primer mes
       pendiente lo emitido tras el cierre (H21, `cartera_emitida_tras_cierre`,
       CON IVA). De la cartera de PAGO resta lo de CP
       (`cartera_viva_coste_proporcional` y
@@ -1904,13 +2030,13 @@ objetos:
       en `tesoreria.efectos` (PREVISTO): no la sumes otra vez. La `DESCUENTO`
       ya facturada (`retencion_descuento_facturada`) no esta en la cartera: se
       cobra con la factura final del paso 5 (F-175).
-    grano: Una fila por hipotesis, identificada por `codigo` (30).
+    grano: Una fila por hipotesis, identificada por `codigo` (31).
     clave_negocio: [codigo]
     paso_etl: build_tesoreria
     refresco: nocturno
     columnas:
       codigo:
-        significado: Codigo de la hipotesis (H01 a H30).
+        significado: Codigo de la hipotesis (H01 a H31).
       sentido:
         significado: A que lado de la caja afecta.
         valores: [PAGO, COBRO, AMBOS]
@@ -1963,7 +2089,7 @@ objetos:
       responde que el perfil no lo incluye.
 
       **EL VALOR DE CADA HIPOTESIS EN CADA OBRA** (F-140): para cada obra con
-      devengo pendiente (o con un valor manual), las 30 hipotesis del catalogo
+      devengo pendiente (o con un valor manual), las 31 hipotesis del catalogo
       con el valor que toca y su NIVEL: es la lista entera que hay que
       declarar. La que no admite valor por obra (H17) va siempre por DEFECTO.
       MANUAL (el de la seccion
@@ -1978,8 +2104,9 @@ objetos:
       USUARIO (`R-CAJA-HIPOTESIS`). **Nada se aplica aqui**: es lo que hay que
       declarar.
     grano: >-
-      Una fila por (`obra_id`, `codigo`): las 30 hipotesis del catalogo en
-      cada obra, 567 filas de 21 obras con F-150 (483 con las 23 de F-140).
+      Una fila por (`obra_id`, `codigo`): las 31 hipotesis del catalogo en
+      cada obra (H31 desde F-177), 567 filas de 21 obras con las 27 de F-150
+      (483 con las 23 de F-140).
     clave_negocio: [obra_id, codigo]
     paso_etl: build_tesoreria
     refresco: nocturno

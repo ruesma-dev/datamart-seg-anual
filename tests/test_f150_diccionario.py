@@ -46,7 +46,8 @@ def test_f150_r6_architecture_describe_la_receta() -> None:
 
 def test_f150_r32_docs_dicen_cuantas_hipotesis() -> None:
     n = _n_hipotesis()
-    assert f"las {n} (H01-H{n} desde F-150)" in _texto(RUTA_ARCHITECTURE)
+    # F-177 (R26, ciclo 1): H31 es de F-177, no de F-150: el texto lo dice.
+    assert f"las {n} (H01-H30 desde F-150 y H{n} desde F-177)" in _texto(RUTA_ARCHITECTURE)
     claude = _texto(RUTA_CLAUDE)
     assert f"las {n} hipótesis de `config/hipotesis_caja.yaml`" in claude
     assert "las 23 hipótesis" not in claude
@@ -119,6 +120,10 @@ def test_f150_r2_cada_paso_nombra_sus_hipotesis_y_solo_las_suyas() -> None:
         if paso == "SALDO":
             # N15 (R43): el saldo suma el IVA ya recuperado SEGUN H30 (paso IVA).
             esperados |= {"H30"}
+        if paso == "CARTERA":
+            # F-177 (R22): la prevision viva con H31 `COMO_ALBARAN` usa el plazo
+            # de su contrato o H02 `OTRO` (paso PLAZO), y la receta lo dice.
+            esperados |= {"H02"}
         assert set(re.findall(r"\bH[0-9]{2}\b", tramo)) == esperados, paso
 
 

@@ -117,7 +117,7 @@ CONTRASTE = {
     "abc": (1, "difiere", {"F-165"}),
     "planificacion_inicial": (2, "difiere", {"F-165"}),
     "master_version_vigente": (3, "difiere", {"NEGOCIO", "F-165"}),
-    "cierre_mensual": (4, "difiere", {"F-177"}),
+    "cierre_mensual": (4, "con_nota", set()),  # F-177 (R25) lo resuelve
     "fase_0": (5, "coincide", set()),
     "objetivo": (6, "con_nota", set()),
     "oficina_tecnica": (7, "difiere", {"F-165"}),
@@ -139,7 +139,7 @@ CONTRASTE = {
     "recurso": (23, "coincide", set()),
     "parte": (24, "coincide", set()),
     "contradictorios": (25, "con_nota", set()),
-    "prevision": (26, "difiere", {"F-177"}),
+    "prevision": (26, "con_nota", set()),  # F-177 (R25)
     "descompuesto_planificado": (27, "coincide", set()),
     "centro_coste": (28, "coincide", set()),
     "unidad_compra": (29, "sin_dato", set()),
@@ -147,7 +147,7 @@ CONTRASTE = {
     "colchon": (31, "sin_dato", set()),
     "texto_largo_partida": (32, "coincide", set()),
     "descripcion_larga_producto": (33, "coincide", set()),
-    "reimputacion": (34, "difiere", {"F-177"}),
+    "reimputacion": (34, "con_nota", set()),  # F-177 (R25)
     "cuatrimestral_valorada": (35, "difiere", {"F-165"}),
     "alarma_ventana_texto": (36, "coincide", set()),
     "estados_documento": (37, "coincide", set()),

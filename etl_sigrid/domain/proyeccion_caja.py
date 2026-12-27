@@ -58,6 +58,11 @@ from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, NamedTuple
 
+from etl_sigrid.domain.clase_albaran import CLASES as CLASES_ALBARAN
+
+#: La clase de albarán que no es pendiente ni caja (F-177, R14).
+_CLASE_REIMPUTACION = "REIMPUTACION"
+
 # ---------------------------------------------------------------------------
 # La fórmula de plazo (R7, R8)
 # ---------------------------------------------------------------------------
@@ -444,6 +449,31 @@ def neto_fifo(importes: Sequence[Decimal | None]) -> list[Decimal]:
         compensado = min(x, max(_CERO, a_compensar - acumulado))
         restos.append(x - compensado)
         acumulado += x
+    return restos
+
+
+def neto_fifo_por_clase(lineas: Sequence[tuple[str, Decimal | None]]) -> list[Decimal]:
+    """`neto_fifo` dentro de CADA clase de albarán (F-177, R14, D4-a).
+
+    `lineas` son las de UN proveedor en UNA obra, en orden (fecha, línea), cada
+    una con su clase (`clase_albaran.CLASES`) y su pendiente. Cada clase compensa
+    solo con la suya: las anulaciones de una previsión no pagan albaranes reales,
+    así que el resto de una línea `NORMAL` no depende de ninguna `PREVISION` ni
+    `REIMPUTACION`. Las `REIMPUTACION` no son pendiente ni caja: dan 0 siempre.
+    Devuelve los restos en la posición original de cada línea. Es el espejo de
+    la partición por (obra, proveedor, clase) de `09_albaranes_pendientes.sql`.
+    """
+    posiciones: dict[str, list[int]] = {clase: [] for clase in CLASES_ALBARAN}
+    for i, (clase, _) in enumerate(lineas):
+        if clase not in posiciones:
+            raise ValueError(f"clase de albarán desconocida: {clase!r}")
+        posiciones[clase].append(i)
+    restos = [_CERO] * len(lineas)
+    for clase, suyas in posiciones.items():
+        if clase == _CLASE_REIMPUTACION:
+            continue
+        for i, resto in zip(suyas, neto_fifo([lineas[i][1] for i in suyas]), strict=True):
+            restos[i] = resto
     return restos
 
 

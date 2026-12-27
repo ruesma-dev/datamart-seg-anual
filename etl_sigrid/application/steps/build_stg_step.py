@@ -21,6 +21,12 @@ Flujo:
         10_master_versiones.sql        - TRUNCATE + INSERT stg.master_versiones
                                          (F-161): el catálogo completo de las
                                          versiones master, entero y fuera del sello
+        11_texto_largo.sql             - funciones del texto largo (F-168)
+        12_partida_texto.sql           - TRUNCATE + INSERT stg.partida_texto (F-168)
+        13_clase_albaran.sql           - stg.fn_clase_albaran (F-177): la clase
+                                         del albarán (NORMAL, PREVISION o
+                                         REIMPUTACION) que leen tesoreria y
+                                         compras; solo una función, fuera del sello
 
 Cada sub-step se registra en _meta.etl_runs con su tiempo y filas procesadas.
 
@@ -500,6 +506,11 @@ class BuildStgStep(PipelineStep):
                 "stg",
                 "partida_texto",
             ),
+            # F-177 (R3). El último y ENTERO: solo crea `stg.fn_clase_albaran`, la
+            # clase del albarán que leen `tesoreria` (09) y `compras` (01), que van
+            # después en la noche. Fuera de `FICHEROS_DEL_SELLO` y del sello de
+            # `descompuestos`: cambiar la marca no reconstruye ninguna obra.
+            _SubStep("clase_albaran", "13_clase_albaran.sql"),
         ]
 
         table_stats: dict[str, int] = {}
