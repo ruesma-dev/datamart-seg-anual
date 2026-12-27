@@ -1,138 +1,140 @@
 <!-- progress/review_F-177.md -->
-Revisión incremental desde `c5561b5b` (pasada 2): `git diff c5561b5b..HEAD` entero, HEAD `f54ecd03cba81493ebb6f320c8d876063780c383`.
-# F-177 · Review, pasada principal 2 · APPROVED (condicionado a la puerta del líder)
+Revisión de evidencias desde `cd957c68` (código aprobado en `f54ecd03`): `git diff cd957c68..8d000f32` entero, HEAD `8d000f32`.
+# F-177 · Review, pasada de evidencias · APPROVED
 
-**Veredicto: APPROVED.** El cambio requerido está hecho, y las observaciones 2, 5 y 6 también. La 1 queda
-como aviso en `current.md` (decisión del líder). Lo aprobado hasta `c5561b5b` queda dado por bueno. El
-delta no cambia ninguna firma ni mueve ningún fichero, y no toca el alcance de la campaña: del SQL solo
-cambia un comentario. Dos condiciones, que no son mías:
-1. **La puerta completa del líder** (T21: `ARNES_SIN_CACHE=1 bash harness/init.sh` en una copia con `.env`,
-   con su `PUERTA COBERTURA`). No la he lanzado, por indicación suya: sin su verde, este veredicto no vale.
-2. **Los puntos de mutación de C4 bis** son de la pasada de evidencias (T19), igual que la aceptación
-   escrita del humano para M4.
+**Principal (pasada 2, `cd957c68`): APPROVED**, condicionado a la puerta del líder (T21) y a la mutación (`git show cd957c68:progress/review_F-177.md`).
 
-**Pasada 1** (completa, sobre `c5561b5b`): CHANGES_REQUESTED por un único cambio, de texto. La cifra de
-`compras.v_previsiones_vivas` («13,50 M€, 7,04 de antes de 2025») no salía de la vista. La vista publica
-la columna con signo, y su suma da ≈ 12,62. El 7,04 sale de un FIFO por línea, y la vista no lo da.
-Código, SQL y tests quedaron aprobados, con seis observaciones. Detalle: `git show 5e098b54:progress/review_F-177.md`.
+**Veredicto de esta pasada: APPROVED.** Las dos condiciones se cumplen: la puerta completa está en verde
+y la he leído entera, y la evidencia de mutación se sostiene. He reproducido yo los 7 mutantes de dominio
+y 4 de los 7 del SQL (con M4), en una copia desechable, y he comprobado la equivalencia de los dos
+declarados equivalentes. El delta no toca código.
 
 ## Nivel de rigor
 
-`critico`, declarado en `features.json` (disparadores 1, dinero, y 4, contrato público). Exige fase RED,
-cobertura de lo cambiado ≥ 90 %, campaña de mutación (uno por línea, 60 % acotado a [100, 300], cero
-supervivientes sin justificar) y MANUAL con su comando; e2e, informativa. Sin `rigor.local.json`.
+`critico`, declarado en `features.json`. Exige fase RED, cobertura de lo cambiado ≥ 90 %, mutación (uno por
+línea, cero supervivientes sin justificar y aceptados por el humano), RM1-RM7 y MANUAL con su comando.
+e2e, informativa. Sin `rigor.local.json`.
 
-## El delta, punto por punto (comprobado por mí, no tomado del informe)
+## El delta `cd957c68..8d000f32`
 
-- **Cambio 1: hecho** (RED en `4a9edc13`, cambio en `6bbe7a49`). La ficha dice con qué consulta de la
-  vista sale cada cifra: Σ con signo 12,62, las filas > 0 13,50 y las 139 negativas −0,88. Para lo que
-  queda por anular, se suman las positivas. El 7,04 desaparece de la ficha, del glosario y de azure-apps.
-  - **Cuadra de las dos formas** (`progress/spec_F-177.md` §2): 13,498 − 0,882 = 12,616, y por líneas
-    +241,69 − 229,07 = 12,62.
-  - **El universo es el de la vista** (leído en el SQL). ALBARAN/PROFORMA son las series AC/PROF
-    (`compras.fn_tipo_documento`). La clase es la regla del `CASE` medido, y el filtro `< 1e8` es el mismo.
-    Las otras cuatro columnas del `GROUP BY` dependen de (obra, proveedor): `v_obra_fichas` da una fila
-    por `raw.obr.ide`, y `proveedor_nombre` es el `raw.con.res` del proveedor. Los importes son NUMERIC,
-    así que el `round` de la MANUAL funciona.
-  - **La cifra salió de la consulta equivalente, no de la vista**, que aún no está en Azure. La confirma la
-    MANUAL nueva de T16 en `current.md` (12,62 / 13,50 / 139), que dice qué hacer si no casa.
-  - **RED reproducida en una copia** (scratchpad). Con el YAML de `c5561b5b` fallan `salen_de_la_vista` y
-    `con_signo` por la cifra. La fila de `fb707bb` no lleva el texto nuevo.
-  - **Ni rastro del 7,04**: no queda en `config/`, `docs/`, el SQL, los `COMMENT` ni el documento de
-    azure-apps. Las cifras de `tesoreria.yaml` y `hipotesis_caja.yaml` son sumas de su propia columna.
-- **Observación 5: hecha** (`ca4034e4`). La `consulta_ejemplo` de `prevision` filtra como la vista
-  (`a.clase_albaran`, ALBARAN/PROFORMA, los dos `< 1e8`), y en RED falla contra la consulta vieja
-  (reproducido). Sus columnas existen (DDL de `compras/01`) y los dos objetos tienen ficha (f054 r8).
-- **Observación 2: hecha** (`89d18c3c`). `test_f150_r32` se adapta al texto exacto, no lo abre.
-- **Observación 6: hecha** (`4633bc01`). Solo cambia el comentario (diff leído), y lo que dice ahora es
-  cierto: `albaranes` es `raw.dca JOIN raw.con`, y el `EXISTS` de las líneas mira `raw.dca`.
-  `HASH_01_DOCUMENTOS` recalculado y en verde.
-- **Observación 1: aviso en `current.md`, sin código** (`47435cdd`). Lo acepto, porque la función
-  persiste: no hay ningún `DROP SCHEMA stg` ni `DROP FUNCTION` de `stg` en `etl_sigrid/` ni en `main.py`,
-  y `13` es `CREATE OR REPLACE`. El riesgo queda en la primera noche, la de T16-T18. El docstring
-  sigue mal (ver observación 4).
-- **Tabla de mutantes del SQL** (`227481c9`). Ya lleva fichero:línea y el texto exacto original → mutado,
-  y las líneas casan con HEAD (`09`:119, 141, 142 y 174; `13`:31-32). Reproducir dos filas es de la pasada
-  de evidencias.
+- **Ficheros**: `progress/current.md`, `progress/impl_F-177.md`, `progress/mutacion_F-177.md` (nuevo) y
+  `specs/.../tasks.md` (T19 y T21 a `[x]`). **No toca código, SQL, YAML ni tests**: lo aprobado no queda
+  invalidado, y el alcance de la campaña es el mismo (ver RM1).
+- **Observación 1: hecha.** «Evidencias» dice 95 funciones (19/35/32/9) y diccionario 32. Las he contado
+  con `grep -c '^def test_'`: cuadran.
+- **Observación 2: hecha.** `current.md` dice que la consulta de `v_previsiones_vivas` de T16 solo está ahí.
+- **Observación 3: hecha.** `current.md` avisa de que el 7,04 y el «7,0 M€» del borrador salen del FIFO
+  por línea, no de la vista, y de qué tiene que decir el correo si sale. El correo sigue sin enviar (D6).
+- **Observación 6 (M4): resuelta**, con la aceptación del humano (ver «Mutación»). Sin secretos en el delta.
 
-## Lo que he ejecutado
+## La puerta (C1)
 
-- **Tests de las zonas del delta** (55 ficheros: f177 entero; f054, f147, f149 y `f150_diccionario`; f006
-  salvo `comandos`; y los 20 que citan `01_documentos`): `8 failed, 4843 passed, 456 skipped` en 41 min.
-  Los 8 (`f006` r9 y siete de `f132` r26) son de `SigridApiSettings` («Field required», sin `.env`), y
-  fallan igual en un `git archive` de `c5561b5b`. El test de azure-apps corre de verdad: no se salta.
-- **ruff** sobre los tres tests tocados: limpio, salvo un `RUF001` de `test_f150_diccionario.py:428` que
-  ya estaba en `c5561b5b`.
-- **El resto**: `harness.tamano` en verde y `git status` limpio. No he lanzado `init.sh`, la suite entera
-  ni la campaña (lo pidió el líder).
+No la he lanzado: el worktree no tiene `.env`, así que saldría roja por eso. He leído entera la salida del
+líder (`ARNES_SIN_CACHE=1 bash harness/init.sh`, copia principal, 2026-12-26, `…/tasks/b5y7cjnl9.output`).
+Da exit 0, `16620 passed, 2920 skipped` en 12.649,48 s, y `ENTORNO LISTO`. También salen
+`PUERTA COBERTURA` OK al **100,0 % (28/28, umbral 90 %, `critico`, base `8c172123f9`)**, `PUERTA TAMAÑO`
+OK, `CAPA E2E` N/A, `.env` presente y ninguna línea `SALIDA CORTA`. La rama era `tmp/puerta-f177`, ya
+borrada, así que su SHA no se puede leer. Que era `cd957c68` lo confirma la propia salida:
+`PUERTA TAMAÑO` mide `review 138/140` e `impl 205/220`, que son exactamente los de `cd957c68`.
+**No hace falta repetirla sobre `8d000f32`**, porque el delta solo cambia papeleo. En su lugar he corrido:
+- `python -m harness.tamano --feature F-177`: OK (impl 209/220).
+- Los 75 ficheros de `tests/` que citan `current.md`, `tasks.md` o `impl_/review_/mutacion_F-`, más
+  `test_estados`, `test_backlog_md` y los cuatro de F-177, con la sandbox: `12 failed, 3697 passed, 122
+  skipped` en 55 min. Los 12 (`f066` r15 y once de `f078` r6/r7) son de `SigridApiSettings` («Field
+  required», sin `.env`), y pasan en la puerta del líder. Los de F-177 pasan todos, también los 60 de la
+  sandbox.
 
-## Checkpoints (la feature entera; lo de la pasada 1 sigue en pie)
+## Mutación (C4 bis, RM1-RM7)
 
-- **C1 · condicionado.** Falta el verde de T21, del líder. Los ficheros base existen: [x].
-- **C2 · [x].** Una sola feature activa (F-177, `in_review`), en su rama y por orden del humano. Lo de
-  `current.md` va en la observación 5.
-- **C3 · [x].** Hexagonal; ruta en la primera línea; sin `print`, sin TODO, sin secretos (ni en el delta)
-  y sin dependencias nuevas. Las trampas de Sigrid no aplican.
-- **C3 bis · N/A.** La rama no toca `docs/referencia/`.
-- **C3 ter · [x].** D1-D7 llevan fecha y origen (2026-12-25), y las desviaciones también (2026-12-26,
-  «Ok»). D6 consta como pendiente antes de desplegar.
-- **C3 quater · [x], los cuatro.** `fb707bb` y `59fc8b5` van aparte y solo tocan `datamart_seg_anual.md`
-  (`59fc8b5`: una fila). Sus SHA constan en el informe. Ninguna rama remota los contiene: no hay push. El
-  documento dice ya lo que hace el código, y el resto casa con §11 de la spec.
-- **C4 · [x].** Cada R tiene su test, y pasan. Los unitarios no tocan red ni base. T16-T18 están en
-  `current.md` con su comando. El test nuevo de azure-apps lee el documento hermano, con `skipif` si
-  falta, como f037, f056 o f085. Los tests ajenos adaptados están acotados. Opciones repetibles: N/A, no
-  hay argumentos nuevos.
-- **C4 bis.**
-  - [x] Rigor declarado.
-  - [x] **Fase RED**: las trazas de T1, T3 y T9 (pasada 1) y la del ciclo («3 failed, 40 passed»),
-    reproducida.
-  - **Cobertura: condicionada** a la línea `PUERTA COBERTURA` de T21.
-  - [x] «Evidencias» con los cuatro números (ver la observación 1). La cobertura sale de la puerta, y los
-    workers, de la campaña.
-  - **Pendiente, pasada de evidencias**: totales, RM1-RM7, supervivientes, la tabla del SQL y la
-    aceptación escrita de M4 (`critico`).
-  - Capa e2e: N/A, la spec no marca ningún requisito `(capa: e2e)`.
-- **C4 ter · N/A.** No hay `harness/rutas_sensibles.json`.
-- **C5 · [x] para lo que toca ahora.** Cada tarea hecha tiene su commit. Quedan T16-T18 (MANUAL), T19 y T21.
-- **Desviaciones.** Las cinco, con test (o N/A con motivo) y la aprobación del humano con fecha. El delta
-  no añade fichero ni requisito fuera de §3-§4. Ningún commit dice compactar la spec.
+**La campaña automática no vale como evidencia, y el informe lo dice**: 7 timeouts y 0 veredictos
+(`--timeout 2400` frente a una base de 3.004,5 s). Su «Ninguno: cada mutación aplicada la cazó» está
+anulado por escrito en la cabecera. No lleva «⚠ CAMPAÑA NO VÁLIDA», y «Sin veredicto (base rota)» es 0:
+la base corrió y salió verde. **La sustituye el juicio a mano**, aceptado por el humano el 2026-12-27
+(«Ok» a la pregunta literal del líder, con el precedente de F-176).
 
-## Trazabilidad R → test (todos en verde; la sandbox, en la pasada 1 contra PG 16)
+- **Totales recalculados por mí** (`alcance_de_feature('F-177', base='main', rama='HEAD')` y
+  `generar_mutantes`, cálculo puro): 5 ficheros, **103 líneas**, **8 mutantes** (3 + 5) y **7 candidatos**
+  con uno por línea. Coinciden con el informe. Los operadores y el texto original → mutado de las 7 filas
+  son los del generador. Línea 475: el sorteo eligió `strict=False` y dejó fuera `lineas[i][1]` → `[2]`.
+- **Ficheros sin mutantes: prueba de control.** Sin exclusión de alcance, el generador saca 97 mutantes de
+  `build_stg_step.py`, 31 de `build_tesoreria_step.py` y 1.362 de `main.py`, así que el cero es legítimo.
+  He leído las tres declaraciones (docstring, comentario y el literal de la lista y de la cabecera) y
+  cuadran con el diff. Los tests que citan existen. Ninguna está en `PENDIENTE`.
+- **Juicio a mano reproducido entero** en una copia `git archive 8d000f32` de mi scratchpad, siguiendo los
+  pasos del informe. Base 72 passed, antes y después:
 
-| R | Test(s) | R | Test(s) |
+| Fichero:línea | Mutación | Informe | Mío |
 |---|---|---|---|
-| R1, R2 | `dominio` r1_* (5), r2_* (3) | R15, R16 | `sql` r15_* (2), r16; `test_f150_albaranes` r34 |
-| R3 | `sql` r3_* (7); f157, f161 y f168 adaptados | R17 | `sql` r17_* (4); `sandbox` r17 |
-| R4 | `sql` r4_* (2), r4 de la llamada | R18 | `sql` r18, r17_r18 (orden) |
-| R5 | `sandbox` r5 (52 casos + immutable) | R19 | `sql` r19; `sandbox` r19 |
-| R6-R8 | `sql` r6_* (3), r7_* (3), r8; f073 (hash), f128, f153, f172 | R20 | `sandbox` r20_* (5) |
-| R9, R10 | `sql` r9_* (2), r10, con huella | R21, R22 | `diccionario` r21_* (5), r22_* (3); f140, f150, f175 |
-| R11, R12 | `sql` r11_* (3), r12 (2) | R23 | `diccionario` r23_* (10: + `salen_de_la_vista`, `azure_apps`) |
-| R13 | `diccionario` r13_* (2) | R24 | `diccionario` r24_* (5) |
-| R14 | `dominio` r14_* (11) | R25 | `diccionario` r25_* (7: + `con_signo`, `filtra_como_la_vista`) |
-| R26 | `sql` r26_* (2); `test_f150_r32` | R27, R28 | MANUAL T16-T18 (`current.md`) |
+| `clase_albaran.py:48` | `or ""` → `and ""` | 44 failed | 44 failed (6 funciones) |
+| `clase_albaran.py:49` | `in r` → `not in r` | 59 failed | 59 failed (6) |
+| `clase_albaran.py:51` | `in r` → `not in r` | 45 failed | 45 failed (6) |
+| `proyeccion_caja.py:468` | `not in` → `in` | 10 failed | 10 failed (10) |
+| `proyeccion_caja.py:471` | `*` → `//` | 10 failed | 10 failed (10) |
+| `proyeccion_caja.py:473` | `==` → `!=` | 6 failed | 6 failed (6) |
+| `proyeccion_caja.py:475` | `strict=True` → `False` | 72 passed, equivalente | 72 passed |
+| `proyeccion_caja.py:475` (extra, no sorteado) | `lineas[i][1]` → `[2]` | — | 8 failed: muerto |
+
+- **El equivalente `strict=False` lo es.** `neto_fifo` (`proyeccion_caja.py:430-452`) añade un resto por
+  cada entrada en las dos ramas del bucle: el `zip` siempre recibe longitudes iguales.
+- **SQL a mano, contra una sandbox PG 16 mía** (`initdb` desechable, puerto 55178; base 60 passed en la
+  sandbox y 93 en `test_f177_sql`). M4 da 60 passed en la sandbox y 1 failed en el test de texto. M3 da 3
+  fallos, M1 60 errores (la guarda R18) y R2 5 fallos: los cuatro, como en el informe.
+- **M4 es equivalente en el contenido de las tablas**, y lo he razonado sobre el SQL. Las REIMPUTACION que
+  dejaría pasar caen en `_alb_fifo` en su propia partición, porque las ventanas parten por `x.clase`.
+  Ningún `INSERT` las lee (filtran `NORMAL`, en la línea 174, y `PREVISION`, en la 201). La guarda de
+  líneas no puede saltar con ellas: `compensado = min(p, max(0, N - acumulado))` está siempre en
+  [0, bruto]. Solo lo caza `test_f177_r15_cada_linea_lleva_su_clase_y_fuera_las_reimputaciones`, de texto.
+  Aceptado por el humano el 2026-12-27, sabiendo eso.
+- **RM1 · [x].** Medido contra `cd957c686bf08c82fd4bfcda3155f0618c2dc0ab`. Desde entonces solo cambian
+  ficheros de `progress/` y `specs/`, y ninguno está en el alcance. El juicio a mano corrió sobre
+  `cd957c68` (líder e implementer) y sobre `8d000f32` (yo), con el mismo código.
+- **RM2 · [x].** 7 × 4.546,2 = 31.823 s, que es el «Tiempo total». La media pasa de la base porque cada
+  timeout agota sus 2.400 s y además se revalida. Es coherente. Pasa de 60 s, así que no he reejecutado
+  la campaña, que no daría veredicto con ese `--timeout`. La he sustituido por la reproducción de arriba.
+- **RM3 · [x].** Ningún equivalente sale muerto en el juicio de comportamiento. M4 lo mata solo un test
+  que lee el TEXTO del SQL: no es una suite roja por su cuenta ni un informe falso, y el humano lo aceptó
+  sabiéndolo. Con la suite entera, una campaña lo daría como MUERTO, y eso no invalida nada (ver la
+  propuesta 1).
+- **RM4 · [x]** (subconjuntos de F-177 en la copia). **RM5 · [x]**: los dos equivalentes, reproducidos.
+- **RM6 · N/A.** No se ha quitado ninguna guarda: el delta no toca código.
+- **RM7 · [x].** R19 es un orden: la guarda de entrada va antes de vaciar ninguna tabla. En la copia he
+  bajado la guarda de entrada por debajo del `TRUNCATE tesoreria.albaranes_pendientes_neto`, y con los
+  tests de F-177, sin `-x`, caen 3: `test_f177_r17_r18_orden_guarda_truncate_insert_guarda`,
+  `test_f177_r19_la_guarda_de_entrada_exige_la_funcion` y el de comportamiento
+  `test_f177_sandbox_r19_sin_la_funcion_falla_y_conserva_las_filas`. Los tres son de la feature.
+- **Supervivientes**: ninguno sin justificar (475 y M4, equivalentes, demostrados y aceptados por escrito).
+
+## Checkpoints (la feature entera; lo de la principal sigue en pie)
+
+- **C1 · [x].** La puerta del líder está en verde y la he leído entera (arriba). El delta es papeleo, y
+  sus tests están en verde.
+- **C2 · [x].** Una sola feature activa. No he tocado el estado en `features.json`.
+- **C3 · [x]** (sin código ni secretos en el delta). **C3 bis · N/A** (no toca `docs/referencia/`).
+  **C3 ter · [x]** (aceptación del 2026-12-27 con fecha y texto). **C3 quater · [x]**, como en la principal.
+- **C4 · [x].** Cada R tiene su test, y pasan. R27 y R28 son MANUAL (T16-T18), tras el despliegue, con
+  su comando en `tasks.md` y en `current.md`.
+- **C4 bis.** Rigor [x]; fase RED [x] (principal); **cobertura [x]**, al 100,0 %; «Evidencias» [x], con
+  los cuatro números y la capa e2e; **mutación [x]** (arriba); capa e2e N/A, porque ningún requisito
+  lleva `(capa: e2e)` y `CAPA E2E` sale N/A. **C4 ter · N/A**: no hay `harness/rutas_sensibles.json`.
+- **C5 · [x].** T1-T15 y T19-T21 están en `[x]`, con sus commits. **T16-T18 siguen abiertas por
+  diseño**: son MANUAL tras la primera nocturna con la imagen nueva. Para el cierre, consta el aviso a
+  Control de Costes (D6), antes de desplegar.
 
 ## Observaciones (no bloquean)
 
-1. **«Evidencias» de `impl_F-177.md`, sin actualizar.** Dice «91 funciones» y «diccionario 28», y hoy
-   son 95 y 32. Conviene ponerlo al día en la pasada de evidencias.
-2. **`current.md` dice que el comando exacto de T16 está «entero» en `tasks.md`.** La consulta nueva de
-   la vista solo está en `current.md`: conviene decirlo ahí.
-3. **El 7,04 sigue en `current.md`** (punto (2), para el humano), y el «7,0 M€» en el borrador a Juan
-   Romero (`spec_F-177.md`). Los dos salen del FIFO por línea (§3), y la vista no los reproduce. Si el
-   correo sale, que diga cómo se midió o que remita a `dias_desde_ultima_prevision`.
-4. **`build_compras_step.py`, línea 24.** Sigue diciendo «No necesita `stg` ni `mart`», y es falso desde
-   F-168. Lo arreglará la próxima feature que toque el fichero, o una entrada en el backlog.
-5. **Siguen las observaciones 3 y 4 de la pasada 1**: `specs/F-054-.../tasks.md` entró con el arranque, y
-   `current.md` pesa 466 KB y arrastra sesiones cerradas.
-6. **Para la pasada de evidencias, M4.** Con la suite entera lo caza un test de TEXTO (`test_f177_r15_*`),
-   no uno de comportamiento. Esa pasada decide si choca con RM3, y se lo dice al humano al pedir la aceptación.
+1. **Para el humano**: el correo de D6 antes de desplegar, T16-T18 tras la nocturna y los dos push.
+2. **El informe de mutación conserva la frase «Ninguno: cada mutación aplicada la cazó»** de la
+   herramienta. Está anulada por escrito en la cabecera, pero leída suelta engaña. Ver la propuesta 2.
+3. **Siguen en pie las observaciones 4 y 5 de la principal** (`build_compras_step.py:24`; `current.md`).
 
 ## Propuestas de automejora (para el humano; no aplicadas)
 
-1. **Cifras de una ficha** (de la pasada 1). En `implementer.md` o como punto de C4: «Toda cifra que una
-   ficha atribuye a un objeto publicado dice con qué agregación de ESE objeto se reproduce».
-2. **Cuando el reviewer no puede pasar la puerta.** `reviewer.md` dice «Si falla → CHANGES_REQUESTED», y
-   no prevé no poder ejecutarla (worktree sin `.env`, las dos pasadas). Propuesta: «C1 condicionado»,
-   con quién pasa la puerta y dónde, y el líder deja su salida en `progress/` antes de cerrar.
+1. **RM3 en `reviewer.md`**: añadir «Salvo que lo mate solo un test que lee el TEXTO del fichero mutado
+   (SQL, YAML): entonces es equivalente en comportamiento, se declara así y necesita la aceptación del
+   humano». M4 lo muestra, y F-176 también.
+2. **`harness.mutacion`**: si todos los evaluados son timeout, que el informe lleve «⚠ CAMPAÑA NO VÁLIDA»
+   en lugar de «Ninguno: cada mutación aplicada la cazó», y que avise cuando `--timeout` quede por debajo
+   de la línea base medida.
+3. **Sigue en pie la propuesta 2 de la principal** («C1 condicionado» cuando el reviewer no puede pasar la
+   puerta). Aquí se resolvió leyendo la salida entera del líder, y su SHA se dedujo de `PUERTA TAMAÑO`
+   porque la rama temporal ya no existe. Propuesta: que la puerta imprima el SHA de HEAD, además de la rama.
