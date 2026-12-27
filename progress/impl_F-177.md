@@ -2,8 +2,9 @@
 # F-177 · Informe del implementer (`critico`)
 
 Rama `feature/F-177-prev-imput-no-pendiente`, worktree `.claude/worktrees/f177`, desde `0410c85`.
-Hechas T1-T15 y T20, un commit por tarea (`F-177 Tn: ...`). Fuera, como pidió el líder: T16-T18
-(MANUAL tras la nocturna, en `progress/current.md`), T19 (campaña) y T21 (puerta completa con `.env`).
+Hechas T1-T15 y T20, un commit por tarea (`F-177 Tn: ...`). T19 (mutación) y T21 (puerta completa con
+`.env`) se cerraron en la tercera pasada con las evidencias del líder (ver «Evidencias»). Quedan T16-T18
+(MANUAL tras la nocturna, en `progress/current.md`).
 
 ## Qué cambió
 
@@ -123,7 +124,7 @@ Uno a uno, en una copia del fichero, con `test_f177_sandbox.py` (60 casos). `09`
 | M1 | `09`:141 y 142 | `PARTITION BY x.obra_id, x.proveedor_id, x.clase` → `PARTITION BY x.obra_id, x.proveedor_id` (en las dos ventanas) | 60 errores, por la guarda R18: muerto |
 | M2 | `09`:141 | lo mismo, solo en la ventana `a_compensar` | 60 errores: muerto |
 | M3 | `09`:174 | `WHERE f.clase = 'NORMAL'` → `WHERE f.clase = 'PREVISION'` | 3 fallos: muerto |
-| M4 | `09`:119 | `AND x.clase <> 'REIMPUTACION';` → `AND x.clase <> 'NORMALX';` | 60 pasan: **equivalente en las tablas**, porque ningún INSERT deja pasar REIMPUTACION (filtran NORMAL o PREVISION). Lo caza el test estático `test_f177_r15_cada_linea_lleva_su_clase_y_fuera_las_reimputaciones`. **Equivalente, pendiente de aceptación escrita del humano** (`critico`) |
+| M4 | `09`:119 | `AND x.clase <> 'REIMPUTACION';` → `AND x.clase <> 'NORMALX';` | 60 pasan: **equivalente en las tablas**, porque ningún INSERT deja pasar REIMPUTACION (filtran NORMAL o PREVISION). Lo caza el test estático `test_f177_r15_cada_linea_lleva_su_clase_y_fuera_las_reimputaciones`. **Equivalente, aceptado por el humano el 2026-12-27** («Ok» a pregunta expresa; `critico`) |
 | M5 | `13`:31-32 | las dos ramas `WHEN` cambiadas de orden (`'%PREV%'` → `PREVISION` antes que `'%IMPU%'` → `REIMPUTACION`) | 4 fallos: muerto |
 | R1 (reviewer) | `09`:142 | `x.clase` fuera solo de la ventana `acumulado` | 60 errores: muerto |
 | R2 (reviewer) | `13`:31 | `LIKE '%IMPU%'` → `LIKE 'IMPU%'` | 5 fallos: muerto |
@@ -137,7 +138,7 @@ excluye por prefijo y se queda corta. El documento es de otro dueño y no lo he 
 
 ## Salida de los tests (resultado real)
 
-- **Tests de F-177**, con la sandbox (`F177_SANDBOX_DSN` local): `265 passed in 16.05s`.
+- **Tests de F-177**, con la sandbox (`F177_SANDBOX_DSN` local): `265 passed in 16.05s` en la pasada 1 (hoy 269: «Evidencias»).
 - **Zonas tocadas** (`-k` con F-177 y f006, f019, f024, f025, f037, f047, f052, f054, f067, f073, f080, f083,
   f084, f102, f108, f118, f128, f138, f140, f141, f147, f149, f150, f153, f157, f161, f168, f172 y f175):
   `88 failed, 8523 passed, 478 skipped in 1872.14s (0:31:12)`. De esos 88, cinco eran tests ajenos por
@@ -147,7 +148,8 @@ excluye por prefijo y se queda corta. El documento es de otro dueño y no lo he 
 - **Otras suites que leen los ficheros tocados** (f079, f090, f099, f132, f156, f160, f169, f176, f040 y
   f085): `8 failed, 1556 passed, 2253 skipped in 489.28s`. Siete son de `test_f132_retirada` (`.env`). El
   otro es `test_f079_r3_el_inventario...`, ya adaptado y en verde.
-- **No he pasado la suite entera** (unos 19.000 tests). La pasa el líder en T21, en una copia con `.env`.
+- **Suite entera (T21, la pasó el líder)**: `ARNES_SIN_CACHE=1 bash harness/init.sh` en la copia principal con
+  `.env`, sobre `cd957c68`, el 2026-12-26: exit 0, `16620 passed, 2920 skipped` en 12.649,48 s.
 
 **Fallos por falta de `.env`, no arreglados** (en el worktree no hay `.env`): los que dan `Field required`
 o `SigridApiSettings`, o los de CLI con la salida vacía y código 1. Están en `test_f006_comandos`,
@@ -178,8 +180,8 @@ worktree temporal). Los ficheros nuevos salen limpios.
   `COALESCE`. Hash de F-073 recalculado; las huellas de R9, R10 y R12 son de `03_views` y no cambian.
 - **Observación 1** (`47435cdd`). `build_compras_step.py` no se toca. `current.md` avisa de que, la
   primera noche, `compras/01` necesita la función de `build_stg`.
-- **Mutantes**: la tabla de arriba ya lleva fichero, línea y texto exacto. **M4 sigue pendiente de la
-  aceptación escrita del humano.**
+- **Mutantes**: la tabla de arriba ya lleva fichero, línea y texto exacto. M4 quedó pendiente de la
+  aceptación escrita del humano, que la dio el 2026-12-27 (ver «Evidencias»).
 - **Tests** (`-k` con f177, f006, f054, f073, f128, f153, f172 y f150_diccionario, sin la variable de la
   sandbox): `22 failed, 4371 passed, 459 skipped in 1725.18s`. Los 22 son de `test_f006_comandos` y
   `test_f006_reglas` r9, y están todos en la lista de fallos por `.env` de la base (`comm` vacío). La
@@ -197,9 +199,11 @@ es de sigrid-api.
 
 | Evidencia | Valor |
 |---|---|
-| Tests de F-177 | **265 passed** (91 funciones: `dominio` 19, `sql` 35, `diccionario` 28 y `sandbox` 9, que con los parámetros son 60) |
+| Tests de F-177 | **269 passed in 32.71s** (2026-12-27, con la sandbox): 95 funciones, `dominio` 19, `sql` 35, `diccionario` 32 y `sandbox` 9 (contadas con `grep -c '^def test_'`) |
 | Suites de las zonas tocadas | 8.523 passed. Los 83 fallos son del `.env` y salen idénticos en la base |
-| Cobertura de las líneas cambiadas | sale en la línea `PUERTA COBERTURA` de `bash harness/init.sh`, que corre en T21 (líder, copia con `.env`); aquí no se puede |
-| Mutantes | campaña de dominio pendiente (T19, la lanza el líder tras el reviewer). SQL a mano: 7 mutantes (2 del reviewer), 6 muertos y M4 equivalente, pendiente de aceptación del humano |
-| Tiempo de la suite | F-177: 16,05 s; zonas tocadas: 1.872 s (31 min 12 s) |
+| Puerta completa (T21) | `ARNES_SIN_CACHE=1 bash harness/init.sh` (líder, copia con `.env`, `cd957c68`, 2026-12-26): exit 0, 16.620 passed, 2.920 skipped. `PUERTA TAMAÑO` OK, `CAPA E2E` N/A |
+| Cobertura de las líneas cambiadas | `PUERTA COBERTURA`: **100,0 %** (28/28 líneas, umbral 90 %, `critico`, base `8c172123f9`) |
+| Mutantes, campaña (T19) | `progress/mutacion_F-177.md`: 8 generados, 7 evaluados, **7 timeouts y 0 veredictos** (`--timeout 2400` frente a una base de 3.004,5 s, `--workers 1`). No vale como medida |
+| Mutantes, juicio a mano | dominio: 7, **6 muertos y 1 equivalente** (`proyeccion_caja.py:475`, `strict=False`), repetido por el implementer el 2026-12-27 con el mismo resultado que el líder. SQL: 7 (2 del reviewer), 6 muertos y M4 equivalente. El humano aceptó el 2026-12-27 el juicio a mano, el 475 y M4 |
+| Tiempo de la suite | F-177: 32,71 s; zonas tocadas: 1.872 s; suite entera: 12.649,48 s (3 h 30 min 49 s); campaña: 31.823,2 s, sin workers paralelos |
 | Capa e2e | N/A: la spec no marca requisitos `(capa: e2e)` (24 unit y 4 de integración: las MANUAL y la sandbox) |
