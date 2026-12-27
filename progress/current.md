@@ -9,51 +9,16 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-25 · F-177 `human_review` (APPROVED en la pasada de evidencias, `911e9ef4`) · previsiones y reimputaciones no son pendiente de facturar
+## 2026-12-25 · F-177 `done` · pendiente del aviso a Control de Costes, del despliegue y de T16-T18 (MANUAL)
 
-- Arrancada por el humano el 2026-12-25 («F177»), por delante de F-165. Rama
-  `feature/F-177-prev-imput-no-pendiente` desde `main` `8c17212`, worktree `.claude/worktrees/f177`.
-- Evidencia nueva (2026-12-25, Azure, solo lectura, obra 0696): `tesoreria.albaranes_pendientes_neto` da
-  2,38 M€ netos y unos 1,78 M€ son PREV.
-- **Spec escrita (spec-author, 2026-12-25)**: `specs/F-177-prev-imput-no-pendiente/` (requirements 145
-  líneas, 28 R; design 240; tasks, 21). Mediciones, hallazgos y el borrador para Juan Romero (sin
-  enviar): `progress/spec_F-177.md`. Rigor `critico` confirmado (disparadores 1 dinero y 4 contrato
-  público). Cruza la frontera: `azure-apps/datamart_seg_anual.md`. No se ha tocado código ni
-  `harness/features.json`; `bash harness/init.sh` NO ejecutado (worktree sin `.env`).
-- **Lo medido que manda** (Azure, solo lectura; `raw` no se lee por el MCP y no hizo falta: la réplica
-  desde `compras` da exactamente lo publicado): la vista sin facturar suma 300,90 M€, de los que 241,69
-  son previsiones y 31,37 reimputaciones (quedará en 27,84); en la caja, el paso 7 baja de 9,49 a 4,30
-  M€ de albaranes y **5,16 M€ de previsión viva (1,78 en la 0696) ya están en lo ejecutado del cierre,
-  sin factura ni pago: si se quitan sin sustituto, desaparecen de la caja**.
-- **Decisiones abiertas para el humano** (`design.md` §12, «Decidido» vacío; lo recomendado entre
-  paréntesis): D1 la marca (la referencia CONTIENE `PREV` o `IMPU`); D2 cómo salen en `compras`
-  (columna `clase_albaran` en tres tablas, dos vistas filtradas y la vista nueva
-  `v_previsiones_vivas`); **D3 qué hace la caja con las previsiones vivas** (ingrediente aparte
-  `tesoreria.previsiones_vivas_neto` + hipótesis H31 con defecto `COMO_ALBARAN`; el catálogo pasa a 31);
-  D4 el orden del FIFO (antes: cada clase con la suya); D5 las 333 reimputaciones que no suman cero
-  (fuera igual, localizables); D6 la confirmación con Control de Costes (glosario literal + dato; aviso
-  ANTES de desplegar, sin esperar respuesta); D7 dónde vive la regla (`stg.fn_clase_albaran`).
-- **Spec APROBADA por el humano el 2026-12-25 («Ok»)** con D1-D7 en la opción recomendada, ya en «Decidido».
-  El implementer se lanza cuando `init.sh` termine en verde en el checkout principal (`dev` `059edcd`).
-- El punto (1) de abajo ya es **F-180** (`pending`).
-- **Para el humano, fuera del alcance**: (1) en 13 de las 22 obras de la receta el «último cierre» de
-  la caja es diciembre, el mes abierto (real de la 0696 en diciembre: −246.775 €); (2) 7,04 M€ de
-  previsiones vivas anteriores a 2025 en 370 obras (review, observación 3: este 7,04, y el «7,0 M€» del
-  borrador a Juan Romero en `progress/spec_F-177.md`, salen del FIFO por línea de la spec §3, y la vista
-  `compras.v_previsiones_vivas` NO los reproduce: si el correo sale, que diga cómo se midió o que remita a
-  `dias_desde_ultima_prevision`); (3) la regla `S-COM-PROFORMA-ES-ALBARAN` de
-  `azure-apps/sigrid_conocimiento/compras.yaml` (de sigrid-api) excluye por prefijo y se queda corta.
-- **Implementación (implementer, 2026-12-25)**: T1-T15 y T20 hechas en la rama, un commit por tarea;
-  informe en `progress/impl_F-177.md` (trazas RED, tests ajenos adaptados; las cinco desviaciones,
-  aceptadas por el humano el 2026-12-26). `azure-apps` en commit aparte `fb707bb`, **sin push**. Quedan T16-T18 (MANUAL, abajo).
-- **Estado al 2026-12-27**: reviewer principal APPROVED en la pasada 2 (`cd957c68`, `progress/review_F-177.md`).
-  **T21**: la puerta completa del líder (`ARNES_SIN_CACHE=1 bash harness/init.sh`, copia principal con `.env`,
-  2026-12-26) dio exit 0, 16.620 passed, 2.920 skipped, en 12.649,48 s, con `PUERTA COBERTURA` al 100,0 %
-  (28/28). **T19**: la campaña (`progress/mutacion_F-177.md`) acabó en 7 timeouts y 0 veredictos
-  (`--timeout 2400` frente a una base de 3.004,5 s). La sustituye el juicio a mano de los 7 mutantes de
-  dominio, que hizo el líder y repitió el implementer con el mismo resultado: 6 muertos y
-  `proyeccion_caja.py:475` equivalente. **El humano aceptó el 2026-12-27** («Ok») el juicio a mano, el
-  475 y M4 del SQL (`09`:119) como equivalentes. Evidencias: `progress/impl_F-177.md`.
+- Cerrada con el OK del humano el 2026-12-27; resumen en `progress/history.md`. Integrada en `main` y en
+  `dev` ese día. **Push y despliegue, sin hacer** (humano). El despliegue va DESPUÉS del correo a Juan
+  Romero (copia a Elena), previsto para el 2026-12-28 a las 9:07 y con el texto aprobado por el humano.
+- **Pendientes sueltos** (sin decidir, humano): (1) 7,04 M€ de previsiones vivas anteriores a 2025 en 370
+  obras (FIFO por línea de la spec §3; `compras.v_previsiones_vivas` no lo reproduce); (2) la regla
+  `S-COM-PROFORMA-ES-ALBARAN` de `azure-apps/sigrid_conocimiento/compras.yaml` (de sigrid-api) excluye por
+  prefijo y se queda corta; (3) `build_compras_step.py:24` dice «No necesita `stg` ni `mart`» y es falso
+  desde F-168; (4) las automejoras de `progress/review_F-177.md`.
 - **Diccionario v95 (SIN PUBLICAR): 379 objetos, 3455 columnas y 192 de consumo** (+3:
   `stg.fn_clase_albaran`, `compras.v_previsiones_vivas` y `tesoreria.previsiones_vivas_neto`).
 - **Antes de desplegar (D6)**: avisar a Control de Costes de que el total de

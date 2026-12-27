@@ -2930,11 +2930,13 @@
         "Previsiones y reimputaciones fuera del pendiente de facturar en `compras` y en `tesoreria.albaranes_pendientes_neto` (y la caja de F-150), con tests y la huella antes/después medida en Azure",
         "Fichas del diccionario, glosario de F-054 y `azure-apps/datamart_seg_anual.md` al día"
       ],
-      "status": "human_review",
+      "status": "done",
       "sdd": true,
       "rigor": "critico",
       "priority": 4,
       "branch": "feature/F-177-prev-imput-no-pendiente",
+      "ok_humano": "2026-12-27",
+      "fecha_cierre": "2026-12-27",
       "notes": "2026-12-16: alta del líder a petición del humano, tras D5 de la spec de F-054. Prioridad 4 provisional (tras F-176, F-054 y F-165); el humano la ajusta. Rigor `critico` provisional: cambia cifras publicadas de compras y de la caja. 2026-12-25: spec aprobada por el humano («Ok») con D1-D7 en la opción recomendada; en D3, línea aparte con H31 `COMO_ALBARAN`. 2026-12-26: el humano acepta («Ok») las cinco desviaciones de `progress/impl_F-177.md`; a revisión.",
       "spec_aprobada": "2026-12-25"
     },
