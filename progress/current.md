@@ -9,7 +9,7 @@
 > su resumen en `progress/history.md`, y el detalle vive en los informes
 > `impl_*`/`review_*`/`incidencia_*` de `progress/` y en las specs.
 
-## 2026-12-25 · F-177 `in_review` (pasada 2 del reviewer) · previsiones y reimputaciones no son pendiente de facturar
+## 2026-12-25 · F-177 `in_review` (APPROVED en la pasada 2, puerta verde, T19 y T21 hechas) · previsiones y reimputaciones no son pendiente de facturar
 
 - Arrancada por el humano el 2026-12-25 («F177»), por delante de F-165. Rama
   `feature/F-177-prev-imput-no-pendiente` desde `main` `8c17212`, worktree `.claude/worktrees/f177`.
@@ -38,19 +38,30 @@
 - El punto (1) de abajo ya es **F-180** (`pending`).
 - **Para el humano, fuera del alcance**: (1) en 13 de las 22 obras de la receta el «último cierre» de
   la caja es diciembre, el mes abierto (real de la 0696 en diciembre: −246.775 €); (2) 7,04 M€ de
-  previsiones vivas anteriores a 2025 en 370 obras; (3) la regla `S-COM-PROFORMA-ES-ALBARAN` de
+  previsiones vivas anteriores a 2025 en 370 obras (review, observación 3: este 7,04, y el «7,0 M€» del
+  borrador a Juan Romero en `progress/spec_F-177.md`, salen del FIFO por línea de la spec §3, y la vista
+  `compras.v_previsiones_vivas` NO los reproduce: si el correo sale, que diga cómo se midió o que remita a
+  `dias_desde_ultima_prevision`); (3) la regla `S-COM-PROFORMA-ES-ALBARAN` de
   `azure-apps/sigrid_conocimiento/compras.yaml` (de sigrid-api) excluye por prefijo y se queda corta.
 - **Implementación (implementer, 2026-12-25)**: T1-T15 y T20 hechas en la rama, un commit por tarea;
   informe en `progress/impl_F-177.md` (trazas RED, tests ajenos adaptados; las cinco desviaciones,
-  aceptadas por el humano el 2026-12-26). `azure-apps` en commit aparte `fb707bb`, **sin push**. Quedan T16-T18 (MANUAL, abajo),
-  T19 (campaña, la lanza el líder tras el reviewer) y T21 (puerta completa en una copia con `.env`).
+  aceptadas por el humano el 2026-12-26). `azure-apps` en commit aparte `fb707bb`, **sin push**. Quedan T16-T18 (MANUAL, abajo).
+- **Estado al 2026-12-27**: reviewer principal APPROVED en la pasada 2 (`cd957c68`, `progress/review_F-177.md`).
+  **T21**: la puerta completa del líder (`ARNES_SIN_CACHE=1 bash harness/init.sh`, copia principal con `.env`,
+  2026-12-26) dio exit 0, 16.620 passed, 2.920 skipped, en 12.649,48 s, con `PUERTA COBERTURA` al 100,0 %
+  (28/28). **T19**: la campaña (`progress/mutacion_F-177.md`) acabó en 7 timeouts y 0 veredictos
+  (`--timeout 2400` frente a una base de 3.004,5 s). La sustituye el juicio a mano de los 7 mutantes de
+  dominio, que hizo el líder y repitió el implementer con el mismo resultado: 6 muertos y
+  `proyeccion_caja.py:475` equivalente. **El humano aceptó el 2026-12-27** («Ok») el juicio a mano, el
+  475 y M4 del SQL (`09`:119) como equivalentes. Evidencias: `progress/impl_F-177.md`.
 - **Diccionario v95 (SIN PUBLICAR): 379 objetos, 3455 columnas y 192 de consumo** (+3:
   `stg.fn_clase_albaran`, `compras.v_previsiones_vivas` y `tesoreria.previsiones_vivas_neto`).
 - **Antes de desplegar (D6)**: avisar a Control de Costes de que el total de
   `compras.v_pbi_albaranes_sin_facturar` cae de 300,9 a 27,8 M€ (las previsiones siguen en el coste), sin
   esperar respuesta. **Tras publicar la v95**: `estado_servidor()` de `mcp-bbdd` (cachea el diccionario).
 - **MANUAL tras la primera nocturna con la imagen nueva** (solo lectura; el comando exacto, entero, está en
-  `specs/F-177-prev-imput-no-pendiente/tasks.md`; el «antes», en `progress/spec_F-177.md` §2):
+  `specs/F-177-prev-imput-no-pendiente/tasks.md`, **salvo la consulta de `compras.v_previsiones_vivas` de
+  T16, que solo está aquí** (review, observación 2); el «antes», en `progress/spec_F-177.md` §2):
   - **T16 (R27, `compras`)**: la consulta por `clase_albaran` sobre `compras.albaran_lineas` JOIN
     `compras.albaranes` (ALBARAN y PROFORMA, `abs < 1e8`, `GROUP BY 1`). Antes (25-12): NORMAL 18.181 líneas
     / 27,84 M€; PREVISION 94.686 / 241,69; REIMPUTACION 16.142 / 31,37. `SELECT count(*), round(sum(
