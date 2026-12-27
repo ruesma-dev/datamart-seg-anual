@@ -1544,7 +1544,9 @@ NO_DISPONIBLES = {
                        # F-150 (N18): la cuota del pago del personal por empresa.
                        "reparto_pago_personal",
                        # F-176: el historial de procesos de los efectos.
-                       "efecto_procesos"],
+                       "efecto_procesos",
+                       # F-177 (R23): las previsiones vivas de la caja.
+                       "previsiones_vivas_neto"],
     "personal.yaml": ["recursos", "partes_lineas", "v_pbi_horas_obra_mes", "partes",
                       "recursos_tipos_hora", "usuarios_sigrid",
                       # F-166: quien es quien en cada obra, con el nombre.

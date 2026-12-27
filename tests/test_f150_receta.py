@@ -124,7 +124,8 @@ PASO_DE_CADA_CODIGO = {
     **dict.fromkeys(("H01", "H02", "H04", "H05", "H09", "H15", "H22", "H24", "H25"), "PLAZO"),
     **dict.fromkeys(("H06", "H07", "H10", "H11"), "RETENCION"),
     **dict.fromkeys(("H12", "H13", "H14", "H30"), "IVA"),
-    **dict.fromkeys(("H16", "H17", "H20", "H21", "H27"), "CARTERA"),
+    # F-177 (R21): H31, la prevision viva, tambien en la cartera.
+    **dict.fromkeys(("H16", "H17", "H20", "H21", "H27", "H31"), "CARTERA"),
 }
 
 
@@ -254,7 +255,8 @@ def test_f150_r42_h30_cuando_vuelve_el_iva_a_devolver() -> None:
 
 
 def test_f150_r42_son_30() -> None:
-    assert list(_catalogo()) == [f"H{n:02d}" for n in range(1, 31)]
+    # F-177 (R21): H31 tras H30.
+    assert list(_catalogo()) == [f"H{n:02d}" for n in range(1, 32)]
 
 
 def test_f150_r28_h15_solo_con_varios_vencimientos() -> None:
@@ -286,7 +288,7 @@ def test_f150_r36_h02_sin_la_clave_cp() -> None:
 def test_f150_r47_el_personal_es_regla_fija_siguen_30() -> None:
     """N16: el personal se paga el último día del mes de su devengo por REGLA,
     no por hipótesis: el catálogo no crece."""
-    assert len(_catalogo()) == 30
+    assert len(_catalogo()) == 31  # F-177 (R21): H31
 
 
 def test_f150_r47_h13_sobre_la_base_sin_personal() -> None:
@@ -311,7 +313,7 @@ def test_f150_r60_el_personal_en_dos_tramos_en_h01_h02_h06(codigo: str) -> None:
     siendo regla fija (el catálogo no crece: 30)."""
     texto = _texto(_catalogo()[codigo])
     assert "dos tramos" in texto and "el IRPF + SS a fin del mes siguiente" in texto, codigo
-    assert len(_catalogo()) == 30
+    assert len(_catalogo()) == 31  # F-177 (R21): H31
 
 
 def test_f150_r51_h02_solo_lo_que_no_tiene_contrato() -> None:

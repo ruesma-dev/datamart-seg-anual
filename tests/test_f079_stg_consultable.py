@@ -220,6 +220,9 @@ GRUPO_I_F168 = {
     "compras.linea_texto": "se consulta por compras.v_linea_texto",
     "compras.textos": "se lee desde compras.linea_texto o en la vista",
     "descompuestos.textos": "se lee desde descompuestos.lineas",
+    # F-177 (R3): la clase del albaran, auxiliar del build; la publican las
+    # columnas `clase_albaran` de `compras`.
+    "stg.fn_clase_albaran": "funcion auxiliar del build",
 }
 
 #: F-169 (2026-12-11): el detalle apunte a apunte de las cuentas de retencion de

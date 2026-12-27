@@ -5456,6 +5456,10 @@ def inspect_albaranes_sin_facturar(
     """
     Líneas de albarán/proforma con importe pendiente de facturar.
 
+    Desde F-177 el listado no incluye previsiones (PREV) ni reimputaciones
+    (IMPU): no son pendiente de facturar. Las previsiones vivas están en
+    `compras.v_previsiones_vivas`.
+
     \b
       python main.py inspect-albaranes-sin-facturar
       python main.py inspect-albaranes-sin-facturar --obra 0707
@@ -5500,7 +5504,7 @@ def inspect_albaranes_sin_facturar(
                     fg="green")
         return
 
-    click.secho("\n=== Albaranado sin facturar (sin IVA) ===\n",
+    click.secho("\n=== Albaranado sin facturar (sin IVA; sin previsiones ni reimputaciones) ===\n",
                 fg="cyan", bold=True)
     click.echo(
         f"  {'albarán':<14} {'tipo':<9} {'fecha':<11} {'obra':<6} "

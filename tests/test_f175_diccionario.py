@@ -150,7 +150,7 @@ def _texto(h) -> str:
 
 def test_f175_r14_siguen_30_y_ningun_paso_cambia() -> None:
     catalogo = _catalogo()
-    assert len(catalogo) == 30
+    assert len(catalogo) == 31  # F-177 (R21): H31
     assert {c: catalogo[c].paso_receta for c in ("H10", "H11", "H26")} == {
         "H10": "RETENCION", "H11": "RETENCION", "H26": "DEVENGO",
     }

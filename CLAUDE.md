@@ -123,6 +123,13 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   `v_master_version_partida` (coste de una versión por partida) y
   `master_importe_mensual` (el último cierre al lado de la temporal, sin
   reescalar). Solo las de `tiene_reparto` rigen el mensual: la parte temporal no cambia.
+  **`stg.fn_clase_albaran` (F-177, `stg/13_clase_albaran.sql`)** es la clase
+  de cada albarán por su referencia (REIMPUTACION si contiene IMPU, si no
+  PREVISION si contiene PREV, si no NORMAL), con su espejo en
+  `domain/clase_albaran.py`; la publican `compras.albaranes`, `albaran_lineas` y
+  `fact_compras_linea` (`clase_albaran`) y solo NORMAL es pendiente de facturar
+  (`v_pbi_albaranes_sin_facturar`, el pendiente de `v_pbi_contrato_consumo`): las
+  previsiones vivas, en `compras.v_previsiones_vivas`. El coste no cambia.
   **`partida_texto` (F-168)** es el TEXTO LARGO vigente de cada partida (uno para
   todos los ámbitos, sin historia), limpio y con su `texto_id` (`md5`), y en
   `compras/` **`linea_texto` + `textos` + la vista `v_linea_texto`** el de cada
@@ -164,7 +171,7 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   también los INGREDIENTES de la caja futura, no la caja: lo pactado
   (`condiciones_contrato_*`, `plazos_forma_pago`), el devengo pendiente de la
   última versión master descontado por partida (`devengo_*`, lee `stg` y `mart`
-  de la misma noche) y las 30 hipótesis de `config/hipotesis_caja.yaml` (las
+  de la misma noche) y las 31 hipótesis de `config/hipotesis_caja.yaml` (las
   mantiene Control de Costes; si el YAML no valida, el paso falla). Quien pase
   devengo a caja las declara todas (`R-CAJA-HIPOTESIS`) y sigue **la receta**
   (F-150): ocho pasos en la ficha de `tesoreria.hipotesis_caja`, cada hipótesis
@@ -174,7 +181,10 @@ confirmación cubre el plan que se enseñó, no lo que apareció después.
   factura final), más el hueco de facturación por obra (`raw.dvf`, con la
   retención `DESCUENTO` facturada). Los albaranes, NETOS por
   proveedor (`tesoreria.albaranes_pendientes_neto`, FIFO, leído de `raw`: la
-  vista de compras solo suma líneas > 0); el coste proporcional (`CP`) NO es caja
+  vista de compras solo suma líneas > 0), y desde F-177 solo los de
+  `clase_albaran` NORMAL: las previsiones (PREV) van con su propio FIFO a
+  `tesoreria.previsiones_vivas_neto` (H31) y las reimputaciones (IMPU) no son
+  caja; el coste proporcional (`CP`) NO es caja
   de la obra (sale por `categoria`; su caja es F-154) y el personal va por el
   devengo del recurso, no por las nóminas de la cartera, y se paga en dos tramos
   (N18): el neto el último día del mes de su devengo y el IRPF + SS el del mes

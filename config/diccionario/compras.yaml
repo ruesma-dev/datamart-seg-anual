@@ -241,6 +241,17 @@ objetos:
           Lineas de CONTRATO y de ALBARAN (no tienen albaran de origen), y
           facturas que no vienen de un albaran (directas o de contrato).
         agregacion: no_sumable
+      clase_albaran:
+        significado: >-
+          En la rama de albaran (`tipo_doc` ALBARAN, PROFORMA, NOTA u OTRO de
+          albaran), la de su albaran (`compras.albaranes.clase_albaran`, F-177):
+          `REIMPUTACION` si la referencia contiene IMPU, si no `PREVISION` si
+          contiene PREV, si no `NORMAL`. **Solo `NORMAL` es pendiente de
+          facturar**; las tres son coste (no filtres por ella para sumar el
+          coste).
+        nulo_significa: >-
+          Lineas de CONTRATO y de FACTURA o ABONO: no son de un albaran.
+        valores: [NORMAL, PREVISION, REIMPUTACION]
     relaciones:
       - de: partida_id
         a: mart.fact_seguimiento_mensual.partida_id
@@ -1001,6 +1012,19 @@ objetos:
           Nombre del estado, traducido por la pareja (tipo 14, estado) contra
           el catalogo de Sigrid.
         nulo_significa: Igual que en `estado_codigo`.
+      clase_albaran:
+        significado: >-
+          La clase del albaran segun su REFERENCIA (F-177,
+          `stg.fn_clase_albaran(entref)`): `REIMPUTACION` si contiene IMPU (en
+          mayusculas o no; IMPUT tambien), si no `PREVISION` si contiene PREV
+          (tambien XXPREV o ANULACPREV, la anulacion de una prevision), si no
+          `NORMAL`. **Solo `NORMAL` es pendiente de facturar** (glosario,
+          terminos 4, 26 y 34): la PREVISION es coste del cierre sin documento
+          real, que se anula en el cierre siguiente, y la REIMPUTACION mueve
+          coste de una partida u obra a otra. El coste NO cambia: las
+          tres clases siguen siendo coste. La descripcion no cuenta (307
+          albaranes dicen PREVISION solo ahi y son `NORMAL`).
+        valores: [NORMAL, PREVISION, REIMPUTACION]
     relaciones:
       - de: albaran_id
         a: compras.v_estado_documentos.documento_id
@@ -1218,6 +1242,19 @@ objetos:
           enmascare esa vista (entonces el nombre abierto pasa a donde F-167
           diga).
         nulo_significa: La linea no lleva analitica o no resuelve en `raw.con`.
+      clase_albaran:
+        significado: >-
+          La de su albaran (`compras.albaranes.clase_albaran`, F-177), repetida
+          en cada linea para filtrar sin unir. La regla: `REIMPUTACION` si contiene IMPU (en
+          mayusculas o no; IMPUT tambien), si no `PREVISION` si contiene PREV
+          (tambien XXPREV o ANULACPREV, la anulacion de una prevision), si no
+          `NORMAL`. **Solo `NORMAL` es pendiente de facturar** (glosario,
+          terminos 4, 26 y 34): la PREVISION es coste del cierre sin documento
+          real, que se anula en el cierre siguiente, y la REIMPUTACION mueve
+          coste de una partida u obra a otra. El coste NO cambia: las
+          tres clases siguen siendo coste. La descripcion no cuenta (307
+          albaranes dicen PREVISION solo ahi y son `NORMAL`).
+        valores: [NORMAL, PREVISION, REIMPUTACION]
     relaciones:
       - de: albaran_id
         a: compras.albaranes.albaran_id
@@ -1937,7 +1974,11 @@ objetos:
           que `importe_facturado`, que tampoco filtra—. Si se quiere el
           pendiente solo de ALBARAN y PROFORMA hay que ir a
           `compras.v_pbi_albaranes_sin_facturar`, que si filtra, y las dos
-          cifras pueden no coincidir.
+          cifras pueden no coincidir. **Desde F-177 solo cuenta los albaranes
+          `NORMAL`** (`compras.albaranes.clase_albaran`): ni previsiones ni
+          reimputaciones. El 2026-12-25, toda la empresa: 8,20 M EUR (11,81
+          antes, con 3,66 de previsiones). Lo albaranado y lo consumido no
+          cambian: la prevision es coste.
         unidad: EUR
         agregacion: suma
       importe_consumido:
@@ -2142,6 +2183,15 @@ objetos:
       llevan importes absurdos y se comen la cifra entera; descartandolas son
       **260,6 M€**, que es la respuesta buena. Ver R-ALBARAN-ABSURDO.
 
+      **SOLO LOS ALBARANES `NORMAL`** (F-177): ni previsiones (PREV) ni
+      reimputaciones (IMPU), que no son pendiente de facturar (glosario,
+      terminos 4, 26 y 34); se distinguen por `clase_albaran` de
+      `compras.albaranes`. El 2026-12-25, sin las lineas absurdas, la vista
+      pasa de 300,9 M EUR (129.009 lineas; 241,7 de previsiones y 31,4 de
+      reimputaciones) a 27,8 (18.181 lineas): **la cifra de 260,6 de arriba es
+      de antes de F-177**. Lo que queda de las previsiones, por obra y
+      proveedor, esta en `compras.v_previsiones_vivas`.
+
       **NO ES LO QUE QUEDA POR FACTURAR** (F-150, N11): la vista trae solo las
       lineas > 0, y lo sobrefacturado al mismo proveedor (lineas < 0) ya paga
       otras entregas: el pendiente real es el neto por proveedor, en
@@ -2270,6 +2320,112 @@ objetos:
     ejemplos_preguntas:
       - Que tenemos en albaranes sin facturar
       - Que entregas de la obra X llevan mas tiempo sin factura
+
+  v_previsiones_vivas:
+    tipo: vista
+    capa: consumo
+    consumo_recomendado: true
+    descripcion: >-
+      **LAS PREVISIONES DE COSTE QUE SIGUEN VIVAS** (F-177), por obra y
+      proveedor: lo previsto en albaranes y proformas de clase `PREVISION`
+      (`compras.albaranes.clase_albaran`, la referencia contiene PREV), lo
+      anulado y lo que queda. Una prevision es coste YA contado en el cierre
+      cuyo albaran o factura no ha llegado (glosario, termino 26): **no es
+      pendiente de facturar** y no esta en `compras.v_pbi_albaranes_sin_facturar`.
+      Debe ser temporal: una prevision viva con meses de antiguedad hay que
+      revisarla (`dias_desde_ultima_prevision`).
+
+      **LA COLUMNA VA CON SIGNO.** Medido el 2026-12-25 en toda la empresa:
+      `sum(importe_prevision_viva)` da 12,62 M EUR; las filas con
+      `importe_prevision_viva > 0` dan 13,50, y las 139 filas negativas suman
+      -0,88. **Una prevision viva NEGATIVA** es que se anulo de mas (o a otro
+      proveedor): una anomalia que se publica para verla, no un credito. Para
+      lo que queda por anular, suma solo las positivas y dilo.
+      Sin las lineas de importe absurdo (`R-ALBARAN-ABSURDO`) y SIN IVA.
+
+      Para la caja de una obra no se usa esta vista: su ingrediente es
+      `tesoreria.previsiones_vivas_neto` (H31).
+
+      **LA OBRA ES DE UNA EMPRESA (F-102).** Cada fila lleva la ficha de obra de la empresa de su documento, y acaba en `empresa_id` y `clave_obra`. **Agregar por `codigo_obra` mezcla empresas** --la UTE dentro de la obra de Ruesma, que no se consolida--: se agrega por `clave_obra`, o por `codigo_obra` junto con `empresa_id`.
+    grano: >-
+      Una fila por (`obra_id`, `proveedor_id`) con prevision viva distinta de
+      cero (redondeada al centimo). Sin obra o sin proveedor son claves validas
+      (vacias).
+    clave_negocio: [obra_id, proveedor_id]
+    paso_etl: build_compras
+    refresco: nocturno
+    columnas:
+      obra_id:
+        significado: Obra a la que se imputan las lineas de la prevision.
+        nulo_significa: Lineas que no se imputan a ninguna obra.
+        agregacion: no_sumable
+      codigo_obra:
+        significado: >-
+          Codigo de obra tal y como se teclea en Sigrid. **No identifica una obra
+          por si solo**: se repite en cada empresa (F-102). Para agregar, usar
+          `clave_obra`.
+        nulo_significa: La fila no tiene obra.
+      proveedor_id:
+        significado: Proveedor de los albaranes de prevision.
+        nulo_significa: Albaranes sin proveedor informado.
+        agregacion: no_sumable
+      proveedor_nombre: Nombre del proveedor segun el albaran.
+      importe_previsto:
+        significado: Σ del pendiente de facturar de las lineas positivas (lo previsto). SIN IVA.
+        unidad: EUR
+        agregacion: suma
+      importe_anulado:
+        significado: >-
+          Σ |pendiente| de las lineas negativas: las anulaciones de prevision
+          (ANULACPREV, ABONO PREV...). En positivo. SIN IVA.
+        unidad: EUR
+        agregacion: suma
+      importe_prevision_viva:
+        significado: >-
+          Previsto − anulado, CON SIGNO: lo que queda vivo. Negativo = anulado
+          de mas. SIN IVA.
+        unidad: EUR
+        agregacion: suma
+      num_albaranes:
+        significado: Albaranes y proformas de prevision distintos del par.
+        agregacion: no_sumable
+      fecha_primera_prevision:
+        significado: Fecha del albaran de prevision mas antiguo del par.
+        agregacion: no_sumable
+      fecha_ultima_prevision:
+        significado: Fecha del albaran de prevision mas reciente del par.
+        agregacion: no_sumable
+      dias_desde_ultima_prevision:
+        significado: >-
+          Dias desde la ultima prevision hasta hoy: las de muchos meses hay que
+          revisarlas.
+        agregacion: no_sumable
+      empresa_id:
+        significado: >-
+          Empresa de la ficha de obra de la fila (F-102), de
+          `maestro.v_obra_fichas`: `1` es Ruesma, `28` Porsan y el resto UTE.
+        agregacion: no_sumable
+        nulo_significa: La fila no tiene obra (`obra_id` NULL).
+      clave_obra:
+        significado: >-
+          Clave legible y UNICA de la ficha de obra, `<empresa>-<codigo>`
+          (`1-0581`). **Se agrega por `clave_obra`, no por `codigo_obra`**. Se
+          cruza con `maestro.obras.clave_obra`.
+        nulo_significa: La fila no tiene obra (`obra_id` NULL).
+    relaciones:
+      - de: clave_obra
+        a: maestro.obras.clave_obra
+        cardinalidad: "N:1"
+        porque: >-
+          La ficha de obra por su clave legible (F-102). `clave_obra` es clave
+          alternativa de `maestro.obras` (F-108): unir no multiplica filas.
+      - de: obra_id
+        a: maestro.obras.obra_id
+        cardinalidad: "N:1"
+        porque: Para el nombre y el cliente de la obra.
+    ejemplos_preguntas:
+      - Que previsiones de coste siguen vivas en la obra X
+      - Que previsiones llevan meses sin anularse
 
   v_pbi_partida_coste:
     tipo: vista
